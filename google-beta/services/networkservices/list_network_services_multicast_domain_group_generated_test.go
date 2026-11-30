@@ -78,6 +78,7 @@ func TestAccNetworkServicesMulticastDomainGroupListQuery_generated(t *testing.T)
 					),
 					listScope.Capture(map[string]string{
 						"location": "google_network_services_multicast_domain_group.mdg_test",
+						"project":  "google_network_services_multicast_domain_group.mdg_test",
 					}),
 				),
 			},
@@ -101,11 +102,13 @@ func TestAccNetworkServicesMulticastDomainGroupListQuery_generated(t *testing.T)
 func testAccNetworkServicesMulticastDomainGroup_networkServicesMulticastDomainGroupBasicExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 variable "location" { type = string }
+variable "project" { type = string }
 list "google_network_services_multicast_domain_group" "list_query" {
     provider = google
 	limit = 10000
     config {
         location = var.location
+        project = var.project
     }
 }
 `, context)

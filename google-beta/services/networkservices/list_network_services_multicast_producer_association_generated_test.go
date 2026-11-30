@@ -78,6 +78,7 @@ func TestAccNetworkServicesMulticastProducerAssociationListQuery_generated(t *te
 					),
 					listScope.Capture(map[string]string{
 						"location": "google_network_services_multicast_producer_association.mpa_test",
+						"project":  "google_network_services_multicast_producer_association.mpa_test",
 					}),
 				),
 			},
@@ -101,11 +102,13 @@ func TestAccNetworkServicesMulticastProducerAssociationListQuery_generated(t *te
 func testAccNetworkServicesMulticastProducerAssociation_networkServicesMulticastProducerAssociationBasicExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 variable "location" { type = string }
+variable "project" { type = string }
 list "google_network_services_multicast_producer_association" "list_query" {
     provider = google
 	limit = 10000
     config {
         location = var.location
+        project = var.project
     }
 }
 `, context)

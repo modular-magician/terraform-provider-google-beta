@@ -72,6 +72,7 @@ func TestAccContactCenterInsightsViewListQuery_generated(t *testing.T) {
 					),
 					listScope.Capture(map[string]string{
 						"location": "google_contact_center_insights_view.basic_view",
+						"project":  "google_contact_center_insights_view.basic_view",
 					}),
 				),
 			},
@@ -95,11 +96,13 @@ func TestAccContactCenterInsightsViewListQuery_generated(t *testing.T) {
 func testAccContactCenterInsightsView_contactCenterInsightsViewBasicExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 variable "location" { type = string }
+variable "project" { type = string }
 list "google_contact_center_insights_view" "list_query" {
     provider = google
 	limit = 10000
     config {
         location = var.location
+        project = var.project
     }
 }
 `, context)

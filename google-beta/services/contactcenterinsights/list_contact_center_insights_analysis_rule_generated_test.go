@@ -72,6 +72,7 @@ func TestAccContactCenterInsightsAnalysisRuleListQuery_generated(t *testing.T) {
 					),
 					listScope.Capture(map[string]string{
 						"location": "google_contact_center_insights_analysis_rule.analysis_rule_basic",
+						"project":  "google_contact_center_insights_analysis_rule.analysis_rule_basic",
 					}),
 				),
 			},
@@ -95,11 +96,13 @@ func TestAccContactCenterInsightsAnalysisRuleListQuery_generated(t *testing.T) {
 func testAccContactCenterInsightsAnalysisRule_contactCenterInsightsAnalysisRuleBasicExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 variable "location" { type = string }
+variable "project" { type = string }
 list "google_contact_center_insights_analysis_rule" "list_query" {
     provider = google
 	limit = 10000
     config {
         location = var.location
+        project = var.project
     }
 }
 `, context)

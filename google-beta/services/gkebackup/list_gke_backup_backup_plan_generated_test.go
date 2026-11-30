@@ -75,6 +75,7 @@ func TestAccGKEBackupBackupPlanListQuery_generated(t *testing.T) {
 					),
 					listScope.Capture(map[string]string{
 						"location": "google_gke_backup_backup_plan.basic",
+						"project":  "google_gke_backup_backup_plan.basic",
 					}),
 				),
 			},
@@ -98,11 +99,13 @@ func TestAccGKEBackupBackupPlanListQuery_generated(t *testing.T) {
 func testAccGKEBackupBackupPlan_gkebackupBackupplanBasicExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 variable "location" { type = string }
+variable "project" { type = string }
 list "google_gke_backup_backup_plan" "list_query" {
     provider = google
 	limit = 10000
     config {
         location = var.location
+        project = var.project
     }
 }
 `, context)

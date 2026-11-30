@@ -74,7 +74,9 @@ func TestAccComputeRegionTargetHttpProxyListQuery_generated(t *testing.T) {
 							"name",
 						},
 					),
-					listScope.Capture(map[string]string{}),
+					listScope.Capture(map[string]string{
+						"project": "google_compute_region_target_http_proxy.default",
+					}),
 				),
 			},
 			{
@@ -96,10 +98,12 @@ func TestAccComputeRegionTargetHttpProxyListQuery_generated(t *testing.T) {
 
 func testAccComputeRegionTargetHttpProxy_regionTargetHttpProxyBasicExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+variable "project" { type = string }
 list "google_compute_region_target_http_proxy" "list_query" {
     provider = google
 	limit = 10000
     config {
+        project = var.project
     }
 }
 `, context)

@@ -71,7 +71,9 @@ func TestAccComputeAddressListQuery_generated(t *testing.T) {
 							"name",
 						},
 					),
-					listScope.Capture(map[string]string{}),
+					listScope.Capture(map[string]string{
+						"project": "google_compute_address.ip_address",
+					}),
 				),
 			},
 			{
@@ -93,10 +95,12 @@ func TestAccComputeAddressListQuery_generated(t *testing.T) {
 
 func testAccComputeAddress_addressBasicExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+variable "project" { type = string }
 list "google_compute_address" "list_query" {
     provider = google
 	limit = 10000
     config {
+        project = var.project
     }
 }
 `, context)

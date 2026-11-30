@@ -81,6 +81,7 @@ func TestAccNetworkSecurityMirroringDeploymentListQuery_generated(t *testing.T) 
 					),
 					listScope.Capture(map[string]string{
 						"location": "google_network_security_mirroring_deployment.default",
+						"project":  "google_network_security_mirroring_deployment.default",
 					}),
 				),
 			},
@@ -104,11 +105,13 @@ func TestAccNetworkSecurityMirroringDeploymentListQuery_generated(t *testing.T) 
 func testAccNetworkSecurityMirroringDeployment_networkSecurityMirroringDeploymentBasicExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 variable "location" { type = string }
+variable "project" { type = string }
 list "google_network_security_mirroring_deployment" "list_query" {
     provider = google
 	limit = 10000
     config {
         location = var.location
+        project = var.project
     }
 }
 `, context)

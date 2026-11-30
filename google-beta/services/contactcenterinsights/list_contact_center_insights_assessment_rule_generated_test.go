@@ -75,6 +75,7 @@ func TestAccContactCenterInsightsAssessmentRuleListQuery_generated(t *testing.T)
 					),
 					listScope.Capture(map[string]string{
 						"location": "google_contact_center_insights_assessment_rule.assessment_rule_basic",
+						"project":  "google_contact_center_insights_assessment_rule.assessment_rule_basic",
 					}),
 				),
 			},
@@ -98,11 +99,13 @@ func TestAccContactCenterInsightsAssessmentRuleListQuery_generated(t *testing.T)
 func testAccContactCenterInsightsAssessmentRule_contactCenterInsightsAssessmentRuleBasicExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 variable "location" { type = string }
+variable "project" { type = string }
 list "google_contact_center_insights_assessment_rule" "list_query" {
     provider = google
 	limit = 10000
     config {
         location = var.location
+        project = var.project
     }
 }
 `, context)

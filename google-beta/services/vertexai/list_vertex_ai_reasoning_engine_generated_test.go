@@ -74,7 +74,9 @@ func TestAccVertexAIReasoningEngineListQuery_generated(t *testing.T) {
 							"name",
 						},
 					),
-					listScope.Capture(map[string]string{}),
+					listScope.Capture(map[string]string{
+						"project": "google_vertex_ai_reasoning_engine.reasoning_engine",
+					}),
 				),
 			},
 			{
@@ -96,10 +98,12 @@ func TestAccVertexAIReasoningEngineListQuery_generated(t *testing.T) {
 
 func testAccVertexAIReasoningEngine_vertexAiReasoningEngineDeletionPolicyExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+variable "project" { type = string }
 list "google_vertex_ai_reasoning_engine" "list_query" {
     provider = google
 	limit = 10000
     config {
+        project = var.project
     }
 }
 `, context)

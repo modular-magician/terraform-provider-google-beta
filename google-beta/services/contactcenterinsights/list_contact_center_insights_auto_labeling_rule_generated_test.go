@@ -74,6 +74,7 @@ func TestAccContactCenterInsightsAutoLabelingRuleListQuery_generated(t *testing.
 					),
 					listScope.Capture(map[string]string{
 						"location": "google_contact_center_insights_auto_labeling_rule.auto_labeling_rule_basic",
+						"project":  "google_contact_center_insights_auto_labeling_rule.auto_labeling_rule_basic",
 					}),
 				),
 			},
@@ -97,11 +98,13 @@ func TestAccContactCenterInsightsAutoLabelingRuleListQuery_generated(t *testing.
 func testAccContactCenterInsightsAutoLabelingRule_contactCenterInsightsAutoLabelingRuleBasicExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 variable "location" { type = string }
+variable "project" { type = string }
 list "google_contact_center_insights_auto_labeling_rule" "list_query" {
     provider = google
 	limit = 10000
     config {
         location = var.location
+        project = var.project
     }
 }
 `, context)

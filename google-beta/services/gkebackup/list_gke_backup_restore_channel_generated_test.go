@@ -74,6 +74,7 @@ func TestAccGKEBackupRestoreChannelListQuery_generated(t *testing.T) {
 					),
 					listScope.Capture(map[string]string{
 						"location": "google_gke_backup_restore_channel.basic",
+						"project":  "google_gke_backup_restore_channel.basic",
 					}),
 				),
 			},
@@ -97,11 +98,13 @@ func TestAccGKEBackupRestoreChannelListQuery_generated(t *testing.T) {
 func testAccGKEBackupRestoreChannel_gkebackupRestorechannelBasicExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 variable "location" { type = string }
+variable "project" { type = string }
 list "google_gke_backup_restore_channel" "list_query" {
     provider = google
 	limit = 10000
     config {
         location = var.location
+        project = var.project
     }
 }
 `, context)

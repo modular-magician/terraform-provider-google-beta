@@ -70,7 +70,9 @@ func TestAccNetworkSecuritySacRealmListQuery_generated(t *testing.T) {
 							"name",
 						},
 					),
-					listScope.Capture(map[string]string{}),
+					listScope.Capture(map[string]string{
+						"project": "google_network_security_sac_realm.default",
+					}),
 				),
 			},
 			{
@@ -92,10 +94,12 @@ func TestAccNetworkSecuritySacRealmListQuery_generated(t *testing.T) {
 
 func testAccNetworkSecuritySacRealm_sacRealmPrismaAccessExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+variable "project" { type = string }
 list "google_network_security_sac_realm" "list_query" {
     provider = google-beta
 	limit = 10000
     config {
+        project = var.project
     }
 }
 `, context)

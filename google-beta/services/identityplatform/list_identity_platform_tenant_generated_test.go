@@ -70,7 +70,9 @@ func TestAccIdentityPlatformTenantListQuery_generated(t *testing.T) {
 							"name",
 						},
 					),
-					listScope.Capture(map[string]string{}),
+					listScope.Capture(map[string]string{
+						"project": "google_identity_platform_tenant.tenant",
+					}),
 				),
 			},
 			{
@@ -92,10 +94,12 @@ func TestAccIdentityPlatformTenantListQuery_generated(t *testing.T) {
 
 func testAccIdentityPlatformTenant_identityPlatformTenantBasicExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+variable "project" { type = string }
 list "google_identity_platform_tenant" "list_query" {
     provider = google
 	limit = 10000
     config {
+        project = var.project
     }
 }
 `, context)

@@ -72,7 +72,9 @@ func TestAccVertexAIPersistentResourceListQuery_generated(t *testing.T) {
 							"name",
 						},
 					),
-					listScope.Capture(map[string]string{}),
+					listScope.Capture(map[string]string{
+						"project": "google_vertex_ai_persistent_resource.persistent_resource",
+					}),
 				),
 			},
 			{
@@ -94,10 +96,12 @@ func TestAccVertexAIPersistentResourceListQuery_generated(t *testing.T) {
 
 func testAccVertexAIPersistentResource_vertexAiPersistentResourceExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+variable "project" { type = string }
 list "google_vertex_ai_persistent_resource" "list_query" {
     provider = google
 	limit = 10000
     config {
+        project = var.project
     }
 }
 `, context)

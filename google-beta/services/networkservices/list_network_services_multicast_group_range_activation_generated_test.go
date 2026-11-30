@@ -81,6 +81,7 @@ func TestAccNetworkServicesMulticastGroupRangeActivationListQuery_generated(t *t
 					),
 					listScope.Capture(map[string]string{
 						"location": "google_network_services_multicast_group_range_activation.mgra_test",
+						"project":  "google_network_services_multicast_group_range_activation.mgra_test",
 					}),
 				),
 			},
@@ -104,11 +105,13 @@ func TestAccNetworkServicesMulticastGroupRangeActivationListQuery_generated(t *t
 func testAccNetworkServicesMulticastGroupRangeActivation_networkServicesMulticastGroupRangeActivationBasicExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 variable "location" { type = string }
+variable "project" { type = string }
 list "google_network_services_multicast_group_range_activation" "list_query" {
     provider = google
 	limit = 10000
     config {
         location = var.location
+        project = var.project
     }
 }
 `, context)

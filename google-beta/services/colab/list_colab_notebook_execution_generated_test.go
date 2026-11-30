@@ -76,6 +76,7 @@ func TestAccColabNotebookExecutionListQuery_generated(t *testing.T) {
 					),
 					listScope.Capture(map[string]string{
 						"location": "google_colab_notebook_execution.notebook-execution",
+						"project":  "google_colab_notebook_execution.notebook-execution",
 					}),
 				),
 			},
@@ -99,11 +100,13 @@ func TestAccColabNotebookExecutionListQuery_generated(t *testing.T) {
 func testAccColabNotebookExecution_colabNotebookExecutionBasicExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 variable "location" { type = string }
+variable "project" { type = string }
 list "google_colab_notebook_execution" "list_query" {
     provider = google
 	limit = 10000
     config {
         location = var.location
+        project = var.project
     }
 }
 `, context)

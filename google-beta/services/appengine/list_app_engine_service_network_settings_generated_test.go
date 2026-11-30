@@ -71,7 +71,9 @@ func TestAccAppEngineServiceNetworkSettingsListQuery_generated(t *testing.T) {
 							"service",
 						},
 					),
-					listScope.Capture(map[string]string{}),
+					listScope.Capture(map[string]string{
+						"project": "google_app_engine_service_network_settings.internalapp",
+					}),
 				),
 			},
 			{
@@ -93,10 +95,12 @@ func TestAccAppEngineServiceNetworkSettingsListQuery_generated(t *testing.T) {
 
 func testAccAppEngineServiceNetworkSettings_appEngineServiceNetworkSettingsExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+variable "project" { type = string }
 list "google_app_engine_service_network_settings" "list_query" {
     provider = google
 	limit = 10000
     config {
+        project = var.project
     }
 }
 `, context)

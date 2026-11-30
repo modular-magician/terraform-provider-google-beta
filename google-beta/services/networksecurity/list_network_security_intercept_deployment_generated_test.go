@@ -81,6 +81,7 @@ func TestAccNetworkSecurityInterceptDeploymentListQuery_generated(t *testing.T) 
 					),
 					listScope.Capture(map[string]string{
 						"location": "google_network_security_intercept_deployment.default",
+						"project":  "google_network_security_intercept_deployment.default",
 					}),
 				),
 			},
@@ -104,11 +105,13 @@ func TestAccNetworkSecurityInterceptDeploymentListQuery_generated(t *testing.T) 
 func testAccNetworkSecurityInterceptDeployment_networkSecurityInterceptDeploymentBasicExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 variable "location" { type = string }
+variable "project" { type = string }
 list "google_network_security_intercept_deployment" "list_query" {
     provider = google
 	limit = 10000
     config {
         location = var.location
+        project = var.project
     }
 }
 `, context)

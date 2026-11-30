@@ -71,7 +71,9 @@ func TestAccAppEngineServiceSplitTrafficListQuery_generated(t *testing.T) {
 							"service",
 						},
 					),
-					listScope.Capture(map[string]string{}),
+					listScope.Capture(map[string]string{
+						"project": "google_app_engine_service_split_traffic.liveapp",
+					}),
 				),
 			},
 			{
@@ -93,10 +95,12 @@ func TestAccAppEngineServiceSplitTrafficListQuery_generated(t *testing.T) {
 
 func testAccAppEngineServiceSplitTraffic_appEngineServiceSplitTrafficExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+variable "project" { type = string }
 list "google_app_engine_service_split_traffic" "list_query" {
     provider = google
 	limit = 10000
     config {
+        project = var.project
     }
 }
 `, context)

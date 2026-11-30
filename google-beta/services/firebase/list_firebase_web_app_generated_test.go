@@ -74,7 +74,9 @@ func TestAccFirebaseWebAppListQuery_generated(t *testing.T) {
 							"app_id",
 						},
 					),
-					listScope.Capture(map[string]string{}),
+					listScope.Capture(map[string]string{
+						"project": "google_firebase_web_app.basic",
+					}),
 				),
 			},
 			{
@@ -96,10 +98,12 @@ func TestAccFirebaseWebAppListQuery_generated(t *testing.T) {
 
 func testAccFirebaseWebApp_firebaseWebAppBasicExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+variable "project" { type = string }
 list "google_firebase_web_app" "list_query" {
     provider = google-beta
 	limit = 10000
     config {
+        project = var.project
     }
 }
 `, context)

@@ -77,6 +77,7 @@ func TestAccColabScheduleListQuery_generated(t *testing.T) {
 					),
 					listScope.Capture(map[string]string{
 						"location": "google_colab_schedule.schedule",
+						"project":  "google_colab_schedule.schedule",
 					}),
 				),
 			},
@@ -100,11 +101,13 @@ func TestAccColabScheduleListQuery_generated(t *testing.T) {
 func testAccColabSchedule_colabScheduleBasicExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 variable "location" { type = string }
+variable "project" { type = string }
 list "google_colab_schedule" "list_query" {
     provider = google
 	limit = 10000
     config {
         location = var.location
+        project = var.project
     }
 }
 `, context)

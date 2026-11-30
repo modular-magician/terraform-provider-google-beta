@@ -76,7 +76,9 @@ func TestAccVertexAIIndexListQuery_generated(t *testing.T) {
 							"name",
 						},
 					),
-					listScope.Capture(map[string]string{}),
+					listScope.Capture(map[string]string{
+						"project": "google_vertex_ai_index.index",
+					}),
 				),
 			},
 			{
@@ -98,10 +100,12 @@ func TestAccVertexAIIndexListQuery_generated(t *testing.T) {
 
 func testAccVertexAIIndex_vertexAiIndexExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+variable "project" { type = string }
 list "google_vertex_ai_index" "list_query" {
     provider = google-beta
 	limit = 10000
     config {
+        project = var.project
     }
 }
 `, context)

@@ -89,6 +89,7 @@ func TestAccNetworkSecurityAuthzPolicyListQuery_generated(t *testing.T) {
 					),
 					listScope.Capture(map[string]string{
 						"location": "google_network_security_authz_policy.default",
+						"project":  "google_network_security_authz_policy.default",
 					}),
 				),
 			},
@@ -112,11 +113,13 @@ func TestAccNetworkSecurityAuthzPolicyListQuery_generated(t *testing.T) {
 func testAccNetworkSecurityAuthzPolicy_networkSecurityAuthzPolicyAdvancedExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 variable "location" { type = string }
+variable "project" { type = string }
 list "google_network_security_authz_policy" "list_query" {
     provider = google
 	limit = 10000
     config {
         location = var.location
+        project = var.project
     }
 }
 `, context)

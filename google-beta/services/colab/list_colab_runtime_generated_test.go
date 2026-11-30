@@ -73,6 +73,7 @@ func TestAccColabRuntimeListQuery_generated(t *testing.T) {
 					),
 					listScope.Capture(map[string]string{
 						"location": "google_colab_runtime.runtime",
+						"project":  "google_colab_runtime.runtime",
 					}),
 				),
 			},
@@ -96,11 +97,13 @@ func TestAccColabRuntimeListQuery_generated(t *testing.T) {
 func testAccColabRuntime_colabRuntimeBasicExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 variable "location" { type = string }
+variable "project" { type = string }
 list "google_colab_runtime" "list_query" {
     provider = google
 	limit = 10000
     config {
         location = var.location
+        project = var.project
     }
 }
 `, context)

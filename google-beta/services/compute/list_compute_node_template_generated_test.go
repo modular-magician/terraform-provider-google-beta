@@ -71,7 +71,9 @@ func TestAccComputeNodeTemplateListQuery_generated(t *testing.T) {
 							"name",
 						},
 					),
-					listScope.Capture(map[string]string{}),
+					listScope.Capture(map[string]string{
+						"project": "google_compute_node_template.template",
+					}),
 				),
 			},
 			{
@@ -93,10 +95,12 @@ func TestAccComputeNodeTemplateListQuery_generated(t *testing.T) {
 
 func testAccComputeNodeTemplate_nodeTemplateBasicExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+variable "project" { type = string }
 list "google_compute_node_template" "list_query" {
     provider = google
 	limit = 10000
     config {
+        project = var.project
     }
 }
 `, context)

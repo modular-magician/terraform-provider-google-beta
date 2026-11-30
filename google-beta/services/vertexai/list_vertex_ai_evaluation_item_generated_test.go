@@ -72,7 +72,8 @@ func TestAccVertexAIEvaluationItemListQuery_generated(t *testing.T) {
 						},
 					),
 					listScope.Capture(map[string]string{
-						"region": "google_vertex_ai_evaluation_item.evaluation_item",
+						"region":  "google_vertex_ai_evaluation_item.evaluation_item",
+						"project": "google_vertex_ai_evaluation_item.evaluation_item",
 					}),
 				),
 			},
@@ -96,11 +97,13 @@ func TestAccVertexAIEvaluationItemListQuery_generated(t *testing.T) {
 func testAccVertexAIEvaluationItem_vertexAiEvaluationItemExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 variable "region" { type = string }
+variable "project" { type = string }
 list "google_vertex_ai_evaluation_item" "list_query" {
     provider = google
 	limit = 10000
     config {
         region = var.region
+        project = var.project
     }
 }
 `, context)

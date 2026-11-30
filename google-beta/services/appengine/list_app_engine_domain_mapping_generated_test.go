@@ -70,7 +70,9 @@ func TestAccAppEngineDomainMappingListQuery_generated(t *testing.T) {
 							"domain_name",
 						},
 					),
-					listScope.Capture(map[string]string{}),
+					listScope.Capture(map[string]string{
+						"project": "google_app_engine_domain_mapping.domain_mapping",
+					}),
 				),
 			},
 			{
@@ -92,10 +94,12 @@ func TestAccAppEngineDomainMappingListQuery_generated(t *testing.T) {
 
 func testAccAppEngineDomainMapping_appEngineDomainMappingBasicExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+variable "project" { type = string }
 list "google_app_engine_domain_mapping" "list_query" {
     provider = google
 	limit = 10000
     config {
+        project = var.project
     }
 }
 `, context)

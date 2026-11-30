@@ -74,6 +74,7 @@ func TestAccContactCenterInsightsQaScorecardListQuery_generated(t *testing.T) {
 					),
 					listScope.Capture(map[string]string{
 						"location": "google_contact_center_insights_qa_scorecard.default",
+						"project":  "google_contact_center_insights_qa_scorecard.default",
 					}),
 				),
 			},
@@ -97,11 +98,13 @@ func TestAccContactCenterInsightsQaScorecardListQuery_generated(t *testing.T) {
 func testAccContactCenterInsightsQaScorecard_contactCenterInsightsQaScorecardBasicExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 variable "location" { type = string }
+variable "project" { type = string }
 list "google_contact_center_insights_qa_scorecard" "list_query" {
     provider = google
 	limit = 10000
     config {
         location = var.location
+        project = var.project
     }
 }
 `, context)

@@ -73,6 +73,7 @@ func TestAccGkeonpremVmwareClusterListQuery_generated(t *testing.T) {
 					),
 					listScope.Capture(map[string]string{
 						"location": "google_gkeonprem_vmware_cluster.cluster-basic",
+						"project":  "google_gkeonprem_vmware_cluster.cluster-basic",
 					}),
 				),
 			},
@@ -96,11 +97,13 @@ func TestAccGkeonpremVmwareClusterListQuery_generated(t *testing.T) {
 func testAccGkeonpremVmwareCluster_gkeonpremVmwareClusterBasicExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 variable "location" { type = string }
+variable "project" { type = string }
 list "google_gkeonprem_vmware_cluster" "list_query" {
     provider = google
 	limit = 10000
     config {
         location = var.location
+        project = var.project
     }
 }
 `, context)

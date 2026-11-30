@@ -70,7 +70,9 @@ func TestAccIdentityPlatformOauthIdpConfigListQuery_generated(t *testing.T) {
 							"name",
 						},
 					),
-					listScope.Capture(map[string]string{}),
+					listScope.Capture(map[string]string{
+						"project": "google_identity_platform_oauth_idp_config.oauth_idp_config",
+					}),
 				),
 			},
 			{
@@ -92,10 +94,12 @@ func TestAccIdentityPlatformOauthIdpConfigListQuery_generated(t *testing.T) {
 
 func testAccIdentityPlatformOauthIdpConfig_identityPlatformOauthIdpConfigBasicExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+variable "project" { type = string }
 list "google_identity_platform_oauth_idp_config" "list_query" {
     provider = google
 	limit = 10000
     config {
+        project = var.project
     }
 }
 `, context)

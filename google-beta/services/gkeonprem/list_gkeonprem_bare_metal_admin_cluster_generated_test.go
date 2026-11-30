@@ -72,6 +72,7 @@ func TestAccGkeonpremBareMetalAdminClusterListQuery_generated(t *testing.T) {
 					),
 					listScope.Capture(map[string]string{
 						"location": "google_gkeonprem_bare_metal_admin_cluster.admin-cluster-basic",
+						"project":  "google_gkeonprem_bare_metal_admin_cluster.admin-cluster-basic",
 					}),
 				),
 			},
@@ -95,11 +96,13 @@ func TestAccGkeonpremBareMetalAdminClusterListQuery_generated(t *testing.T) {
 func testAccGkeonpremBareMetalAdminCluster_gkeonpremBareMetalAdminClusterBasicExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 variable "location" { type = string }
+variable "project" { type = string }
 list "google_gkeonprem_bare_metal_admin_cluster" "list_query" {
     provider = google
 	limit = 10000
     config {
         location = var.location
+        project = var.project
     }
 }
 `, context)
