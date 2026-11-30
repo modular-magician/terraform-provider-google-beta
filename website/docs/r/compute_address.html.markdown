@@ -187,6 +187,92 @@ resource "google_compute_public_delegated_prefix" "sub_pdp" {
   parent_prefix    = "projects/tf-static-byoip/regions/us-central1/publicDelegatedPrefixes/tf-enhanced-pdp-136-124-3-120-29"
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=address_with_network_attachment&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Address With Network Attachment
+
+
+```hcl
+resource "google_compute_network" "default" {
+  name                    = "my-network"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "default" {
+  name          = "my-subnet"
+  ip_cidr_range = "10.0.0.0/16"
+  region        = "us-central1"
+  network       = google_compute_network.default.id
+}
+
+resource "google_compute_network_attachment" "default" {
+  name                  = "my-network-attachment"
+  region                = "us-central1"
+  connection_preference = "ACCEPT_AUTOMATIC"
+  subnetworks           = [google_compute_subnetwork.default.self_link]
+}
+
+resource "google_compute_address" "default" {
+  name               = "my-internal-address"
+  region             = "us-central1"
+  address_type       = "INTERNAL"
+  purpose            = "GCE_ENDPOINT"
+  network_attachment = google_compute_network_attachment.default.self_link
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=address_with_network_attachment_service_class&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Address With Network Attachment Service Class
+
+
+```hcl
+resource "google_compute_network" "default" {
+  name                    = "my-network"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "default" {
+  name          = "my-subnet"
+  ip_cidr_range = "10.0.0.0/16"
+  region        = "us-central1"
+  network       = google_compute_network.default.id
+}
+
+resource "google_compute_network_attachment" "default" {
+  name                  = "my-network-attachment"
+  region                = "us-central1"
+  connection_preference = "ACCEPT_MANUAL"
+
+  producer_accept_lists = [
+    "serviceclasses/my-service-class-id",
+  ]
+
+  subnetworks = [
+    google_compute_subnetwork.default.self_link,
+  ]
+}
+
+resource "google_compute_address" "default" {
+  name               = "my-internal-address"
+  region             = "us-central1"
+  address_type       = "INTERNAL"
+  purpose            = "GCE_ENDPOINT"
+  network_attachment = google_compute_network_attachment.default.self_link
+  service_class_id   = "my-service-class-id"
+
+  labels = {
+    env = "initial"
+  }
+}
+```
 
 ## Argument Reference
 
@@ -294,6 +380,18 @@ The following arguments are supported:
   Partial URL, as in:
     * `projects/{{projectId}}/regions/region/publicDelegatedPrefixes/{{pdp-name}}`
     * `regions/{{region}}/publicDelegatedPrefixes/{{pdp-name}}`
+
+* `network_attachment` -
+  (Optional)
+  The URL of the network attachment that this address comes from in the
+  following format:
+  `projects/{project}/regions/{region_name}/networkAttachments/{network_attachment_name}`.
+
+* `service_class_id` -
+  (Optional)
+  Producer Service's Service class ID for the region of this address. Can
+  only be used with `network_attachment`. It is not possible to use on its
+  own; however, `network_attachment` can be used without `service_class_id`.
 
 * `region` -
   (Optional)

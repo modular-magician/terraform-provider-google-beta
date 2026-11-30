@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -64,6 +65,8 @@ func TestAccComputeAddress_addressBasicExample(t *testing.T) {
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/addresses", "2026-11-01")
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -76,7 +79,7 @@ func TestAccComputeAddress_addressBasicExample(t *testing.T) {
 				ResourceName:            "google_compute_address.ip_address",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"labels", "network", "region", "subnetwork", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"labels", "network", "network_attachment", "region", "subnetwork", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_compute_address.ip_address",
@@ -108,6 +111,8 @@ func TestAccComputeAddress_addressWithSubnetworkExample(t *testing.T) {
 		"random_suffix":   randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/addresses", "2026-11-01")
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -120,7 +125,7 @@ func TestAccComputeAddress_addressWithSubnetworkExample(t *testing.T) {
 				ResourceName:            "google_compute_address.internal_with_subnet_and_address",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"labels", "network", "region", "subnetwork", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"labels", "network", "network_attachment", "region", "subnetwork", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_compute_address.internal_with_subnet_and_address",
@@ -165,6 +170,8 @@ func TestAccComputeAddress_addressWithGceEndpointExample(t *testing.T) {
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/addresses", "2026-11-01")
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -177,7 +184,7 @@ func TestAccComputeAddress_addressWithGceEndpointExample(t *testing.T) {
 				ResourceName:            "google_compute_address.internal_with_gce_endpoint",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"labels", "network", "region", "subnetwork", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"labels", "network", "network_attachment", "region", "subnetwork", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_compute_address.internal_with_gce_endpoint",
@@ -209,6 +216,8 @@ func TestAccComputeAddress_addressWithSharedLoadbalancerVipExample(t *testing.T)
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/addresses", "2026-11-01")
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -221,7 +230,7 @@ func TestAccComputeAddress_addressWithSharedLoadbalancerVipExample(t *testing.T)
 				ResourceName:            "google_compute_address.internal_with_shared_loadbalancer_vip",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"labels", "network", "region", "subnetwork", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"labels", "network", "network_attachment", "region", "subnetwork", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_compute_address.internal_with_shared_loadbalancer_vip",
@@ -254,6 +263,8 @@ func TestAccComputeAddress_instanceWithIpExample(t *testing.T) {
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/addresses", "2026-11-01")
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -266,7 +277,7 @@ func TestAccComputeAddress_instanceWithIpExample(t *testing.T) {
 				ResourceName:            "google_compute_address.static",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"labels", "network", "region", "subnetwork", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"labels", "network", "network_attachment", "region", "subnetwork", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_compute_address.static",
@@ -321,6 +332,8 @@ func TestAccComputeAddress_computeAddressIpsecInterconnectExample(t *testing.T) 
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/addresses", "2026-11-01")
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -333,7 +346,7 @@ func TestAccComputeAddress_computeAddressIpsecInterconnectExample(t *testing.T) 
 				ResourceName:            "google_compute_address.ipsec-interconnect-address",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"labels", "network", "region", "subnetwork", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"labels", "network", "network_attachment", "region", "subnetwork", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_compute_address.ipsec-interconnect-address",
@@ -376,6 +389,8 @@ func TestAccComputeAddress_computeAddressEnhancedByoipExample(t *testing.T) {
 		"random_suffix":   randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/addresses", "2026-11-01")
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -388,7 +403,7 @@ func TestAccComputeAddress_computeAddressEnhancedByoipExample(t *testing.T) {
 				ResourceName:            "google_compute_address.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"labels", "network", "region", "subnetwork", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"labels", "network", "network_attachment", "region", "subnetwork", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_compute_address.default",
@@ -417,6 +432,190 @@ resource "google_compute_public_delegated_prefix" "sub_pdp" {
 `, context)
 }
 
+func TestAccComputeAddress_addressWithNetworkAttachmentExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"address_name":            "tf-test-my-internal-address" + randomSuffix,
+		"network_attachment_name": "tf-test-my-network-attachment" + randomSuffix,
+		"network_name":            "tf-test-my-network" + randomSuffix,
+		"subnetwork_name":         "tf-test-my-subnet" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/addresses", "2026-11-01")
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeAddressDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeAddress_addressWithNetworkAttachmentExample(context),
+			},
+			{
+				ResourceName:            "google_compute_address.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "network", "network_attachment", "region", "subnetwork", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_address.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeAddress_addressWithNetworkAttachmentExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "default" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "default" {
+  name          = "%{subnetwork_name}"
+  ip_cidr_range = "10.0.0.0/16"
+  region        = "us-central1"
+  network       = google_compute_network.default.id
+}
+
+resource "google_compute_network_attachment" "default" {
+  name                  = "%{network_attachment_name}"
+  region                = "us-central1"
+  connection_preference = "ACCEPT_AUTOMATIC"
+  subnetworks           = [google_compute_subnetwork.default.self_link]
+}
+
+resource "google_compute_address" "default" {
+  name               = "%{address_name}"
+  region             = "us-central1"
+  address_type       = "INTERNAL"
+  purpose            = "GCE_ENDPOINT"
+  network_attachment = google_compute_network_attachment.default.self_link
+}
+`, context)
+}
+
+func TestAccComputeAddress_addressWithNetworkAttachmentServiceClassExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"address_name":            "tf-test-my-internal-address" + randomSuffix,
+		"label_env":               "initial",
+		"network_attachment_name": "tf-test-my-network-attachment" + randomSuffix,
+		"network_name":            "tf-test-my-network" + randomSuffix,
+		"service_class_id":        testAccServiceClassId(t),
+		"subnetwork_name":         "tf-test-my-subnet" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"address_name":            "tf-test-my-internal-address" + randomSuffix,
+		"label_env":               "updated",
+		"network_attachment_name": "tf-test-my-network-attachment" + randomSuffix,
+		"network_name":            "tf-test-my-network" + randomSuffix,
+		"service_class_id":        testAccServiceClassId(t),
+		"subnetwork_name":         "tf-test-my-subnet" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/addresses", "2026-11-01")
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeAddressDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeAddress_addressWithNetworkAttachmentServiceClassExample(context),
+			},
+			{
+				ResourceName:            "google_compute_address.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "network", "network_attachment", "region", "subnetwork", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_address.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeAddress_addressWithNetworkAttachmentServiceClassExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_address.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_address.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "network", "network_attachment", "region", "subnetwork", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_address.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeAddress_addressWithNetworkAttachmentServiceClassExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "default" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "default" {
+  name          = "%{subnetwork_name}"
+  ip_cidr_range = "10.0.0.0/16"
+  region        = "us-central1"
+  network       = google_compute_network.default.id
+}
+
+resource "google_compute_network_attachment" "default" {
+  name                  = "%{network_attachment_name}"
+  region                = "us-central1"
+  connection_preference = "ACCEPT_MANUAL"
+
+  producer_accept_lists = [
+    "serviceclasses/%{service_class_id}",
+  ]
+
+  subnetworks = [
+    google_compute_subnetwork.default.self_link,
+  ]
+}
+
+resource "google_compute_address" "default" {
+  name               = "%{address_name}"
+  region             = "us-central1"
+  address_type       = "INTERNAL"
+  purpose            = "GCE_ENDPOINT"
+  network_attachment = google_compute_network_attachment.default.self_link
+  service_class_id   = "%{service_class_id}"
+
+  labels = {
+    env = "%{label_env}"
+  }
+}
+`, context)
+}
+
 func testAccCheckComputeAddressDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -440,11 +639,12 @@ func testAccCheckComputeAddressDestroyProducer(t *testing.T) func(s *terraform.S
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: "2026-11-01",
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeAddress still exists at %s", url)

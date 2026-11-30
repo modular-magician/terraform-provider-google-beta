@@ -254,6 +254,15 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 can only be used with INTERNAL type with the VPC_PEERING and
 IPSEC_INTERCONNECT purposes.`,
 			},
+			"network_attachment": {
+				Type:             schema.TypeString,
+				Optional:         true,
+				ForceNew:         true,
+				DiffSuppressFunc: tpgresource.CompareSelfLinkOrResourceName,
+				Description: `The URL of the network attachment that this address comes from in the
+following format:
+'projects/{project}/regions/{region_name}/networkAttachments/{network_attachment_name}'.`,
+			},
 			"network_tier": {
 				Type:         schema.TypeString,
 				Computed:     true,
@@ -308,6 +317,14 @@ This should only be set when using an Internal address.`,
 				DiffSuppressFunc: tpgresource.CompareSelfLinkOrResourceName,
 				Description: `The Region in which the created address should reside.
 If it is not provided, the provider region is used.`,
+			},
+			"service_class_id": {
+				Type:     schema.TypeString,
+				Optional: true,
+				ForceNew: true,
+				Description: `Producer Service's Service class ID for the region of this address. Can
+only be used with 'network_attachment'. It is not possible to use on its
+own; however, 'network_attachment' can be used without 'service_class_id'.`,
 			},
 			"subnetwork": {
 				Type:             schema.TypeString,
@@ -471,6 +488,18 @@ func resourceComputeAddressCreate(d *schema.ResourceData, meta interface{}) erro
 	} else if v, ok := d.GetOkExists("ip_collection"); !tpgresource.IsEmptyValue(reflect.ValueOf(ipCollectionProp)) && (ok || !reflect.DeepEqual(v, ipCollectionProp)) {
 		obj["ipCollection"] = ipCollectionProp
 	}
+	networkAttachmentProp, err := expandComputeAddressNetworkAttachment(d.Get("network_attachment"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("network_attachment"); !tpgresource.IsEmptyValue(reflect.ValueOf(networkAttachmentProp)) && (ok || !reflect.DeepEqual(v, networkAttachmentProp)) {
+		obj["networkAttachment"] = networkAttachmentProp
+	}
+	serviceClassIdProp, err := expandComputeAddressServiceClassId(d.Get("service_class_id"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("service_class_id"); !tpgresource.IsEmptyValue(reflect.ValueOf(serviceClassIdProp)) && (ok || !reflect.DeepEqual(v, serviceClassIdProp)) {
+		obj["serviceClassId"] = serviceClassIdProp
+	}
 	effectiveLabelsProp, err := expandComputeAddressEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
 		return err
@@ -505,14 +534,15 @@ func resourceComputeAddressCreate(d *schema.ResourceData, meta interface{}) erro
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutCreate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutCreate),
+		Headers:    headers,
+		ApiVersion: "2026-11-01",
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating Address: %s", err)
@@ -560,12 +590,13 @@ func resourceComputeAddressCreate(d *schema.ResourceData, meta interface{}) erro
 			return err
 		}
 		res, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-			Config:    config,
-			Method:    "POST",
-			Project:   project,
-			RawURL:    url,
-			UserAgent: userAgent,
-			Body:      obj,
+			Config:     config,
+			Method:     "POST",
+			Project:    project,
+			RawURL:     url,
+			UserAgent:  userAgent,
+			Body:       obj,
+			ApiVersion: "2026-11-01",
 		})
 		if err != nil {
 			return fmt.Errorf("Error adding labels to ComputeAddress %q: %s", d.Id(), err)
@@ -648,12 +679,13 @@ func resourceComputeAddressRead(d *schema.ResourceData, meta interface{}) error 
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Headers:   headers,
+		Config:     config,
+		Method:     "GET",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Headers:    headers,
+		ApiVersion: "2026-11-01",
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputeAddress %q", d.Id()))
@@ -789,14 +821,15 @@ func resourceComputeAddressUpdate(d *schema.ResourceData, meta interface{}) erro
 		}
 
 		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-			Config:    config,
-			Method:    "POST",
-			Project:   billingProject,
-			RawURL:    url,
-			UserAgent: userAgent,
-			Body:      obj,
-			Timeout:   d.Timeout(schema.TimeoutUpdate),
-			Headers:   headers,
+			Config:     config,
+			Method:     "POST",
+			Project:    billingProject,
+			RawURL:     url,
+			UserAgent:  userAgent,
+			Body:       obj,
+			Timeout:    d.Timeout(schema.TimeoutUpdate),
+			ApiVersion: "2026-11-01",
+			Headers:    headers,
 		})
 		if err != nil {
 			return fmt.Errorf("Error updating Address %q: %s", d.Id(), err)
@@ -854,14 +887,15 @@ func resourceComputeAddressDelete(d *schema.ResourceData, meta interface{}) erro
 
 	log.Printf("[DEBUG] Deleting Address %q", d.Id())
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "DELETE",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutDelete),
-		Headers:   headers,
+		Config:     config,
+		Method:     "DELETE",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutDelete),
+		Headers:    headers,
+		ApiVersion: "2026-11-01",
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "Address")
@@ -1002,6 +1036,17 @@ func flattenComputeAddressAddressId(v interface{}, d *schema.ResourceData, confi
 	return v
 }
 
+func flattenComputeAddressNetworkAttachment(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	return tpgresource.ConvertSelfLinkToV1(v.(string))
+}
+
+func flattenComputeAddressServiceClassId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenComputeAddressTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -1088,6 +1133,18 @@ func expandComputeAddressIpCollection(v interface{}, d tpgresource.TerraformReso
 	return v, nil
 }
 
+func expandComputeAddressNetworkAttachment(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	f, err := tpgresource.ParseRegionalFieldValue("networkAttachments", v.(string), "project", "region", "zone", d, config, true)
+	if err != nil {
+		return nil, fmt.Errorf("Invalid value for network_attachment: %s", err)
+	}
+	return f.RelativeLink(), nil
+}
+
+func expandComputeAddressServiceClassId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandComputeAddressEffectiveLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
 	if v == nil {
 		return map[string]string{}, nil
@@ -1159,6 +1216,12 @@ func ResourceComputeAddressFlatten(d *schema.ResourceData, meta interface{}, res
 		return fmt.Errorf("Error reading Address: %s", err)
 	}
 	if err = d.Set("address_id", flattenComputeAddressAddressId(res["id"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Address: %s", err)
+	}
+	if err = d.Set("network_attachment", flattenComputeAddressNetworkAttachment(res["networkAttachment"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Address: %s", err)
+	}
+	if err = d.Set("service_class_id", flattenComputeAddressServiceClassId(res["serviceClassId"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Address: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenComputeAddressTerraformLabels(res["labels"], d, config)); err != nil {
