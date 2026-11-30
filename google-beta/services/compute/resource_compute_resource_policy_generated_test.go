@@ -262,6 +262,7 @@ resource "google_compute_resource_policy" "baz" {
   group_placement_policy {
     vm_count = 2
     collocation = "COLLOCATED"
+    max_distance = 2
   }
 }
 `, context)
