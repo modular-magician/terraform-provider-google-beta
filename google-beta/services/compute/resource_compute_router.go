@@ -330,7 +330,7 @@ and values are in the format tagValues/456.`,
 				Description: `Creation timestamp in RFC3339 text format.`,
 			},
 			"router_id": {
-				Type:        schema.TypeInt,
+				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `The unique identifier number for the resource. This identifier is defined by the server.`,
 			},
@@ -844,20 +844,7 @@ func flattenComputeRouterDescription(v interface{}, d *schema.ResourceData, conf
 }
 
 func flattenComputeRouterRouterId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	// Handles the string fixed64 format
-	if strVal, ok := v.(string); ok {
-		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
-			return intVal
-		}
-	}
-
-	// number values are represented as float64
-	if floatVal, ok := v.(float64); ok {
-		intVal := int(floatVal)
-		return intVal
-	}
-
-	return v // let terraform core handle it otherwise
+	return v
 }
 
 func flattenComputeRouterNetwork(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {

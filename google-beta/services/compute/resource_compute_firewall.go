@@ -465,7 +465,7 @@ instances on the specified network.`,
 				Description: `Creation timestamp in RFC3339 text format.`,
 			},
 			"firewall_id": {
-				Type:        schema.TypeInt,
+				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `The unique identifier number for the resource. This identifier is defined by the server.`,
 			},
@@ -1134,20 +1134,7 @@ func flattenComputeFirewallDescription(v interface{}, d *schema.ResourceData, co
 }
 
 func flattenComputeFirewallFirewallId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	// Handles the string fixed64 format
-	if strVal, ok := v.(string); ok {
-		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
-			return intVal
-		}
-	}
-
-	// number values are represented as float64
-	if floatVal, ok := v.(float64); ok {
-		intVal := int(floatVal)
-		return intVal
-	}
-
-	return v // let terraform core handle it otherwise
+	return v
 }
 
 func flattenComputeFirewallDestinationRanges(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
