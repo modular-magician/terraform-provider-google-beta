@@ -52,6 +52,11 @@ func init() {
 		Type:        registry.SchemaTypeIAMResource,
 		Schema:      NewBigqueryConnectionConnectionIamMemberResource(),
 	}.Register()
+	registry.FrameworkListResource{
+		Name:        "google_bigquery_connection_iam_member",
+		ProductName: "BigqueryConnection",
+		Func:        NewBigqueryConnectionConnectionIamMemberListResource,
+	}.Register()
 	registry.Schema{
 		Name:        "google_bigquery_connection_iam_policy",
 		ProductName: "BigqueryConnection",
