@@ -7,6 +7,7 @@ api_service_name: compute.googleapis.com
 api_version: beta
 api_resource_type_kind: FutureReservation
 fields:
+    - api_field: advancedDeploymentControl.reservationOperationalMode
     - api_field: aggregateReservation.reservedResources.accelerator.acceleratorCount
     - api_field: aggregateReservation.reservedResources.accelerator.acceleratorType
     - api_field: aggregateReservation.vmFamily

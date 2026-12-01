@@ -159,6 +159,12 @@ The following arguments are supported:
   The reservation mode which determines reservation-termination behavior and expected pricing.
   Possible values are: `CALENDAR`, `DEFAULT`.
 
+* `advanced_deployment_control` -
+  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  Advanced control for cluster management, applicable only to DENSE
+  deployment type future reservations.
+  Structure is [documented below](#nested_advanced_deployment_control).
+
 * `commitment_info` -
   (Optional)
   If not present, then FR will not deliver a new commitment or update an existing commitment.
@@ -258,6 +264,13 @@ The following arguments are supported:
 * `project_id` -
   (Optional)
   The project ID, should be same as the key of this project config in the parent map.
+
+<a name="nested_advanced_deployment_control"></a>The `advanced_deployment_control` block supports:
+
+* `reservation_operational_mode` -
+  (Optional)
+  Indicates chosen reservation operational mode for the future reservation.
+  Possible values are: `ALL_CAPACITY`, `HIGHLY_AVAILABLE_CAPACITY`.
 
 <a name="nested_commitment_info"></a>The `commitment_info` block supports:
 

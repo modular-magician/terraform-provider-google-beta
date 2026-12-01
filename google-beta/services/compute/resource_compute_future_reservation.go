@@ -191,6 +191,25 @@ character, which cannot be a dash.`,
 					},
 				},
 			},
+			"advanced_deployment_control": {
+				Type:     schema.TypeList,
+				Optional: true,
+				ForceNew: true,
+				Description: `Advanced control for cluster management, applicable only to DENSE
+deployment type future reservations.`,
+				MaxItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"reservation_operational_mode": {
+							Type:         schema.TypeString,
+							Optional:     true,
+							ForceNew:     true,
+							ValidateFunc: verify.ValidateEnum([]string{"ALL_CAPACITY", "HIGHLY_AVAILABLE_CAPACITY", ""}),
+							Description:  `Indicates chosen reservation operational mode for the future reservation. Possible values: ["ALL_CAPACITY", "HIGHLY_AVAILABLE_CAPACITY"]`,
+						},
+					},
+				},
+			},
 			"aggregate_reservation": {
 				Type:        schema.TypeList,
 				Optional:    true,
@@ -912,6 +931,12 @@ func resourceComputeFutureReservationCreate(d *schema.ResourceData, meta interfa
 		return err
 	} else if v, ok := d.GetOkExists("reservation_mode"); !tpgresource.IsEmptyValue(reflect.ValueOf(reservationModeProp)) && (ok || !reflect.DeepEqual(v, reservationModeProp)) {
 		obj["reservationMode"] = reservationModeProp
+	}
+	advancedDeploymentControlProp, err := expandComputeFutureReservationAdvancedDeploymentControl(d.Get("advanced_deployment_control"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("advanced_deployment_control"); !tpgresource.IsEmptyValue(reflect.ValueOf(advancedDeploymentControlProp)) && (ok || !reflect.DeepEqual(v, advancedDeploymentControlProp)) {
+		obj["advancedDeploymentControl"] = advancedDeploymentControlProp
 	}
 	commitmentInfoProp, err := expandComputeFutureReservationCommitmentInfo(d.Get("commitment_info"), d, config)
 	if err != nil {
@@ -2012,6 +2037,23 @@ func flattenComputeFutureReservationReservationMode(v interface{}, d *schema.Res
 	return v
 }
 
+func flattenComputeFutureReservationAdvancedDeploymentControl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["reservation_operational_mode"] =
+		flattenComputeFutureReservationAdvancedDeploymentControlReservationOperationalMode(original["reservationOperationalMode"], d, config)
+	return []interface{}{transformed}
+}
+func flattenComputeFutureReservationAdvancedDeploymentControlReservationOperationalMode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenComputeFutureReservationCommitmentInfo(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -2507,6 +2549,32 @@ func expandComputeFutureReservationDeploymentType(v interface{}, d tpgresource.T
 }
 
 func expandComputeFutureReservationReservationMode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandComputeFutureReservationAdvancedDeploymentControl(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedReservationOperationalMode, err := expandComputeFutureReservationAdvancedDeploymentControlReservationOperationalMode(original["reservation_operational_mode"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedReservationOperationalMode); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["reservationOperationalMode"] = transformedReservationOperationalMode
+	}
+
+	return transformed, nil
+}
+
+func expandComputeFutureReservationAdvancedDeploymentControlReservationOperationalMode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -3007,6 +3075,9 @@ func ResourceComputeFutureReservationFlatten(d *schema.ResourceData, meta interf
 		return fmt.Errorf("Error reading FutureReservation: %s", err)
 	}
 	if err = d.Set("reservation_mode", flattenComputeFutureReservationReservationMode(res["reservationMode"], d, config)); err != nil {
+		return fmt.Errorf("Error reading FutureReservation: %s", err)
+	}
+	if err = d.Set("advanced_deployment_control", flattenComputeFutureReservationAdvancedDeploymentControl(res["advancedDeploymentControl"], d, config)); err != nil {
 		return fmt.Errorf("Error reading FutureReservation: %s", err)
 	}
 	if err = d.Set("commitment_info", flattenComputeFutureReservationCommitmentInfo(res["commitmentInfo"], d, config)); err != nil {
