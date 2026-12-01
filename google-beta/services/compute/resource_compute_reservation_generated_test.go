@@ -66,6 +66,8 @@ func TestAccComputeReservation_reservationBasicExample(t *testing.T) {
 		"random_suffix":    randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/zones/{{zone}}/reservations", compute.ComputeReservationApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -110,6 +112,8 @@ func TestAccComputeReservation_reservationBasicBetaExample(t *testing.T) {
 		"reservation_name": "tf-test-gce-reservation" + randomSuffix,
 		"random_suffix":    randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/zones/{{zone}}/reservations", compute.ComputeReservationApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -160,6 +164,8 @@ func TestAccComputeReservation_reservationSourceInstanceTemplateExample(t *testi
 		"reservation_name":  "tf-test-gce-reservation-source-instance-template" + randomSuffix,
 		"random_suffix":     randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/zones/{{zone}}/reservations", compute.ComputeReservationApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -242,6 +248,8 @@ func TestAccComputeReservation_reservationSharingPolicyExample(t *testing.T) {
 		"reservation_name":  "tf-test-gce-reservation-sharing-policy" + randomSuffix,
 		"random_suffix":     randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/zones/{{zone}}/reservations", compute.ComputeReservationApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -327,6 +335,8 @@ func TestAccComputeReservation_sharedReservationBasicExample(t *testing.T) {
 		"reservation_name": "tf-test-gce-shared-reservation" + randomSuffix,
 		"random_suffix":    randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/zones/{{zone}}/reservations", compute.ComputeReservationApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -423,6 +433,8 @@ func TestAccComputeReservation_sharedReservationBetaExample(t *testing.T) {
 		"reservation_name": "tf-test-gce-shared-reservation-beta" + randomSuffix,
 		"random_suffix":    randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/zones/{{zone}}/reservations", compute.ComputeReservationApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -533,11 +545,12 @@ func testAccCheckComputeReservationDestroyProducer(t *testing.T) func(s *terrafo
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeReservationApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeReservation still exists at %s", url)

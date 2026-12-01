@@ -448,11 +448,23 @@ In addition to the arguments listed above, the following computed attributes are
 * `satisfies_pzs` -
   Reserved for future use.
 
+* `advanced_deployment_control` -
+  Advanced control for cluster management, applicable only to DENSE deployment
+  type reservations.
+  Structure is [documented below](#nested_advanced_deployment_control).
+
 * `resource_status` -
   Status information for Reservation resource.
   Structure is [documented below](#nested_resource_status).
 * `self_link` - The URI of the created resource.
 
+
+<a name="nested_advanced_deployment_control"></a>The `advanced_deployment_control` block contains:
+
+* `reservation_operational_mode` -
+  (Output)
+  Indicates chosen reservation operational mode for the reservation.
+  Possible values include `HIGHLY_AVAILABLE_CAPACITY` and `ALL_CAPACITY`.
 
 <a name="nested_resource_status"></a>The `resource_status` block contains:
 
@@ -555,6 +567,13 @@ In addition to the arguments listed above, the following computed attributes are
 * `maintenance_reasons` -
   (Output)
   The reasons for the maintenance. Only valid for vms.
+  Possible values include `FAILURE_CUSTOMER_REPORTED`, `FAILURE_DISK`, `FAILURE_GPU`,
+  `FAILURE_GPU_MULTIPLE_FAULTY_HOSTS_CUSTOMER_REPORTED`,
+  `FAILURE_GPU_NVLINK_SWITCH_CUSTOMER_REPORTED`, `FAILURE_GPU_TEMPERATURE`,
+  `FAILURE_GPU_XID`, `FAILURE_INFRA`, `FAILURE_INTERFACE`, `FAILURE_MEMORY`,
+  `FAILURE_NETWORK`, `FAILURE_NVLINK`, `FAILURE_REDUNDANT_HARDWARE_FAULT`,
+  `FAILURE_TPU`, `INFRASTRUCTURE_RELOCATION`, `MAINTENANCE_REASON_UNKNOWN`,
+  `PLANNED_NETWORK_UPDATE`, and `PLANNED_UPDATE`.
 
 <a name="nested_resource_status_health_info"></a>The `health_info` block contains:
 

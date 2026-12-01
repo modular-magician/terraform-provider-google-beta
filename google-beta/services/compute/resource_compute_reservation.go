@@ -108,6 +108,8 @@ func computeReservationProjectsDiffSuppress(k, old, new string, d *schema.Resour
 	return computeReservationShareSettingsSuppress(d, false)
 }
 
+const ComputeReservationApiVersion = "2026-11-01"
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -455,6 +457,22 @@ consume this reservation. Otherwise, it can be consumed by VMs with
 affinity for any reservation. Defaults to false.`,
 				Default: false,
 			},
+			"advanced_deployment_control": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Description: `Advanced control for cluster management, applicable only to DENSE deployment
+type reservations.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"reservation_operational_mode": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `Indicates chosen reservation operational mode for the reservation.
+Possible values include 'HIGHLY_AVAILABLE_CAPACITY' and 'ALL_CAPACITY'.`,
+						},
+					},
+				},
+			},
 			"commitment": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -582,9 +600,16 @@ reservations that are tied to a commitment.`,
 													Description: `Indicates whether the UpcomingMaintenance will be triggered on VM shutdown.`,
 												},
 												"maintenance_reasons": {
-													Type:        schema.TypeList,
-													Computed:    true,
-													Description: `The reasons for the maintenance. Only valid for vms.`,
+													Type:     schema.TypeList,
+													Computed: true,
+													Description: `The reasons for the maintenance. Only valid for vms.
+Possible values include 'FAILURE_CUSTOMER_REPORTED', 'FAILURE_DISK', 'FAILURE_GPU',
+'FAILURE_GPU_MULTIPLE_FAULTY_HOSTS_CUSTOMER_REPORTED',
+'FAILURE_GPU_NVLINK_SWITCH_CUSTOMER_REPORTED', 'FAILURE_GPU_TEMPERATURE',
+'FAILURE_GPU_XID', 'FAILURE_INFRA', 'FAILURE_INTERFACE', 'FAILURE_MEMORY',
+'FAILURE_NETWORK', 'FAILURE_NVLINK', 'FAILURE_REDUNDANT_HARDWARE_FAULT',
+'FAILURE_TPU', 'INFRASTRUCTURE_RELOCATION', 'MAINTENANCE_REASON_UNKNOWN',
+'PLANNED_NETWORK_UPDATE', and 'PLANNED_UPDATE'.`,
 													Elem: &schema.Schema{
 														Type: schema.TypeString,
 													},
@@ -779,14 +804,15 @@ func resourceComputeReservationCreate(d *schema.ResourceData, meta interface{}) 
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutCreate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutCreate),
+		Headers:    headers,
+		ApiVersion: ComputeReservationApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating Reservation: %s", err)
@@ -841,12 +867,13 @@ func resourceComputeReservationRead(d *schema.ResourceData, meta interface{}) er
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Headers:   headers,
+		Config:     config,
+		Method:     "GET",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Headers:    headers,
+		ApiVersion: ComputeReservationApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputeReservation %q", d.Id()))
@@ -864,11 +891,12 @@ func resourceComputeReservationRead(d *schema.ResourceData, meta interface{}) er
 	listUrl := fmt.Sprintf("%sprojects/%s/zones/%s/reservations/%s/reservationBlocks?alt=json&maxResults=500", transport_tpg.BaseUrl(Product, config), project, zone, name)
 
 	listRes, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   project,
-		RawURL:    listUrl,
-		UserAgent: userAgent,
+		Config:     config,
+		Method:     "GET",
+		Project:    project,
+		RawURL:     listUrl,
+		UserAgent:  userAgent,
+		ApiVersion: "2026-11-01",
 	})
 	if err != nil {
 		return fmt.Errorf("Error listing ReservationBlocks: %s", err)
@@ -1001,14 +1029,15 @@ func resourceComputeReservationUpdate(d *schema.ResourceData, meta interface{}) 
 
 		log.Printf("[DEBUG] Updating Reservation %q (paths=%v): %#v", d.Id(), paths, reqBody)
 		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-			Config:    config,
-			Method:    "PATCH",
-			Project:   billingProject,
-			RawURL:    patchURL,
-			UserAgent: userAgent,
-			Body:      reqBody,
-			Timeout:   d.Timeout(schema.TimeoutUpdate),
-			Headers:   make(http.Header),
+			Config:     config,
+			Method:     "PATCH",
+			Project:    billingProject,
+			RawURL:     patchURL,
+			UserAgent:  userAgent,
+			Body:       reqBody,
+			Timeout:    d.Timeout(schema.TimeoutUpdate),
+			Headers:    make(http.Header),
+			ApiVersion: "2026-11-01",
 		})
 		if err != nil {
 			return fmt.Errorf("Error updating Reservation %q: %s", d.Id(), err)
@@ -1208,14 +1237,15 @@ func resourceComputeReservationUpdate(d *schema.ResourceData, meta interface{}) 
 
 		log.Printf("[DEBUG] Resizing Reservation %q: %#v", d.Id(), resizeObj)
 		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-			Config:    config,
-			Method:    "POST",
-			Project:   billingProject,
-			RawURL:    resizeURL,
-			UserAgent: userAgent,
-			Body:      resizeObj,
-			Timeout:   d.Timeout(schema.TimeoutUpdate),
-			Headers:   make(http.Header),
+			Config:     config,
+			Method:     "POST",
+			Project:    billingProject,
+			RawURL:     resizeURL,
+			UserAgent:  userAgent,
+			Body:       resizeObj,
+			Timeout:    d.Timeout(schema.TimeoutUpdate),
+			Headers:    make(http.Header),
+			ApiVersion: "2026-11-01",
 		})
 		if err != nil {
 			return fmt.Errorf("Error updating Reservation %q: %s", d.Id(), err)
@@ -1272,14 +1302,15 @@ func resourceComputeReservationDelete(d *schema.ResourceData, meta interface{}) 
 
 	log.Printf("[DEBUG] Deleting Reservation %q", d.Id())
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "DELETE",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutDelete),
-		Headers:   headers,
+		Config:     config,
+		Method:     "DELETE",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutDelete),
+		Headers:    headers,
+		ApiVersion: ComputeReservationApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "Reservation")
@@ -1619,6 +1650,23 @@ func flattenComputeReservationLinkedCommitments(v interface{}, d *schema.Resourc
 }
 
 func flattenComputeReservationSatisfiesPzs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeReservationAdvancedDeploymentControl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["reservation_operational_mode"] =
+		flattenComputeReservationAdvancedDeploymentControlReservationOperationalMode(original["reservationOperationalMode"], d, config)
+	return []interface{}{transformed}
+}
+func flattenComputeReservationAdvancedDeploymentControlReservationOperationalMode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2519,6 +2567,9 @@ func ResourceComputeReservationFlatten(d *schema.ResourceData, meta interface{},
 		return fmt.Errorf("Error reading Reservation: %s", err)
 	}
 	if err = d.Set("satisfies_pzs", flattenComputeReservationSatisfiesPzs(res["satisfiesPzs"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Reservation: %s", err)
+	}
+	if err = d.Set("advanced_deployment_control", flattenComputeReservationAdvancedDeploymentControl(res["advancedDeploymentControl"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Reservation: %s", err)
 	}
 	if err = d.Set("resource_status", flattenComputeReservationResourceStatus(res["resourceStatus"], d, config)); err != nil {

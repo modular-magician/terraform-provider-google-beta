@@ -7,6 +7,7 @@ api_service_name: compute.googleapis.com
 api_version: beta
 api_resource_type_kind: Allocation
 fields:
+    - api_field: advancedDeploymentControl.reservationOperationalMode
     - field: block_names
       provider_only: true
     - api_field: commitment
