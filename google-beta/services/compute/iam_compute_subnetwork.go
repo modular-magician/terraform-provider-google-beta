@@ -52,6 +52,11 @@ func init() {
 		Type:        registry.SchemaTypeIAMResource,
 		Schema:      NewComputeSubnetworkIamMemberResource(),
 	}.Register()
+	registry.FrameworkListResource{
+		Name:        "google_compute_subnetwork_iam_member",
+		ProductName: "Compute",
+		Func:        NewComputeSubnetworkIamMemberListResource,
+	}.Register()
 	registry.Schema{
 		Name:        "google_compute_subnetwork_iam_policy",
 		ProductName: "Compute",
