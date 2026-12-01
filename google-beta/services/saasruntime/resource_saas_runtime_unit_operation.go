@@ -173,6 +173,13 @@ More info: https://kubernetes.io/docs/user-guide/annotations
 Please refer to the field 'effective_annotations' for all of the annotations present on the resource.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
 			},
+			"cancel": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				ForceNew: true,
+				Description: `When true, attempt to cancel the operation. Cancellation may fail if the
+operation is already executing. (Optional)`,
+			},
 			"deprovision": {
 				Type:     schema.TypeList,
 				Optional: true,
@@ -185,6 +192,30 @@ provisioned.`,
 					Schema: map[string]*schema.Schema{},
 				},
 			},
+			"duration_limits": {
+				Type:     schema.TypeList,
+				Optional: true,
+				ForceNew: true,
+				Description: `Defines the duration limits for this specific UnitOperation instance.
+These settings override any default duration limits set on the UnitKind.`,
+				MaxItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"unit_operation_timeout": {
+							Type:     schema.TypeString,
+							Optional: true,
+							ForceNew: true,
+							Description: `The maximum duration a UnitOperation is allowed to execute in the
+RUNNING state.
+- Minimum value: 60 seconds (1 minute)
+- Maximum value: 604800 seconds (7 days)
+If this field is not set, or if the provided value falls outside the
+allowed range, the system will use a default timeout of 10800 seconds (3 hours).
+In duration format, e.g. "180s".`,
+						},
+					},
+				},
+			},
 			"labels": {
 				Type:     schema.TypeMap,
 				Optional: true,
@@ -194,6 +225,15 @@ similar to Kubernetes resource labels.
 **Note**: This field is non-authoritative, and will only manage the labels present in your configuration.
 Please refer to the field 'effective_labels' for all of the labels present on the resource.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
+			},
+			"parent_unit_operation": {
+				Type:     schema.TypeString,
+				Optional: true,
+				ForceNew: true,
+				Description: `Reference to parent resource: UnitOperation. If an operation needs to
+create other operations as part of its workflow, each of the child
+operations should have this field set to the parent. This can be used for
+tracing. (Optional)`,
 			},
 			"provision": {
 				Type:     schema.TypeList,
@@ -242,6 +282,33 @@ BOOL`,
 							Optional:    true,
 							ForceNew:    true,
 							Description: `Reference to the Release object to use for the Unit. (optional).`,
+						},
+					},
+				},
+			},
+			"rollout": {
+				Type:     schema.TypeString,
+				Optional: true,
+				ForceNew: true,
+				Description: `Specifies which rollout created this Unit Operation. This cannot be
+modified and is used for filtering purposes only. If a dependent unit and
+unit operation are created as part of another unit operation, they will use
+the same rolloutId.`,
+			},
+			"schedule": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				ForceNew:    true,
+				Description: `When to schedule this operation.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"start_time": {
+							Type:     schema.TypeString,
+							Optional: true,
+							ForceNew: true,
+							Description: `Start of operation. If not set, will be set to the start of the next
+window. (optional)`,
 						},
 					},
 				},
@@ -466,17 +533,47 @@ func resourceSaasRuntimeUnitOperationCreate(d *schema.ResourceData, meta interfa
 	}
 
 	obj := make(map[string]interface{})
+	cancelProp, err := expandSaasRuntimeUnitOperationCancel(d.Get("cancel"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("cancel"); !tpgresource.IsEmptyValue(reflect.ValueOf(cancelProp)) && (ok || !reflect.DeepEqual(v, cancelProp)) {
+		obj["cancel"] = cancelProp
+	}
 	deprovisionProp, err := expandSaasRuntimeUnitOperationDeprovision(d.Get("deprovision"), d, config)
 	if err != nil {
 		return err
 	} else if v, ok := d.GetOkExists("deprovision"); ok || !reflect.DeepEqual(v, deprovisionProp) {
 		obj["deprovision"] = deprovisionProp
 	}
+	durationLimitsProp, err := expandSaasRuntimeUnitOperationDurationLimits(d.Get("duration_limits"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("duration_limits"); !tpgresource.IsEmptyValue(reflect.ValueOf(durationLimitsProp)) && (ok || !reflect.DeepEqual(v, durationLimitsProp)) {
+		obj["durationLimits"] = durationLimitsProp
+	}
+	parentUnitOperationProp, err := expandSaasRuntimeUnitOperationParentUnitOperation(d.Get("parent_unit_operation"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("parent_unit_operation"); !tpgresource.IsEmptyValue(reflect.ValueOf(parentUnitOperationProp)) && (ok || !reflect.DeepEqual(v, parentUnitOperationProp)) {
+		obj["parentUnitOperation"] = parentUnitOperationProp
+	}
 	provisionProp, err := expandSaasRuntimeUnitOperationProvision(d.Get("provision"), d, config)
 	if err != nil {
 		return err
 	} else if v, ok := d.GetOkExists("provision"); !tpgresource.IsEmptyValue(reflect.ValueOf(provisionProp)) && (ok || !reflect.DeepEqual(v, provisionProp)) {
 		obj["provision"] = provisionProp
+	}
+	rolloutProp, err := expandSaasRuntimeUnitOperationRollout(d.Get("rollout"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("rollout"); !tpgresource.IsEmptyValue(reflect.ValueOf(rolloutProp)) && (ok || !reflect.DeepEqual(v, rolloutProp)) {
+		obj["rollout"] = rolloutProp
+	}
+	scheduleProp, err := expandSaasRuntimeUnitOperationSchedule(d.Get("schedule"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("schedule"); !tpgresource.IsEmptyValue(reflect.ValueOf(scheduleProp)) && (ok || !reflect.DeepEqual(v, scheduleProp)) {
+		obj["schedule"] = scheduleProp
 	}
 	unitProp, err := expandSaasRuntimeUnitOperationUnit(d.Get("unit"), d, config)
 	if err != nil {
@@ -869,6 +966,10 @@ func flattenSaasRuntimeUnitOperationAnnotations(v interface{}, d *schema.Resourc
 	return transformed
 }
 
+func flattenSaasRuntimeUnitOperationCancel(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenSaasRuntimeUnitOperationConditions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -924,6 +1025,23 @@ func flattenSaasRuntimeUnitOperationDeprovision(v interface{}, d *schema.Resourc
 	return []interface{}{transformed}
 }
 
+func flattenSaasRuntimeUnitOperationDurationLimits(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["unit_operation_timeout"] =
+		flattenSaasRuntimeUnitOperationDurationLimitsUnitOperationTimeout(original["unitOperationTimeout"], d, config)
+	return []interface{}{transformed}
+}
+func flattenSaasRuntimeUnitOperationDurationLimitsUnitOperationTimeout(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenSaasRuntimeUnitOperationEngineState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -952,6 +1070,10 @@ func flattenSaasRuntimeUnitOperationLabels(v interface{}, d *schema.ResourceData
 }
 
 func flattenSaasRuntimeUnitOperationName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenSaasRuntimeUnitOperationParentUnitOperation(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1004,6 +1126,27 @@ func flattenSaasRuntimeUnitOperationProvisionInputVariablesVariable(v interface{
 }
 
 func flattenSaasRuntimeUnitOperationProvisionRelease(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenSaasRuntimeUnitOperationRollout(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenSaasRuntimeUnitOperationSchedule(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["start_time"] =
+		flattenSaasRuntimeUnitOperationScheduleStartTime(original["startTime"], d, config)
+	return []interface{}{transformed}
+}
+func flattenSaasRuntimeUnitOperationScheduleStartTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1098,6 +1241,10 @@ func flattenSaasRuntimeUnitOperationEffectiveLabels(v interface{}, d *schema.Res
 	return v
 }
 
+func expandSaasRuntimeUnitOperationCancel(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandSaasRuntimeUnitOperationDeprovision(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	if v == nil {
 		return nil, nil
@@ -1114,6 +1261,36 @@ func expandSaasRuntimeUnitOperationDeprovision(v interface{}, d tpgresource.Terr
 	transformed := make(map[string]interface{})
 
 	return transformed, nil
+}
+
+func expandSaasRuntimeUnitOperationDurationLimits(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedUnitOperationTimeout, err := expandSaasRuntimeUnitOperationDurationLimitsUnitOperationTimeout(original["unit_operation_timeout"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedUnitOperationTimeout); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["unitOperationTimeout"] = transformedUnitOperationTimeout
+	}
+
+	return transformed, nil
+}
+
+func expandSaasRuntimeUnitOperationDurationLimitsUnitOperationTimeout(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandSaasRuntimeUnitOperationParentUnitOperation(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
 }
 
 func expandSaasRuntimeUnitOperationProvision(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -1197,6 +1374,36 @@ func expandSaasRuntimeUnitOperationProvisionInputVariablesVariable(v interface{}
 }
 
 func expandSaasRuntimeUnitOperationProvisionRelease(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandSaasRuntimeUnitOperationRollout(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandSaasRuntimeUnitOperationSchedule(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedStartTime, err := expandSaasRuntimeUnitOperationScheduleStartTime(original["start_time"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedStartTime); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["startTime"] = transformedStartTime
+	}
+
+	return transformed, nil
+}
+
+func expandSaasRuntimeUnitOperationScheduleStartTime(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1316,6 +1523,9 @@ func ResourceSaasRuntimeUnitOperationFlatten(d *schema.ResourceData, meta interf
 	if err = d.Set("annotations", flattenSaasRuntimeUnitOperationAnnotations(res["annotations"], d, config)); err != nil {
 		return fmt.Errorf("Error reading UnitOperation: %s", err)
 	}
+	if err = d.Set("cancel", flattenSaasRuntimeUnitOperationCancel(res["cancel"], d, config)); err != nil {
+		return fmt.Errorf("Error reading UnitOperation: %s", err)
+	}
 	if err = d.Set("conditions", flattenSaasRuntimeUnitOperationConditions(res["conditions"], d, config)); err != nil {
 		return fmt.Errorf("Error reading UnitOperation: %s", err)
 	}
@@ -1323,6 +1533,9 @@ func ResourceSaasRuntimeUnitOperationFlatten(d *schema.ResourceData, meta interf
 		return fmt.Errorf("Error reading UnitOperation: %s", err)
 	}
 	if err = d.Set("deprovision", flattenSaasRuntimeUnitOperationDeprovision(res["deprovision"], d, config)); err != nil {
+		return fmt.Errorf("Error reading UnitOperation: %s", err)
+	}
+	if err = d.Set("duration_limits", flattenSaasRuntimeUnitOperationDurationLimits(res["durationLimits"], d, config)); err != nil {
 		return fmt.Errorf("Error reading UnitOperation: %s", err)
 	}
 	if err = d.Set("engine_state", flattenSaasRuntimeUnitOperationEngineState(res["engineState"], d, config)); err != nil {
@@ -1340,7 +1553,16 @@ func ResourceSaasRuntimeUnitOperationFlatten(d *schema.ResourceData, meta interf
 	if err = d.Set("name", flattenSaasRuntimeUnitOperationName(res["name"], d, config)); err != nil {
 		return fmt.Errorf("Error reading UnitOperation: %s", err)
 	}
+	if err = d.Set("parent_unit_operation", flattenSaasRuntimeUnitOperationParentUnitOperation(res["parentUnitOperation"], d, config)); err != nil {
+		return fmt.Errorf("Error reading UnitOperation: %s", err)
+	}
 	if err = d.Set("provision", flattenSaasRuntimeUnitOperationProvision(res["provision"], d, config)); err != nil {
+		return fmt.Errorf("Error reading UnitOperation: %s", err)
+	}
+	if err = d.Set("rollout", flattenSaasRuntimeUnitOperationRollout(res["rollout"], d, config)); err != nil {
+		return fmt.Errorf("Error reading UnitOperation: %s", err)
+	}
+	if err = d.Set("schedule", flattenSaasRuntimeUnitOperationSchedule(res["schedule"], d, config)); err != nil {
 		return fmt.Errorf("Error reading UnitOperation: %s", err)
 	}
 	if err = d.Set("state", flattenSaasRuntimeUnitOperationState(res["state"], d, config)); err != nil {

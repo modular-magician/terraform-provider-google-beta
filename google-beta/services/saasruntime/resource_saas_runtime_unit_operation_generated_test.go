@@ -229,6 +229,14 @@ resource "google_saas_runtime_unit_operation" "provision_unit_operation" {
       type     = "STRING"
     }
   }
+  duration_limits {
+    unit_operation_timeout = "3600s"
+  }
+  cancel = false
+  schedule {
+    start_time = "2026-01-01T00:00:00Z"
+  }
+  rollout = "projects/%{project}/locations/${local.location}/rollouts/test-rollout"
   labels = {
     "label-one" : "foo"
   }
@@ -238,11 +246,12 @@ resource "google_saas_runtime_unit_operation" "provision_unit_operation" {
 }
 
 resource "google_saas_runtime_unit_operation" "noop_upgrade_unit_operation" {
-  depends_on        = [google_saas_runtime_unit_operation.provision_unit_operation]
-  location          = local.location
-  unit_operation_id = "%{upgrade_operation_name}"
-  unit              = google_saas_runtime_unit.example_unit.id
-  wait_for_completion = true
+  depends_on            = [google_saas_runtime_unit_operation.provision_unit_operation]
+  location              = local.location
+  unit_operation_id     = "%{upgrade_operation_name}"
+  unit                  = google_saas_runtime_unit.example_unit.id
+  parent_unit_operation = google_saas_runtime_unit_operation.provision_unit_operation.id
+  wait_for_completion   = true
 
   upgrade {
     release = google_saas_runtime_release.example_release.id
