@@ -133,6 +133,10 @@ The following arguments are supported:
   (Optional)
   The name of the BigQuery Table/View column hosting data for this version. If no value is provided, will use featureId.
 
+* `point_of_contact` -
+  (Optional)
+  Entity responsible for maintaining this feature. Can be comma separated list of email addresses or URIs.
+
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
 

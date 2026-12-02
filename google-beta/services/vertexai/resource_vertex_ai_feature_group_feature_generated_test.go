@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -242,6 +243,158 @@ resource "google_bigquery_table" "sample_table" {
     },
     {
         "name": "string_feature",
+        "type": "STRING",
+        "mode": "NULLABLE"
+    },
+    {
+        "name": "feature_timestamp",
+        "type": "TIMESTAMP",
+        "mode": "NULLABLE"
+    }
+]
+EOF
+}
+`, context)
+}
+
+func TestAccVertexAIFeatureGroupFeature_vertexAiFeatureGroupFeaturePointOfContactExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"feature_group_name": "tf_test_example_feature_group" + randomSuffix,
+		"job_id":             "tf_test_job_load" + randomSuffix,
+		"name":               "tf_test_example_feature" + randomSuffix,
+		"point_of_contact":   "test@example.com",
+		"random_suffix":      randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"feature_group_name": "tf_test_example_feature_group" + randomSuffix,
+		"job_id":             "tf_test_job_load" + randomSuffix,
+		"name":               "tf_test_example_feature" + randomSuffix,
+		"point_of_contact":   "updated@example.com",
+		"random_suffix":      randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"feature_group_name": "tf_test_example_feature_group" + randomSuffix,
+		"job_id":             "tf_test_job_load" + randomSuffix,
+		"name":               "tf_test_example_feature" + randomSuffix,
+		"point_of_contact":   nil,
+		"random_suffix":      randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAIFeatureGroupFeatureDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAIFeatureGroupFeature_vertexAiFeatureGroupFeaturePointOfContactExample(context),
+			},
+			{
+				ResourceName:            "google_vertex_ai_feature_group_feature.feature_group_feature",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"feature_group", "labels", "name", "region", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_feature_group_feature.feature_group_feature",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccVertexAIFeatureGroupFeature_vertexAiFeatureGroupFeaturePointOfContactExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vertex_ai_feature_group_feature.feature_group_feature", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_vertex_ai_feature_group_feature.feature_group_feature",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"feature_group", "labels", "name", "region", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_feature_group_feature.feature_group_feature",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccVertexAIFeatureGroupFeature_vertexAiFeatureGroupFeaturePointOfContactExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vertex_ai_feature_group_feature.feature_group_feature", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_vertex_ai_feature_group_feature.feature_group_feature",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"feature_group", "labels", "name", "region", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_feature_group_feature.feature_group_feature",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVertexAIFeatureGroupFeature_vertexAiFeatureGroupFeaturePointOfContactExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_feature_group_feature" "feature_group_feature" {
+  name = "%{name}"
+  region = "us-central1"
+  feature_group = google_vertex_ai_feature_group.sample_feature_group.name
+  description = "A sample feature"
+  point_of_contact = "%{point_of_contact}"
+}
+
+
+resource "google_vertex_ai_feature_group" "sample_feature_group" {
+  name = "%{feature_group_name}"
+  description = "A sample feature group"
+  region = "us-central1"
+  big_query {
+    big_query_source {
+        # The source table must have a column named 'feature_timestamp' of type TIMESTAMP.
+        input_uri = "bq://${google_bigquery_table.sample_table.project}.${google_bigquery_table.sample_table.dataset_id}.${google_bigquery_table.sample_table.table_id}"
+    }
+    entity_id_columns = ["feature_id"]
+  }
+}
+
+resource "google_bigquery_dataset" "sample_dataset" {
+  dataset_id                  = "%{job_id}_dataset"
+  friendly_name               = "test"
+  description                 = "This is a test description"
+  location                    = "US"
+}
+
+resource "google_bigquery_table" "sample_table" {
+  deletion_protection = false
+  dataset_id = google_bigquery_dataset.sample_dataset.dataset_id
+  table_id   = "%{job_id}_table"
+
+  schema = <<EOF
+[
+    {
+        "name": "feature_id",
+        "type": "STRING",
+        "mode": "NULLABLE"
+    },
+    {
+        "name": "%{name}",
         "type": "STRING",
         "mode": "NULLABLE"
     },
