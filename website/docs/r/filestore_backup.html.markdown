@@ -71,6 +71,46 @@ resource "google_filestore_backup" "backup" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=filestore_backup_cmek&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Filestore Backup Cmek
+
+
+```hcl
+resource "google_filestore_instance" "instance" {
+  name     = "fs-inst-cmek"
+  location = "us-central1"
+  tier     = "ENTERPRISE"
+
+  file_shares {
+    capacity_gb = 1024
+    name        = "share1"
+  }
+
+  networks {
+    network = "default"
+    modes   = ["MODE_IPV4"]
+  }
+}
+
+resource "google_filestore_backup" "backup" {
+  name              = "fs-bkup-cmek"
+  location          = "us-central1"
+  description       = "This is a filestore backup with CMEK for the test instance"
+  source_instance   = google_filestore_instance.instance.id
+  source_file_share = "share1"
+  kms_key_name      = "kms-key"
+
+  labels = {
+    "files"       = "label1"
+    "other-label" = "label2"
+  }
+}
+```
 
 ## Argument Reference
 
@@ -110,6 +150,10 @@ The following arguments are supported:
 
   **Note**: This field is non-authoritative, and will only manage the labels present in your configuration.
   Please refer to the field `effective_labels` for all of the labels present on the resource.
+
+* `kms_key_name` -
+  (Optional)
+  KMS key name used for data encryption.
 
 * `tags` -
   (Optional)
@@ -152,9 +196,6 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `download_bytes` -
   Amount of bytes that will be downloaded if the backup is restored.
-
-* `kms_key_name` -
-  KMS key name used for data encryption.
 
 * `terraform_labels` -
   The combination of labels configured directly on the resource
