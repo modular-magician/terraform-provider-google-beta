@@ -514,6 +514,11 @@ The following arguments are supported:
   Configuration for vector search. It contains the required configurations to create an index from source data, so that approximate nearest neighbor (a.k.a ANN) algorithms search can be performed during online serving.
   Structure is [documented below](#nested_vector_search_config).
 
+* `service_agent_type` -
+  (Optional)
+  Service agent type used during data sync. By default, the Vertex AI Service Agent is used. When using an IAM Policy to isolate this FeatureView within a project, a separate service account should be provisioned by setting this field to `SERVICE_AGENT_TYPE_FEATURE_VIEW`. This will generate a separate service account to access the BigQuery source table.
+  Possible values are: `SERVICE_AGENT_TYPE_PROJECT`, `SERVICE_AGENT_TYPE_FEATURE_VIEW`.
+
 * `region` -
   (Optional)
   The region for the resource. It should be the same as the featureonlinestore region.
