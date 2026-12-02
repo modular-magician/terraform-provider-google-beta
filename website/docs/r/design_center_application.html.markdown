@@ -142,6 +142,12 @@ The following arguments are supported:
   APIs that the deployment needs.
   Structure is [documented below](#nested_roles_apis_config).
 
+* `iac_engine_config` -
+  (Optional)
+  The IaC engine configuration for the application. Overrides the IaC
+  engine configuration of the application template.
+  Structure is [documented below](#nested_iac_engine_config).
+
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
 
@@ -394,6 +400,21 @@ The following arguments are supported:
 * `system_provided` -
   (Output)
   Whether Application Design Center added the API.
+
+<a name="nested_iac_engine_config"></a>The `iac_engine_config` block supports:
+
+* `engine` -
+  (Optional)
+  The IaC engine. Possible values include `TERRAFORM` and `OPENTOFU`.
+  Defaults to `TERRAFORM` if `version_constraint` is set; otherwise the
+  service default engine is used. See the
+  [REST API documentation](https://cloud.google.com/application-design-center/docs/reference/rest/v1/projects.locations.spaces.applications)
+  for all supported values.
+
+* `version_constraint` -
+  (Optional)
+  The version of the IaC engine, for example `1.5.7`. Only exact
+  versions are currently supported.
 
 ## Attributes Reference
 

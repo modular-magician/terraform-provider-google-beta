@@ -55,6 +55,8 @@ fields:
     - api_field: deploymentTarget.gkeDeploymentTarget.namespace
     - api_field: description
     - api_field: displayName
+    - api_field: iacEngineConfig.engine
+    - api_field: iacEngineConfig.versionConstraint
     - field: location
       provider_only: true
     - api_field: name
