@@ -40,7 +40,7 @@ func init() {
 		Name:        "google_discovery_engine_data_store_iam_binding",
 		ProductName: "DiscoveryEngine",
 		Type:        registry.SchemaTypeIAMResource,
-		Schema:      tpgiamresource.ResourceIamBinding(DiscoveryEngineDataStoreIamSchema, DiscoveryEngineDataStoreIamUpdaterProducer, DiscoveryEngineDataStoreIdParseFunc),
+		Schema:      NewDiscoveryEngineDataStoreIamBindingResource(),
 	}.Register()
 	registry.Schema{
 		Name:        "google_discovery_engine_data_store_iam_member",
@@ -67,6 +67,18 @@ func init() {
 // list resource, so both stay in sync.
 func NewDiscoveryEngineDataStoreIamMemberResource() *schema.Resource {
 	return tpgiamresource.ResourceIamMember(
+		DiscoveryEngineDataStoreIamSchema,
+		DiscoveryEngineDataStoreIamUpdaterProducer,
+		DiscoveryEngineDataStoreIdParseFunc,
+		tpgiamresource.IamWithParentResourceIdentity(DiscoveryEngineDataStoreIamParentParentResourceIdentityParser),
+	)
+}
+
+// NewDiscoveryEngineDataStoreIamBindingResource returns the google_discovery_engine_data_store_iam_binding
+// managed resource. It is shared by the managed resource registration and the
+// list resource, so both stay in sync.
+func NewDiscoveryEngineDataStoreIamBindingResource() *schema.Resource {
+	return tpgiamresource.ResourceIamBinding(
 		DiscoveryEngineDataStoreIamSchema,
 		DiscoveryEngineDataStoreIamUpdaterProducer,
 		DiscoveryEngineDataStoreIdParseFunc,

@@ -61,6 +61,9 @@ func TestAccComputeBackendServiceIamBindingGenerated(t *testing.T) {
 	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendServices", compute.ComputeBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
+		TerraformVersionChecks: []tfversion.TerraformVersionCheck{
+			tfversion.RequireAbove(tfversion.Version1_12_0), // resource identity min version
+		},
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
 		Steps: []resource.TestStep{
@@ -82,6 +85,11 @@ func TestAccComputeBackendServiceIamBindingGenerated(t *testing.T) {
 				ImportStateIdFunc: generateComputeBackendServiceIAMBindingStateID("google_compute_backend_service_iam_binding.foo"),
 				ImportState:       true,
 				ImportStateVerify: true,
+			},
+			{
+				ResourceName:    "google_compute_backend_service_iam_binding.foo",
+				ImportState:     true,
+				ImportStateKind: resource.ImportBlockWithResourceIdentity,
 			},
 		},
 	})
