@@ -202,6 +202,34 @@ Please refer to the field 'effective_annotations' for all of the annotations pre
 Please refer to the field 'effective_labels' for all of the labels present on the resource.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
 			},
+			"persistent_directories": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Optional: true,
+				Description: `Directories to persist across workstation sessions. Persistent directories are created
+with the settings defined in the parent workstation configuration, and can be resized by
+setting 'size_gb'. A persistent directory can only be resized while the workstation is
+stopped, and the new size takes effect the next time the workstation starts.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"mount_path": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Optional: true,
+							ForceNew: true,
+							Description: `The mount path of the persistent directory. Must match the mount path of a
+persistent directory defined in the parent workstation configuration.`,
+						},
+						"size_gb": {
+							Type:     schema.TypeInt,
+							Computed: true,
+							Optional: true,
+							Description: `Size of the persistent directory in GB. Must be at least the size defined in the
+parent workstation configuration. The size can only be increased.`,
+						},
+					},
+				},
+			},
 			"source_workstation": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -304,6 +332,12 @@ func resourceWorkstationsWorkstationCreate(d *schema.ResourceData, meta interfac
 	} else if v, ok := d.GetOkExists("source_workstation"); !tpgresource.IsEmptyValue(reflect.ValueOf(sourceWorkstationProp)) && (ok || !reflect.DeepEqual(v, sourceWorkstationProp)) {
 		obj["sourceWorkstation"] = sourceWorkstationProp
 	}
+	persistentDirectoriesProp, err := expandWorkstationsWorkstationPersistentDirectories(d.Get("persistent_directories"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("persistent_directories"); !tpgresource.IsEmptyValue(reflect.ValueOf(persistentDirectoriesProp)) && (ok || !reflect.DeepEqual(v, persistentDirectoriesProp)) {
+		obj["persistentDirectories"] = persistentDirectoriesProp
+	}
 	effectiveLabelsProp, err := expandWorkstationsWorkstationEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
 		return err
@@ -371,6 +405,93 @@ func resourceWorkstationsWorkstationCreate(d *schema.ResourceData, meta interfac
 		// The resource didn't actually create
 		d.SetId("")
 		return fmt.Errorf("Error waiting to create Workstation: %s", err)
+	}
+
+	// CreateWorkstation ignores persistentDirectories: each persistent directory is
+	// created with the size defined in the workstation config. Resize the persistent
+	// directories whose configured size differs from the size reported by the API,
+	// which omits the size until the disk has been provisioned.
+	if pds, ok := persistentDirectoriesProp.([]interface{}); ok && len(pds) > 0 {
+		pdUrl, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/workstationClusters/{{workstation_cluster_id}}/workstationConfigs/{{workstation_config_id}}/workstations/{{workstation_id}}")
+		if err != nil {
+			return err
+		}
+
+		getRes, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+			Config:    config,
+			Method:    "GET",
+			Project:   billingProject,
+			RawURL:    pdUrl,
+			UserAgent: userAgent,
+			Timeout:   d.Timeout(schema.TimeoutCreate),
+			Headers:   headers,
+		})
+		if err != nil {
+			return fmt.Errorf("Error reading Workstation %q after creation: %s", d.Id(), err)
+		}
+
+		currentSizes := make(map[string]int)
+		currentPds, _ := getRes["persistentDirectories"].([]interface{})
+		for _, raw := range currentPds {
+			currentPd, ok := raw.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			mountPath, _ := currentPd["mountPath"].(string)
+			if sizeGb, ok := currentPd["sizeGb"].(float64); ok {
+				currentSizes[mountPath] = int(sizeGb)
+			}
+		}
+
+		resizePds := make([]interface{}, 0, len(pds))
+		for _, raw := range pds {
+			pd, ok := raw.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			// Without size_gb, the persistent directory keeps the size defined in the workstation config.
+			sizeGb, ok := pd["sizeGb"].(int)
+			if !ok {
+				continue
+			}
+			mountPath, _ := pd["mountPath"].(string)
+			if currentSize, ok := currentSizes[mountPath]; ok && currentSize == sizeGb {
+				continue
+			}
+			resizePds = append(resizePds, pd)
+		}
+
+		if len(resizePds) > 0 {
+			patchObj := map[string]interface{}{
+				"persistentDirectories": resizePds,
+			}
+			patchUrl, err := transport_tpg.AddQueryParams(pdUrl, map[string]string{"updateMask": "persistentDirectories"})
+			if err != nil {
+				return err
+			}
+
+			log.Printf("[DEBUG] Resizing persistent directories after creating Workstation %q: %#v", d.Id(), patchObj)
+			patchRes, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+				Config:    config,
+				Method:    "PATCH",
+				Project:   billingProject,
+				RawURL:    patchUrl,
+				UserAgent: userAgent,
+				Body:      patchObj,
+				Timeout:   d.Timeout(schema.TimeoutCreate),
+				Headers:   headers,
+			})
+			if err != nil {
+				return fmt.Errorf("Error resizing persistent directories after creating Workstation %q: %s", d.Id(), err)
+			}
+
+			err = WorkstationsOperationWaitTime(
+				config, patchRes, project, tpgresource.LocationFromId(d.Id()), "Resizing Workstation persistent directories", userAgent,
+				d.Timeout(schema.TimeoutCreate))
+			if err != nil {
+				return fmt.Errorf("Error waiting to resize persistent directories of Workstation %q: %s", d.Id(), err)
+			}
+		}
 	}
 
 	log.Printf("[DEBUG] Finished creating Workstation %q: %#v", d.Id(), res)
@@ -584,6 +705,12 @@ func resourceWorkstationsWorkstationUpdate(d *schema.ResourceData, meta interfac
 	} else if v, ok := d.GetOkExists("env"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, envProp)) {
 		obj["env"] = envProp
 	}
+	persistentDirectoriesProp, err := expandWorkstationsWorkstationPersistentDirectories(d.Get("persistent_directories"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("persistent_directories"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, persistentDirectoriesProp)) {
+		obj["persistentDirectories"] = persistentDirectoriesProp
+	}
 	effectiveLabelsProp, err := expandWorkstationsWorkstationEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
 		return err
@@ -615,6 +742,10 @@ func resourceWorkstationsWorkstationUpdate(d *schema.ResourceData, meta interfac
 
 	if d.HasChange("env") {
 		updateMask = append(updateMask, "env")
+	}
+
+	if d.HasChange("persistent_directories") {
+		updateMask = append(updateMask, "persistentDirectories")
 	}
 
 	if d.HasChange("effective_labels") {
@@ -818,6 +949,47 @@ func flattenWorkstationsWorkstationSourceWorkstation(v interface{}, d *schema.Re
 	return v
 }
 
+func flattenWorkstationsWorkstationPersistentDirectories(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"mount_path": flattenWorkstationsWorkstationPersistentDirectoriesMountPath(original["mountPath"], d, config),
+			"size_gb":    flattenWorkstationsWorkstationPersistentDirectoriesSizeGb(original["sizeGb"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenWorkstationsWorkstationPersistentDirectoriesMountPath(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenWorkstationsWorkstationPersistentDirectoriesSizeGb(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
 func flattenWorkstationsWorkstationTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -857,6 +1029,46 @@ func expandWorkstationsWorkstationEnv(v interface{}, d tpgresource.TerraformReso
 }
 
 func expandWorkstationsWorkstationSourceWorkstation(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandWorkstationsWorkstationPersistentDirectories(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedMountPath, err := expandWorkstationsWorkstationPersistentDirectoriesMountPath(original["mount_path"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedMountPath); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["mountPath"] = transformedMountPath
+		}
+
+		transformedSizeGb, err := expandWorkstationsWorkstationPersistentDirectoriesSizeGb(original["size_gb"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedSizeGb); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["sizeGb"] = transformedSizeGb
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandWorkstationsWorkstationPersistentDirectoriesMountPath(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandWorkstationsWorkstationPersistentDirectoriesSizeGb(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -913,6 +1125,9 @@ func ResourceWorkstationsWorkstationFlatten(d *schema.ResourceData, meta interfa
 		return fmt.Errorf("Error reading Workstation: %s", err)
 	}
 	if err = d.Set("source_workstation", flattenWorkstationsWorkstationSourceWorkstation(res["sourceWorkstation"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Workstation: %s", err)
+	}
+	if err = d.Set("persistent_directories", flattenWorkstationsWorkstationPersistentDirectories(res["persistentDirectories"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Workstation: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenWorkstationsWorkstationTerraformLabels(res["labels"], d, config)); err != nil {
