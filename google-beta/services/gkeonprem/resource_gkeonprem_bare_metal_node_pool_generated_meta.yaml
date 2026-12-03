@@ -20,6 +20,9 @@ fields:
       provider_only: true
     - field: name
       provider_only: true
+    - api_field: nodePoolConfig.kubeletConfig.registryBurst
+    - api_field: nodePoolConfig.kubeletConfig.registryPullQps
+    - api_field: nodePoolConfig.kubeletConfig.serializeImagePullsDisabled
     - api_field: nodePoolConfig.labels
     - api_field: nodePoolConfig.nodeConfigs.labels
     - api_field: nodePoolConfig.nodeConfigs.nodeIp
@@ -37,5 +40,7 @@ fields:
     - api_field: status.errorMessage
     - api_field: uid
     - api_field: updateTime
+    - api_field: upgradePolicy.parallelUpgradeConfig.concurrentNodes
+    - api_field: upgradePolicy.parallelUpgradeConfig.minimumAvailableNodes
     - field: deletion_policy
       provider_only: true
