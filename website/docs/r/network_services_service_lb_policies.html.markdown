@@ -209,7 +209,7 @@ The following arguments are supported:
   Structure is [documented below](#nested_failover_config).
 
 * `isolation_config` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   Configuration to provide isolation support for the associated Backend Service.
   Structure is [documented below](#nested_isolation_config).
 
@@ -239,12 +239,12 @@ The following arguments are supported:
 <a name="nested_isolation_config"></a>The `isolation_config` block supports:
 
 * `isolation_granularity` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   The isolation granularity of the load balancer.
   Possible values are: `ISOLATION_GRANULARITY_UNSPECIFIED`, `REGION`.
 
 * `isolation_mode` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   The isolation mode of the load balancer.
   Default value is `NEAREST`.
   Possible values are: `ISOLATION_MODE_UNSPECIFIED`, `NEAREST`, `STRICT`.
