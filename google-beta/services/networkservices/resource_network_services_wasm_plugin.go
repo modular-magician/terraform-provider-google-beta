@@ -53,6 +53,14 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+func isWasmPluginKmsKeyAddedOrRemoved(_ context.Context, old, new, _ interface{}) bool {
+	oldStr, _ := old.(string)
+	newStr, _ := new.(string)
+	// WasmPlugin supports rotating between two KMS keys in place,
+	// but adding or removing CMEK after creation is rejected by the API.
+	return (oldStr == "" && newStr != "") || (oldStr != "" && newStr == "")
+}
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -111,6 +119,7 @@ func ResourceNetworkServicesWasmPlugin() *schema.Resource {
 		},
 
 		CustomizeDiff: customdiff.All(
+			customdiff.ForceNewIfChange("kms_key_name", isWasmPluginKmsKeyAddedOrRemoved),
 			tpgresource.SetLabelsDiff,
 			tpgresource.DefaultProviderProject,
 			tpgresource.DefaultProviderDeletionPolicy("DELETE"),
@@ -224,6 +233,13 @@ The value is calculated based on the contents of pluginConfigData or the contain
 				Optional:    true,
 				Description: `Optional. A human-readable description of the resource.`,
 			},
+			"kms_key_name": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Description: `The name of the customer-managed CryptoKey to be used to encrypt the 'WasmPlugin' image and configuration that are stored by the Service Extensions product at rest.
+Format: 'projects/{project}/locations/{location}/keyRings/{keyring}/cryptoKeys/{key}'.
+By default, Google Cloud automatically encrypts all data at rest using Google-owned and Google-managed encryption keys.`,
+			},
 			"labels": {
 				Type:     schema.TypeMap,
 				Optional: true,
@@ -285,6 +301,12 @@ This field can be specified only if logging is enabled for this plugin.`,
 				Computed:    true,
 				Description: `All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.`,
 				Elem:        &schema.Schema{Type: schema.TypeString},
+			},
+			"kms_key_version": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The name of the specific CryptoKeyVersion used to encrypt the 'WasmPlugin' data, if the 'kms_key_name' field is set.
+Format: 'projects/{project}/locations/{location}/keyRings/{keyring}/cryptoKeys/{key}/cryptoKeyVersions/{version}'.`,
 			},
 			"terraform_labels": {
 				Type:     schema.TypeMap,
@@ -354,6 +376,12 @@ func resourceNetworkServicesWasmPluginCreate(d *schema.ResourceData, meta interf
 		return err
 	} else if v, ok := d.GetOkExists("main_version_id"); !tpgresource.IsEmptyValue(reflect.ValueOf(mainVersionIdProp)) && (ok || !reflect.DeepEqual(v, mainVersionIdProp)) {
 		obj["mainVersionId"] = mainVersionIdProp
+	}
+	kmsKeyNameProp, err := expandNetworkServicesWasmPluginKmsKeyName(d.Get("kms_key_name"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("kms_key_name"); !tpgresource.IsEmptyValue(reflect.ValueOf(kmsKeyNameProp)) && (ok || !reflect.DeepEqual(v, kmsKeyNameProp)) {
+		obj["kmsKeyName"] = kmsKeyNameProp
 	}
 	logConfigProp, err := expandNetworkServicesWasmPluginLogConfig(d.Get("log_config"), d, config)
 	if err != nil {
@@ -601,6 +629,12 @@ func resourceNetworkServicesWasmPluginUpdate(d *schema.ResourceData, meta interf
 	} else if v, ok := d.GetOkExists("main_version_id"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, mainVersionIdProp)) {
 		obj["mainVersionId"] = mainVersionIdProp
 	}
+	kmsKeyNameProp, err := expandNetworkServicesWasmPluginKmsKeyName(d.Get("kms_key_name"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("kms_key_name"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, kmsKeyNameProp)) {
+		obj["kmsKeyName"] = kmsKeyNameProp
+	}
 	logConfigProp, err := expandNetworkServicesWasmPluginLogConfig(d.Get("log_config"), d, config)
 	if err != nil {
 		return err
@@ -635,6 +669,10 @@ func resourceNetworkServicesWasmPluginUpdate(d *schema.ResourceData, meta interf
 
 	if d.HasChange("main_version_id") {
 		updateMask = append(updateMask, "mainVersionId")
+	}
+
+	if d.HasChange("kms_key_name") {
+		updateMask = append(updateMask, "kmsKeyName")
 	}
 
 	if d.HasChange("log_config") {
@@ -804,6 +842,14 @@ func flattenNetworkServicesWasmPluginMainVersionId(v interface{}, d *schema.Reso
 	return v
 }
 
+func flattenNetworkServicesWasmPluginKmsKeyName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkServicesWasmPluginKmsKeyVersion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenNetworkServicesWasmPluginLogConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -939,6 +985,10 @@ func expandNetworkServicesWasmPluginDescription(v interface{}, d tpgresource.Ter
 }
 
 func expandNetworkServicesWasmPluginMainVersionId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkServicesWasmPluginKmsKeyName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1090,6 +1140,12 @@ func ResourceNetworkServicesWasmPluginFlatten(d *schema.ResourceData, meta inter
 		return fmt.Errorf("Error reading WasmPlugin: %s", err)
 	}
 	if err = d.Set("main_version_id", flattenNetworkServicesWasmPluginMainVersionId(res["mainVersionId"], d, config)); err != nil {
+		return fmt.Errorf("Error reading WasmPlugin: %s", err)
+	}
+	if err = d.Set("kms_key_name", flattenNetworkServicesWasmPluginKmsKeyName(res["kmsKeyName"], d, config)); err != nil {
+		return fmt.Errorf("Error reading WasmPlugin: %s", err)
+	}
+	if err = d.Set("kms_key_version", flattenNetworkServicesWasmPluginKmsKeyVersion(res["kmsKeyVersion"], d, config)); err != nil {
 		return fmt.Errorf("Error reading WasmPlugin: %s", err)
 	}
 	if err = d.Set("log_config", flattenNetworkServicesWasmPluginLogConfig(res["logConfig"], d, config)); err != nil {
