@@ -174,6 +174,12 @@ and the last a letter or a number.`,
 * To configure a callout extension, service must be a fully-qualified reference to a backend service.
 * To configure a plugin extension, service must be a reference to a WasmPlugin resource.`,
 									},
+									"authority": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Description: `The ':authority' header in the gRPC request sent from Envoy to the extension service.
+Required for callout extensions. This field is not supported for plugin extensions. Setting it results in a validation error.`,
+									},
 									"fail_open": {
 										Type:     schema.TypeBool,
 										Optional: true,
@@ -207,6 +213,16 @@ If omitted, all headers are sent. Each element is a string indicating the header
 											Type: schema.TypeString,
 										},
 									},
+									"metadata": {
+										Type:     schema.TypeMap,
+										Optional: true,
+										Description: `The metadata provided here is included as part of the 'metadata_context' (of type 'google.protobuf.Struct')
+in the 'ProcessingRequest' message sent to the extension server.
+The metadata is available under the namespace 'com.google.lb_edge_extension.<resource_name>.<extension_chain_name>.<extension_name>'.
+The following variables are supported in the metadata: '{forwarding_rule_id}' - substituted with the forwarding rule's fully qualified resource name.
+This field must not be set for plugin extensions. Setting it results in a validation error.`,
+										Elem: &schema.Schema{Type: schema.TypeString},
+									},
 									"supported_events": {
 										Type:     schema.TypeList,
 										Optional: true,
@@ -216,6 +232,14 @@ This field is required for the LbEdgeExtension resource and only supports the va
 										Elem: &schema.Schema{
 											Type: schema.TypeString,
 										},
+									},
+									"timeout": {
+										Type:             schema.TypeString,
+										Optional:         true,
+										DiffSuppressFunc: tpgresource.DurationDiffSuppress,
+										Description: `Specifies the timeout for each individual message on the stream. The timeout must be between 10-10000 milliseconds.
+A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.5s".
+This field is not supported for plugin extensions. Setting it results in a validation error.`,
 									},
 								},
 							},
@@ -833,11 +857,14 @@ func flattenNetworkServicesLbEdgeExtensionExtensionChainsExtensions(v interface{
 		}
 		transformed = append(transformed, map[string]interface{}{
 			"name":               flattenNetworkServicesLbEdgeExtensionExtensionChainsExtensionsName(original["name"], d, config),
+			"authority":          flattenNetworkServicesLbEdgeExtensionExtensionChainsExtensionsAuthority(original["authority"], d, config),
 			"service":            flattenNetworkServicesLbEdgeExtensionExtensionChainsExtensionsService(original["service"], d, config),
+			"timeout":            flattenNetworkServicesLbEdgeExtensionExtensionChainsExtensionsTimeout(original["timeout"], d, config),
 			"fail_open":          flattenNetworkServicesLbEdgeExtensionExtensionChainsExtensionsFailOpen(original["failOpen"], d, config),
 			"supported_events":   flattenNetworkServicesLbEdgeExtensionExtensionChainsExtensionsSupportedEvents(original["supportedEvents"], d, config),
 			"forward_headers":    flattenNetworkServicesLbEdgeExtensionExtensionChainsExtensionsForwardHeaders(original["forwardHeaders"], d, config),
 			"forward_attributes": flattenNetworkServicesLbEdgeExtensionExtensionChainsExtensionsForwardAttributes(original["forwardAttributes"], d, config),
+			"metadata":           flattenNetworkServicesLbEdgeExtensionExtensionChainsExtensionsMetadata(original["metadata"], d, config),
 		})
 	}
 	return transformed
@@ -846,7 +873,15 @@ func flattenNetworkServicesLbEdgeExtensionExtensionChainsExtensionsName(v interf
 	return v
 }
 
+func flattenNetworkServicesLbEdgeExtensionExtensionChainsExtensionsAuthority(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenNetworkServicesLbEdgeExtensionExtensionChainsExtensionsService(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkServicesLbEdgeExtensionExtensionChainsExtensionsTimeout(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -863,6 +898,10 @@ func flattenNetworkServicesLbEdgeExtensionExtensionChainsExtensionsForwardHeader
 }
 
 func flattenNetworkServicesLbEdgeExtensionExtensionChainsExtensionsForwardAttributes(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkServicesLbEdgeExtensionExtensionChainsExtensionsMetadata(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -986,11 +1025,25 @@ func expandNetworkServicesLbEdgeExtensionExtensionChainsExtensions(v interface{}
 			transformed["name"] = transformedName
 		}
 
+		transformedAuthority, err := expandNetworkServicesLbEdgeExtensionExtensionChainsExtensionsAuthority(original["authority"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedAuthority); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["authority"] = transformedAuthority
+		}
+
 		transformedService, err := expandNetworkServicesLbEdgeExtensionExtensionChainsExtensionsService(original["service"], d, config)
 		if err != nil {
 			return nil, err
 		} else if val := reflect.ValueOf(transformedService); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 			transformed["service"] = transformedService
+		}
+
+		transformedTimeout, err := expandNetworkServicesLbEdgeExtensionExtensionChainsExtensionsTimeout(original["timeout"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedTimeout); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["timeout"] = transformedTimeout
 		}
 
 		transformedFailOpen, err := expandNetworkServicesLbEdgeExtensionExtensionChainsExtensionsFailOpen(original["fail_open"], d, config)
@@ -1021,6 +1074,13 @@ func expandNetworkServicesLbEdgeExtensionExtensionChainsExtensions(v interface{}
 			transformed["forwardAttributes"] = transformedForwardAttributes
 		}
 
+		transformedMetadata, err := expandNetworkServicesLbEdgeExtensionExtensionChainsExtensionsMetadata(original["metadata"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedMetadata); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["metadata"] = transformedMetadata
+		}
+
 		req = append(req, transformed)
 	}
 	return req, nil
@@ -1030,7 +1090,15 @@ func expandNetworkServicesLbEdgeExtensionExtensionChainsExtensionsName(v interfa
 	return v, nil
 }
 
+func expandNetworkServicesLbEdgeExtensionExtensionChainsExtensionsAuthority(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandNetworkServicesLbEdgeExtensionExtensionChainsExtensionsService(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkServicesLbEdgeExtensionExtensionChainsExtensionsTimeout(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1048,6 +1116,17 @@ func expandNetworkServicesLbEdgeExtensionExtensionChainsExtensionsForwardHeaders
 
 func expandNetworkServicesLbEdgeExtensionExtensionChainsExtensionsForwardAttributes(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
+}
+
+func expandNetworkServicesLbEdgeExtensionExtensionChainsExtensionsMetadata(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
 }
 
 func expandNetworkServicesLbEdgeExtensionLoadBalancingScheme(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {

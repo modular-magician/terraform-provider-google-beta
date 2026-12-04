@@ -226,11 +226,22 @@ The following arguments are supported:
   and can have a maximum length of 63 characters. Additionally, the first character must be a letter
   and the last a letter or a number.
 
+* `authority` -
+  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  The `:authority` header in the gRPC request sent from Envoy to the extension service.
+  Required for callout extensions. This field is not supported for plugin extensions. Setting it results in a validation error.
+
 * `service` -
   (Required)
   The reference to the service that runs the extension.
   * To configure a callout extension, service must be a fully-qualified reference to a backend service.
   * To configure a plugin extension, service must be a reference to a WasmPlugin resource.
+
+* `timeout` -
+  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  Specifies the timeout for each individual message on the stream. The timeout must be between 10-10000 milliseconds.
+  A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.5s".
+  This field is not supported for plugin extensions. Setting it results in a validation error.
 
 * `fail_open` -
   (Optional)
@@ -259,6 +270,14 @@ The following arguments are supported:
   [documentation](https://docs.cloud.google.com/service-extensions/docs/attributes)
   for the names of attributes that can be forwarded. If omitted, no attributes
   are sent. Each element is a string indicating the attribute name.
+
+* `metadata` -
+  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  The metadata provided here is included as part of the `metadata_context` (of type `google.protobuf.Struct`)
+  in the `ProcessingRequest` message sent to the extension server.
+  The metadata is available under the namespace `com.google.lb_edge_extension.<resource_name>.<extension_chain_name>.<extension_name>`.
+  The following variables are supported in the metadata: `{forwarding_rule_id}` - substituted with the forwarding rule's fully qualified resource name.
+  This field must not be set for plugin extensions. Setting it results in a validation error.
 
 ## Attributes Reference
 
