@@ -82,6 +82,39 @@ func secretManagerRegionalSecretRotationCustomizeDiff(_ context.Context, diff *s
 	return secretManagerRegionalSecretRotationCustomizeDiffFunc(diff)
 }
 
+// expandSecretManagerRegionalSecretRotationUpdateMask replaces top-level "rotation" in updateMask
+// with leaf schedule fields so PATCH does not cover the OUTPUT_ONLY rotation.managedRotationStatus
+// subfield on CLOUD_SQL_DB_CREDENTIALS secrets (which Secret Manager rejects with 400
+// INVALID_ARGUMENT). Using per-subfield masks also allows updating rotation_period without
+// re-validating next_rotation_time.
+func expandSecretManagerRegionalSecretRotationUpdateMask(d tpgresource.TerraformResourceData, updateMask []string) []string {
+	newUpdateMask := make([]string, 0, len(updateMask)+1)
+	for _, mask := range updateMask {
+		if mask != "rotation" {
+			newUpdateMask = append(newUpdateMask, mask)
+			continue
+		}
+		rotationList, _ := d.Get("rotation").([]interface{})
+		if len(rotationList) == 0 {
+			newUpdateMask = append(newUpdateMask, "rotation.nextRotationTime", "rotation.rotationPeriod")
+			continue
+		}
+		added := false
+		if d.HasChange("rotation.0.next_rotation_time") {
+			newUpdateMask = append(newUpdateMask, "rotation.nextRotationTime")
+			added = true
+		}
+		if d.HasChange("rotation.0.rotation_period") {
+			newUpdateMask = append(newUpdateMask, "rotation.rotationPeriod")
+			added = true
+		}
+		if !added {
+			newUpdateMask = append(newUpdateMask, "rotation.nextRotationTime", "rotation.rotationPeriod")
+		}
+	}
+	return newUpdateMask
+}
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -832,6 +865,16 @@ func resourceSecretManagerRegionalRegionalSecretUpdate(d *schema.ResourceData, m
 	// As the API expects only one of ttl or expireTime
 	if d.HasChange("ttl") && !d.HasChange("expire_time") {
 		delete(obj, "expireTime")
+	}
+
+	// Secret Manager rejects top-level "rotation" in updateMask on CLOUD_SQL_DB_CREDENTIALS secrets
+	// because it covers the OUTPUT_ONLY rotation.managedRotationStatus subfield.
+	if d.HasChange("rotation") {
+		updateMask = expandSecretManagerRegionalSecretRotationUpdateMask(d, updateMask)
+		url, err = transport_tpg.AddQueryParams(url, map[string]string{"updateMask": strings.Join(updateMask, ",")})
+		if err != nil {
+			return err
+		}
 	}
 
 	// err == nil indicates that the billing_project value was found
