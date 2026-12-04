@@ -53,6 +53,45 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+const (
+	vertexAIFeatureOnlineStoreInternalOpErr         = "Error code 13, message: INTERNAL"
+	vertexAIFeatureOnlineStoreBeingCreated409Prefix = "Re-using the same name as a FeatureOnlineStore being created"
+)
+
+// IsVertexAIFeatureOnlineStoreCreateInternalError retries transient INTERNAL errors returned during
+// FeatureOnlineStore creation LRO execution (both polled and immediate done: true failures), as well
+// as the transient HTTP 409 conflict if an immediate retry hits the still-cleaning-up creation attempt.
+// Because MMv1 wires error_retry_predicates onto CRUD SendRequest, CheckDestroy, and IAM calls, this
+// predicate is narrowly scoped to Create LRO INTERNAL errors and 409 being-created conflicts.
+func IsVertexAIFeatureOnlineStoreCreateInternalError(err error) (bool, string) {
+	if err == nil {
+		return false, ""
+	}
+
+	if gerr, ok := err.(*googleapi.Error); ok {
+		if gerr == nil {
+			return false, ""
+		}
+		if gerr.Code == 409 &&
+			(strings.Contains(gerr.Message, vertexAIFeatureOnlineStoreBeingCreated409Prefix) ||
+				strings.Contains(gerr.Body, vertexAIFeatureOnlineStoreBeingCreated409Prefix)) {
+			return true, "Waiting for failed FeatureOnlineStore creation cleanup to finish"
+		}
+		return false, ""
+	}
+
+	errMsg := err.Error()
+	isCreateLRO := strings.Contains(errMsg, "Error waiting to create FeatureOnlineStore") ||
+		strings.Contains(errMsg, "Error waiting for Creating FeatureOnlineStore")
+	isBareInternal := strings.HasSuffix(errMsg, vertexAIFeatureOnlineStoreInternalOpErr) ||
+		strings.Contains(errMsg, vertexAIFeatureOnlineStoreInternalOpErr+"\nDetails:\n")
+	if isCreateLRO && isBareInternal {
+		return true, "Waiting for transient FeatureOnlineStore creation internal error to retry"
+	}
+
+	return false, ""
+}
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -430,37 +469,51 @@ func resourceVertexAIFeatureOnlineStoreCreate(d *schema.ResourceData, meta inter
 	}
 
 	headers := make(http.Header)
-	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutCreate),
-		Headers:   headers,
+	var res map[string]interface{}
+	err = transport_tpg.Retry(transport_tpg.RetryOptions{
+		RetryFunc: func() error {
+			var err error
+			res, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+				Config:               config,
+				Method:               "POST",
+				Project:              billingProject,
+				RawURL:               url,
+				UserAgent:            userAgent,
+				Body:                 obj,
+				Timeout:              d.Timeout(schema.TimeoutCreate),
+				Headers:              headers,
+				ErrorRetryPredicates: []transport_tpg.RetryErrorPredicateFunc{IsVertexAIFeatureOnlineStoreCreateInternalError},
+			})
+			if err != nil {
+				return fmt.Errorf("Error creating FeatureOnlineStore: %s", err)
+			}
+
+			// Store the ID now
+			id, err := tpgresource.ReplaceVars(d, config, "projects/{{project}}/locations/{{region}}/featureOnlineStores/{{name}}")
+			if err != nil {
+				return fmt.Errorf("Error constructing id: %s", err)
+			}
+			d.SetId(id)
+
+			// Derive location for use in REP endpoints
+			endpointLocation := tpgresource.LocationFromId(d.Id())
+			err = VertexAIOperationWaitTime(
+				config, res, project, endpointLocation, "Creating FeatureOnlineStore", userAgent,
+				d.Timeout(schema.TimeoutCreate))
+
+			if err != nil {
+				// The resource didn't actually create
+				d.SetId("")
+				return fmt.Errorf("Error waiting to create FeatureOnlineStore: %s", err)
+			}
+
+			return nil
+		},
+		Timeout:              d.Timeout(schema.TimeoutCreate),
+		ErrorRetryPredicates: []transport_tpg.RetryErrorPredicateFunc{IsVertexAIFeatureOnlineStoreCreateInternalError},
 	})
 	if err != nil {
-		return fmt.Errorf("Error creating FeatureOnlineStore: %s", err)
-	}
-
-	// Store the ID now
-	id, err := tpgresource.ReplaceVars(d, config, "projects/{{project}}/locations/{{region}}/featureOnlineStores/{{name}}")
-	if err != nil {
-		return fmt.Errorf("Error constructing id: %s", err)
-	}
-	d.SetId(id)
-
-	// Derive location for use in REP endpoints
-	endpointLocation := tpgresource.LocationFromId(d.Id())
-	err = VertexAIOperationWaitTime(
-		config, res, project, endpointLocation, "Creating FeatureOnlineStore", userAgent,
-		d.Timeout(schema.TimeoutCreate))
-
-	if err != nil {
-		// The resource didn't actually create
-		d.SetId("")
-		return fmt.Errorf("Error waiting to create FeatureOnlineStore: %s", err)
+		return err
 	}
 
 	log.Printf("[DEBUG] Finished creating FeatureOnlineStore %q: %#v", d.Id(), res)
@@ -519,12 +572,13 @@ func resourceVertexAIFeatureOnlineStoreRead(d *schema.ResourceData, meta interfa
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Headers:   headers,
+		Config:               config,
+		Method:               "GET",
+		Project:              billingProject,
+		RawURL:               url,
+		UserAgent:            userAgent,
+		Headers:              headers,
+		ErrorRetryPredicates: []transport_tpg.RetryErrorPredicateFunc{IsVertexAIFeatureOnlineStoreCreateInternalError},
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("VertexAIFeatureOnlineStore %q", d.Id()))
@@ -721,29 +775,41 @@ func resourceVertexAIFeatureOnlineStoreUpdate(d *schema.ResourceData, meta inter
 
 	// if updateMask is empty we are not updating anything so skip the post
 	if len(updateMask) > 0 {
-		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-			Config:    config,
-			Method:    "PATCH",
-			Project:   billingProject,
-			RawURL:    url,
-			UserAgent: userAgent,
-			Body:      obj,
-			Timeout:   d.Timeout(schema.TimeoutUpdate),
-			Headers:   headers,
+		err = transport_tpg.Retry(transport_tpg.RetryOptions{
+			RetryFunc: func() error {
+				res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+					Config:               config,
+					Method:               "PATCH",
+					Project:              billingProject,
+					RawURL:               url,
+					UserAgent:            userAgent,
+					Body:                 obj,
+					Timeout:              d.Timeout(schema.TimeoutUpdate),
+					Headers:              headers,
+					ErrorRetryPredicates: []transport_tpg.RetryErrorPredicateFunc{IsVertexAIFeatureOnlineStoreCreateInternalError},
+				})
+
+				if err != nil {
+					return fmt.Errorf("Error updating FeatureOnlineStore %q: %s", d.Id(), err)
+				} else {
+					log.Printf("[DEBUG] Finished updating FeatureOnlineStore %q: %#v", d.Id(), res)
+				}
+
+				// Derive location for use in REP endpoints
+				endpointLocation := tpgresource.LocationFromId(d.Id())
+				err = VertexAIOperationWaitTime(
+					config, res, project, endpointLocation, "Updating FeatureOnlineStore", userAgent,
+					d.Timeout(schema.TimeoutUpdate))
+
+				if err != nil {
+					return err
+				}
+
+				return nil
+			},
+			Timeout:              d.Timeout(schema.TimeoutUpdate),
+			ErrorRetryPredicates: []transport_tpg.RetryErrorPredicateFunc{IsVertexAIFeatureOnlineStoreCreateInternalError},
 		})
-
-		if err != nil {
-			return fmt.Errorf("Error updating FeatureOnlineStore %q: %s", d.Id(), err)
-		} else {
-			log.Printf("[DEBUG] Finished updating FeatureOnlineStore %q: %#v", d.Id(), res)
-		}
-
-		// Derive location for use in REP endpoints
-		endpointLocation := tpgresource.LocationFromId(d.Id())
-		err = VertexAIOperationWaitTime(
-			config, res, project, endpointLocation, "Updating FeatureOnlineStore", userAgent,
-			d.Timeout(schema.TimeoutUpdate))
-
 		if err != nil {
 			return err
 		}
@@ -799,14 +865,15 @@ func resourceVertexAIFeatureOnlineStoreDelete(d *schema.ResourceData, meta inter
 
 	log.Printf("[DEBUG] Deleting FeatureOnlineStore %q", d.Id())
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "DELETE",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutDelete),
-		Headers:   headers,
+		Config:               config,
+		Method:               "DELETE",
+		Project:              billingProject,
+		RawURL:               url,
+		UserAgent:            userAgent,
+		Body:                 obj,
+		Timeout:              d.Timeout(schema.TimeoutDelete),
+		Headers:              headers,
+		ErrorRetryPredicates: []transport_tpg.RetryErrorPredicateFunc{IsVertexAIFeatureOnlineStoreCreateInternalError},
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "FeatureOnlineStore")

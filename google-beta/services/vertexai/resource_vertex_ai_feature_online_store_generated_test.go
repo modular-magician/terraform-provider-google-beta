@@ -197,11 +197,12 @@ func testAccCheckVertexAIFeatureOnlineStoreDestroyProducer(t *testing.T) func(s 
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:               config,
+				Method:               "GET",
+				Project:              billingProject,
+				RawURL:               url,
+				UserAgent:            config.UserAgent,
+				ErrorRetryPredicates: []transport_tpg.RetryErrorPredicateFunc{vertexai.IsVertexAIFeatureOnlineStoreCreateInternalError},
 			})
 			if err == nil {
 				return fmt.Errorf("VertexAIFeatureOnlineStore still exists at %s", url)
