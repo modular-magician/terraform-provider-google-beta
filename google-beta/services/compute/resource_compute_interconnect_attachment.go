@@ -73,6 +73,101 @@ func waitForAttachmentToBeProvisioned(d *schema.ResourceData, config *transport_
 }
 
 var (
+	// Matches the project and the name or numeric ID in a full or partial
+	// Interconnect URL, e.g. projects/my-project/global/interconnects/my-interconnect.
+	computeInterconnectAttachmentInterconnectRegex = regexp.MustCompile(`projects/([^/]+)/global/interconnects/([^/]+)$`)
+	// Interconnect names must start with a letter, so a numeric value is an ID.
+	computeInterconnectAttachmentInterconnectIdRegex = regexp.MustCompile(`^[0-9]+$`)
+)
+
+// computeInterconnectAttachmentSameInterconnect reports whether two values of
+// `interconnect` reference the same Interconnect. Values without a project use
+// defaultProject. getId returns the numeric ID of the named Interconnect; it's
+// only called when one value references the Interconnect by name and the
+// other by ID.
+func computeInterconnectAttachmentSameInterconnect(oldV, newV, defaultProject string, getId func(project, name string) (string, error)) (bool, error) {
+	if oldV == "" || newV == "" {
+		return false, nil
+	}
+	parse := func(v string) (string, string) {
+		if m := computeInterconnectAttachmentInterconnectRegex.FindStringSubmatch(v); m != nil {
+			return m[1], m[2]
+		}
+		return defaultProject, tpgresource.GetResourceNameFromSelfLink(v)
+	}
+	oldProject, oldNameOrId := parse(oldV)
+	newProject, newNameOrId := parse(newV)
+	if oldProject != newProject {
+		return false, nil
+	}
+	if oldNameOrId == newNameOrId {
+		return true, nil
+	}
+	oldIsId := computeInterconnectAttachmentInterconnectIdRegex.MatchString(oldNameOrId)
+	newIsId := computeInterconnectAttachmentInterconnectIdRegex.MatchString(newNameOrId)
+	if oldIsId == newIsId {
+		// Two different names, or two different IDs.
+		return false, nil
+	}
+	name, id := oldNameOrId, newNameOrId
+	if oldIsId {
+		name, id = newNameOrId, oldNameOrId
+	}
+	nameId, err := getId(oldProject, name)
+	if err != nil {
+		return false, err
+	}
+	return nameId == id, nil
+}
+
+// computeInterconnectAttachmentInterconnectForceNew forces replacement when
+// `interconnect` changes, unless a DEDICATED attachment switches between the
+// name-based and ID-based URLs of the same Interconnect, which the API allows
+// as an in-place update.
+func computeInterconnectAttachmentInterconnectForceNew(_ context.Context, d *schema.ResourceDiff, meta interface{}) error {
+	if d.Id() == "" || !d.HasChange("interconnect") {
+		return nil
+	}
+	if t, _ := d.Get("type").(string); t != "DEDICATED" || !d.NewValueKnown("interconnect") {
+		return d.ForceNew("interconnect")
+	}
+
+	config := meta.(*transport_tpg.Config)
+	project, err := tpgresource.GetProjectFromDiff(d, config)
+	if err != nil {
+		return err
+	}
+	o, n := d.GetChange("interconnect")
+	same, err := computeInterconnectAttachmentSameInterconnect(o.(string), n.(string), project, func(project, name string) (string, error) {
+		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+			Config:    config,
+			Method:    "GET",
+			Project:   project,
+			RawURL:    fmt.Sprintf("%sprojects/%s/global/interconnects/%s", transport_tpg.BaseUrl(Product, config), project, name),
+			UserAgent: config.UserAgent,
+		})
+		if err != nil {
+			return "", err
+		}
+		id, ok := res["id"].(string)
+		if !ok {
+			return "", fmt.Errorf("no id in response: %v", res)
+		}
+		return id, nil
+	})
+	if err != nil {
+		// The API rejects pointing an attachment at a different Interconnect, so
+		// planning an update is safer than replacing the attachment.
+		log.Printf("[WARN] Unable to check whether %q and %q reference the same Interconnect, planning an in-place update: %s", o, n, err)
+		return nil
+	}
+	if !same {
+		return d.ForceNew("interconnect")
+	}
+	return nil
+}
+
+var (
 	_ = bytes.Clone
 	_ = context.WithCancel
 	_ = base64.NewDecoder
@@ -130,6 +225,7 @@ func ResourceComputeInterconnectAttachment() *schema.Resource {
 		},
 
 		CustomizeDiff: customdiff.All(
+			computeInterconnectAttachmentInterconnectForceNew,
 			tpgresource.SetLabelsDiff,
 			tpgresource.DefaultProviderProject,
 			tpgresource.DefaultProviderDeletionPolicy("DELETE"),
@@ -270,11 +366,15 @@ attachment must be created with this option. Default value: "NONE" Possible valu
 			"interconnect": {
 				Type:             schema.TypeString,
 				Optional:         true,
-				ForceNew:         true,
 				DiffSuppressFunc: tpgresource.CompareSelfLinkOrResourceName,
 				Description: `URL of the underlying Interconnect object that this attachment's
 traffic will traverse through. Required if type is DEDICATED, must not
-be set if type is PARTNER.`,
+be set if type is PARTNER.
+
+For DEDICATED attachments, this field can be updated in place to switch
+between the name-based URL ('selfLink') and the ID-based URL
+('selfLinkWithId') of the same Interconnect. Any other change, such as
+pointing the attachment at a different Interconnect, forces replacement.`,
 			},
 			"ipsec_internal_addresses": {
 				Type:     schema.TypeList,
@@ -1148,6 +1248,51 @@ func resourceComputeInterconnectAttachmentUpdate(d *schema.ResourceData, meta in
 		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
 			Config:    config,
 			Method:    "POST",
+			Project:   billingProject,
+			RawURL:    url,
+			UserAgent: userAgent,
+			Body:      obj,
+			Timeout:   d.Timeout(schema.TimeoutUpdate),
+			Headers:   headers,
+		})
+		if err != nil {
+			return fmt.Errorf("Error updating InterconnectAttachment %q: %s", d.Id(), err)
+		} else {
+			log.Printf("[DEBUG] Finished updating InterconnectAttachment %q: %#v", d.Id(), res)
+		}
+
+		err = ComputeOperationWaitTime(
+			config, res, project, "Updating InterconnectAttachment", userAgent,
+			d.Timeout(schema.TimeoutUpdate))
+		if err != nil {
+			return err
+		}
+	}
+	if d.HasChange("interconnect") {
+		obj := make(map[string]interface{})
+
+		interconnectProp, err := expandComputeInterconnectAttachmentInterconnect(d.Get("interconnect"), d, config)
+		if err != nil {
+			return err
+		} else if v, ok := d.GetOkExists("interconnect"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, interconnectProp)) {
+			obj["interconnect"] = interconnectProp
+		}
+
+		url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/interconnectAttachments/{{name}}")
+		if err != nil {
+			return err
+		}
+
+		headers := make(http.Header)
+
+		// err == nil indicates that the billing_project value was found
+		if bp, err := tpgresource.GetBillingProject(d, config); err == nil {
+			billingProject = bp
+		}
+
+		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+			Config:    config,
+			Method:    "PATCH",
 			Project:   billingProject,
 			RawURL:    url,
 			UserAgent: userAgent,

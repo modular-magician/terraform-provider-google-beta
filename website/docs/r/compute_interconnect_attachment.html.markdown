@@ -170,6 +170,10 @@ The following arguments are supported:
   URL of the underlying Interconnect object that this attachment's
   traffic will traverse through. Required if type is DEDICATED, must not
   be set if type is PARTNER.
+  For DEDICATED attachments, this field can be updated in place to switch
+  between the name-based URL (`selfLink`) and the ID-based URL
+  (`selfLinkWithId`) of the same Interconnect. Any other change, such as
+  pointing the attachment at a different Interconnect, forces replacement.
 
 * `description` -
   (Optional)
