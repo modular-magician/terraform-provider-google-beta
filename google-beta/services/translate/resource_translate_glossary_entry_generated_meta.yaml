@@ -1,0 +1,24 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_translate_glossary_entry
+generation_type: mmv1
+source_file: products/translate/GlossaryEntry.yaml
+api_service_name: translate.googleapis.com
+api_version: v3
+api_resource_type_kind: GlossaryEntry
+fields:
+    - api_field: description
+    - field: glossary
+      provider_only: true
+    - api_field: glossaryEntry
+    - field: location
+      provider_only: true
+    - api_field: name
+    - api_field: termsPair.sourceTerm.languageCode
+    - api_field: termsPair.sourceTerm.text
+    - api_field: termsPair.targetTerm.languageCode
+    - api_field: termsPair.targetTerm.text
+    - api_field: termsSet.terms.languageCode
+    - api_field: termsSet.terms.text
+    - field: deletion_policy
+      provider_only: true
