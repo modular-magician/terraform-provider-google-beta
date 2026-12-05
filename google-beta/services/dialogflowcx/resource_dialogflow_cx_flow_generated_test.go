@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -824,6 +825,660 @@ resource "google_dialogflow_cx_flow" "custom_endpoint_flow" {
         }
       }
     }
+  }
+}
+`, context)
+}
+
+func TestAccDialogflowCXFlow_dialogflowcxFlowTransitionRoutesUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_5 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_6 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDialogflowCXFlowDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDialogflowCXFlow_dialogflowcxFlowTransitionRoutesFullExample(context),
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_flow.basic_flow",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"advanced_settings.0.logging_settings", "knowledge_connector_settings.0.trigger_fulfillment.0.advanced_settings.0.logging_settings", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_flow.basic_flow",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXFlow_dialogflowcxFlowTransitionRoutesUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_flow.basic_flow", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_flow.basic_flow",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"advanced_settings.0.logging_settings", "knowledge_connector_settings.0.trigger_fulfillment.0.advanced_settings.0.logging_settings", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_flow.basic_flow",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXFlow_dialogflowcxFlowTransitionRoutesUnsetRestExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_flow.basic_flow", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_flow.basic_flow",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"advanced_settings.0.logging_settings", "knowledge_connector_settings.0.trigger_fulfillment.0.advanced_settings.0.logging_settings", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_flow.basic_flow",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXFlow_dialogflowcxFlowTransitionRoutesUnsetFirstExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_flow.basic_flow", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_flow.basic_flow",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"advanced_settings.0.logging_settings", "knowledge_connector_settings.0.trigger_fulfillment.0.advanced_settings.0.logging_settings", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_flow.basic_flow",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXFlow_dialogflowcxFlowTransitionRoutesUnsetDtmfExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_flow.basic_flow", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_flow.basic_flow",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"advanced_settings.0.logging_settings", "knowledge_connector_settings.0.trigger_fulfillment.0.advanced_settings.0.logging_settings", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_flow.basic_flow",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXFlow_dialogflowcxFlowTransitionRoutesUnsetSpeechExample(context_5),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_flow.basic_flow", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_flow.basic_flow",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"advanced_settings.0.logging_settings", "knowledge_connector_settings.0.trigger_fulfillment.0.advanced_settings.0.logging_settings", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_flow.basic_flow",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXFlow_dialogflowcxFlowTransitionRoutesUnsetAdvancedExample(context_6),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_flow.basic_flow", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_flow.basic_flow",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"advanced_settings.0.logging_settings", "knowledge_connector_settings.0.trigger_fulfillment.0.advanced_settings.0.logging_settings", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_flow.basic_flow",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDialogflowCXFlow_dialogflowcxFlowTransitionRoutesFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name             = "%{agent_name}"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["fr", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Example description."
+}
+
+resource "google_dialogflow_cx_generator" "generator_1" {
+  parent        = google_dialogflow_cx_agent.agent.id
+  language_code = "en"
+  display_name  = "Generator 1"
+  prompt_text {
+    text = "Say hello to $city"
+  }
+}
+
+resource "google_dialogflow_cx_generator" "generator_2" {
+  parent        = google_dialogflow_cx_agent.agent.id
+  language_code = "en"
+  display_name  = "Generator 2"
+  prompt_text {
+    text = "Say goodbye to $city in $lang"
+  }
+}
+
+resource "google_dialogflow_cx_flow" "basic_flow" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "MyFlow"
+  description  = "Test Flow"
+
+  nlu_settings {
+    classification_threshold = 0.3
+    model_type               = "MODEL_TYPE_STANDARD"
+  }
+
+  transition_routes {
+    description = "Initial transition route description"
+    condition   = "true"
+    trigger_fulfillment {
+      code_block_function        = "initial_func"
+      enable_generative_fallback = true
+      messages {
+        knowledge_info_card {}
+      }
+      messages {
+        text {
+          text = ["Initial message"]
+        }
+      }
+      generators {
+        generator = google_dialogflow_cx_generator.generator_1.id
+        input_parameters = {
+          city = "origin"
+        }
+        output_parameter = "out_1"
+      }
+      advanced_settings {
+        speech_settings {
+          endpointer_sensitivity        = 30
+          no_speech_timeout             = "3.500s"
+          use_timeout_based_endpointing = true
+          models = {
+            en = "latest_long"
+          }
+        }
+        dtmf_settings {
+          enabled                      = true
+          max_digits                   = 4
+          finish_digit                 = "#"
+          interdigit_timeout_duration  = "3.500s"
+          endpointing_timeout_duration = "5s"
+        }
+      }
+    }
+    target_flow = google_dialogflow_cx_agent.agent.start_flow
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXFlow_dialogflowcxFlowTransitionRoutesUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name             = "%{agent_name}"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["fr", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Example description."
+}
+
+resource "google_dialogflow_cx_generator" "generator_1" {
+  parent        = google_dialogflow_cx_agent.agent.id
+  language_code = "en"
+  display_name  = "Generator 1"
+  prompt_text {
+    text = "Say hello to $city"
+  }
+}
+
+resource "google_dialogflow_cx_generator" "generator_2" {
+  parent        = google_dialogflow_cx_agent.agent.id
+  language_code = "en"
+  display_name  = "Generator 2"
+  prompt_text {
+    text = "Say goodbye to $city in $lang"
+  }
+}
+
+resource "google_dialogflow_cx_flow" "basic_flow" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "MyFlow"
+  description  = "Test Flow"
+
+  nlu_settings {
+    classification_threshold = 0.3
+    model_type               = "MODEL_TYPE_STANDARD"
+  }
+
+  transition_routes {
+    description = "Updated transition route description"
+    condition   = "true"
+    trigger_fulfillment {
+      code_block_function        = "updated_func"
+      enable_generative_fallback = false
+      messages {
+        text {
+          text = ["Updated message"]
+        }
+      }
+      generators {
+        generator = google_dialogflow_cx_generator.generator_2.id
+        input_parameters = {
+          city = "destination"
+          lang = "en"
+        }
+        output_parameter = "out_2"
+      }
+      advanced_settings {
+        speech_settings {
+          endpointer_sensitivity        = 60
+          no_speech_timeout             = "5s"
+          use_timeout_based_endpointing = false
+          models = {
+            en = "latest_short"
+            fr = "command_and_search"
+          }
+        }
+        dtmf_settings {
+          enabled                      = false
+          max_digits                   = 6
+          finish_digit                 = "*"
+          interdigit_timeout_duration  = "4.500s"
+          endpointing_timeout_duration = "7s"
+        }
+      }
+    }
+    target_flow = google_dialogflow_cx_agent.agent.start_flow
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXFlow_dialogflowcxFlowTransitionRoutesUnsetRestExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name             = "%{agent_name}"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["fr", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Example description."
+}
+
+resource "google_dialogflow_cx_generator" "generator_1" {
+  parent        = google_dialogflow_cx_agent.agent.id
+  language_code = "en"
+  display_name  = "Generator 1"
+  prompt_text {
+    text = "Say hello to $city"
+  }
+}
+
+resource "google_dialogflow_cx_generator" "generator_2" {
+  parent        = google_dialogflow_cx_agent.agent.id
+  language_code = "en"
+  display_name  = "Generator 2"
+  prompt_text {
+    text = "Say goodbye to $city in $lang"
+  }
+}
+
+resource "google_dialogflow_cx_flow" "basic_flow" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "MyFlow"
+  description  = "Test Flow"
+
+  nlu_settings {
+    classification_threshold = 0.3
+    model_type               = "MODEL_TYPE_STANDARD"
+  }
+
+  transition_routes {
+    condition = "true"
+    trigger_fulfillment {
+      messages {
+        knowledge_info_card {}
+      }
+      messages {
+        text {
+          text = ["Updated message"]
+        }
+      }
+      generators {
+        generator        = google_dialogflow_cx_generator.generator_2.id
+        output_parameter = "out_2"
+      }
+      advanced_settings {
+        speech_settings {
+          endpointer_sensitivity = 60
+        }
+        dtmf_settings {
+          enabled = true
+        }
+      }
+    }
+    target_flow = google_dialogflow_cx_agent.agent.start_flow
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXFlow_dialogflowcxFlowTransitionRoutesUnsetFirstExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name             = "%{agent_name}"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["fr", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Example description."
+}
+
+resource "google_dialogflow_cx_generator" "generator_1" {
+  parent        = google_dialogflow_cx_agent.agent.id
+  language_code = "en"
+  display_name  = "Generator 1"
+  prompt_text {
+    text = "Say hello to $city"
+  }
+}
+
+resource "google_dialogflow_cx_generator" "generator_2" {
+  parent        = google_dialogflow_cx_agent.agent.id
+  language_code = "en"
+  display_name  = "Generator 2"
+  prompt_text {
+    text = "Say goodbye to $city in $lang"
+  }
+}
+
+resource "google_dialogflow_cx_flow" "basic_flow" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "MyFlow"
+  description  = "Test Flow"
+
+  nlu_settings {
+    classification_threshold = 0.3
+    model_type               = "MODEL_TYPE_STANDARD"
+  }
+
+  transition_routes {
+    condition = "true"
+    trigger_fulfillment {
+      messages {
+        text {
+          text = ["Updated message"]
+        }
+      }
+      advanced_settings {
+        speech_settings {
+          no_speech_timeout = "5s"
+        }
+        dtmf_settings {
+          max_digits = 6
+        }
+      }
+    }
+    target_flow = google_dialogflow_cx_agent.agent.start_flow
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXFlow_dialogflowcxFlowTransitionRoutesUnsetDtmfExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name             = "%{agent_name}"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["fr", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Example description."
+}
+
+resource "google_dialogflow_cx_generator" "generator_1" {
+  parent        = google_dialogflow_cx_agent.agent.id
+  language_code = "en"
+  display_name  = "Generator 1"
+  prompt_text {
+    text = "Say hello to $city"
+  }
+}
+
+resource "google_dialogflow_cx_generator" "generator_2" {
+  parent        = google_dialogflow_cx_agent.agent.id
+  language_code = "en"
+  display_name  = "Generator 2"
+  prompt_text {
+    text = "Say goodbye to $city in $lang"
+  }
+}
+
+resource "google_dialogflow_cx_flow" "basic_flow" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "MyFlow"
+  description  = "Test Flow"
+
+  nlu_settings {
+    classification_threshold = 0.3
+    model_type               = "MODEL_TYPE_STANDARD"
+  }
+
+  transition_routes {
+    condition = "true"
+    trigger_fulfillment {
+      messages {
+        text {
+          text = ["Updated message"]
+        }
+      }
+      advanced_settings {
+        speech_settings {
+          no_speech_timeout = "5s"
+        }
+      }
+    }
+    target_flow = google_dialogflow_cx_agent.agent.start_flow
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXFlow_dialogflowcxFlowTransitionRoutesUnsetSpeechExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name             = "%{agent_name}"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["fr", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Example description."
+}
+
+resource "google_dialogflow_cx_generator" "generator_1" {
+  parent        = google_dialogflow_cx_agent.agent.id
+  language_code = "en"
+  display_name  = "Generator 1"
+  prompt_text {
+    text = "Say hello to $city"
+  }
+}
+
+resource "google_dialogflow_cx_generator" "generator_2" {
+  parent        = google_dialogflow_cx_agent.agent.id
+  language_code = "en"
+  display_name  = "Generator 2"
+  prompt_text {
+    text = "Say goodbye to $city in $lang"
+  }
+}
+
+resource "google_dialogflow_cx_flow" "basic_flow" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "MyFlow"
+  description  = "Test Flow"
+
+  nlu_settings {
+    classification_threshold = 0.3
+    model_type               = "MODEL_TYPE_STANDARD"
+  }
+
+  transition_routes {
+    condition = "true"
+    trigger_fulfillment {
+      messages {
+        text {
+          text = ["Updated message"]
+        }
+      }
+      advanced_settings {
+        dtmf_settings {
+          max_digits = 6
+        }
+      }
+    }
+    target_flow = google_dialogflow_cx_agent.agent.start_flow
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXFlow_dialogflowcxFlowTransitionRoutesUnsetAdvancedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name             = "%{agent_name}"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["fr", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Example description."
+}
+
+resource "google_dialogflow_cx_generator" "generator_1" {
+  parent        = google_dialogflow_cx_agent.agent.id
+  language_code = "en"
+  display_name  = "Generator 1"
+  prompt_text {
+    text = "Say hello to $city"
+  }
+}
+
+resource "google_dialogflow_cx_generator" "generator_2" {
+  parent        = google_dialogflow_cx_agent.agent.id
+  language_code = "en"
+  display_name  = "Generator 2"
+  prompt_text {
+    text = "Say goodbye to $city in $lang"
+  }
+}
+
+resource "google_dialogflow_cx_flow" "basic_flow" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "MyFlow"
+  description  = "Test Flow"
+
+  nlu_settings {
+    classification_threshold = 0.3
+    model_type               = "MODEL_TYPE_STANDARD"
+  }
+
+  transition_routes {
+    condition = "true"
+    trigger_fulfillment {
+      messages {
+        text {
+          text = ["Updated message"]
+        }
+      }
+    }
+    target_flow = google_dialogflow_cx_agent.agent.start_flow
   }
 }
 `, context)
