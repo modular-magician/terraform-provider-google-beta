@@ -65,6 +65,8 @@ func TestAccComputeImage_imageBasicExample(t *testing.T) {
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/images", compute.ComputeImageApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -122,6 +124,8 @@ func TestAccComputeImage_imageGuestOsExample(t *testing.T) {
 		"image_name":    "tf-test-example-image" + randomSuffix,
 		"random_suffix": randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/images", compute.ComputeImageApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -205,6 +209,8 @@ func TestAccComputeImage_imageBasicStorageLocationExample(t *testing.T) {
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/images", compute.ComputeImageApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -264,7 +270,7 @@ func testAccCheckComputeImageDestroyProducer(t *testing.T) func(s *terraform.Sta
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/global/images/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/global/images/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -276,11 +282,12 @@ func testAccCheckComputeImageDestroyProducer(t *testing.T) func(s *terraform.Sta
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeImageApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeImage still exists at %s", url)

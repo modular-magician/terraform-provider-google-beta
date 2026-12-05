@@ -65,6 +65,8 @@ func TestAccComputeResourcePolicyAttachment_computeResourcePolicyAttachmentBasic
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/zones/{{zone}}/instances/{{instance}}", compute.ComputeResourcePolicyAttachmentApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -148,7 +150,7 @@ func testAccCheckComputeResourcePolicyAttachmentDestroyProducer(t *testing.T) fu
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/zones/{{zone}}/instances/{{instance}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/zones/{{zone}}/instances/{{instance}}")
 			if err != nil {
 				return err
 			}
@@ -160,11 +162,12 @@ func testAccCheckComputeResourcePolicyAttachmentDestroyProducer(t *testing.T) fu
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeResourcePolicyAttachmentApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeResourcePolicyAttachment still exists at %s", url)

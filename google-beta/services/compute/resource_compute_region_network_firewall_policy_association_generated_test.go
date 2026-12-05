@@ -68,6 +68,8 @@ func TestAccComputeRegionNetworkFirewallPolicyAssociation_regionNetworkFirewallP
 		"random_suffix":    randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/firewallPolicies/{{firewall_policy}}", compute.ComputeRegionNetworkFirewallPolicyAssociationApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -130,6 +132,8 @@ func TestAccComputeRegionNetworkFirewallPolicyAssociation_regionNetworkFirewallP
 		"random_suffix":    randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/firewallPolicies/{{firewall_policy}}", compute.ComputeRegionNetworkFirewallPolicyAssociationApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -190,7 +194,7 @@ func testAccCheckComputeRegionNetworkFirewallPolicyAssociationDestroyProducer(t 
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/firewallPolicies/{{firewall_policy}}/getAssociation?name={{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/firewallPolicies/{{firewall_policy}}/getAssociation?name={{name}}")
 			if err != nil {
 				return err
 			}
@@ -202,11 +206,12 @@ func testAccCheckComputeRegionNetworkFirewallPolicyAssociationDestroyProducer(t 
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeRegionNetworkFirewallPolicyAssociationApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeRegionNetworkFirewallPolicyAssociation still exists at %s", url)

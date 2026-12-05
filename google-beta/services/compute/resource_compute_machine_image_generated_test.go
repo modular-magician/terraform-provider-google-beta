@@ -68,6 +68,8 @@ func TestAccComputeMachineImage_machineImageBasicExample(t *testing.T) {
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/machineImages", compute.ComputeMachineImageApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -134,6 +136,8 @@ func TestAccComputeMachineImage_computeMachineImageKmsExample(t *testing.T) {
 		"vm_name":       "tf-test-my-vm" + randomSuffix,
 		"random_suffix": randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/machineImages", compute.ComputeMachineImageApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -208,6 +212,8 @@ func TestAccComputeMachineImage_machineImageResourceManagerTagsExample(t *testin
 		"vm_name":       "tf-test-my-vm" + randomSuffix,
 		"random_suffix": randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/machineImages", compute.ComputeMachineImageApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -286,7 +292,7 @@ func testAccCheckComputeMachineImageDestroyProducer(t *testing.T) func(s *terraf
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/global/machineImages/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/global/machineImages/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -298,11 +304,12 @@ func testAccCheckComputeMachineImageDestroyProducer(t *testing.T) func(s *terraf
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeMachineImageApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeMachineImage still exists at %s", url)
