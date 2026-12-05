@@ -1,0 +1,65 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_vertex_ai_endpoint_deployed_model
+generation_type: mmv1
+source_file: products/vertexai/EndpointDeployedModel.yaml
+api_service_name: aiplatform.googleapis.com
+api_version: v1beta1
+api_resource_type_kind: Endpoint
+fields:
+    - api_field: deployedModels.createTime
+      field: create_time
+    - api_field: deployedModels.dedicatedResources.autoscalingMetricSpecs.metricName
+      field: dedicated_resources.autoscaling_metric_specs.metric_name
+    - api_field: deployedModels.dedicatedResources.autoscalingMetricSpecs.target
+      field: dedicated_resources.autoscaling_metric_specs.target
+    - api_field: deployedModels.dedicatedResources.machineSpec.acceleratorCount
+      field: dedicated_resources.machine_spec.accelerator_count
+    - api_field: deployedModels.dedicatedResources.machineSpec.acceleratorType
+      field: dedicated_resources.machine_spec.accelerator_type
+    - api_field: deployedModels.dedicatedResources.machineSpec.machineType
+      field: dedicated_resources.machine_spec.machine_type
+    - api_field: deployedModels.dedicatedResources.maxReplicaCount
+      field: dedicated_resources.max_replica_count
+    - api_field: deployedModels.dedicatedResources.minReplicaCount
+      field: dedicated_resources.min_replica_count
+    - api_field: deployedModels.dedicatedResources.requiredReplicaCount
+      field: dedicated_resources.required_replica_count
+    - api_field: deployedModels.dedicatedResources.spot
+      field: dedicated_resources.spot
+    - api_field: deployedModels.id
+      field: deployed_model_id
+    - api_field: deployedModels.displayName
+      field: display_name
+    - api_field: deployedModels.enableAccessLogging
+      field: enable_access_logging
+    - api_field: deployedModels.enableContainerLogging
+      field: enable_container_logging
+    - field: endpoint
+      provider_only: true
+    - api_field: deployedModels.model
+      field: model
+    - api_field: deployedModels.modelVersionId
+      field: model_version_id
+    - api_field: deployedModels.privateEndpoints.explainHttpUri
+      field: private_endpoints.explain_http_uri
+    - api_field: deployedModels.privateEndpoints.healthHttpUri
+      field: private_endpoints.health_http_uri
+    - api_field: deployedModels.privateEndpoints.predictHttpUri
+      field: private_endpoints.predict_http_uri
+    - api_field: deployedModels.privateEndpoints.serviceAttachment
+      field: private_endpoints.service_attachment
+    - field: region
+      provider_only: true
+    - api_field: deployedModels.serviceAccount
+      field: service_account
+    - api_field: deployedModels.sharedResources
+      field: shared_resources
+    - api_field: deployedModels.status.availableReplicaCount
+      field: status.available_replica_count
+    - api_field: deployedModels.status.lastUpdateTime
+      field: status.last_update_time
+    - api_field: deployedModels.status.message
+      field: status.message
+    - field: deletion_policy
+      provider_only: true
