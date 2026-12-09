@@ -1,0 +1,158 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_integrations_test_case
+generation_type: mmv1
+source_file: products/integrations/TestCase.yaml
+api_service_name: integrations.googleapis.com
+api_version: v1
+api_resource_type_kind: TestCase
+api_variant_patterns:
+    - projects/{project}/locations/{location}/integrations/{integration}/versions/{version}/testCases/{test_case}
+fields:
+    - api_field: createTime
+    - api_field: creatorEmail
+    - api_field: databasePersistencePolicy
+    - api_field: description
+    - api_field: displayName
+    - field: integration
+      provider_only: true
+    - api_field: lastModifierEmail
+    - field: location
+      provider_only: true
+    - api_field: lockHolderEmail
+    - api_field: name
+    - api_field: name
+      field: test_case_id
+    - api_field: testInputParameters.containsLargeData
+    - api_field: testInputParameters.dataType
+    - api_field: testInputParameters.defaultValue.booleanArray.booleanValues
+    - api_field: testInputParameters.defaultValue.booleanValue
+    - api_field: testInputParameters.defaultValue.doubleArray.doubleValues
+    - api_field: testInputParameters.defaultValue.doubleValue
+    - api_field: testInputParameters.defaultValue.intArray.intValues
+    - api_field: testInputParameters.defaultValue.intValue
+    - api_field: testInputParameters.defaultValue.jsonValue
+    - api_field: testInputParameters.defaultValue.stringArray.stringValues
+    - api_field: testInputParameters.defaultValue.stringValue
+    - api_field: testInputParameters.description
+    - api_field: testInputParameters.displayName
+    - api_field: testInputParameters.inputOutputType
+    - api_field: testInputParameters.isTransient
+    - api_field: testInputParameters.jsonSchema
+    - api_field: testInputParameters.key
+    - api_field: testInputParameters.masked
+    - api_field: testInputParameters.producer
+    - api_field: testInputParameters.searchable
+    - api_field: testTaskConfigs.assertions.assertionStrategy
+    - api_field: testTaskConfigs.assertions.condition
+    - api_field: testTaskConfigs.assertions.parameter.key
+    - api_field: testTaskConfigs.assertions.parameter.masked
+    - api_field: testTaskConfigs.assertions.parameter.value.booleanArray.booleanValues
+    - api_field: testTaskConfigs.assertions.parameter.value.booleanValue
+    - api_field: testTaskConfigs.assertions.parameter.value.doubleArray.doubleValues
+    - api_field: testTaskConfigs.assertions.parameter.value.doubleValue
+    - api_field: testTaskConfigs.assertions.parameter.value.intArray.intValues
+    - api_field: testTaskConfigs.assertions.parameter.value.intValue
+    - api_field: testTaskConfigs.assertions.parameter.value.jsonValue
+    - api_field: testTaskConfigs.assertions.parameter.value.stringArray.stringValues
+    - api_field: testTaskConfigs.assertions.parameter.value.stringValue
+    - api_field: testTaskConfigs.assertions.retryCount
+    - api_field: testTaskConfigs.mockConfig.failedExecutions
+    - api_field: testTaskConfigs.mockConfig.mockStrategy
+    - api_field: testTaskConfigs.mockConfig.parameters.key
+    - api_field: testTaskConfigs.mockConfig.parameters.masked
+    - api_field: testTaskConfigs.mockConfig.parameters.value.booleanArray.booleanValues
+    - api_field: testTaskConfigs.mockConfig.parameters.value.booleanValue
+    - api_field: testTaskConfigs.mockConfig.parameters.value.doubleArray.doubleValues
+    - api_field: testTaskConfigs.mockConfig.parameters.value.doubleValue
+    - api_field: testTaskConfigs.mockConfig.parameters.value.intArray.intValues
+    - api_field: testTaskConfigs.mockConfig.parameters.value.intValue
+    - api_field: testTaskConfigs.mockConfig.parameters.value.jsonValue
+    - api_field: testTaskConfigs.mockConfig.parameters.value.stringArray.stringValues
+    - api_field: testTaskConfigs.mockConfig.parameters.value.stringValue
+    - api_field: testTaskConfigs.task
+    - api_field: testTaskConfigs.taskConfig.conditionalFailurePolicies.defaultFailurePolicy.condition
+    - api_field: testTaskConfigs.taskConfig.conditionalFailurePolicies.defaultFailurePolicy.intervalTime
+    - api_field: testTaskConfigs.taskConfig.conditionalFailurePolicies.defaultFailurePolicy.maxRetries
+    - api_field: testTaskConfigs.taskConfig.conditionalFailurePolicies.defaultFailurePolicy.retryStrategy
+    - api_field: testTaskConfigs.taskConfig.conditionalFailurePolicies.failurePolicies.condition
+    - api_field: testTaskConfigs.taskConfig.conditionalFailurePolicies.failurePolicies.intervalTime
+    - api_field: testTaskConfigs.taskConfig.conditionalFailurePolicies.failurePolicies.maxRetries
+    - api_field: testTaskConfigs.taskConfig.conditionalFailurePolicies.failurePolicies.retryStrategy
+    - api_field: testTaskConfigs.taskConfig.description
+    - api_field: testTaskConfigs.taskConfig.displayName
+    - api_field: testTaskConfigs.taskConfig.errorCatcherId
+    - api_field: testTaskConfigs.taskConfig.externalTaskType
+    - api_field: testTaskConfigs.taskConfig.failurePolicy.condition
+    - api_field: testTaskConfigs.taskConfig.failurePolicy.intervalTime
+    - api_field: testTaskConfigs.taskConfig.failurePolicy.maxRetries
+    - api_field: testTaskConfigs.taskConfig.failurePolicy.retryStrategy
+    - api_field: testTaskConfigs.taskConfig.jsonValidationOption
+    - api_field: testTaskConfigs.taskConfig.nextTasks.condition
+    - api_field: testTaskConfigs.taskConfig.nextTasks.description
+    - api_field: testTaskConfigs.taskConfig.nextTasks.displayName
+    - api_field: testTaskConfigs.taskConfig.nextTasks.taskConfigId
+    - api_field: testTaskConfigs.taskConfig.nextTasks.taskId
+    - api_field: testTaskConfigs.taskConfig.nextTasksExecutionPolicy
+    - api_field: testTaskConfigs.taskConfig.parameters.key
+    - api_field: testTaskConfigs.taskConfig.parameters.masked
+    - api_field: testTaskConfigs.taskConfig.parameters.name
+    - api_field: testTaskConfigs.taskConfig.parameters.value.booleanArray.booleanValues
+    - api_field: testTaskConfigs.taskConfig.parameters.value.booleanValue
+    - api_field: testTaskConfigs.taskConfig.parameters.value.doubleArray.doubleValues
+    - api_field: testTaskConfigs.taskConfig.parameters.value.doubleValue
+    - api_field: testTaskConfigs.taskConfig.parameters.value.intArray.intValues
+    - api_field: testTaskConfigs.taskConfig.parameters.value.intValue
+    - api_field: testTaskConfigs.taskConfig.parameters.value.jsonValue
+    - api_field: testTaskConfigs.taskConfig.parameters.value.stringArray.stringValues
+    - api_field: testTaskConfigs.taskConfig.parameters.value.stringValue
+    - api_field: testTaskConfigs.taskConfig.position.x
+    - api_field: testTaskConfigs.taskConfig.position.y
+    - api_field: testTaskConfigs.taskConfig.successPolicy.finalState
+    - api_field: testTaskConfigs.taskConfig.synchronousCallFailurePolicy.condition
+    - api_field: testTaskConfigs.taskConfig.synchronousCallFailurePolicy.intervalTime
+    - api_field: testTaskConfigs.taskConfig.synchronousCallFailurePolicy.maxRetries
+    - api_field: testTaskConfigs.taskConfig.synchronousCallFailurePolicy.retryStrategy
+    - api_field: testTaskConfigs.taskConfig.task
+    - api_field: testTaskConfigs.taskConfig.taskExecutionStrategy
+    - api_field: testTaskConfigs.taskConfig.taskId
+    - api_field: testTaskConfigs.taskConfig.taskTemplate
+    - api_field: testTaskConfigs.taskNumber
+    - api_field: triggerConfig.alertConfig.aggregationPeriod
+    - api_field: triggerConfig.alertConfig.alertThreshold
+    - api_field: triggerConfig.alertConfig.disableAlert
+    - api_field: triggerConfig.alertConfig.displayName
+    - api_field: triggerConfig.alertConfig.durationThreshold
+    - api_field: triggerConfig.alertConfig.metricType
+    - api_field: triggerConfig.alertConfig.onlyFinalAttempt
+    - api_field: triggerConfig.alertConfig.thresholdType
+    - api_field: triggerConfig.alertConfig.thresholdValue.absolute
+    - api_field: triggerConfig.alertConfig.thresholdValue.percentage
+    - api_field: triggerConfig.cloudSchedulerConfig.cronTab
+    - api_field: triggerConfig.cloudSchedulerConfig.errorMessage
+    - api_field: triggerConfig.cloudSchedulerConfig.location
+    - api_field: triggerConfig.cloudSchedulerConfig.serviceAccountEmail
+    - api_field: triggerConfig.description
+    - api_field: triggerConfig.errorCatcherId
+    - api_field: triggerConfig.inputVariables.names
+    - api_field: triggerConfig.label
+    - api_field: triggerConfig.nextTasksExecutionPolicy
+    - api_field: triggerConfig.outputVariables.names
+    - api_field: triggerConfig.position.x
+    - api_field: triggerConfig.position.y
+    - api_field: triggerConfig.properties
+    - api_field: triggerConfig.startTasks.condition
+    - api_field: triggerConfig.startTasks.description
+    - api_field: triggerConfig.startTasks.displayName
+    - api_field: triggerConfig.startTasks.taskConfigId
+    - api_field: triggerConfig.startTasks.taskId
+    - api_field: triggerConfig.trigger
+    - api_field: triggerConfig.triggerId
+    - api_field: triggerConfig.triggerNumber
+    - api_field: triggerConfig.triggerType
+    - api_field: triggerId
+    - api_field: updateTime
+    - field: version
+      provider_only: true
+    - field: deletion_policy
+      provider_only: true
