@@ -26,6 +26,12 @@ Get information about a Vertex AI PublisherModelConfig.
 ~> **Warning:** This datasource is in beta, and should be used with the terraform-provider-google-beta provider.
 See [Provider Versions](../guides/provider_versions.html.markdown) for more details on beta resources.
 
+To get more information about PublisherModelConfig, see:
+
+* [API documentation](https://cloud.google.com/vertex-ai/docs/reference/rest/v1beta1/projects.locations.publishers.models/setPublisherModelConfig)
+* How-to Guides
+    * [Inference metadata logging](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/capabilities/inference-metadata-logging)
+    * [Use models in Model Garden](https://cloud.google.com/vertex-ai/generative-ai/docs/model-garden/use-models)
 
 ## Example Usage
 
@@ -63,4 +69,4 @@ The following arguments are supported:
 
 ## Attributes Reference
 
-See [google_vertex_ai_publisher_model_config](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/vertex_ai_publisher_model_config#argument-reference) resource for details of the available attributes.
+See [google_vertex_ai_publisher_model_config](https://registry.terraform.io/providers/hashicorp/google-beta/latest/docs/resources/vertex_ai_publisher_model_config#argument-reference) resource for details of the available attributes.

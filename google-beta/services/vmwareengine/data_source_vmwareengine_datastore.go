@@ -97,7 +97,7 @@ func dataSourceVmwareengineDatastoreRead(d *schema.ResourceData, meta interface{
 
 	id, err := tpgresource.ReplaceVars(d, config, "projects/{{project}}/locations/{{location}}/datastores/{{name}}")
 	if err != nil {
-		return err
+		return fmt.Errorf("Error constructing id: %s", err)
 	}
 
 	d.SetId(id)

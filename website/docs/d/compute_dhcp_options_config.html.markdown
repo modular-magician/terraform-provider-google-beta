@@ -26,6 +26,11 @@ Get information about a Compute Engine DhcpOptionsConfig.
 ~> **Warning:** This datasource is in beta, and should be used with the terraform-provider-google-beta provider.
 See [Provider Versions](../guides/provider_versions.html.markdown) for more details on beta resources.
 
+To get more information about DhcpOptionsConfig, see:
+
+* [API documentation](https://cloud.google.com/compute/docs/reference/rest/beta/dhcpOptionsConfigs)
+* How-to Guides
+    * [VPC network overview](https://cloud.google.com/vpc/docs/vpc)
 
 ## Example Usage
 
@@ -63,4 +68,4 @@ The following arguments are supported:
 
 ## Attributes Reference
 
-See [google_compute_dhcp_options_config](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_dhcp_options_config#argument-reference) resource for details of the available attributes.
+See [google_compute_dhcp_options_config](https://registry.terraform.io/providers/hashicorp/google-beta/latest/docs/resources/compute_dhcp_options_config#argument-reference) resource for details of the available attributes.
