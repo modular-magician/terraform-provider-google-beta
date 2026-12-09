@@ -75,6 +75,8 @@ fields:
     - api_field: maxUsableWorkstations
     - api_field: name
     - api_field: persistentDirectories.gceHd.archiveTimeout
+    - api_field: persistentDirectories.gceHd.provisionedIops
+    - api_field: persistentDirectories.gceHd.provisionedThroughput
     - api_field: persistentDirectories.gceHd.reclaimPolicy
     - api_field: persistentDirectories.gceHd.sizeGb
     - api_field: persistentDirectories.gceHd.sourceSnapshot
