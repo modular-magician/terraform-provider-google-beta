@@ -68,7 +68,11 @@ func precheckAddonState(d *schema.ResourceData, config *transport_tpg.Config, bi
 	}
 	addonName := fmt.Sprintf("projects/%s/locations/%s/addons/%s", project, location, addonId.(string))
 
-	getUrl := transport_tpg.BaseUrl(Product, config) + addonName
+	baseUrl, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config))
+	if err != nil {
+		return fmt.Errorf("error constructing URL for addon %q: %w", addonName, err)
+	}
+	getUrl := baseUrl + addonName
 	getRes, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
 		Config:    config,
 		Method:    "GET",
@@ -455,6 +459,9 @@ func resourceApihubAddonCreate(d *schema.ResourceData, meta interface{}) error {
 	if err != nil {
 		return err
 	}
+	if strings.Contains(url, "{{location}}") {
+		return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
+	}
 
 	log.Printf("[DEBUG] Creating new Addon: %#v", obj)
 	billingProject := ""
@@ -495,8 +502,10 @@ func resourceApihubAddonCreate(d *schema.ResourceData, meta interface{}) error {
 	}
 	d.SetId(id)
 
+	// Derive location for use in REP endpoints
+	endpointLocation := tpgresource.LocationFromId(d.Id())
 	err = ApihubOperationWaitTime(
-		config, res, project, "Creating Addon", userAgent,
+		config, res, project, endpointLocation, "Creating Addon", userAgent,
 		d.Timeout(schema.TimeoutCreate))
 
 	if err != nil {
@@ -541,6 +550,9 @@ func resourceApihubAddonRead(d *schema.ResourceData, meta interface{}) error {
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/addons/{{addon_id}}")
 	if err != nil {
 		return err
+	}
+	if strings.Contains(url, "{{location}}") {
+		return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 	}
 
 	billingProject := ""
@@ -662,6 +674,9 @@ func resourceApihubAddonUpdate(d *schema.ResourceData, meta interface{}) error {
 	if err != nil {
 		return err
 	}
+	if strings.Contains(url, "{{location}}") {
+		return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
+	}
 
 	log.Printf("[DEBUG] Updating Addon %q: %#v", d.Id(), obj)
 	headers := make(http.Header)
@@ -688,8 +703,10 @@ func resourceApihubAddonUpdate(d *schema.ResourceData, meta interface{}) error {
 		log.Printf("[DEBUG] Finished updating Addon %q: %#v", d.Id(), res)
 	}
 
+	// Derive location for use in REP endpoints
+	endpointLocation := tpgresource.LocationFromId(d.Id())
 	err = ApihubOperationWaitTime(
-		config, res, project, "Updating Addon", userAgent,
+		config, res, project, endpointLocation, "Updating Addon", userAgent,
 		d.Timeout(schema.TimeoutUpdate))
 
 	if err != nil {
