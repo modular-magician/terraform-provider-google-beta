@@ -1538,17 +1538,9 @@ func flattenOSConfigPatchDeploymentPatchConfigGoo(v interface{}, d *schema.Resou
 	if v == nil {
 		return nil
 	}
-	original := v.(map[string]interface{})
-	if len(original) == 0 {
-		return nil
-	}
 	transformed := make(map[string]interface{})
-	transformed["enabled"] =
-		flattenOSConfigPatchDeploymentPatchConfigGooEnabled(original["enabled"], d, config)
+	transformed["enabled"] = true
 	return []interface{}{transformed}
-}
-func flattenOSConfigPatchDeploymentPatchConfigGooEnabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return v
 }
 
 func flattenOSConfigPatchDeploymentPatchConfigZypper(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2409,7 +2401,7 @@ func expandOSConfigPatchDeploymentPatchConfig(v interface{}, d tpgresource.Terra
 	transformedGoo, err := expandOSConfigPatchDeploymentPatchConfigGoo(original["goo"], d, config)
 	if err != nil {
 		return nil, err
-	} else if val := reflect.ValueOf(transformedGoo); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+	} else {
 		transformed["goo"] = transformedGoo
 	}
 
@@ -2573,20 +2565,10 @@ func expandOSConfigPatchDeploymentPatchConfigGoo(v interface{}, d tpgresource.Te
 	}
 	raw := l[0]
 	original := raw.(map[string]interface{})
-	transformed := make(map[string]interface{})
-
-	transformedEnabled, err := expandOSConfigPatchDeploymentPatchConfigGooEnabled(original["enabled"], d, config)
-	if err != nil {
-		return nil, err
-	} else if val := reflect.ValueOf(transformedEnabled); val.IsValid() && !tpgresource.IsEmptyValue(val) {
-		transformed["enabled"] = transformedEnabled
+	if isEnabled, ok := original["enabled"]; ok && !isEnabled.(bool) {
+		return nil, nil
 	}
-
-	return transformed, nil
-}
-
-func expandOSConfigPatchDeploymentPatchConfigGooEnabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
-	return v, nil
+	return make(map[string]interface{}), nil
 }
 
 func expandOSConfigPatchDeploymentPatchConfigZypper(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -3592,16 +3574,8 @@ func resourceOSConfigPatchDeploymentEncoder(d *schema.ResourceData, meta interfa
 
 	if obj["patchConfig"] != nil {
 		patchConfig := obj["patchConfig"].(map[string]interface{})
-		if patchConfig["goo"] != nil {
-			goo := patchConfig["goo"].(map[string]interface{})
-
-			if goo["enabled"] == true {
-				delete(goo, "enabled")
-				patchConfig["goo"] = goo
-			} else {
-				delete(patchConfig, "goo")
-			}
-
+		if goo, ok := patchConfig["goo"]; ok && goo == nil {
+			delete(patchConfig, "goo")
 			obj["patchConfig"] = patchConfig
 		}
 	}
@@ -3612,11 +3586,6 @@ func resourceOSConfigPatchDeploymentEncoder(d *schema.ResourceData, meta interfa
 func resourceOSConfigPatchDeploymentDecoder(d *schema.ResourceData, meta interface{}, res map[string]interface{}) (map[string]interface{}, error) {
 	if res["patchConfig"] != nil {
 		patchConfig := res["patchConfig"].(map[string]interface{})
-		if patchConfig["goo"] != nil {
-			patchConfig["goo"].(map[string]interface{})["enabled"] = true
-			res["patchConfig"] = patchConfig
-		}
-
 		if patchConfig["yum"] != nil {
 			patchConfigYum := patchConfig["yum"].(map[string]interface{})
 			if _, ok := patchConfigYum["minimal"]; !ok {
