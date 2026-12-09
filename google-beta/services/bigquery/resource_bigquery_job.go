@@ -935,6 +935,60 @@ used to populate the schema and query results of the script job. Possible values
 								},
 							},
 						},
+						"table_definitions": {
+							Type:     schema.TypeSet,
+							Optional: true,
+							ForceNew: true,
+							Description: `You can specify external table definitions, which operate as ephemeral tables that can be queried.
+These definitions are configured using a map, where 'table_id' represents the table identifier,
+and the other fields define the corresponding external data configuration.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"table_id": {
+										Type:     schema.TypeString,
+										Required: true,
+										ForceNew: true,
+									},
+									"source_format": {
+										Type:     schema.TypeString,
+										Required: true,
+										ForceNew: true,
+										Description: `The data format. For CSV files, specify "CSV". For Google sheets, specify "GOOGLE_SHEETS".
+For newline-delimited JSON, specify "NEWLINE_DELIMITED_JSON". For Avro files, specify "AVRO".
+For Google Cloud Datastore backups, specify "DATASTORE_BACKUP". For Apache Iceberg tables,
+specify "ICEBERG". For ORC files, specify "ORC". For Parquet files, specify "PARQUET".
+For Google Cloud Bigtable, specify "BIGTABLE".`,
+									},
+									"source_uris": {
+										Type:     schema.TypeList,
+										Required: true,
+										ForceNew: true,
+										Description: `The fully-qualified URIs that point to your data in Google Cloud.
+For Google Cloud Storage URIs: Each URI can contain one '\*' wildcard character
+and it must come after the 'bucket' name. Size limits related to load jobs apply
+to external data sources.
+For Google Cloud Bigtable URIs: Exactly one URI can be specified and it has to be
+a fully specified and valid HTTPS URL for a Google Cloud Bigtable table.
+For Google Cloud Datastore backups, exactly one URI can be specified. Also, the
+'\*' wildcard character is not allowed.`,
+										Elem: &schema.Schema{
+											Type: schema.TypeString,
+										},
+									},
+									"schema": {
+										Type:         schema.TypeString,
+										Optional:     true,
+										ForceNew:     true,
+										ValidateFunc: validation.StringIsJSON,
+										StateFunc:    func(v interface{}) string { s, _ := structure.NormalizeJsonString(v); return s },
+										Description: `The schema for the data, as a JSON-encoded 'TableSchema' object (for example, '{"fields": [...]}').
+Schema is required for CSV and JSON formats if autodetect is not on.
+Schema is disallowed for Google Cloud Bigtable, Cloud Datastore backups,
+Avro, ORC and Parquet formats.`,
+									},
+								},
+							},
+						},
 						"use_legacy_sql": {
 							Type:     schema.TypeBool,
 							Optional: true,
@@ -1424,6 +1478,8 @@ func flattenBigQueryJobConfigurationQuery(v interface{}, d *schema.ResourceData,
 		flattenBigQueryJobConfigurationQueryContinuous(original["continuous"], d, config)
 	transformed["connection_properties"] =
 		flattenBigQueryJobConfigurationQueryConnectionProperties(original["connectionProperties"], d, config)
+	transformed["table_definitions"] =
+		flattenBigQueryJobConfigurationQueryTableDefinitions(original["tableDefinitions"], d, config)
 	return []interface{}{transformed}
 }
 func flattenBigQueryJobConfigurationQueryQuery(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1638,6 +1694,42 @@ func flattenBigQueryJobConfigurationQueryConnectionPropertiesKey(v interface{}, 
 
 func flattenBigQueryJobConfigurationQueryConnectionPropertiesValue(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
+}
+
+func flattenBigQueryJobConfigurationQueryTableDefinitions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.(map[string]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for k, raw := range l {
+		original := raw.(map[string]interface{})
+		transformed = append(transformed, map[string]interface{}{
+			"table_id":      k,
+			"source_uris":   flattenBigQueryJobConfigurationQueryTableDefinitionsSourceUris(original["sourceUris"], d, config),
+			"source_format": flattenBigQueryJobConfigurationQueryTableDefinitionsSourceFormat(original["sourceFormat"], d, config),
+			"schema":        flattenBigQueryJobConfigurationQueryTableDefinitionsSchema(original["schema"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenBigQueryJobConfigurationQueryTableDefinitionsSourceUris(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryJobConfigurationQueryTableDefinitionsSourceFormat(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryJobConfigurationQueryTableDefinitionsSchema(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		log.Printf("[ERROR] failed to marshal schema to JSON: %v", err)
+	}
+	return string(b)
 }
 
 func flattenBigQueryJobConfigurationLoad(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2429,6 +2521,13 @@ func expandBigQueryJobConfigurationQuery(v interface{}, d tpgresource.TerraformR
 		transformed["connectionProperties"] = transformedConnectionProperties
 	}
 
+	transformedTableDefinitions, err := expandBigQueryJobConfigurationQueryTableDefinitions(original["table_definitions"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTableDefinitions); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["tableDefinitions"] = transformedTableDefinitions
+	}
+
 	return transformed, nil
 }
 
@@ -2721,6 +2820,65 @@ func expandBigQueryJobConfigurationQueryConnectionPropertiesKey(v interface{}, d
 
 func expandBigQueryJobConfigurationQueryConnectionPropertiesValue(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitions(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]interface{}, error) {
+	if v == nil {
+		return map[string]interface{}{}, nil
+	}
+	m := make(map[string]interface{})
+	for _, raw := range v.(*schema.Set).List() {
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedSourceUris, err := expandBigQueryJobConfigurationQueryTableDefinitionsSourceUris(original["source_uris"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedSourceUris); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["sourceUris"] = transformedSourceUris
+		}
+
+		transformedSourceFormat, err := expandBigQueryJobConfigurationQueryTableDefinitionsSourceFormat(original["source_format"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedSourceFormat); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["sourceFormat"] = transformedSourceFormat
+		}
+
+		transformedSchema, err := expandBigQueryJobConfigurationQueryTableDefinitionsSchema(original["schema"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedSchema); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["schema"] = transformedSchema
+		}
+
+		transformedTableId, err := tpgresource.ExpandString(original["table_id"], d, config)
+		if err != nil {
+			return nil, err
+		}
+		m[transformedTableId] = transformed
+	}
+	return m, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsSourceUris(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsSourceFormat(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsSchema(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	b := []byte(v.(string))
+	if len(b) == 0 {
+		return nil, nil
+	}
+	var j interface{}
+	if err := json.Unmarshal(b, &j); err != nil {
+		return nil, err
+	}
+	return j, nil
 }
 
 func expandBigQueryJobConfigurationLoad(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {

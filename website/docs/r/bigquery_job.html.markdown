@@ -499,6 +499,96 @@ resource "google_bigquery_job" "job" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=bigquery_job_query_table_definitions&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Bigquery Job Query Table Definitions
+
+
+```hcl
+resource "google_storage_bucket" "bucket" {
+  name                        = "bq-td-schema"
+  location                    = "US"
+  uniform_bucket_level_access = true
+}
+
+resource "google_storage_bucket_object" "object" {
+  name    = "data.jsonl"
+  bucket  = google_storage_bucket.bucket.name
+  content = <<EOF
+{"id":"row-1","amount":"12.34","details":{"label":"alpha"}}
+{"id":"row-2","amount":"56.78","details":{"label":"beta"}}
+EOF
+}
+
+resource "google_bigquery_dataset" "dataset" {
+  dataset_id = "job_query_td_dataset"
+  location   = "US"
+}
+
+resource "google_bigquery_table" "table" {
+  deletion_protection = true
+  dataset_id          = google_bigquery_dataset.dataset.dataset_id
+  table_id            = "job_query_td_table"
+}
+
+resource "google_bigquery_job" "job" {
+  job_id = "job_query_td"
+
+  query {
+    query          = "SELECT id, amount, details.label FROM ext_json"
+    use_legacy_sql = false
+
+    destination_table {
+      project_id = google_bigquery_table.table.project
+      dataset_id = google_bigquery_table.table.dataset_id
+      table_id   = google_bigquery_table.table.table_id
+    }
+
+    table_definitions {
+      table_id      = "ext_json"
+      source_format = "NEWLINE_DELIMITED_JSON"
+      source_uris = [
+        "gs://${google_storage_bucket_object.object.bucket}/${google_storage_bucket_object.object.name}"
+      ]
+      schema = jsonencode({
+        fields = [
+          {
+            name        = "id"
+            type        = "STRING"
+            mode        = "NULLABLE"
+            description = "Row identifier"
+            maxLength   = "64"
+          },
+          {
+            name         = "amount"
+            type         = "NUMERIC"
+            mode         = "NULLABLE"
+            precision    = "10"
+            scale        = "2"
+            roundingMode = "ROUND_HALF_EVEN"
+          },
+          {
+            name = "details"
+            type = "RECORD"
+            mode = "NULLABLE"
+            fields = [
+              {
+                name = "label"
+                type = "STRING"
+                mode = "NULLABLE"
+              }
+            ]
+          }
+        ]
+      })
+    }
+  }
+}
+```
 
 ## Argument Reference
 
@@ -679,6 +769,13 @@ The following arguments are supported:
   correspond to properties in the connection string.
   Structure is [documented below](#nested_query_connection_properties).
 
+* `table_definitions` -
+  (Optional)
+  You can specify external table definitions, which operate as ephemeral tables that can be queried.
+  These definitions are configured using a map, where `table_id` represents the table identifier,
+  and the other fields define the corresponding external data configuration.
+  Structure is [documented below](#nested_query_table_definitions).
+
 
 <a name="nested_query_destination_table"></a>The `destination_table` block supports:
 
@@ -758,6 +855,36 @@ The following arguments are supported:
 * `value` -
   (Required)
   The value of the property to set.
+
+<a name="nested_query_table_definitions"></a>The `table_definitions` block supports:
+
+* `table_id` - (Required) The identifier for this object. Format specified above.
+
+* `source_uris` -
+  (Required)
+  The fully-qualified URIs that point to your data in Google Cloud.
+  For Google Cloud Storage URIs: Each URI can contain one '\*' wildcard character
+  and it must come after the 'bucket' name. Size limits related to load jobs apply
+  to external data sources.
+  For Google Cloud Bigtable URIs: Exactly one URI can be specified and it has to be
+  a fully specified and valid HTTPS URL for a Google Cloud Bigtable table.
+  For Google Cloud Datastore backups, exactly one URI can be specified. Also, the
+  '\*' wildcard character is not allowed.
+
+* `source_format` -
+  (Required)
+  The data format. For CSV files, specify "CSV". For Google sheets, specify "GOOGLE_SHEETS".
+  For newline-delimited JSON, specify "NEWLINE_DELIMITED_JSON". For Avro files, specify "AVRO".
+  For Google Cloud Datastore backups, specify "DATASTORE_BACKUP". For Apache Iceberg tables,
+  specify "ICEBERG". For ORC files, specify "ORC". For Parquet files, specify "PARQUET".
+  For Google Cloud Bigtable, specify "BIGTABLE".
+
+* `schema` -
+  (Optional)
+  The schema for the data, as a JSON-encoded `TableSchema` object (for example, `{"fields": [...]}`).
+  Schema is required for CSV and JSON formats if autodetect is not on.
+  Schema is disallowed for Google Cloud Bigtable, Cloud Datastore backups,
+  Avro, ORC and Parquet formats.
 
 <a name="nested_load"></a>The `load` block supports:
 

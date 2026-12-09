@@ -1080,3 +1080,194 @@ resource "google_bigquery_job" "job" {
 }
 `, context)
 }
+
+func TestAccBigQueryJob_bigqueryJobQueryTableDefinitionsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":         "tf-test-bq-td-schema" + randomSuffix,
+		"deletion_protection": false,
+		"job_id":              "tf_test_job_query_td" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigQueryJob_bigqueryJobQueryTableDefinitionsExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_job.job",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"etag", "labels", "status.0.state", "terraform_labels"},
+			},
+		},
+	})
+}
+
+func testAccBigQueryJob_bigqueryJobQueryTableDefinitionsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "US"
+  uniform_bucket_level_access = true
+}
+
+resource "google_storage_bucket_object" "object" {
+  name    = "data.jsonl"
+  bucket  = google_storage_bucket.bucket.name
+  content = <<EOF
+{"id":"row-1","amount":"12.34","details":{"label":"alpha"}}
+{"id":"row-2","amount":"56.78","details":{"label":"beta"}}
+EOF
+}
+
+resource "google_bigquery_dataset" "dataset" {
+  dataset_id = "%{job_id}_dataset"
+  location   = "US"
+}
+
+resource "google_bigquery_table" "table" {
+  deletion_protection = %{deletion_protection}
+  dataset_id          = google_bigquery_dataset.dataset.dataset_id
+  table_id            = "%{job_id}_table"
+}
+
+resource "google_bigquery_job" "job" {
+  job_id = "%{job_id}"
+
+  query {
+    query          = "SELECT id, amount, details.label FROM ext_json"
+    use_legacy_sql = false
+
+    destination_table {
+      project_id = google_bigquery_table.table.project
+      dataset_id = google_bigquery_table.table.dataset_id
+      table_id   = google_bigquery_table.table.table_id
+    }
+
+    table_definitions {
+      table_id      = "ext_json"
+      source_format = "NEWLINE_DELIMITED_JSON"
+      source_uris = [
+        "gs://${google_storage_bucket_object.object.bucket}/${google_storage_bucket_object.object.name}"
+      ]
+      schema = jsonencode({
+        fields = [
+          {
+            name        = "id"
+            type        = "STRING"
+            mode        = "NULLABLE"
+            description = "Row identifier"
+            maxLength   = "64"
+          },
+          {
+            name         = "amount"
+            type         = "NUMERIC"
+            mode         = "NULLABLE"
+            precision    = "10"
+            scale        = "2"
+            roundingMode = "ROUND_HALF_EVEN"
+          },
+          {
+            name = "details"
+            type = "RECORD"
+            mode = "NULLABLE"
+            fields = [
+              {
+                name = "label"
+                type = "STRING"
+                mode = "NULLABLE"
+              }
+            ]
+          }
+        ]
+      })
+    }
+  }
+}
+`, context)
+}
+
+func TestAccBigQueryJob_bigqueryJobQueryTableDefinitionsParquetExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":   "tf-test-bq-td-parquet" + randomSuffix,
+		"job_id":        "tf_test_job_query_td_pq" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigQueryJob_bigqueryJobQueryTableDefinitionsParquetExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_job.job",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"etag", "labels", "status.0.state", "terraform_labels"},
+			},
+		},
+	})
+}
+
+func testAccBigQueryJob_bigqueryJobQueryTableDefinitionsParquetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "US"
+  uniform_bucket_level_access = true
+}
+
+resource "google_storage_bucket_object" "object" {
+  name   = "test.parquet.gzip"
+  source = "./test-fixtures/test.parquet.gzip"
+  bucket = google_storage_bucket.bucket.name
+}
+
+resource "google_bigquery_dataset" "dataset" {
+  dataset_id = "%{job_id}_dataset"
+  location   = "US"
+}
+
+resource "google_bigquery_table" "table" {
+  deletion_protection = false
+  dataset_id          = google_bigquery_dataset.dataset.dataset_id
+  table_id            = "%{job_id}_table"
+}
+
+resource "google_bigquery_job" "job" {
+  job_id = "%{job_id}"
+
+  query {
+    query          = "SELECT COUNT(*) AS cnt FROM ext_parquet"
+    use_legacy_sql = false
+
+    destination_table {
+      project_id = google_bigquery_table.table.project
+      dataset_id = google_bigquery_table.table.dataset_id
+      table_id   = google_bigquery_table.table.table_id
+    }
+
+    table_definitions {
+      table_id      = "ext_parquet"
+      source_format = "PARQUET"
+      source_uris = [
+        "gs://${google_storage_bucket_object.object.bucket}/${google_storage_bucket_object.object.name}"
+      ]
+    }
+  }
+}
+`, context)
+}

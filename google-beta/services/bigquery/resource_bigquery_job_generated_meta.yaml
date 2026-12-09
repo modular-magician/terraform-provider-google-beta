@@ -161,6 +161,15 @@ fields:
       field: query.script_options.statement_byte_budget
     - api_field: configuration.query.scriptOptions.statementTimeoutMs
       field: query.script_options.statement_timeout_ms
+    - api_field: configuration.query.tableDefinitions.key
+      field: query.table_definitions.table_id
+    - api_field: configuration.query.tableDefinitions.value.schema
+      field: query.table_definitions.schema
+      json: true
+    - api_field: configuration.query.tableDefinitions.value.sourceFormat
+      field: query.table_definitions.source_format
+    - api_field: configuration.query.tableDefinitions.value.sourceUris
+      field: query.table_definitions.source_uris
     - api_field: configuration.query.useLegacySql
       field: query.use_legacy_sql
     - api_field: configuration.query.useQueryCache
