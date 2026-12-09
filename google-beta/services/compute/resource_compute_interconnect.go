@@ -608,6 +608,11 @@ This can be used only for ping tests.`,
 				Computed:    true,
 				Description: `Reserved for future use.`,
 			},
+			"self_link_with_id": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Server-defined URL for this resource with the resource id.`,
+			},
 			"state": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -1271,6 +1276,10 @@ func flattenComputeInterconnectDescription(v interface{}, d *schema.ResourceData
 }
 
 func flattenComputeInterconnectCreationTimestamp(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeInterconnectSelfLinkWithId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2070,6 +2079,9 @@ func ResourceComputeInterconnectFlatten(d *schema.ResourceData, meta interface{}
 		return fmt.Errorf("Error reading Interconnect: %s", err)
 	}
 	if err = d.Set("creation_timestamp", flattenComputeInterconnectCreationTimestamp(res["creationTimestamp"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Interconnect: %s", err)
+	}
+	if err = d.Set("self_link_with_id", flattenComputeInterconnectSelfLinkWithId(res["selfLinkWithId"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Interconnect: %s", err)
 	}
 	if err = d.Set("name", flattenComputeInterconnectName(res["name"], d, config)); err != nil {
