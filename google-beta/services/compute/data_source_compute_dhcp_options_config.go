@@ -97,7 +97,7 @@ func dataSourceComputeDhcpOptionsConfigRead(d *schema.ResourceData, meta interfa
 
 	id, err := tpgresource.ReplaceVars(d, config, "projects/{{project}}/regions/{{region}}/dhcpOptionsConfigs/{{name}}")
 	if err != nil {
-		return err
+		return fmt.Errorf("Error constructing id: %s", err)
 	}
 
 	d.SetId(id)
