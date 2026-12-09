@@ -97,7 +97,7 @@ func dataSourceComputeRegionTargetHttpsProxyRead(d *schema.ResourceData, meta in
 
 	id, err := tpgresource.ReplaceVars(d, config, "projects/{{project}}/regions/{{region}}/targetHttpsProxies/{{name}}")
 	if err != nil {
-		return err
+		return fmt.Errorf("Error constructing id: %s", err)
 	}
 
 	d.SetId(id)

@@ -97,7 +97,7 @@ func dataSourceVertexAIPublisherModelConfigRead(d *schema.ResourceData, meta int
 
 	id, err := tpgresource.ReplaceVars(d, config, "projects/{{project}}/locations/{{region}}/publishers/{{publisher}}/models/{{model}}")
 	if err != nil {
-		return err
+		return fmt.Errorf("Error constructing id: %s", err)
 	}
 
 	d.SetId(id)

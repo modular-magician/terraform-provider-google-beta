@@ -56,6 +56,7 @@ func TestAccDataSourceNetworkServicesGateway_basic(t *testing.T) {
 						"data.google_network_services_gateway.default",
 						"google_network_services_gateway.default",
 						[]string{
+							"delete_swg_autogen_router_on_destroy",
 							"labels",
 							"location",
 							"name",
@@ -79,7 +80,6 @@ resource "google_network_services_gateway" "default" {
 
 
 data "google_network_services_gateway" "default" {
-  location = google_network_services_gateway.default.location
   name = google_network_services_gateway.default.name
 }`,
 		context,

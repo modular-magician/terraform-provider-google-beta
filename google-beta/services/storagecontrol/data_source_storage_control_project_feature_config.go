@@ -97,7 +97,7 @@ func dataSourceStorageControlProjectFeatureConfigRead(d *schema.ResourceData, me
 
 	id, err := tpgresource.ReplaceVars(d, config, "projects/{{project}}/locations/global/featureConfigs/{{feature_config_id}}")
 	if err != nil {
-		return err
+		return fmt.Errorf("Error constructing id: %s", err)
 	}
 
 	d.SetId(id)
