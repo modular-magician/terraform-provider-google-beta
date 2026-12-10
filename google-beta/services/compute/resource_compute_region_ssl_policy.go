@@ -70,6 +70,8 @@ func regionSslPolicyCustomizeDiff(_ context.Context, diff *schema.ResourceDiff, 
 	return nil
 }
 
+const ComputeRegionSslPolicyApiVersion = "2026-11-01"
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -342,7 +344,7 @@ func resourceComputeRegionSslPolicyCreate(d *schema.ResourceData, meta interface
 		obj["region"] = regionProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/sslPolicies")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/sslPolicies")
 	if err != nil {
 		return err
 	}
@@ -363,14 +365,15 @@ func resourceComputeRegionSslPolicyCreate(d *schema.ResourceData, meta interface
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutCreate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutCreate),
+		Headers:    headers,
+		ApiVersion: ComputeRegionSslPolicyApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating RegionSslPolicy: %s", err)
@@ -426,7 +429,7 @@ func resourceComputeRegionSslPolicyRead(d *schema.ResourceData, meta interface{}
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/sslPolicies/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/sslPolicies/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -446,12 +449,13 @@ func resourceComputeRegionSslPolicyRead(d *schema.ResourceData, meta interface{}
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Headers:   headers,
+		Config:     config,
+		Method:     "GET",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Headers:    headers,
+		ApiVersion: ComputeRegionSslPolicyApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputeRegionSslPolicy %q", d.Id()))
@@ -588,7 +592,7 @@ func resourceComputeRegionSslPolicyUpdate(d *schema.ResourceData, meta interface
 		obj["fingerprint"] = fingerprintProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/sslPolicies/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/sslPolicies/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -602,14 +606,15 @@ func resourceComputeRegionSslPolicyUpdate(d *schema.ResourceData, meta interface
 	}
 
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "PATCH",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutUpdate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "PATCH",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutUpdate),
+		Headers:    headers,
+		ApiVersion: ComputeRegionSslPolicyApiVersion,
 	})
 
 	if err != nil {
@@ -650,7 +655,7 @@ func resourceComputeRegionSslPolicyDelete(d *schema.ResourceData, meta interface
 		return fmt.Errorf("Error fetching project for RegionSslPolicy: %s", err)
 	}
 	billingProject = project
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/sslPolicies/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/sslPolicies/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -666,14 +671,15 @@ func resourceComputeRegionSslPolicyDelete(d *schema.ResourceData, meta interface
 
 	log.Printf("[DEBUG] Deleting RegionSslPolicy %q", d.Id())
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "DELETE",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutDelete),
-		Headers:   headers,
+		Config:     config,
+		Method:     "DELETE",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutDelete),
+		Headers:    headers,
+		ApiVersion: ComputeRegionSslPolicyApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "RegionSslPolicy")
