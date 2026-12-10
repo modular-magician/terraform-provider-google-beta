@@ -1,0 +1,28 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_dialogflow_document
+generation_type: mmv1
+source_file: products/dialogflow/Document.yaml
+api_service_name: dialogflow.googleapis.com
+api_version: v2beta1
+api_resource_type_kind: Document
+fields:
+    - api_field: contentUri
+    - api_field: displayName
+    - api_field: documentId
+    - api_field: enableAutoReload
+    - field: knowledge_base
+      provider_only: true
+    - api_field: knowledgeTypes
+    - api_field: latestReloadStatus.status.code
+    - api_field: latestReloadStatus.status.message
+    - api_field: latestReloadStatus.time
+    - field: location
+      provider_only: true
+    - api_field: metadata
+    - api_field: mimeType
+    - api_field: name
+    - api_field: rawContent
+    - api_field: state
+    - field: deletion_policy
+      provider_only: true

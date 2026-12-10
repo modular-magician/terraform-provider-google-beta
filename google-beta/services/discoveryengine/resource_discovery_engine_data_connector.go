@@ -481,6 +481,7 @@ Generally available (GA) connectors:
 *   'outlook'
 *   'confluence'
 *   'jira'
+*   'msft'
 *   'servicenow'
 *   'sharepoint'
 

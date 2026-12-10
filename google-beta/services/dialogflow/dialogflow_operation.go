@@ -21,11 +21,14 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 )
+
+var dialogflowOperationLocationRegex = regexp.MustCompile(`locations\/([^\/]*)\/`)
 
 type DialogflowOperationWaiter struct {
 	Config    *transport_tpg.Config
@@ -40,7 +43,7 @@ func (w *DialogflowOperationWaiter) QueryOp() (interface{}, error) {
 	}
 	// Returns the proper get.
 	location := ""
-	if parts := regexp.MustCompile(`locations\/([^\/]*)\/`).FindStringSubmatch(w.CommonOperationWaiter.Op.Name); parts != nil {
+	if parts := dialogflowOperationLocationRegex.FindStringSubmatch(w.CommonOperationWaiter.Op.Name); parts != nil {
 		location = parts[1]
 	} else {
 		return nil, fmt.Errorf(
@@ -50,7 +53,14 @@ func (w *DialogflowOperationWaiter) QueryOp() (interface{}, error) {
 		)
 	}
 
-	url := fmt.Sprintf("https://%s-dialogflow.googleapis.com/v2/%s", location, w.CommonOperationWaiter.Op.Name)
+	url := fmt.Sprintf("%s%s", transport_tpg.BaseUrl(Product, w.Config), w.CommonOperationWaiter.Op.Name)
+	universeDomain := w.Config.UniverseDomain
+	if universeDomain != "" && universeDomain != "googleapis.com" {
+		url = strings.Replace(url, "googleapis.com", universeDomain, 1)
+	}
+	if strings.HasPrefix(url, "https://dialogflow") && location != "" && location != "global" {
+		url = strings.Replace(url, "https://dialogflow", fmt.Sprintf("https://%s-dialogflow", location), 1)
+	}
 
 	return transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
 		Config:    w.Config,
