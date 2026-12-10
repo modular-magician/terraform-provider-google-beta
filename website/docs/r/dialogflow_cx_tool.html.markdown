@@ -435,6 +435,12 @@ The following arguments are supported:
   This field is part of a union field `auth_config`: Only one of `apiKeyConfig`, `oauthConfig`, `serviceAgentAuthConfig`, or `bearerTokenConfig` may be set.
   Structure is [documented below](#nested_open_api_spec_authentication_bearer_token_config).
 
+* `service_account_auth_config` -
+  (Optional)
+  Configuration for service account authentication.
+  This field is part of a union field `auth_config`: Only one of `apiKeyConfig`, `oauthConfig`, `serviceAgentAuthConfig`, `bearerTokenConfig`, or `serviceAccountAuthConfig` may be set.
+  Structure is [documented below](#nested_open_api_spec_authentication_service_account_auth_config).
+
 
 <a name="nested_open_api_spec_authentication_api_key_config"></a>The `api_key_config` block supports:
 
@@ -509,6 +515,13 @@ The following arguments are supported:
   (Optional)
   Optional. The name of the SecretManager secret version resource storing the Bearer token. If this field is set, the `token` field will be ignored.
   Format: projects/{project}/secrets/{secret}/versions/{version}
+
+<a name="nested_open_api_spec_authentication_service_account_auth_config"></a>The `service_account_auth_config` block supports:
+
+* `service_account` -
+  (Required)
+  The email address of the service account used to authenticate the tool call. Dialogflow uses this service account to exchange an access token and the access token is then sent in the `Authorization` header of the tool request.
+  The service account must have the `roles/iam.serviceAccountTokenCreator` role granted to the [Dialogflow service agent](https://cloud.google.com/iam/docs/service-agents#dialogflow-service-agent).
 
 <a name="nested_open_api_spec_tls_config"></a>The `tls_config` block supports:
 
