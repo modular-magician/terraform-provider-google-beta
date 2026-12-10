@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -61,8 +62,28 @@ func TestAccOracleDatabaseOdbDnsZone_oracledatabaseOdbdnszoneBasicExample(t *tes
 
 	context := map[string]interface{}{
 		"deletion_protection": false,
-		"domain":              fmt.Sprintf("tftest%s.example.com", acctest.RandString(t, 10)),
-		"odb_dns_zone_id":     fmt.Sprintf("tf-test-odbdnszone-%s", acctest.RandString(t, 10)),
+		"domain":              fmt.Sprintf("tftest%s.example.com", randomSuffix),
+		"label_value":         true,
+		"odb_dns_zone_id":     fmt.Sprintf("tf-test-odbdnszone-%s", randomSuffix),
+		"odb_network_id":      "tf-test-permanent-odbnetwork",
+		"project":             "oasis-terraform-testing-prod",
+		"random_suffix":       randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"deletion_protection": false,
+		"domain":              fmt.Sprintf("tftest%s.example.com", randomSuffix),
+		"label_value":         "updated",
+		"odb_dns_zone_id":     fmt.Sprintf("tf-test-odbdnszone-%s", randomSuffix),
+		"odb_network_id":      "tf-test-permanent-odbnetwork",
+		"project":             "oasis-terraform-testing-prod",
+		"random_suffix":       randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"deletion_protection": false,
+		"domain":              fmt.Sprintf("tftest%s.example.com", randomSuffix),
+		"odb_dns_zone_id":     fmt.Sprintf("tf-test-odbdnszone-%s", randomSuffix),
 		"odb_network_id":      "tf-test-permanent-odbnetwork",
 		"project":             "oasis-terraform-testing-prod",
 		"random_suffix":       randomSuffix,
@@ -75,6 +96,46 @@ func TestAccOracleDatabaseOdbDnsZone_oracledatabaseOdbdnszoneBasicExample(t *tes
 		Steps: []resource.TestStep{
 			{
 				Config: testAccOracleDatabaseOdbDnsZone_oracledatabaseOdbdnszoneBasicExample(context),
+			},
+			{
+				ResourceName:            "google_oracle_database_odb_dns_zone.my-odbdnszone",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"deletion_protection", "labels", "location", "odb_dns_zone_id", "odbnetwork", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_oracle_database_odb_dns_zone.my-odbdnszone",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccOracleDatabaseOdbDnsZone_oracledatabaseOdbdnszoneBasicExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_oracle_database_odb_dns_zone.my-odbdnszone", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_oracle_database_odb_dns_zone.my-odbdnszone",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"deletion_protection", "labels", "location", "odb_dns_zone_id", "odbnetwork", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_oracle_database_odb_dns_zone.my-odbdnszone",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccOracleDatabaseOdbDnsZone_oracledatabaseOdbdnszoneClearLabelsExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_oracle_database_odb_dns_zone.my-odbdnszone", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_oracle_database_odb_dns_zone.my-odbdnszone",
@@ -101,8 +162,21 @@ resource "google_oracle_database_odb_dns_zone" "my-odbdnszone"{
   odbnetwork = "%{odb_network_id}"
   domain = "%{domain}"
   labels = {
-    terraform_created = "true"
+    terraform_created = "%{label_value}"
   }
+  deletion_protection = "%{deletion_protection}"
+}
+`, context)
+}
+
+func testAccOracleDatabaseOdbDnsZone_oracledatabaseOdbdnszoneClearLabelsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_oracle_database_odb_dns_zone" "my-odbdnszone" {
+  odb_dns_zone_id = "%{odb_dns_zone_id}"
+  location = "europe-west2"
+  project = "%{project}"
+  odbnetwork = "%{odb_network_id}"
+  domain = "%{domain}"
   deletion_protection = "%{deletion_protection}"
 }
 `, context)
