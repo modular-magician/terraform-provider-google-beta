@@ -64,6 +64,7 @@ fields:
     - field: location
       provider_only: true
     - api_field: name
+    - api_field: paramsUpdateStrategy
     - api_field: rolesApisConfig.apis.api
     - api_field: rolesApisConfig.apis.systemProvided
     - api_field: rolesApisConfig.projectId
@@ -72,6 +73,7 @@ fields:
     - api_field: scope.type
     - api_field: serviceAccount
     - api_field: source.applicationTemplateRevision
+    - api_field: source.sharedTemplateRevisionUri
     - field: space
       provider_only: true
     - api_field: state

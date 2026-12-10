@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -68,6 +69,27 @@ func TestAccDialogflowCXTool_dialogflowcxToolOpenApiExample(t *testing.T) {
 		"random_suffix": randomSuffix,
 	}
 
+	context_1 := map[string]interface{}{
+		"agent_name":      "tf-test-dialogflowcx-agent-open-api" + randomSuffix,
+		"sa_one":          "tf-test-dfcx-sa-1" + randomSuffix,
+		"sa_two":          "tf-test-dfcx-sa-2" + randomSuffix,
+		"service_account": "google_service_account.sa1.email",
+		"random_suffix":   randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"agent_name":      "tf-test-dialogflowcx-agent-open-api" + randomSuffix,
+		"sa_one":          "tf-test-dfcx-sa-1" + randomSuffix,
+		"sa_two":          "tf-test-dfcx-sa-2" + randomSuffix,
+		"service_account": "google_service_account.sa2.email",
+		"random_suffix":   randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent-open-api" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -88,11 +110,326 @@ func TestAccDialogflowCXTool_dialogflowcxToolOpenApiExample(t *testing.T) {
 				ExpectNonEmptyPlan: true,
 				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
 			},
+			{
+				Config: testAccDialogflowCXTool_dialogflowcxToolOpenApiServiceAccountAuthExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_tool.open_api_tool", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_tool.open_api_tool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"open_api_spec.0.authentication.0.api_key_config.0.api_key", "open_api_spec.0.authentication.0.bearer_token_config.0.token", "open_api_spec.0.authentication.0.oauth_config.0.client_secret", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_tool.open_api_tool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXTool_dialogflowcxToolOpenApiServiceAccountAuthUpdateExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_tool.open_api_tool", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_tool.open_api_tool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"open_api_spec.0.authentication.0.api_key_config.0.api_key", "open_api_spec.0.authentication.0.bearer_token_config.0.token", "open_api_spec.0.authentication.0.oauth_config.0.client_secret", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_tool.open_api_tool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXTool_dialogflowcxToolOpenApiUnsetExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_tool.open_api_tool", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_tool.open_api_tool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"open_api_spec.0.authentication.0.api_key_config.0.api_key", "open_api_spec.0.authentication.0.bearer_token_config.0.token", "open_api_spec.0.authentication.0.oauth_config.0.client_secret", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_tool.open_api_tool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
 		},
 	})
 }
 
 func testAccDialogflowCXTool_dialogflowcxToolOpenApiExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name = "%{agent_name}"
+  location = "global"
+  default_language_code = "en"
+  time_zone = "America/New_York"
+  description = "Example description."
+}
+
+resource "google_dialogflow_cx_tool" "open_api_tool" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Example Open API Tool"
+  description  = "Example Description"
+  open_api_spec {
+    authentication {
+      oauth_config {
+        oauth_grant_type                 = "CLIENT_CREDENTIAL"
+        client_id                        = "example client ID"
+        client_secret                    = "example client secret"
+        scopes                           = [
+          "example scope"
+        ]
+        secret_version_for_client_secret = "projects/-/secrets/-/versions/-"
+        token_endpoint                   = "https://example.com/oauth/token"
+      }
+    }
+    tls_config {
+      ca_certs {
+        display_name = "example ca cert name"
+        cert = base64encode("example cert")
+      }
+    }
+    service_directory_config {
+      service = "projects/-/locations/-/namespaces/-/services/-"
+    }
+    text_schema = <<EOF
+    {
+      "openapi": "3.0.0",
+      "info": {
+        "title": "Time API",
+        "version": "1.0.0",
+        "description": "A simple API to get the current time."
+      },
+      "servers": [
+        {
+          "url": "https://example-api-endpoint.com"
+        }
+      ],
+      "paths": {
+        "/time": {
+          "get": {
+            "operationId": "getCurrentTime",
+            "summary": "Gets the current server time.",
+            "responses": {
+              "200": {
+                "description": "Successful response with the current time.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "currentTime": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "The current time in ISO 8601 format."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    EOF
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXTool_dialogflowcxToolOpenApiServiceAccountAuthExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name = "%{agent_name}"
+  location = "global"
+  default_language_code = "en"
+  time_zone = "America/New_York"
+  description = "Example description."
+}
+
+resource "google_service_account" "sa1" {
+  account_id   = "%{sa_one}"
+  display_name = "Dialogflow CX Tool SA 1"
+}
+
+resource "google_service_account" "sa2" {
+  account_id   = "%{sa_two}"
+  display_name = "Dialogflow CX Tool SA 2"
+}
+
+resource "google_dialogflow_cx_tool" "open_api_tool" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Example Open API Tool"
+  description  = "Example Description"
+  open_api_spec {
+    authentication {
+      service_account_auth_config {
+        service_account = %{service_account}
+      }
+    }
+    tls_config {
+      ca_certs {
+        display_name = "example ca cert name"
+        cert = base64encode("example cert")
+      }
+    }
+    service_directory_config {
+      service = "projects/-/locations/-/namespaces/-/services/-"
+    }
+    text_schema = <<EOF
+    {
+      "openapi": "3.0.0",
+      "info": {
+        "title": "Time API",
+        "version": "1.0.0",
+        "description": "A simple API to get the current time."
+      },
+      "servers": [
+        {
+          "url": "https://example.googleapis.com"
+        }
+      ],
+      "paths": {
+        "/time": {
+          "get": {
+            "operationId": "getCurrentTime",
+            "summary": "Gets the current server time.",
+            "responses": {
+              "200": {
+                "description": "Successful response with the current time.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "currentTime": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "The current time in ISO 8601 format."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    EOF
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXTool_dialogflowcxToolOpenApiServiceAccountAuthUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name = "%{agent_name}"
+  location = "global"
+  default_language_code = "en"
+  time_zone = "America/New_York"
+  description = "Example description."
+}
+
+resource "google_service_account" "sa1" {
+  account_id   = "%{sa_one}"
+  display_name = "Dialogflow CX Tool SA 1"
+}
+
+resource "google_service_account" "sa2" {
+  account_id   = "%{sa_two}"
+  display_name = "Dialogflow CX Tool SA 2"
+}
+
+resource "google_dialogflow_cx_tool" "open_api_tool" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Example Open API Tool"
+  description  = "Example Description"
+  open_api_spec {
+    authentication {
+      service_account_auth_config {
+        service_account = %{service_account}
+      }
+    }
+    tls_config {
+      ca_certs {
+        display_name = "example ca cert name"
+        cert = base64encode("example cert")
+      }
+    }
+    service_directory_config {
+      service = "projects/-/locations/-/namespaces/-/services/-"
+    }
+    text_schema = <<EOF
+    {
+      "openapi": "3.0.0",
+      "info": {
+        "title": "Time API",
+        "version": "1.0.0",
+        "description": "A simple API to get the current time."
+      },
+      "servers": [
+        {
+          "url": "https://example.googleapis.com"
+        }
+      ],
+      "paths": {
+        "/time": {
+          "get": {
+            "operationId": "getCurrentTime",
+            "summary": "Gets the current server time.",
+            "responses": {
+              "200": {
+                "description": "Successful response with the current time.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "currentTime": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "The current time in ISO 8601 format."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    EOF
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXTool_dialogflowcxToolOpenApiUnsetExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_dialogflow_cx_agent" "agent" {
   display_name = "%{agent_name}"

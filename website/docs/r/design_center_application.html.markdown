@@ -146,6 +146,14 @@ The following arguments are supported:
   APIs that the deployment needs.
   Structure is [documented below](#nested_roles_apis_config).
 
+* `params_update_strategy` -
+  (Optional)
+  Specifies how application parameters are updated when `source` changes.
+  If unset, existing parameter values are retained. Set to `REPLACE` to
+  replace existing parameter values with those from the new template
+  revision. This field is not returned by the API, so its value is not
+  imported.
+
 * `iac_engine_config` -
   (Optional)
   Configuration of the Infrastructure as Code (IaC) engine, such as
@@ -168,7 +176,17 @@ The following arguments are supported:
 
 * `application_template_revision` -
   (Optional)
-  Application template revision URI.
+  Application template revision URI in the format
+  `projects/{project}/locations/{location}/spaces/{space}/applicationTemplates/{application_template}/revisions/{revision}`.
+  Only one of `application_template_revision` or
+  `shared_template_revision_uri` can be set.
+
+* `shared_template_revision_uri` -
+  (Optional)
+  Shared template revision URI in the format
+  `projects/{project}/locations/{location}/spaces/{space}/sharedTemplates/{shared_template}/revisions/{revision}`.
+  Only one of `application_template_revision` or
+  `shared_template_revision_uri` can be set.
 
 <a name="nested_scope"></a>The `scope` block supports:
 
