@@ -67,6 +67,8 @@ func TestAccComputeRouterNamedSet_routerNamedSetRoutePolicyExample(t *testing.T)
 		"random_suffix":     randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/routers/{{router}}", compute.ComputeRouterNamedSetApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -162,6 +164,8 @@ func TestAccComputeRouterNamedSet_routerNamedSetPrefixExample(t *testing.T) {
 		"random_suffix":  randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/routers/{{router}}", compute.ComputeRouterNamedSetApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -232,6 +236,8 @@ func TestAccComputeRouterNamedSet_routerNamedSetCommunityExample(t *testing.T) {
 		"random_suffix":  randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/routers/{{router}}", compute.ComputeRouterNamedSetApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -296,7 +302,7 @@ func testAccCheckComputeRouterNamedSetDestroyProducer(t *testing.T) func(s *terr
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/routers/{{router}}/getNamedSet?namedSet={{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/routers/{{router}}/getNamedSet?namedSet={{name}}")
 			if err != nil {
 				return err
 			}
@@ -308,11 +314,12 @@ func testAccCheckComputeRouterNamedSetDestroyProducer(t *testing.T) func(s *terr
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeRouterNamedSetApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeRouterNamedSet still exists at %s", url)
