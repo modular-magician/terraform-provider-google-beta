@@ -178,9 +178,22 @@ func ResourceDesignCenterApplication() *schema.Resource {
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
 						"application_template_revision": {
-							Type:        schema.TypeString,
-							Optional:    true,
-							Description: `Application template revision URI.`,
+							Type:     schema.TypeString,
+							Optional: true,
+							Description: `Application template revision URI in the format
+'projects/{project}/locations/{location}/spaces/{space}/applicationTemplates/{application_template}/revisions/{revision}'.
+Only one of 'application_template_revision' or
+'shared_template_revision_uri' can be set.`,
+							ConflictsWith: []string{"source.0.shared_template_revision_uri"},
+						},
+						"shared_template_revision_uri": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Description: `Shared template revision URI in the format
+'projects/{project}/locations/{location}/spaces/{space}/sharedTemplates/{shared_template}/revisions/{revision}'.
+Only one of 'application_template_revision' or
+'shared_template_revision_uri' can be set.`,
+							ConflictsWith: []string{"source.0.application_template_revision"},
 						},
 					},
 				},
@@ -583,6 +596,15 @@ Major.Minor.Patch versions are supported.`,
 				ForceNew:    true,
 				Description: `Whether to import existing resources into the application.`,
 			},
+			"params_update_strategy": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Description: `Specifies how application parameters are updated when 'source' changes.
+If unset, existing parameter values are retained. Set to 'REPLACE' to
+replace existing parameter values with those from the new template
+revision. This field is not returned by the API, so its value is not
+imported.`,
+			},
 			"roles_apis_config": {
 				Type:     schema.TypeList,
 				Computed: true,
@@ -890,6 +912,12 @@ func resourceDesignCenterApplicationCreate(d *schema.ResourceData, meta interfac
 	} else if v, ok := d.GetOkExists("roles_apis_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(rolesApisConfigProp)) && (ok || !reflect.DeepEqual(v, rolesApisConfigProp)) {
 		obj["rolesApisConfig"] = rolesApisConfigProp
 	}
+	paramsUpdateStrategyProp, err := expandDesignCenterApplicationParamsUpdateStrategy(d.Get("params_update_strategy"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("params_update_strategy"); !tpgresource.IsEmptyValue(reflect.ValueOf(paramsUpdateStrategyProp)) && (ok || !reflect.DeepEqual(v, paramsUpdateStrategyProp)) {
+		obj["paramsUpdateStrategy"] = paramsUpdateStrategyProp
+	}
 	iacEngineConfigProp, err := expandDesignCenterApplicationIacEngineConfig(d.Get("iac_engine_config"), d, config)
 	if err != nil {
 		return err
@@ -1184,6 +1212,12 @@ func resourceDesignCenterApplicationUpdate(d *schema.ResourceData, meta interfac
 	} else if v, ok := d.GetOkExists("roles_apis_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, rolesApisConfigProp)) {
 		obj["rolesApisConfig"] = rolesApisConfigProp
 	}
+	paramsUpdateStrategyProp, err := expandDesignCenterApplicationParamsUpdateStrategy(d.Get("params_update_strategy"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("params_update_strategy"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, paramsUpdateStrategyProp)) {
+		obj["paramsUpdateStrategy"] = paramsUpdateStrategyProp
+	}
 	iacEngineConfigProp, err := expandDesignCenterApplicationIacEngineConfig(d.Get("iac_engine_config"), d, config)
 	if err != nil {
 		return err
@@ -1244,6 +1278,10 @@ func resourceDesignCenterApplicationUpdate(d *schema.ResourceData, meta interfac
 		updateMask = append(updateMask, "rolesApisConfig")
 	}
 
+	if d.HasChange("params_update_strategy") {
+		updateMask = append(updateMask, "paramsUpdateStrategy")
+	}
+
 	if d.HasChange("iac_engine_config") {
 		updateMask = append(updateMask, "iacEngineConfig")
 	}
@@ -1252,6 +1290,18 @@ func resourceDesignCenterApplicationUpdate(d *schema.ResourceData, meta interfac
 	url, err = transport_tpg.AddQueryParams(url, map[string]string{"updateMask": strings.Join(updateMask, ",")})
 	if err != nil {
 		return err
+	}
+
+	// paramsUpdateStrategy is not returned on read and is rejected if included in
+	// updateMask, so remove it from updateMask while keeping it in the PATCH body.
+	if slices.Contains(updateMask, "paramsUpdateStrategy") {
+		updateMask = slices.DeleteFunc(updateMask, func(field string) bool {
+			return field == "paramsUpdateStrategy"
+		})
+		url, err = transport_tpg.AddQueryParams(url, map[string]string{"updateMask": strings.Join(updateMask, ",")})
+		if err != nil {
+			return err
+		}
 	}
 
 	// err == nil indicates that the billing_project value was found
@@ -1376,9 +1426,15 @@ func flattenDesignCenterApplicationSource(v interface{}, d *schema.ResourceData,
 	transformed := make(map[string]interface{})
 	transformed["application_template_revision"] =
 		flattenDesignCenterApplicationSourceApplicationTemplateRevision(original["applicationTemplateRevision"], d, config)
+	transformed["shared_template_revision_uri"] =
+		flattenDesignCenterApplicationSourceSharedTemplateRevisionUri(original["sharedTemplateRevisionUri"], d, config)
 	return []interface{}{transformed}
 }
 func flattenDesignCenterApplicationSourceApplicationTemplateRevision(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDesignCenterApplicationSourceSharedTemplateRevisionUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2168,10 +2224,21 @@ func expandDesignCenterApplicationSource(v interface{}, d tpgresource.TerraformR
 		transformed["applicationTemplateRevision"] = transformedApplicationTemplateRevision
 	}
 
+	transformedSharedTemplateRevisionUri, err := expandDesignCenterApplicationSourceSharedTemplateRevisionUri(original["shared_template_revision_uri"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSharedTemplateRevisionUri); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["sharedTemplateRevisionUri"] = transformedSharedTemplateRevisionUri
+	}
+
 	return transformed, nil
 }
 
 func expandDesignCenterApplicationSourceApplicationTemplateRevision(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDesignCenterApplicationSourceSharedTemplateRevisionUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -3062,6 +3129,10 @@ func expandDesignCenterApplicationRolesApisConfigApisApi(v interface{}, d tpgres
 }
 
 func expandDesignCenterApplicationRolesApisConfigApisSystemProvided(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDesignCenterApplicationParamsUpdateStrategy(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
