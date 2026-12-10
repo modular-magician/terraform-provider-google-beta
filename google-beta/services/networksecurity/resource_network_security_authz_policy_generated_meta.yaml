@@ -10,7 +10,8 @@ fields:
     - api_field: action
     - api_field: createTime
     - api_field: customProvider.authzExtension.resources
-    - api_field: customProvider.cloudIap.enabled
+    - api_field: customProvider.cloudIap
+      field: custom_provider.cloud_iap.enabled
     - api_field: description
     - field: effective_labels
       provider_only: true
