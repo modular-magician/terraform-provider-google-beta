@@ -9,7 +9,8 @@ api_resource_type_kind: ForwardingRule
 api_variant_patterns:
     - projects/{project}/global/forwardingRules/{forwardingRule}
 fields:
-    - api_field: allowPscGlobalAccess
+    - field: allow_psc_global_access
+      provider_only: true
     - api_field: backendService
     - api_field: baseForwardingRule
     - api_field: description

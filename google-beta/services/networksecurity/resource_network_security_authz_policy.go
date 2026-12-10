@@ -779,6 +779,75 @@ Examples:
 														},
 													},
 												},
+												"mcp": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													Description: `Defines the MCP protocol attributes to match on. MCP based match is allowed only when the AuthzPolicy points to an AgentGateway.`,
+													MaxItems:    1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"base_protocol_methods_option": {
+																Type:         schema.TypeString,
+																Optional:     true,
+																ValidateFunc: verify.ValidateEnum([]string{"SKIP_BASE_PROTOCOL_METHODS", "MATCH_BASE_PROTOCOL_METHODS", ""}),
+																Description:  `If specified, matches on the MCP protocol's non-access specific methods namely: 'initialize', 'completion/', 'logging/', 'notifications/', and 'ping'. Default value: "SKIP_BASE_PROTOCOL_METHODS" Possible values: ["SKIP_BASE_PROTOCOL_METHODS", "MATCH_BASE_PROTOCOL_METHODS"]`,
+																Default:      "SKIP_BASE_PROTOCOL_METHODS",
+															},
+															"methods": {
+																Type:        schema.TypeList,
+																Optional:    true,
+																Description: `Defines a set of MCP methods and associated parameters to match on. It is recommended to use this field to match on tools, prompts and resource accesses while setting 'base_protocol_methods_option' to 'MATCH_BASE_PROTOCOL_METHODS' to match on all the other MCP protocol methods.`,
+																Elem: &schema.Resource{
+																	Schema: map[string]*schema.Schema{
+																		"name": {
+																			Type:     schema.TypeString,
+																			Required: true,
+																			Description: `The MCP method to match against. Allowed values are as follows:
+1) "tools", "prompts", "resources" - these will match against all sub methods under the respective methods.
+2) "prompts/list", "tools/list", "resources/list", "resources/templates/list"
+3) "prompts/get", "tools/call", "resources/subscribe", "resources/unsubscribe", "resources/read"
+Params cannot be specified for categories 1) and 2).`,
+																		},
+																		"params": {
+																			Type:        schema.TypeList,
+																			Optional:    true,
+																			Description: `MCP method parameters to match against.`,
+																			Elem: &schema.Resource{
+																				Schema: map[string]*schema.Schema{
+																					"contains": {
+																						Type:        schema.TypeString,
+																						Optional:    true,
+																						Description: `A substring match on the MCP method parameter name.`,
+																					},
+																					"exact": {
+																						Type:        schema.TypeString,
+																						Optional:    true,
+																						Description: `An exact match on the MCP method parameter name.`,
+																					},
+																					"ignore_case": {
+																						Type:        schema.TypeBool,
+																						Optional:    true,
+																						Description: `Specifies that the string match should be case insensitive.`,
+																					},
+																					"prefix": {
+																						Type:        schema.TypeString,
+																						Optional:    true,
+																						Description: `A prefix match on the MCP method parameter name.`,
+																					},
+																					"suffix": {
+																						Type:        schema.TypeString,
+																						Optional:    true,
+																						Description: `A suffix match on the MCP method parameter name.`,
+																					},
+																				},
+																			},
+																		},
+																	},
+																},
+															},
+														},
+													},
+												},
 												"methods": {
 													Type:        schema.TypeList,
 													Optional:    true,
@@ -825,6 +894,49 @@ Examples:
 																Type:     schema.TypeString,
 																Optional: true,
 																Description: `The input string must have the suffix specified here. Note: empty prefix is not allowed, please use regex instead.
+Examples:
+* abc matches the value xyz.abc`,
+															},
+														},
+													},
+												},
+												"snis": {
+													Type:     schema.TypeList,
+													Optional: true,
+													Description: `A list of SNIs to match against. The match can be one of exact, prefix, suffix, or contains (substring match). If there is no SNI (i.e. plaintext HTTP traffic), the request will be denied. Matches are always case sensitive unless 'ignore_case' is set.
+Limited to 10 SNIs per Authorization Policy.`,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"contains": {
+																Type:     schema.TypeString,
+																Optional: true,
+																Description: `The input string must have the substring specified here. Note: empty contains match is not allowed, please use regex instead.
+Examples:
+* abc matches the value xyz.abc.def`,
+															},
+															"exact": {
+																Type:     schema.TypeString,
+																Optional: true,
+																Description: `The input string must match exactly the string specified here.
+Examples:
+* abc only matches the value abc.`,
+															},
+															"ignore_case": {
+																Type:        schema.TypeBool,
+																Optional:    true,
+																Description: `If true, indicates the exact/prefix/suffix/contains matching should be case insensitive. For example, the matcher data will match both input string Data and data if set to true.`,
+															},
+															"prefix": {
+																Type:     schema.TypeString,
+																Optional: true,
+																Description: `The input string must have the prefix specified here. Note: empty prefix is not allowed, please use regex instead.
+Examples:
+* abc matches the value abc.xyz`,
+															},
+															"suffix": {
+																Type:     schema.TypeString,
+																Optional: true,
+																Description: `The input string must have the suffix specified here. Note: empty suffix is not allowed, please use regex instead.
 Examples:
 * abc matches the value xyz.abc`,
 															},
@@ -1065,6 +1177,49 @@ Examples:
 																Type:     schema.TypeString,
 																Optional: true,
 																Description: `The input string must have the suffix specified here. Note: empty prefix is not allowed, please use regex instead.
+Examples:
+* abc matches the value xyz.abc`,
+															},
+														},
+													},
+												},
+												"snis": {
+													Type:     schema.TypeList,
+													Optional: true,
+													Description: `A list of SNIs to match against. The match can be one of exact, prefix, suffix, or contains (substring match). If there is no SNI (i.e. plaintext HTTP traffic), the request will be denied. Matches are always case sensitive unless 'ignore_case' is set.
+Limited to 10 SNIs per Authorization Policy.`,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"contains": {
+																Type:     schema.TypeString,
+																Optional: true,
+																Description: `The input string must have the substring specified here. Note: empty contains match is not allowed, please use regex instead.
+Examples:
+* abc matches the value xyz.abc.def`,
+															},
+															"exact": {
+																Type:     schema.TypeString,
+																Optional: true,
+																Description: `The input string must match exactly the string specified here.
+Examples:
+* abc only matches the value abc.`,
+															},
+															"ignore_case": {
+																Type:        schema.TypeBool,
+																Optional:    true,
+																Description: `If true, indicates the exact/prefix/suffix/contains matching should be case insensitive. For example, the matcher data will match both input string Data and data if set to true.`,
+															},
+															"prefix": {
+																Type:     schema.TypeString,
+																Optional: true,
+																Description: `The input string must have the prefix specified here. Note: empty prefix is not allowed, please use regex instead.
+Examples:
+* abc matches the value abc.xyz`,
+															},
+															"suffix": {
+																Type:     schema.TypeString,
+																Optional: true,
+																Description: `The input string must have the suffix specified here. Note: empty suffix is not allowed, please use regex instead.
 Examples:
 * abc matches the value xyz.abc`,
 															},
@@ -2661,6 +2816,7 @@ func flattenNetworkSecurityAuthzPolicyHttpRulesToOperations(v interface{}, d *sc
 			"paths":      flattenNetworkSecurityAuthzPolicyHttpRulesToOperationsPaths(original["paths"], d, config),
 			"methods":    flattenNetworkSecurityAuthzPolicyHttpRulesToOperationsMethods(original["methods"], d, config),
 			"mcp":        flattenNetworkSecurityAuthzPolicyHttpRulesToOperationsMcp(original["mcp"], d, config),
+			"snis":       flattenNetworkSecurityAuthzPolicyHttpRulesToOperationsSnis(original["snis"], d, config),
 		})
 	}
 	return transformed
@@ -2919,6 +3075,49 @@ func flattenNetworkSecurityAuthzPolicyHttpRulesToOperationsMcpMethodsParamsIgnor
 	return v
 }
 
+func flattenNetworkSecurityAuthzPolicyHttpRulesToOperationsSnis(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"ignore_case": flattenNetworkSecurityAuthzPolicyHttpRulesToOperationsSnisIgnoreCase(original["ignoreCase"], d, config),
+			"exact":       flattenNetworkSecurityAuthzPolicyHttpRulesToOperationsSnisExact(original["exact"], d, config),
+			"prefix":      flattenNetworkSecurityAuthzPolicyHttpRulesToOperationsSnisPrefix(original["prefix"], d, config),
+			"suffix":      flattenNetworkSecurityAuthzPolicyHttpRulesToOperationsSnisSuffix(original["suffix"], d, config),
+			"contains":    flattenNetworkSecurityAuthzPolicyHttpRulesToOperationsSnisContains(original["contains"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenNetworkSecurityAuthzPolicyHttpRulesToOperationsSnisIgnoreCase(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkSecurityAuthzPolicyHttpRulesToOperationsSnisExact(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkSecurityAuthzPolicyHttpRulesToOperationsSnisPrefix(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkSecurityAuthzPolicyHttpRulesToOperationsSnisSuffix(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkSecurityAuthzPolicyHttpRulesToOperationsSnisContains(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperations(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -2937,6 +3136,8 @@ func flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperations(v interface{}, d 
 			"hosts":      flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsHosts(original["hosts"], d, config),
 			"paths":      flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsPaths(original["paths"], d, config),
 			"methods":    flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMethods(original["methods"], d, config),
+			"mcp":        flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcp(original["mcp"], d, config),
+			"snis":       flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsSnis(original["snis"], d, config),
 		})
 	}
 	return transformed
@@ -3106,6 +3307,135 @@ func flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsPathsContains(v in
 }
 
 func flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMethods(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcp(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["base_protocol_methods_option"] =
+		flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpBaseProtocolMethodsOption(original["baseProtocolMethodsOption"], d, config)
+	transformed["methods"] =
+		flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethods(original["methods"], d, config)
+	return []interface{}{transformed}
+}
+func flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpBaseProtocolMethodsOption(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethods(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"name":   flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsName(original["name"], d, config),
+			"params": flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsParams(original["params"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsParams(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"exact":       flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsParamsExact(original["exact"], d, config),
+			"prefix":      flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsParamsPrefix(original["prefix"], d, config),
+			"suffix":      flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsParamsSuffix(original["suffix"], d, config),
+			"contains":    flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsParamsContains(original["contains"], d, config),
+			"ignore_case": flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsParamsIgnoreCase(original["ignoreCase"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsParamsExact(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsParamsPrefix(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsParamsSuffix(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsParamsContains(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsParamsIgnoreCase(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsSnis(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"ignore_case": flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsSnisIgnoreCase(original["ignoreCase"], d, config),
+			"exact":       flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsSnisExact(original["exact"], d, config),
+			"prefix":      flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsSnisPrefix(original["prefix"], d, config),
+			"suffix":      flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsSnisSuffix(original["suffix"], d, config),
+			"contains":    flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsSnisContains(original["contains"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsSnisIgnoreCase(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsSnisExact(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsSnisPrefix(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsSnisSuffix(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkSecurityAuthzPolicyHttpRulesToNotOperationsSnisContains(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -4663,6 +4993,13 @@ func expandNetworkSecurityAuthzPolicyHttpRulesToOperations(v interface{}, d tpgr
 			transformed["mcp"] = transformedMcp
 		}
 
+		transformedSnis, err := expandNetworkSecurityAuthzPolicyHttpRulesToOperationsSnis(original["snis"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedSnis); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["snis"] = transformedSnis
+		}
+
 		req = append(req, transformed)
 	}
 	return req, nil
@@ -5088,6 +5425,79 @@ func expandNetworkSecurityAuthzPolicyHttpRulesToOperationsMcpMethodsParamsIgnore
 	return v, nil
 }
 
+func expandNetworkSecurityAuthzPolicyHttpRulesToOperationsSnis(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedIgnoreCase, err := expandNetworkSecurityAuthzPolicyHttpRulesToOperationsSnisIgnoreCase(original["ignore_case"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedIgnoreCase); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["ignoreCase"] = transformedIgnoreCase
+		}
+
+		transformedExact, err := expandNetworkSecurityAuthzPolicyHttpRulesToOperationsSnisExact(original["exact"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedExact); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["exact"] = transformedExact
+		}
+
+		transformedPrefix, err := expandNetworkSecurityAuthzPolicyHttpRulesToOperationsSnisPrefix(original["prefix"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedPrefix); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["prefix"] = transformedPrefix
+		}
+
+		transformedSuffix, err := expandNetworkSecurityAuthzPolicyHttpRulesToOperationsSnisSuffix(original["suffix"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedSuffix); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["suffix"] = transformedSuffix
+		}
+
+		transformedContains, err := expandNetworkSecurityAuthzPolicyHttpRulesToOperationsSnisContains(original["contains"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedContains); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["contains"] = transformedContains
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandNetworkSecurityAuthzPolicyHttpRulesToOperationsSnisIgnoreCase(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkSecurityAuthzPolicyHttpRulesToOperationsSnisExact(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkSecurityAuthzPolicyHttpRulesToOperationsSnisPrefix(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkSecurityAuthzPolicyHttpRulesToOperationsSnisSuffix(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkSecurityAuthzPolicyHttpRulesToOperationsSnisContains(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandNetworkSecurityAuthzPolicyHttpRulesToNotOperations(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	if v == nil {
 		return nil, nil
@@ -5127,6 +5537,20 @@ func expandNetworkSecurityAuthzPolicyHttpRulesToNotOperations(v interface{}, d t
 			return nil, err
 		} else if val := reflect.ValueOf(transformedMethods); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 			transformed["methods"] = transformedMethods
+		}
+
+		transformedMcp, err := expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcp(original["mcp"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedMcp); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["mcp"] = transformedMcp
+		}
+
+		transformedSnis, err := expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsSnis(original["snis"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedSnis); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["snis"] = transformedSnis
 		}
 
 		req = append(req, transformed)
@@ -5409,6 +5833,221 @@ func expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsPathsContains(v int
 }
 
 func expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMethods(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcp(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedBaseProtocolMethodsOption, err := expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpBaseProtocolMethodsOption(original["base_protocol_methods_option"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedBaseProtocolMethodsOption); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["baseProtocolMethodsOption"] = transformedBaseProtocolMethodsOption
+	}
+
+	transformedMethods, err := expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethods(original["methods"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMethods); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["methods"] = transformedMethods
+	}
+
+	return transformed, nil
+}
+
+func expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpBaseProtocolMethodsOption(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethods(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedName, err := expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsName(original["name"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["name"] = transformedName
+		}
+
+		transformedParams, err := expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsParams(original["params"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedParams); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["params"] = transformedParams
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsParams(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedExact, err := expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsParamsExact(original["exact"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedExact); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["exact"] = transformedExact
+		}
+
+		transformedPrefix, err := expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsParamsPrefix(original["prefix"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedPrefix); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["prefix"] = transformedPrefix
+		}
+
+		transformedSuffix, err := expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsParamsSuffix(original["suffix"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedSuffix); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["suffix"] = transformedSuffix
+		}
+
+		transformedContains, err := expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsParamsContains(original["contains"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedContains); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["contains"] = transformedContains
+		}
+
+		transformedIgnoreCase, err := expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsParamsIgnoreCase(original["ignore_case"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedIgnoreCase); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["ignoreCase"] = transformedIgnoreCase
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsParamsExact(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsParamsPrefix(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsParamsSuffix(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsParamsContains(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsMcpMethodsParamsIgnoreCase(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsSnis(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedIgnoreCase, err := expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsSnisIgnoreCase(original["ignore_case"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedIgnoreCase); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["ignoreCase"] = transformedIgnoreCase
+		}
+
+		transformedExact, err := expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsSnisExact(original["exact"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedExact); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["exact"] = transformedExact
+		}
+
+		transformedPrefix, err := expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsSnisPrefix(original["prefix"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedPrefix); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["prefix"] = transformedPrefix
+		}
+
+		transformedSuffix, err := expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsSnisSuffix(original["suffix"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedSuffix); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["suffix"] = transformedSuffix
+		}
+
+		transformedContains, err := expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsSnisContains(original["contains"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedContains); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["contains"] = transformedContains
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsSnisIgnoreCase(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsSnisExact(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsSnisPrefix(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsSnisSuffix(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkSecurityAuthzPolicyHttpRulesToNotOperationsSnisContains(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
