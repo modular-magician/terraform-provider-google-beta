@@ -41,6 +41,11 @@ fields:
     - api_field: defaultChannelProfile.channelType
     - api_field: defaultChannelProfile.disableBargeInControl
     - api_field: defaultChannelProfile.disableDtmf
+    - api_field: defaultChannelProfile.instagramConfig.description
+    - api_field: defaultChannelProfile.instagramConfig.displayName
+    - api_field: defaultChannelProfile.instagramConfig.instagramAccountId
+    - api_field: defaultChannelProfile.instagramConfig.thumbnailUrl
+    - api_field: defaultChannelProfile.noiseSuppressionLevel
     - api_field: defaultChannelProfile.personaProperty.persona
     - api_field: defaultChannelProfile.profileId
     - api_field: defaultChannelProfile.webWidgetConfig.modality
@@ -88,11 +93,15 @@ fields:
     - api_field: loggingSettings.cloudLoggingSettings.enableCloudLogging
     - api_field: loggingSettings.conversationLoggingSettings.disableConversationLogging
     - api_field: loggingSettings.conversationLoggingSettings.retentionWindow
+    - api_field: loggingSettings.evaluationAudioRecordingConfig.gcsBucket
+    - api_field: loggingSettings.evaluationAudioRecordingConfig.gcsPathPrefix
     - api_field: loggingSettings.metricAnalysisSettings.llmMetricsOptedOut
     - api_field: loggingSettings.redactionConfig.deidentifyTemplate
     - api_field: loggingSettings.redactionConfig.enableRedaction
     - api_field: loggingSettings.redactionConfig.inspectTemplate
     - api_field: loggingSettings.requiredRecordingConsent
+    - api_field: loggingSettings.unredactedAudioRecordingConfig.gcsBucket
+    - api_field: loggingSettings.unredactedAudioRecordingConfig.gcsPathPrefix
     - api_field: metadata
     - api_field: modelSettings.model
     - api_field: modelSettings.temperature
@@ -117,6 +126,10 @@ fields:
     - api_field: variableDeclarations.schema.enum
     - api_field: variableDeclarations.schema.items
       json: true
+    - api_field: variableDeclarations.schema.maxItems
+    - api_field: variableDeclarations.schema.maximum
+    - api_field: variableDeclarations.schema.minItems
+    - api_field: variableDeclarations.schema.minimum
     - api_field: variableDeclarations.schema.nullable
     - api_field: variableDeclarations.schema.prefixItems
       json: true

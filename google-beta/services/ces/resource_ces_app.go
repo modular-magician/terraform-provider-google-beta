@@ -448,6 +448,42 @@ CONTACT_CENTER_AS_A_SERVICE`,
 							Optional:    true,
 							Description: `Whether to disable DTMF (dual-tone multi-frequency).`,
 						},
+						"instagram_config": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `Configuration specific to Instagram deployments.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"instagram_account_id": {
+										Type:        schema.TypeString,
+										Required:    true,
+										Description: `The Instagram Account ID.`,
+									},
+									"description": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `The description of the Meta business page or profile.`,
+									},
+									"display_name": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `The fetched Meta business page name.`,
+									},
+									"thumbnail_url": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `The fetched Meta business profile thumbnail URL.`,
+									},
+								},
+							},
+						},
+						"noise_suppression_level": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Description: `The noise suppression level of the channel profile.
+Available values are "low", "moderate", "high", "very_high".`,
+						},
 						"persona_property": {
 							Type:        schema.TypeList,
 							Optional:    true,
@@ -927,6 +963,41 @@ If not set, the conversation will be retained for 365 days.`,
 								},
 							},
 						},
+						"evaluation_audio_recording_config": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Description: `Configuration for how audio interactions should be recorded for the
+evaluation. By default, audio recording is not enabled for evaluation
+sessions.`,
+							MaxItems: 1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"gcs_bucket": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Description: `The [Cloud Storage](https://cloud.google.com/storage) bucket to store the
+session audio recordings. The URI must start with "gs://".
+Note: If the Cloud Storage bucket is in a different project from the app,
+you should grant 'storage.objects.create' permission to the CES service
+agent 'service-<PROJECT-NUMBER>@gcp-sa-ces.iam.gserviceaccount.com'.`,
+									},
+									"gcs_path_prefix": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Description: `The Cloud Storage path prefix for audio recordings.
+This prefix can include the following placeholders, which will be
+dynamically substituted at serving time:
+- $project:   project ID
+- $location:  app location
+- $app:       app ID
+- $date:      session date in YYYY-MM-DD format
+- $session:   session ID
+If the path prefix is not specified, the default prefix
+'$project/$location/$app/$date/$session/' will be used.`,
+									},
+								},
+							},
+						},
 						"metric_analysis_settings": {
 							Type:     schema.TypeList,
 							Optional: true,
@@ -987,6 +1058,41 @@ from that point on. This covers audio recording as well as conversation
 history, BigQuery export and Cloud Logging.
 When 'false', the default, the settings above decide on their own and the
 client does not have to send anything.`,
+						},
+						"unredacted_audio_recording_config": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Description: `Configures an additional recording of unredacted audio. This can be used to
+maintain a raw audio copy when audio redaction is enabled, typically for
+auditing or monitoring purposes.`,
+							MaxItems: 1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"gcs_bucket": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Description: `The [Cloud Storage](https://cloud.google.com/storage) bucket to store the
+session audio recordings. The URI must start with "gs://".
+Note: If the Cloud Storage bucket is in a different project from the app,
+you should grant 'storage.objects.create' permission to the CES service
+agent 'service-<PROJECT-NUMBER>@gcp-sa-ces.iam.gserviceaccount.com'.`,
+									},
+									"gcs_path_prefix": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Description: `The Cloud Storage path prefix for audio recordings.
+This prefix can include the following placeholders, which will be
+dynamically substituted at serving time:
+- $project:   project ID
+- $location:  app location
+- $app:       app ID
+- $date:      session date in YYYY-MM-DD format
+- $session:   session ID
+If the path prefix is not specified, the default prefix
+'$project/$location/$app/$date/$session/' will be used.`,
+									},
+								},
+							},
 						},
 					},
 				},
@@ -1155,6 +1261,26 @@ Examples:
 										ValidateFunc: validation.StringIsJSON,
 										StateFunc:    func(v interface{}) string { s, _ := structure.NormalizeJsonString(v); return s },
 										Description:  `Schema of the elements of Type.ARRAY.`,
+									},
+									"max_items": {
+										Type:        schema.TypeInt,
+										Optional:    true,
+										Description: `Maximum number of the elements for Type.ARRAY. (int64 format)`,
+									},
+									"maximum": {
+										Type:        schema.TypeFloat,
+										Optional:    true,
+										Description: `Maximum value for Type.INTEGER and Type.NUMBER.`,
+									},
+									"min_items": {
+										Type:        schema.TypeInt,
+										Optional:    true,
+										Description: `Minimum number of the elements for Type.ARRAY. (int64 format)`,
+									},
+									"minimum": {
+										Type:        schema.TypeFloat,
+										Optional:    true,
+										Description: `Minimum value for Type.INTEGER and Type.NUMBER.`,
 									},
 									"nullable": {
 										Type:        schema.TypeBool,
@@ -2233,6 +2359,10 @@ func flattenCESAppDefaultChannelProfile(v interface{}, d *schema.ResourceData, c
 		flattenCESAppDefaultChannelProfileDisableBargeInControl(original["disableBargeInControl"], d, config)
 	transformed["disable_dtmf"] =
 		flattenCESAppDefaultChannelProfileDisableDtmf(original["disableDtmf"], d, config)
+	transformed["instagram_config"] =
+		flattenCESAppDefaultChannelProfileInstagramConfig(original["instagramConfig"], d, config)
+	transformed["noise_suppression_level"] =
+		flattenCESAppDefaultChannelProfileNoiseSuppressionLevel(original["noiseSuppressionLevel"], d, config)
 	transformed["persona_property"] =
 		flattenCESAppDefaultChannelProfilePersonaProperty(original["personaProperty"], d, config)
 	transformed["profile_id"] =
@@ -2252,6 +2382,45 @@ func flattenCESAppDefaultChannelProfileDisableBargeInControl(v interface{}, d *s
 }
 
 func flattenCESAppDefaultChannelProfileDisableDtmf(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESAppDefaultChannelProfileInstagramConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["instagram_account_id"] =
+		flattenCESAppDefaultChannelProfileInstagramConfigInstagramAccountId(original["instagramAccountId"], d, config)
+	transformed["display_name"] =
+		flattenCESAppDefaultChannelProfileInstagramConfigDisplayName(original["displayName"], d, config)
+	transformed["thumbnail_url"] =
+		flattenCESAppDefaultChannelProfileInstagramConfigThumbnailUrl(original["thumbnailUrl"], d, config)
+	transformed["description"] =
+		flattenCESAppDefaultChannelProfileInstagramConfigDescription(original["description"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCESAppDefaultChannelProfileInstagramConfigInstagramAccountId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESAppDefaultChannelProfileInstagramConfigDisplayName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESAppDefaultChannelProfileInstagramConfigThumbnailUrl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESAppDefaultChannelProfileInstagramConfigDescription(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESAppDefaultChannelProfileNoiseSuppressionLevel(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2596,12 +2765,16 @@ func flattenCESAppLoggingSettings(v interface{}, d *schema.ResourceData, config 
 		flattenCESAppLoggingSettingsCloudLoggingSettings(original["cloudLoggingSettings"], d, config)
 	transformed["conversation_logging_settings"] =
 		flattenCESAppLoggingSettingsConversationLoggingSettings(original["conversationLoggingSettings"], d, config)
+	transformed["evaluation_audio_recording_config"] =
+		flattenCESAppLoggingSettingsEvaluationAudioRecordingConfig(original["evaluationAudioRecordingConfig"], d, config)
 	transformed["metric_analysis_settings"] =
 		flattenCESAppLoggingSettingsMetricAnalysisSettings(original["metricAnalysisSettings"], d, config)
 	transformed["redaction_config"] =
 		flattenCESAppLoggingSettingsRedactionConfig(original["redactionConfig"], d, config)
 	transformed["required_recording_consent"] =
 		flattenCESAppLoggingSettingsRequiredRecordingConsent(original["requiredRecordingConsent"], d, config)
+	transformed["unredacted_audio_recording_config"] =
+		flattenCESAppLoggingSettingsUnredactedAudioRecordingConfig(original["unredactedAudioRecordingConfig"], d, config)
 	return []interface{}{transformed}
 }
 func flattenCESAppLoggingSettingsAudioRecordingConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2696,6 +2869,29 @@ func flattenCESAppLoggingSettingsConversationLoggingSettingsRetentionWindow(v in
 	return v
 }
 
+func flattenCESAppLoggingSettingsEvaluationAudioRecordingConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["gcs_bucket"] =
+		flattenCESAppLoggingSettingsEvaluationAudioRecordingConfigGcsBucket(original["gcsBucket"], d, config)
+	transformed["gcs_path_prefix"] =
+		flattenCESAppLoggingSettingsEvaluationAudioRecordingConfigGcsPathPrefix(original["gcsPathPrefix"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCESAppLoggingSettingsEvaluationAudioRecordingConfigGcsBucket(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESAppLoggingSettingsEvaluationAudioRecordingConfigGcsPathPrefix(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenCESAppLoggingSettingsMetricAnalysisSettings(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -2740,6 +2936,29 @@ func flattenCESAppLoggingSettingsRedactionConfigInspectTemplate(v interface{}, d
 }
 
 func flattenCESAppLoggingSettingsRequiredRecordingConsent(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESAppLoggingSettingsUnredactedAudioRecordingConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["gcs_bucket"] =
+		flattenCESAppLoggingSettingsUnredactedAudioRecordingConfigGcsBucket(original["gcsBucket"], d, config)
+	transformed["gcs_path_prefix"] =
+		flattenCESAppLoggingSettingsUnredactedAudioRecordingConfigGcsPathPrefix(original["gcsPathPrefix"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCESAppLoggingSettingsUnredactedAudioRecordingConfigGcsBucket(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESAppLoggingSettingsUnredactedAudioRecordingConfigGcsPathPrefix(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2884,6 +3103,14 @@ func flattenCESAppVariableDeclarationsSchema(v interface{}, d *schema.ResourceDa
 		flattenCESAppVariableDeclarationsSchemaProperties(original["properties"], d, config)
 	transformed["items"] =
 		flattenCESAppVariableDeclarationsSchemaItems(original["items"], d, config)
+	transformed["max_items"] =
+		flattenCESAppVariableDeclarationsSchemaMaxItems(original["maxItems"], d, config)
+	transformed["maximum"] =
+		flattenCESAppVariableDeclarationsSchemaMaximum(original["maximum"], d, config)
+	transformed["min_items"] =
+		flattenCESAppVariableDeclarationsSchemaMinItems(original["minItems"], d, config)
+	transformed["minimum"] =
+		flattenCESAppVariableDeclarationsSchemaMinimum(original["minimum"], d, config)
 	return []interface{}{transformed}
 }
 func flattenCESAppVariableDeclarationsSchemaTitle(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2993,6 +3220,48 @@ func flattenCESAppVariableDeclarationsSchemaItems(v interface{}, d *schema.Resou
 		log.Printf("[ERROR] failed to marshal schema to JSON: %v", err)
 	}
 	return string(b)
+}
+
+func flattenCESAppVariableDeclarationsSchemaMaxItems(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenCESAppVariableDeclarationsSchemaMaximum(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESAppVariableDeclarationsSchemaMinItems(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenCESAppVariableDeclarationsSchemaMinimum(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
 }
 
 func flattenCESAppClientCertificateSettings(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -3485,6 +3754,20 @@ func expandCESAppDefaultChannelProfile(v interface{}, d tpgresource.TerraformRes
 		transformed["disableDtmf"] = transformedDisableDtmf
 	}
 
+	transformedInstagramConfig, err := expandCESAppDefaultChannelProfileInstagramConfig(original["instagram_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedInstagramConfig); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["instagramConfig"] = transformedInstagramConfig
+	}
+
+	transformedNoiseSuppressionLevel, err := expandCESAppDefaultChannelProfileNoiseSuppressionLevel(original["noise_suppression_level"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedNoiseSuppressionLevel); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["noiseSuppressionLevel"] = transformedNoiseSuppressionLevel
+	}
+
 	transformedPersonaProperty, err := expandCESAppDefaultChannelProfilePersonaProperty(original["persona_property"], d, config)
 	if err != nil {
 		return nil, err
@@ -3525,6 +3808,69 @@ func expandCESAppDefaultChannelProfileDisableBargeInControl(v interface{}, d tpg
 }
 
 func expandCESAppDefaultChannelProfileDisableDtmf(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESAppDefaultChannelProfileInstagramConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedInstagramAccountId, err := expandCESAppDefaultChannelProfileInstagramConfigInstagramAccountId(original["instagram_account_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedInstagramAccountId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["instagramAccountId"] = transformedInstagramAccountId
+	}
+
+	transformedDisplayName, err := expandCESAppDefaultChannelProfileInstagramConfigDisplayName(original["display_name"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDisplayName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["displayName"] = transformedDisplayName
+	}
+
+	transformedThumbnailUrl, err := expandCESAppDefaultChannelProfileInstagramConfigThumbnailUrl(original["thumbnail_url"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedThumbnailUrl); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["thumbnailUrl"] = transformedThumbnailUrl
+	}
+
+	transformedDescription, err := expandCESAppDefaultChannelProfileInstagramConfigDescription(original["description"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDescription); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["description"] = transformedDescription
+	}
+
+	return transformed, nil
+}
+
+func expandCESAppDefaultChannelProfileInstagramConfigInstagramAccountId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESAppDefaultChannelProfileInstagramConfigDisplayName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESAppDefaultChannelProfileInstagramConfigThumbnailUrl(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESAppDefaultChannelProfileInstagramConfigDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESAppDefaultChannelProfileNoiseSuppressionLevel(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -4048,6 +4394,13 @@ func expandCESAppLoggingSettings(v interface{}, d tpgresource.TerraformResourceD
 		transformed["conversationLoggingSettings"] = transformedConversationLoggingSettings
 	}
 
+	transformedEvaluationAudioRecordingConfig, err := expandCESAppLoggingSettingsEvaluationAudioRecordingConfig(original["evaluation_audio_recording_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEvaluationAudioRecordingConfig); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["evaluationAudioRecordingConfig"] = transformedEvaluationAudioRecordingConfig
+	}
+
 	transformedMetricAnalysisSettings, err := expandCESAppLoggingSettingsMetricAnalysisSettings(original["metric_analysis_settings"], d, config)
 	if err != nil {
 		return nil, err
@@ -4067,6 +4420,13 @@ func expandCESAppLoggingSettings(v interface{}, d tpgresource.TerraformResourceD
 		return nil, err
 	} else {
 		transformed["requiredRecordingConsent"] = transformedRequiredRecordingConsent
+	}
+
+	transformedUnredactedAudioRecordingConfig, err := expandCESAppLoggingSettingsUnredactedAudioRecordingConfig(original["unredacted_audio_recording_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedUnredactedAudioRecordingConfig); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["unredactedAudioRecordingConfig"] = transformedUnredactedAudioRecordingConfig
 	}
 
 	return transformed, nil
@@ -4220,6 +4580,43 @@ func expandCESAppLoggingSettingsConversationLoggingSettingsRetentionWindow(v int
 	return v, nil
 }
 
+func expandCESAppLoggingSettingsEvaluationAudioRecordingConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedGcsBucket, err := expandCESAppLoggingSettingsEvaluationAudioRecordingConfigGcsBucket(original["gcs_bucket"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGcsBucket); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["gcsBucket"] = transformedGcsBucket
+	}
+
+	transformedGcsPathPrefix, err := expandCESAppLoggingSettingsEvaluationAudioRecordingConfigGcsPathPrefix(original["gcs_path_prefix"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGcsPathPrefix); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["gcsPathPrefix"] = transformedGcsPathPrefix
+	}
+
+	return transformed, nil
+}
+
+func expandCESAppLoggingSettingsEvaluationAudioRecordingConfigGcsBucket(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESAppLoggingSettingsEvaluationAudioRecordingConfigGcsPathPrefix(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandCESAppLoggingSettingsMetricAnalysisSettings(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	if v == nil {
 		return nil, nil
@@ -4300,6 +4697,43 @@ func expandCESAppLoggingSettingsRedactionConfigInspectTemplate(v interface{}, d 
 }
 
 func expandCESAppLoggingSettingsRequiredRecordingConsent(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESAppLoggingSettingsUnredactedAudioRecordingConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedGcsBucket, err := expandCESAppLoggingSettingsUnredactedAudioRecordingConfigGcsBucket(original["gcs_bucket"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGcsBucket); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["gcsBucket"] = transformedGcsBucket
+	}
+
+	transformedGcsPathPrefix, err := expandCESAppLoggingSettingsUnredactedAudioRecordingConfigGcsPathPrefix(original["gcs_path_prefix"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGcsPathPrefix); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["gcsPathPrefix"] = transformedGcsPathPrefix
+	}
+
+	return transformed, nil
+}
+
+func expandCESAppLoggingSettingsUnredactedAudioRecordingConfigGcsBucket(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESAppLoggingSettingsUnredactedAudioRecordingConfigGcsPathPrefix(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -4564,6 +4998,34 @@ func expandCESAppVariableDeclarationsSchema(v interface{}, d tpgresource.Terrafo
 		transformed["items"] = transformedItems
 	}
 
+	transformedMaxItems, err := expandCESAppVariableDeclarationsSchemaMaxItems(original["max_items"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMaxItems); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["maxItems"] = transformedMaxItems
+	}
+
+	transformedMaximum, err := expandCESAppVariableDeclarationsSchemaMaximum(original["maximum"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMaximum); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["maximum"] = transformedMaximum
+	}
+
+	transformedMinItems, err := expandCESAppVariableDeclarationsSchemaMinItems(original["min_items"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMinItems); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["minItems"] = transformedMinItems
+	}
+
+	transformedMinimum, err := expandCESAppVariableDeclarationsSchemaMinimum(original["minimum"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMinimum); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["minimum"] = transformedMinimum
+	}
+
 	return transformed, nil
 }
 
@@ -4681,6 +5143,22 @@ func expandCESAppVariableDeclarationsSchemaItems(v interface{}, d tpgresource.Te
 		return nil, err
 	}
 	return j, nil
+}
+
+func expandCESAppVariableDeclarationsSchemaMaxItems(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESAppVariableDeclarationsSchemaMaximum(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESAppVariableDeclarationsSchemaMinItems(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESAppVariableDeclarationsSchemaMinimum(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
 }
 
 func expandCESAppClientCertificateSettings(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
