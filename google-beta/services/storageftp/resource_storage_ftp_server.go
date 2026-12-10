@@ -256,6 +256,29 @@ func ResourceStorageFtpServer() *schema.Resource {
 Please refer to the field 'effective_labels' for all of the labels present on the resource.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
 			},
+			"logging_config": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Optional:    true,
+				Description: `Configuration for Cloud Logging on the Server.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"enabled": {
+							Type:        schema.TypeBool,
+							Optional:    true,
+							Description: `Whether platform logging (ftp.googleapis.com/ftp_events) is enabled for this server. Defaults to false.`,
+						},
+						"verbosity": {
+							Type:         schema.TypeString,
+							Computed:     true,
+							Optional:     true,
+							ValidateFunc: verify.ValidateEnum([]string{"ALL_EVENTS", "TRANSFERS_AND_AUTH_ONLY", "ERRORS_ONLY", ""}),
+							Description:  `The verbosity level of logs emitted when enabled is true. Defaults to ALL_EVENTS if unspecified when enabled is true. Possible values: ["ALL_EVENTS", "TRANSFERS_AND_AUTH_ONLY", "ERRORS_ONLY"]`,
+						},
+					},
+				},
+			},
 			"effective_labels": {
 				Type:        schema.TypeMap,
 				Computed:    true,
@@ -362,6 +385,12 @@ func resourceStorageFtpServerCreate(d *schema.ResourceData, meta interface{}) er
 		return err
 	} else if v, ok := d.GetOkExists("external_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(externalConfigProp)) && (ok || !reflect.DeepEqual(v, externalConfigProp)) {
 		obj["externalConfig"] = externalConfigProp
+	}
+	loggingConfigProp, err := expandStorageFtpServerLoggingConfig(d.Get("logging_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("logging_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(loggingConfigProp)) && (ok || !reflect.DeepEqual(v, loggingConfigProp)) {
+		obj["loggingConfig"] = loggingConfigProp
 	}
 	effectiveLabelsProp, err := expandStorageFtpServerEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
@@ -609,6 +638,12 @@ func resourceStorageFtpServerUpdate(d *schema.ResourceData, meta interface{}) er
 	} else if v, ok := d.GetOkExists("external_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, externalConfigProp)) {
 		obj["externalConfig"] = externalConfigProp
 	}
+	loggingConfigProp, err := expandStorageFtpServerLoggingConfig(d.Get("logging_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("logging_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, loggingConfigProp)) {
+		obj["loggingConfig"] = loggingConfigProp
+	}
 	effectiveLabelsProp, err := expandStorageFtpServerEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
 		return err
@@ -639,6 +674,10 @@ func resourceStorageFtpServerUpdate(d *schema.ResourceData, meta interface{}) er
 
 	if d.HasChange("external_config") {
 		updateMask = append(updateMask, "externalConfig")
+	}
+
+	if d.HasChange("logging_config") {
+		updateMask = append(updateMask, "loggingConfig")
 	}
 
 	if d.HasChange("effective_labels") {
@@ -903,6 +942,26 @@ func flattenStorageFtpServerExternalConfigIpAddress(v interface{}, d *schema.Res
 	return v
 }
 
+func flattenStorageFtpServerLoggingConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	transformed := make(map[string]interface{})
+	transformed["enabled"] =
+		flattenStorageFtpServerLoggingConfigEnabled(original["enabled"], d, config)
+	transformed["verbosity"] =
+		flattenStorageFtpServerLoggingConfigVerbosity(original["verbosity"], d, config)
+	return []interface{}{transformed}
+}
+func flattenStorageFtpServerLoggingConfigEnabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageFtpServerLoggingConfigVerbosity(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenStorageFtpServerServiceAgent(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -1087,6 +1146,48 @@ func expandStorageFtpServerExternalConfigIpAddress(v interface{}, d tpgresource.
 	return v, nil
 }
 
+func expandStorageFtpServerLoggingConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedEnabled, err := expandStorageFtpServerLoggingConfigEnabled(original["enabled"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["enabled"] = transformedEnabled
+	}
+
+	transformedVerbosity, err := expandStorageFtpServerLoggingConfigVerbosity(original["verbosity"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedVerbosity); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["verbosity"] = transformedVerbosity
+	}
+
+	return transformed, nil
+}
+
+func expandStorageFtpServerLoggingConfigEnabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandStorageFtpServerLoggingConfigVerbosity(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandStorageFtpServerEffectiveLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
 	if v == nil {
 		return map[string]string{}, nil
@@ -1114,6 +1215,9 @@ func ResourceStorageFtpServerFlatten(d *schema.ResourceData, meta interface{}, r
 		return fmt.Errorf("Error reading Server: %s", err)
 	}
 	if err = d.Set("external_config", flattenStorageFtpServerExternalConfig(res["externalConfig"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Server: %s", err)
+	}
+	if err = d.Set("logging_config", flattenStorageFtpServerLoggingConfig(res["loggingConfig"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Server: %s", err)
 	}
 	if err = d.Set("service_agent", flattenStorageFtpServerServiceAgent(res["serviceAgent"], d, config)); err != nil {

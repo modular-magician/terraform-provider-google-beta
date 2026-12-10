@@ -217,7 +217,9 @@ other value produces a diff; set it to the root org unit's ID.`,
 						"value_json": {
 							Type:             schema.TypeString,
 							Required:         true,
+							ValidateFunc:     validation.StringIsJSON,
 							DiffSuppressFunc: jsonSettingsDiffSuppress,
+							StateFunc:        func(v interface{}) string { s, _ := structure.NormalizeJsonString(v); return s },
 							Description:      `The value of the Setting as JSON string.`,
 						},
 					},
@@ -664,27 +666,12 @@ func flattenCloudIdentityPolicySettingType(v interface{}, d *schema.ResourceData
 
 func flattenCloudIdentityPolicySettingValueJson(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
-		return ""
+		return nil
 	}
-
-	// v should be a map[string]interface{} coming back from the API for google.protobuf.Struct.
-	if mapValue, ok := v.(map[string]interface{}); ok {
-		vCopy := make(map[string]interface{}, len(mapValue))
-		for key, value := range mapValue {
-			if key == "createTime" || key == "updateTime" || key == "ruleTypeMetadata" {
-				continue
-			}
-			vCopy[key] = value
-		}
-		v = vCopy
-	}
-
 	b, err := json.Marshal(v)
 	if err != nil {
-		// Flatten signature can't return an error; best effort fallback.
-		return ""
+		log.Printf("[ERROR] failed to marshal schema to JSON: %v", err)
 	}
-
 	return string(b)
 }
 
@@ -785,31 +772,15 @@ func expandCloudIdentityPolicySettingType(v interface{}, d tpgresource.Terraform
 }
 
 func expandCloudIdentityPolicySettingValueJson(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
-	if v == nil {
+	b := []byte(v.(string))
+	if len(b) == 0 {
 		return nil, nil
 	}
-
-	s, ok := v.(string)
-	if !ok {
-		return nil, fmt.Errorf("expected ValueJson to be a string")
+	var j interface{}
+	if err := json.Unmarshal(b, &j); err != nil {
+		return nil, err
 	}
-	if s == "" {
-		return nil, fmt.Errorf("ValueJson cannot be empty")
-	}
-
-	// The API field is google.protobuf.Struct (JSON object).
-	var out interface{}
-	if err := json.Unmarshal([]byte(s), &out); err != nil {
-		return nil, fmt.Errorf("ValueJson must be valid JSON: %w", err)
-	}
-
-	// protobuf Struct must be a JSOM obect (not array/string/number/bool/null)
-	m, ok := out.(map[string]interface{})
-	if !ok {
-		return nil, fmt.Errorf("ValueJson must be a JSON object (e.g. {\"key\":\"value\"})")
-	}
-
-	return m, nil
+	return j, nil
 }
 
 func resourceCloudIdentityPolicyUpdateEncoder(d *schema.ResourceData, meta interface{}, obj map[string]interface{}) (map[string]interface{}, error) {
