@@ -20,13 +20,18 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"reflect"
 	"strings"
 	"time"
 
 	"cloud.google.com/go/bigtable"
+	"cloud.google.com/go/bigtable/admin/apiv2/adminpb"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/customdiff"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
+	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/types/known/durationpb"
+	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/registry"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
@@ -179,9 +184,23 @@ func ResourceBigtableTable() *schema.Resource {
 							},
 							Description: `A list of Cloud Bigtable zones where automated backups are allowed to be created. If empty, automated backups will be created in all zones of the instance. Locations are in the format projects/{project}/locations/{zone}. This field can only be set for tables in Enterprise Plus instances.`,
 						},
+						"keep_hot_duration": {
+							Type:         schema.TypeString,
+							Optional:     true,
+							ValidateFunc: verify.ValidateDuration(),
+							Description:  `The amount of time that the automated backups remain hot. If specified, the backups created by this policy are HOT backups. If not specified, the backups are STANDARD backups. The value must be at least 24 hours and at most 10 days, and cannot exceed the policy's retention_period. Only SSD instances support HOT automated backups.`,
+						},
 					},
 				},
 				Description: `Defines an automated backup policy for a table, specified by Retention Period and Frequency. To _create_ a table with automated backup disabled, either omit the automated_backup_policy argument, or set both Retention Period and Frequency properties to "0". To disable automated backup on an _existing_ table that has automated backup enabled, set _both_ Retention Period and Frequency properties to "0". When updating an existing table, to modify the Retention Period or Frequency properties of the resource's automated backup policy, set the respective property to a non-zero value. If the automated_backup_policy argument is not provided in the configuration on update, the resource's automated backup policy will _not_ be modified.`,
+			},
+			"granularity": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				Computed:     true,
+				ForceNew:     true,
+				ValidateFunc: validation.StringInSlice([]string{"MILLIS", "MICROS"}, false),
+				Description:  `The granularity (i.e. MILLIS or MICROS) at which timestamps are stored in this table. Timestamps not matching the granularity will be rejected. If unspecified at creation time, the value will be set to MILLIS. MICROS is only allowed on ENTERPRISE_PLUS instances. Possible values: ["MILLIS", "MICROS"]. !> Warning: Modifying the granularity of an existing table will cause Terraform to delete/recreate the entire google_bigtable_table resource.`,
 			},
 			"row_key_schema": {
 				Type:             schema.TypeString,
@@ -193,6 +212,43 @@ func ResourceBigtableTable() *schema.Resource {
 					
 					The schema must be a valid JSON encoded string representing a Type's struct protobuf message. Note that for bytes sequence (like delimited_bytes.delimiter)
 					the delimiter must be base64 encoded. For example, if you want to set a delimiter to a single byte character "#", it should be set to "Iw==", which is the base64 encoding of the byte sequence "#".`,
+			},
+			"tiered_storage_config": {
+				Type:     schema.TypeList,
+				Optional: true,
+				MaxItems: 1,
+				Description: `Config for tiered storage. A valid config must have a
+				valid TieredStorageRule. Otherwise the whole TieredStorageConfig must be
+				unset. By default all data is stored in the SSD tier (only SSD instances
+				can configure tiered storage).`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"infrequent_access": {
+							Type:     schema.TypeList,
+							Required: true,
+							MaxItems: 1,
+							Description: `Rule to specify what data is stored in the
+							infrequent access(IA) tier. The IA tier allows storing more data
+							per node with reduced performance.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"include_if_older_than": {
+										Type:             schema.TypeString,
+										Required:         true,
+										ValidateFunc:     verify.ValidateDuration(),
+										DiffSuppressFunc: durationDiffSuppress,
+										Description:      `Include data older than the given age. Must be at least 30 days.`,
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+			"ignore_warnings": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				Description: `A boolean flag to ignore warnings when enabling the tiered storage configuration.`,
 			},
 			//UDP schema start
 			"deletion_policy": tpgresource.DeletionPolicySchemaEntry("DELETE"),
@@ -216,7 +272,10 @@ func typeDiffFunc(k, oldValue, newValue string, d *schema.ResourceData) bool {
 
 // The API uses nil to indicate disabled automated backups. Terraform uses nil
 // during creation, or a zero-retention/frequency policy during updates, for the
-// same purpose. This diff function recognizes these representations as equivalent.
+// same purpose. This diff function recognizes these representations as equivalent,
+// and also prevents spurious TypeSet diffs when Optional+Computed subfields
+// (retention_period, frequency, locations) are omitted in configuration while
+// Optional-only keep_hot_duration is unchanged.
 func abpDiffFunc(ctx context.Context, diff *schema.ResourceDiff, meta interface{}) error {
 	if !diff.HasChange("automated_backup_policy") {
 		return nil
@@ -239,10 +298,65 @@ func abpDiffFunc(ctx context.Context, diff *schema.ResourceDiff, meta interface{
 		if newAbpMap["retention_period"] == "0" && newAbpMap["frequency"] == "0" {
 			log.Printf("[DEBUG] Suppressing diff for zero automated backup policy")
 			diff.Clear("automated_backup_policy")
+			return nil
+		}
+	}
+
+	if oldAbpSet.Len() == 1 && newAbpSet.Len() == 1 {
+		rawCfg := diff.GetRawConfig()
+		if rawCfg.IsNull() || !rawCfg.IsKnown() || !rawCfg.Type().IsObjectType() || !rawCfg.Type().HasAttribute("automated_backup_policy") {
+			return nil
+		}
+		abpVal := rawCfg.GetAttr("automated_backup_policy")
+		if abpVal.IsNull() || !abpVal.IsKnown() || abpVal.LengthInt() != 1 {
+			return nil
+		}
+		it := abpVal.ElementIterator()
+		if !it.Next() {
+			return nil
+		}
+		_, rawAbp := it.Element()
+		if rawAbp.IsNull() || !rawAbp.IsKnown() || !rawAbp.Type().IsObjectType() || !rawAbp.IsWhollyKnown() {
+			return nil
+		}
+
+		attrConfigured := func(name string) bool {
+			if !rawAbp.Type().HasAttribute(name) {
+				return false
+			}
+			return !rawAbp.GetAttr(name).IsNull()
+		}
+
+		oldAbp := oldAbpSet.List()[0].(map[string]interface{})
+		newAbp := newAbpSet.List()[0].(map[string]interface{})
+
+		retSame := !attrConfigured("retention_period") || oldAbp["retention_period"] == newAbp["retention_period"]
+		freqSame := !attrConfigured("frequency") || oldAbp["frequency"] == newAbp["frequency"]
+		locSame := !attrConfigured("locations") || reflect.DeepEqual(oldAbp["locations"], newAbp["locations"])
+		khSame := oldAbp["keep_hot_duration"] == newAbp["keep_hot_duration"]
+
+		if retSame && freqSame && locSame && khSame {
+			log.Printf("[DEBUG] Suppressing spurious automated_backup_policy diff where all configured fields are unchanged")
+			diff.Clear("automated_backup_policy")
 		}
 	}
 
 	return nil
+}
+
+func durationDiffSuppress(k, old, new string, d *schema.ResourceData) bool {
+	if old == new {
+		return true
+	}
+	oldDur, err := ParseDuration(old)
+	if err != nil {
+		return false
+	}
+	newDur, err := ParseDuration(new)
+	if err != nil {
+		return false
+	}
+	return oldDur == newDur
 }
 
 func resourceBigtableTableCreate(d *schema.ResourceData, meta interface{}) error {
@@ -260,32 +374,38 @@ func resourceBigtableTableCreate(d *schema.ResourceData, meta interface{}) error
 	}
 
 	instanceName := tpgresource.GetResourceNameFromSelfLink(d.Get("instance_name").(string))
-	c, err := NewClientFactory(config, userAgent).NewAdminClient(project, instanceName)
+	tableAdminClient, err := NewClientFactory(config, userAgent).NewTableAdminClient()
 	if err != nil {
-		return fmt.Errorf("Error starting admin client. %s", err)
+		return fmt.Errorf("Error starting table admin client. %s", err)
 	}
 	if err := d.Set("instance_name", instanceName); err != nil {
 		return fmt.Errorf("Error setting instance_name: %s", err)
 	}
 
-	defer c.Close()
+	defer tableAdminClient.Close()
 
 	tableId := d.Get("name").(string)
-	tblConf := bigtable.TableConf{TableID: tableId}
+	parent := fmt.Sprintf("projects/%s/instances/%s", project, instanceName)
+	tbl := &adminpb.Table{}
 
 	// Check if deletion protection is given
-	// If not given, currently tblConf.DeletionProtection will be set to false in the API
+	// If not given, currently tbl.DeletionProtection will be set to false in the API
 	deletionProtection := d.Get("deletion_protection")
 	if deletionProtection == "PROTECTED" {
-		tblConf.DeletionProtection = bigtable.Protected
+		tbl.DeletionProtection = true
 	} else if deletionProtection == "UNPROTECTED" {
-		tblConf.DeletionProtection = bigtable.Unprotected
+		tbl.DeletionProtection = false
 	}
 
 	if changeStreamRetention, ok := d.GetOk("change_stream_retention"); ok {
-		tblConf.ChangeStreamRetention, err = time.ParseDuration(changeStreamRetention.(string))
+		retentionDur, err := time.ParseDuration(changeStreamRetention.(string))
 		if err != nil {
 			return fmt.Errorf("Error parsing change stream retention: %s", err)
+		}
+		if retentionDur != 0 {
+			tbl.ChangeStreamConfig = &adminpb.ChangeStreamConfig{
+				RetentionPeriod: durationpb.New(retentionDur),
+			}
 		}
 	}
 
@@ -316,22 +436,41 @@ func resourceBigtableTableCreate(d *schema.ResourceData, meta interface{}) error
 				if v, ok := automatedBackupPolicy["locations"]; ok {
 					locations = tpgresource.ConvertStringArr(v.([]interface{}))
 				}
-				tblConf.AutomatedBackupConfig = &bigtable.TableAutomatedBackupPolicy{
-					RetentionPeriod: abpRetentionPeriod,
-					Frequency:       abpFrequency,
+				abp := &adminpb.Table_AutomatedBackupPolicy{
+					RetentionPeriod: durationpb.New(abpRetentionPeriod),
+					Frequency:       durationpb.New(abpFrequency),
 					Locations:       locations,
+				}
+				if v, ok := automatedBackupPolicy["keep_hot_duration"]; ok && v.(string) != "" {
+					abpKeepHotDuration, err := ParseDuration(v.(string))
+					if err != nil {
+						return fmt.Errorf("Error parsing automated backup policy keep hot duration: %s", err)
+					}
+					abp.KeepHotDuration = durationpb.New(abpKeepHotDuration)
+				}
+				tbl.AutomatedBackupConfig = &adminpb.Table_AutomatedBackupPolicy_{
+					AutomatedBackupPolicy: abp,
 				}
 			}
 		}
 	}
 
+	if v, ok := d.GetOk("granularity"); ok {
+		if granularityVal, exists := adminpb.Table_TimestampGranularity_value[v.(string)]; exists {
+			tbl.Granularity = adminpb.Table_TimestampGranularity(granularityVal)
+		}
+	}
+
 	// Set the split keys if given.
+	var reqSplits []*adminpb.CreateTableRequest_Split
 	if v, ok := d.GetOk("split_keys"); ok {
-		tblConf.SplitKeys = tpgresource.ConvertStringArr(v.([]interface{}))
+		for _, split := range tpgresource.ConvertStringArr(v.([]interface{})) {
+			reqSplits = append(reqSplits, &adminpb.CreateTableRequest_Split{Key: []byte(split)})
+		}
 	}
 
 	// Set the column families if given.
-	columnFamilies := make(map[string]bigtable.Family)
+	columnFamilies := make(map[string]*adminpb.ColumnFamily)
 	if d.Get("column_family.#").(int) > 0 {
 		columns := d.Get("column_family").(*schema.Set).List()
 
@@ -343,15 +482,26 @@ func resourceBigtableTableCreate(d *schema.ResourceData, meta interface{}) error
 				if err != nil {
 					return err
 				}
-				columnFamilies[v.(string)] = bigtable.Family{
+				var typeProto *adminpb.Type
+				if valueType != nil {
+					marshalledType, err := bigtable.MarshalJSON(valueType)
+					if err != nil {
+						return err
+					}
+					typeProto = &adminpb.Type{}
+					if err := protojson.Unmarshal(marshalledType, typeProto); err != nil {
+						return err
+					}
+				}
+				columnFamilies[v.(string)] = &adminpb.ColumnFamily{
 					// By default, there is no GC rules.
-					GCPolicy:  bigtable.NoGcPolicy(),
-					ValueType: valueType,
+					GcRule:    &adminpb.GcRule{},
+					ValueType: typeProto,
 				}
 			}
 		}
 	}
-	tblConf.ColumnFamilies = columnFamilies
+	tbl.ColumnFamilies = columnFamilies
 
 	// Set the row key schema if given
 	if rks, ok := d.GetOk("row_key_schema"); ok {
@@ -359,7 +509,24 @@ func resourceBigtableTableCreate(d *schema.ResourceData, meta interface{}) error
 		if err != nil {
 			return err
 		}
-		tblConf.RowKeySchema = parsedSchema
+		marshalledSchema, err := bigtable.MarshalJSON(*parsedSchema)
+		if err != nil {
+			return err
+		}
+		typeProto := &adminpb.Type{}
+		if err := protojson.Unmarshal(marshalledSchema, typeProto); err != nil {
+			return err
+		}
+		tbl.RowKeySchema = typeProto.GetStructType()
+	}
+
+	// Set the tiered storage config if given
+	if v, ok := d.GetOk("tiered_storage_config"); ok {
+		tieredStorageConfig, err := expandTieredStorageConfig(v)
+		if err != nil {
+			return fmt.Errorf("Error expanding tiered_storage_config: %s", err)
+		}
+		tbl.TieredStorageConfig = tieredStorageConfig
 	}
 
 	// This method may return before the table's creation is complete - we may need to wait until
@@ -367,7 +534,12 @@ func resourceBigtableTableCreate(d *schema.ResourceData, meta interface{}) error
 	// Set a longer timeout as creating table and adding column families can be pretty slow.
 	ctxWithTimeout, cancel := context.WithTimeout(ctx, d.Timeout(schema.TimeoutCreate))
 	defer cancel() // Always call cancel.
-	err = c.CreateTableFromConf(ctxWithTimeout, &tblConf)
+	_, err = tableAdminClient.CreateTable(ctxWithTimeout, &adminpb.CreateTableRequest{
+		Parent:        parent,
+		TableId:       tableId,
+		Table:         tbl,
+		InitialSplits: reqSplits,
+	})
 	if err != nil {
 		return fmt.Errorf("Error creating table. %s", err)
 	}
@@ -395,15 +567,19 @@ func resourceBigtableTableRead(d *schema.ResourceData, meta interface{}) error {
 	}
 
 	instanceName := tpgresource.GetResourceNameFromSelfLink(d.Get("instance_name").(string))
-	c, err := NewClientFactory(config, userAgent).NewAdminClient(project, instanceName)
+	tableAdminClient, err := NewClientFactory(config, userAgent).NewTableAdminClient()
 	if err != nil {
-		return fmt.Errorf("Error starting admin client. %s", err)
+		return fmt.Errorf("Error starting table admin client. %s", err)
 	}
 
-	defer c.Close()
+	defer tableAdminClient.Close()
 
 	name := d.Get("name").(string)
-	table, err := c.TableInfo(ctx, name)
+	tableName := fmt.Sprintf("projects/%s/instances/%s/tables/%s", project, instanceName, name)
+	table, err := tableAdminClient.GetTable(ctx, &adminpb.GetTableRequest{
+		Name: tableName,
+		View: adminpb.Table_SCHEMA_VIEW,
+	})
 	if err != nil {
 		if tpgresource.IsNotFoundGrpcError(err) {
 			log.Printf("[WARN] Removing %s because it's gone", name)
@@ -416,7 +592,14 @@ func resourceBigtableTableRead(d *schema.ResourceData, meta interface{}) error {
 	if err := d.Set("project", project); err != nil {
 		return fmt.Errorf("Error setting project: %s", err)
 	}
-	families, err := FlattenColumnFamily(table.FamilyInfos)
+	familyInfos := make([]bigtable.FamilyInfo, 0, len(table.GetColumnFamilies()))
+	for famName, fam := range table.GetColumnFamilies() {
+		familyInfos = append(familyInfos, bigtable.FamilyInfo{
+			Name:      famName,
+			ValueType: bigtable.ProtoToType(fam.GetValueType()),
+		})
+	}
+	families, err := FlattenColumnFamily(familyInfos)
 	if err != nil {
 		return fmt.Errorf("Error flatenning column families: %v", err)
 	}
@@ -424,42 +607,49 @@ func resourceBigtableTableRead(d *schema.ResourceData, meta interface{}) error {
 		return fmt.Errorf("Error setting column_family: %s", err)
 	}
 
-	deletionProtection := table.DeletionProtection
-	if deletionProtection == bigtable.Protected {
+	if table.GetDeletionProtection() {
 		if err := d.Set("deletion_protection", "PROTECTED"); err != nil {
 			return fmt.Errorf("Error setting deletion_protection: %s", err)
 		}
-	} else if deletionProtection == bigtable.Unprotected {
+	} else {
 		if err := d.Set("deletion_protection", "UNPROTECTED"); err != nil {
 			return fmt.Errorf("Error setting deletion_protection: %s", err)
 		}
-	} else {
-		return fmt.Errorf("Error setting deletion_protection, it should be either PROTECTED or UNPROTECTED")
 	}
 
-	changeStreamRetention := table.ChangeStreamRetention
-	if changeStreamRetention != nil {
-		if err := d.Set("change_stream_retention", changeStreamRetention.(time.Duration).String()); err != nil {
+	if table.GetChangeStreamConfig() != nil && table.GetChangeStreamConfig().GetRetentionPeriod() != nil {
+		if err := d.Set("change_stream_retention", table.GetChangeStreamConfig().GetRetentionPeriod().AsDuration().String()); err != nil {
 			return fmt.Errorf("Error setting change_stream_retention: %s", err)
 		}
 	}
 
-	if table.AutomatedBackupConfig != nil {
-		switch automatedBackupConfig := table.AutomatedBackupConfig.(type) {
-		case *bigtable.TableAutomatedBackupPolicy:
-			var tableAbp bigtable.TableAutomatedBackupPolicy = *automatedBackupConfig
-			abpRetentionPeriod := tableAbp.RetentionPeriod.(time.Duration).String()
-			abpFrequency := tableAbp.Frequency.(time.Duration).String()
+	if table.GetAutomatedBackupConfig() != nil {
+		switch automatedBackupConfig := table.GetAutomatedBackupConfig().(type) {
+		case *adminpb.Table_AutomatedBackupPolicy_:
+			tableAbp := automatedBackupConfig.AutomatedBackupPolicy
+			abpRetentionPeriod := ""
+			if tableAbp.GetRetentionPeriod() != nil {
+				abpRetentionPeriod = tableAbp.GetRetentionPeriod().AsDuration().String()
+			}
+			abpFrequency := ""
+			if tableAbp.GetFrequency() != nil {
+				abpFrequency = tableAbp.GetFrequency().AsDuration().String()
+			}
+			abpKeepHotDuration := ""
+			if tableAbp.GetKeepHotDuration() != nil {
+				abpKeepHotDuration = tableAbp.GetKeepHotDuration().AsDuration().String()
+			}
 			// Normalize nil locations to empty list for consistent state representation
-			locations := tableAbp.Locations
+			locations := tableAbp.GetLocations()
 			if locations == nil {
 				locations = []string{}
 			}
 			abp := []interface{}{
 				map[string]interface{}{
-					"retention_period": abpRetentionPeriod,
-					"frequency":        abpFrequency,
-					"locations":        locations,
+					"retention_period":  abpRetentionPeriod,
+					"frequency":         abpFrequency,
+					"locations":         locations,
+					"keep_hot_duration": abpKeepHotDuration,
 				},
 			}
 			if err := d.Set("automated_backup_policy", abp); err != nil {
@@ -470,8 +660,19 @@ func resourceBigtableTableRead(d *schema.ResourceData, meta interface{}) error {
 		}
 	}
 
-	if table.RowKeySchema != nil {
-		marshalledRowKey, err := bigtable.MarshalJSON(*table.RowKeySchema)
+	if table.GetGranularity() != adminpb.Table_TIMESTAMP_GRANULARITY_UNSPECIFIED {
+		if err := d.Set("granularity", table.GetGranularity().String()); err != nil {
+			return fmt.Errorf("Error setting granularity: %s", err)
+		}
+	}
+
+	if table.GetRowKeySchema() != nil {
+		rowKeyType := bigtable.ProtoToType(&adminpb.Type{
+			Kind: &adminpb.Type_StructType{
+				StructType: table.GetRowKeySchema(),
+			},
+		})
+		marshalledRowKey, err := bigtable.MarshalJSON(rowKeyType)
 		if err != nil {
 			return err
 		}
@@ -479,6 +680,14 @@ func resourceBigtableTableRead(d *schema.ResourceData, meta interface{}) error {
 	} else {
 		// String value is default to empty string, so need to set it to nil to specify that the row key schema is not set.
 		d.Set("row_key_schema", nil)
+	}
+
+	if tsc := flattenTieredStorageConfig(table.GetTieredStorageConfig()); tsc != nil {
+		if err := d.Set("tiered_storage_config", tsc); err != nil {
+			return fmt.Errorf("error setting tiered_storage_config: %v", err)
+		}
+	} else {
+		d.Set("tiered_storage_config", nil)
 	}
 
 	if err := tpgresource.DeletionPolicyReadDefault(d, config, "DELETE"); err != nil {
@@ -549,14 +758,22 @@ func resourceBigtableTableUpdate(d *schema.ResourceData, meta interface{}) error
 	}
 
 	instanceName := tpgresource.GetResourceNameFromSelfLink(d.Get("instance_name").(string))
-	c, err := NewClientFactory(config, userAgent).NewAdminClient(project, instanceName)
+	clientFactory := NewClientFactory(config, userAgent)
+	c, err := clientFactory.NewAdminClient(project, instanceName)
 	if err != nil {
 		return fmt.Errorf("Error starting admin client. %s", err)
 	}
 	defer c.Close()
 
+	tableAdminClient, err := clientFactory.NewTableAdminClient()
+	if err != nil {
+		return fmt.Errorf("Error starting table admin client. %s", err)
+	}
+	defer tableAdminClient.Close()
+
 	o, n := d.GetChange("column_family")
 	name := d.Get("name").(string)
+	tableName := fmt.Sprintf("projects/%s/instances/%s/tables/%s", project, instanceName, name)
 
 	oMap, err := toFamilyMap(o.(*schema.Set))
 	if err != nil {
@@ -619,50 +836,102 @@ func resourceBigtableTableUpdate(d *schema.ResourceData, meta interface{}) error
 	}
 
 	if d.HasChange("automated_backup_policy") {
-		automatedBackupPolicyField := d.Get("automated_backup_policy").(*schema.Set)
-		automatedBackupPolicyElements := automatedBackupPolicyField.List()
+		oldAbpRaw, newAbpRaw := d.GetChange("automated_backup_policy")
+		oldAbpElements := oldAbpRaw.(*schema.Set).List()
+		automatedBackupPolicyElements := newAbpRaw.(*schema.Set).List()
 		// If the automated_backup_policy field is being removed, do not modify the automated_backup_policy on the resource when applying changes
 		if len(automatedBackupPolicyElements) == 0 {
 			log.Printf("[DEBUG] automated_backup_policy field removed from configuration, will not modify automated_backup_policy on resource")
 		} else {
 			automatedBackupPolicy := automatedBackupPolicyElements[0].(map[string]interface{})
-			abp := bigtable.TableAutomatedBackupPolicy{}
+			abpProto := &adminpb.Table_AutomatedBackupPolicy{}
+			var updateMaskPaths []string
 
+			var abpRetentionPeriod time.Duration
+			var retentionPeriodSet bool
 			abpRetentionPeriodField, retentionPeriodExists := automatedBackupPolicy["retention_period"]
 			if retentionPeriodExists && abpRetentionPeriodField != "" {
-				abpRetentionPeriod, err := ParseDuration(abpRetentionPeriodField.(string))
+				abpRetentionPeriod, err = ParseDuration(abpRetentionPeriodField.(string))
 				if err != nil {
 					return fmt.Errorf("Error parsing automated backup policy retention period: %s", err)
 				}
-				abp.RetentionPeriod = abpRetentionPeriod
+				retentionPeriodSet = true
+				if abpRetentionPeriod != 0 {
+					abpProto.RetentionPeriod = durationpb.New(abpRetentionPeriod)
+					updateMaskPaths = append(updateMaskPaths, "automated_backup_policy.retention_period")
+				}
 			}
 
+			var abpFrequency time.Duration
+			var frequencySet bool
 			abpFrequencyField, frequencyExists := automatedBackupPolicy["frequency"]
 			if frequencyExists && abpFrequencyField != "" {
-				abpFrequency, err := ParseDuration(abpFrequencyField.(string))
+				abpFrequency, err = ParseDuration(abpFrequencyField.(string))
 				if err != nil {
 					return fmt.Errorf("Error parsing automated backup policy frequency: %s", err)
 				}
-				abp.Frequency = abpFrequency
+				frequencySet = true
+				if abpFrequency != 0 {
+					abpProto.Frequency = durationpb.New(abpFrequency)
+					updateMaskPaths = append(updateMaskPaths, "automated_backup_policy.frequency")
+				}
 			}
 
 			if v, ok := automatedBackupPolicy["locations"]; ok && v != nil {
 				if len(v.([]interface{})) == 0 {
-					abp.Locations = []string{} // Force non-nil empty slice to trigger clearing in mask
+					abpProto.Locations = []string{}
 				} else {
-					abp.Locations = tpgresource.ConvertStringArr(v.([]interface{}))
+					abpProto.Locations = tpgresource.ConvertStringArr(v.([]interface{}))
 				}
+				updateMaskPaths = append(updateMaskPaths, "automated_backup_policy.locations")
 			}
 
-			if abp.RetentionPeriod != nil && abp.RetentionPeriod.(time.Duration) == 0 && abp.Frequency != nil && abp.Frequency.(time.Duration) == 0 {
+			oldKeepHotDuration := ""
+			if len(oldAbpElements) > 0 {
+				if v, ok := oldAbpElements[0].(map[string]interface{})["keep_hot_duration"]; ok && v != nil {
+					oldKeepHotDuration = v.(string)
+				}
+			}
+			newKeepHotDuration := ""
+			if v, ok := automatedBackupPolicy["keep_hot_duration"]; ok && v != nil {
+				newKeepHotDuration = v.(string)
+			}
+			if newKeepHotDuration != "" {
+				abpKeepHotDuration, err := ParseDuration(newKeepHotDuration)
+				if err != nil {
+					return fmt.Errorf("Error parsing automated backup policy keep hot duration: %s", err)
+				}
+				abpProto.KeepHotDuration = durationpb.New(abpKeepHotDuration)
+				updateMaskPaths = append(updateMaskPaths, "automated_backup_policy.keep_hot_duration")
+			} else if oldKeepHotDuration != "" {
+				// Include keep_hot_duration in the update mask while leaving it nil in the proto to clear it.
+				updateMaskPaths = append(updateMaskPaths, "automated_backup_policy.keep_hot_duration")
+			}
+
+			if retentionPeriodSet && abpRetentionPeriod == 0 && frequencySet && abpFrequency == 0 {
 				// Disable Automated Backups
 				if err := c.UpdateTableDisableAutomatedBackupPolicy(ctxWithTimeout, name); err != nil {
 					return fmt.Errorf("Error disabling automated backup configuration on table %v: %s", name, err)
 				}
 			} else {
 				// Update Automated Backups config
-				if err := c.UpdateTableWithAutomatedBackupPolicy(ctxWithTimeout, name, abp); err != nil {
+				req := &adminpb.UpdateTableRequest{
+					Table: &adminpb.Table{
+						Name: tableName,
+						AutomatedBackupConfig: &adminpb.Table_AutomatedBackupPolicy_{
+							AutomatedBackupPolicy: abpProto,
+						},
+					},
+					UpdateMask: &fieldmaskpb.FieldMask{
+						Paths: updateMaskPaths,
+					},
+				}
+				op, err := tableAdminClient.UpdateTable(ctxWithTimeout, req)
+				if err != nil {
 					return fmt.Errorf("Error updating automated backup configuration on table %v: %s", name, err)
+				}
+				if _, err := op.Wait(ctxWithTimeout); err != nil {
+					return fmt.Errorf("Error waiting for automated backup configuration update on table %v: %s", name, err)
 				}
 			}
 		}
@@ -682,6 +951,42 @@ func resourceBigtableTableUpdate(d *schema.ResourceData, meta interface{}) error
 			if err = c.UpdateTableWithRowKeySchema(ctxWithTimeout, name, *rks); err != nil {
 				return fmt.Errorf("failed to update row key schema for table %v: %v", name, err)
 			}
+		}
+	}
+
+	if d.HasChange("tiered_storage_config") {
+		tieredStorageConfig, err := expandTieredStorageConfig(d.Get("tiered_storage_config"))
+		if err != nil {
+			return fmt.Errorf("Error expanding tiered_storage_config: %s", err)
+		}
+
+		oldTsc, _ := d.GetChange("tiered_storage_config")
+		isTieredStorageEnabled := len(oldTsc.([]interface{})) == 0 && tieredStorageConfig != nil
+		ignoreWarnings := d.Get("ignore_warnings").(bool)
+
+		// Only check ignore_warnings when enabling tiered storage.
+		if isTieredStorageEnabled && !ignoreWarnings {
+			return fmt.Errorf("Enabling tiered storage on an existing table can increase read latency if appropriate time range filters are missing (https://docs.cloud.google.com/bigtable/docs/tiered-storage#filter-time-range). To proceed, resend the request with ignore_warnings = true.")
+		}
+
+		req := &adminpb.UpdateTableRequest{
+			Table: &adminpb.Table{
+				Name:                tableName,
+				TieredStorageConfig: tieredStorageConfig,
+			},
+			UpdateMask: &fieldmaskpb.FieldMask{
+				Paths: []string{"tiered_storage_config"},
+			},
+			IgnoreWarnings: ignoreWarnings,
+		}
+		updateCtxWithTimeout, updateCancel := context.WithTimeout(ctx, d.Timeout(schema.TimeoutUpdate))
+		defer updateCancel()
+		op, err := tableAdminClient.UpdateTable(updateCtxWithTimeout, req)
+		if err != nil {
+			return fmt.Errorf("Error updating tiered_storage_config on table %v: %s", name, err)
+		}
+		if _, err := op.Wait(updateCtxWithTimeout); err != nil {
+			return fmt.Errorf("Error waiting for tiered_storage_config update on table %v: %s", name, err)
 		}
 	}
 
@@ -813,6 +1118,52 @@ func getRowKeySchema(input interface{}) (*bigtable.StructType, error) {
 		return nil, fmt.Errorf("only struct type is accepted as row key schema")
 	}
 	return &structRks, nil
+}
+
+func expandTieredStorageConfig(v interface{}) (*adminpb.TieredStorageConfig, error) {
+	if v == nil {
+		return nil, nil
+	}
+	list := v.([]interface{})
+	if len(list) == 0 || list[0] == nil {
+		return nil, nil
+	}
+	m := list[0].(map[string]interface{})
+	iaList, ok := m["infrequent_access"].([]interface{})
+	if !ok || len(iaList) == 0 || iaList[0] == nil {
+		return nil, nil
+	}
+	iaMap := iaList[0].(map[string]interface{})
+	includeIfOlderThan, ok := iaMap["include_if_older_than"].(string)
+	if !ok || includeIfOlderThan == "" {
+		return nil, nil
+	}
+	dur, err := ParseDuration(includeIfOlderThan)
+	if err != nil {
+		return nil, fmt.Errorf("Error parsing tiered_storage_config.infrequent_access.include_if_older_than: %s", err)
+	}
+	return &adminpb.TieredStorageConfig{
+		InfrequentAccess: &adminpb.TieredStorageRule{
+			Rule: &adminpb.TieredStorageRule_IncludeIfOlderThan{
+				IncludeIfOlderThan: durationpb.New(dur),
+			},
+		},
+	}, nil
+}
+
+func flattenTieredStorageConfig(cfg *adminpb.TieredStorageConfig) []interface{} {
+	if cfg == nil || cfg.GetInfrequentAccess() == nil || cfg.GetInfrequentAccess().GetIncludeIfOlderThan() == nil {
+		return nil
+	}
+	return []interface{}{
+		map[string]interface{}{
+			"infrequent_access": []interface{}{
+				map[string]interface{}{
+					"include_if_older_than": cfg.GetInfrequentAccess().GetIncludeIfOlderThan().AsDuration().String(),
+				},
+			},
+		},
+	}
 }
 
 func init() {
