@@ -35,6 +35,8 @@ fields:
     - api_field: searchEngineConfig.requiredSubscriptionTier
     - api_field: searchEngineConfig.searchAddOns
     - api_field: searchEngineConfig.searchTier
+    - api_field: sessionConfig.sessionManagementPolicy
+    - api_field: sessionConfig.sessionTtl.days
     - api_field: updateTime
     - field: deletion_policy
       provider_only: true
