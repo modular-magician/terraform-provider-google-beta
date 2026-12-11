@@ -211,10 +211,26 @@ This should be set if the Bitbucket Server instance is hosted on-premises and no
 no network peering will occur and calls to the Bitbucket Server instance will be made over the public internet. Must be in the format
 projects/{project}/global/networks/{network}, where {project} is a project number or id and {network} is the name of a VPC network in the project.`,
 			},
+			"peered_network_ip_range": {
+				Type:     schema.TypeString,
+				Optional: true,
+				ForceNew: true,
+				Description: `IP range within the peered network. This is specified in CIDR notation with a slash and the
+subnet prefix size. You can optionally specify an IP address before the subnet prefix value.
+e.g. '192.168.0.0/29' would specify an IP range starting at 192.168.0.0 with a 29 bit prefix
+size. '/16' would specify a prefix size of 16 bits, with an automatically determined IP within
+the peered VPC. If unspecified, a value of '/24' will be used. The field only has an effect if
+'peered_network' is set.`,
+			},
 			"ssl_ca": {
 				Type:        schema.TypeString,
 				Optional:    true,
 				Description: `SSL certificate to use for requests to Bitbucket Server. The format should be PEM format but the extension can be one of .pem, .cer, or .crt.`,
+			},
+			"create_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Time when the config was created.`,
 			},
 			"name": {
 				Type:        schema.TypeString,
@@ -261,6 +277,12 @@ func cloudbuildBitbucketServerConfigConnectedRepositoriesSchema() *schema.Resour
 				Type:        schema.TypeString,
 				Required:    true,
 				Description: `Identifier for the repository.`,
+			},
+			"webhook_id": {
+				Type:     schema.TypeInt,
+				Computed: true,
+				Description: `The ID of the webhook that was created for receiving events from this repo.
+We only create and manage a single webhook for each repo.`,
 			},
 		},
 	}
@@ -309,6 +331,12 @@ func resourceCloudBuildBitbucketServerConfigCreate(d *schema.ResourceData, meta 
 		return err
 	} else if v, ok := d.GetOkExists("peered_network"); !tpgresource.IsEmptyValue(reflect.ValueOf(peeredNetworkProp)) && (ok || !reflect.DeepEqual(v, peeredNetworkProp)) {
 		obj["peeredNetwork"] = peeredNetworkProp
+	}
+	peeredNetworkIpRangeProp, err := expandCloudBuildBitbucketServerConfigPeeredNetworkIpRange(d.Get("peered_network_ip_range"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("peered_network_ip_range"); !tpgresource.IsEmptyValue(reflect.ValueOf(peeredNetworkIpRangeProp)) && (ok || !reflect.DeepEqual(v, peeredNetworkIpRangeProp)) {
+		obj["peeredNetworkIpRange"] = peeredNetworkIpRangeProp
 	}
 	sslCaProp, err := expandCloudBuildBitbucketServerConfigSslCa(d.Get("ssl_ca"), d, config)
 	if err != nil {
@@ -740,8 +768,15 @@ func resourceCloudBuildBitbucketServerConfigUpdate(d *schema.ResourceData, meta 
 
 		// send remove repo requests.
 		for _, repo := range removeRepos {
+			repoMap, ok := repo.(map[string]interface{})
+			if !ok {
+				return fmt.Errorf("Error reading connected repository to remove")
+			}
 			obj := make(map[string]interface{})
-			obj["connectedRepository"] = repo
+			obj["connectedRepository"] = map[string]interface{}{
+				"projectKey": repoMap["project_key"],
+				"repoSlug":   repoMap["repo_slug"],
+			}
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
 				Config:    config,
 				Method:    "POST",
@@ -764,9 +799,16 @@ func resourceCloudBuildBitbucketServerConfigUpdate(d *schema.ResourceData, meta 
 			}
 			var requests []interface{}
 			for _, repo := range createRepos {
+				repoMap, ok := repo.(map[string]interface{})
+				if !ok {
+					return fmt.Errorf("Error reading connected repository to create")
+				}
 				connectedRepo := make(map[string]interface{})
 				connectedRepo["parent"] = parent
-				connectedRepo["repo"] = repo
+				connectedRepo["repo"] = map[string]interface{}{
+					"projectKey": repoMap["project_key"],
+					"repoSlug":   repoMap["repo_slug"],
+				}
 
 				connectedRepoRequest := make(map[string]interface{})
 				connectedRepoRequest["parent"] = parent
@@ -927,6 +969,10 @@ func flattenCloudBuildBitbucketServerConfigSecretsWebhookSecretVersionName(v int
 	return v
 }
 
+func flattenCloudBuildBitbucketServerConfigCreateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenCloudBuildBitbucketServerConfigUsername(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -955,6 +1001,7 @@ func flattenCloudBuildBitbucketServerConfigConnectedRepositories(v interface{}, 
 		transformed.Add(map[string]interface{}{
 			"project_key": flattenCloudBuildBitbucketServerConfigConnectedRepositoriesProjectKey(original["projectKey"], d, config),
 			"repo_slug":   flattenCloudBuildBitbucketServerConfigConnectedRepositoriesRepoSlug(original["repoSlug"], d, config),
+			"webhook_id":  flattenCloudBuildBitbucketServerConfigConnectedRepositoriesWebhookId(original["webhookId"], d, config),
 		})
 	}
 	return transformed
@@ -967,7 +1014,28 @@ func flattenCloudBuildBitbucketServerConfigConnectedRepositoriesRepoSlug(v inter
 	return v
 }
 
+func flattenCloudBuildBitbucketServerConfigConnectedRepositoriesWebhookId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
 func flattenCloudBuildBitbucketServerConfigPeeredNetwork(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildBitbucketServerConfigPeeredNetworkIpRange(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1063,6 +1131,13 @@ func expandCloudBuildBitbucketServerConfigConnectedRepositories(v interface{}, d
 			transformed["repoSlug"] = transformedRepoSlug
 		}
 
+		transformedWebhookId, err := expandCloudBuildBitbucketServerConfigConnectedRepositoriesWebhookId(original["webhook_id"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedWebhookId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["webhookId"] = transformedWebhookId
+		}
+
 		req = append(req, transformed)
 	}
 	return req, nil
@@ -1076,7 +1151,15 @@ func expandCloudBuildBitbucketServerConfigConnectedRepositoriesRepoSlug(v interf
 	return v, nil
 }
 
+func expandCloudBuildBitbucketServerConfigConnectedRepositoriesWebhookId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandCloudBuildBitbucketServerConfigPeeredNetwork(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildBitbucketServerConfigPeeredNetworkIpRange(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1102,6 +1185,9 @@ func ResourceCloudBuildBitbucketServerConfigFlatten(d *schema.ResourceData, meta
 	if err = d.Set("secrets", flattenCloudBuildBitbucketServerConfigSecrets(res["secrets"], d, config)); err != nil {
 		return fmt.Errorf("Error reading BitbucketServerConfig: %s", err)
 	}
+	if err = d.Set("create_time", flattenCloudBuildBitbucketServerConfigCreateTime(res["createTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading BitbucketServerConfig: %s", err)
+	}
 	if err = d.Set("username", flattenCloudBuildBitbucketServerConfigUsername(res["username"], d, config)); err != nil {
 		return fmt.Errorf("Error reading BitbucketServerConfig: %s", err)
 	}
@@ -1115,6 +1201,9 @@ func ResourceCloudBuildBitbucketServerConfigFlatten(d *schema.ResourceData, meta
 		return fmt.Errorf("Error reading BitbucketServerConfig: %s", err)
 	}
 	if err = d.Set("peered_network", flattenCloudBuildBitbucketServerConfigPeeredNetwork(res["peeredNetwork"], d, config)); err != nil {
+		return fmt.Errorf("Error reading BitbucketServerConfig: %s", err)
+	}
+	if err = d.Set("peered_network_ip_range", flattenCloudBuildBitbucketServerConfigPeeredNetworkIpRange(res["peeredNetworkIpRange"], d, config)); err != nil {
 		return fmt.Errorf("Error reading BitbucketServerConfig: %s", err)
 	}
 	if err = d.Set("ssl_ca", flattenCloudBuildBitbucketServerConfigSslCa(res["sslCa"], d, config)); err != nil {

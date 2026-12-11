@@ -371,6 +371,12 @@ Please refer to the field 'effective_annotations' for all of the annotations pre
 							Required:    true,
 							Description: `Required. The URI of the GitHub Enterprise host this connection is for.`,
 						},
+						"api_key": {
+							Type:        schema.TypeString,
+							Optional:    true,
+							Description: `API Key used for authentication of webhook events.`,
+							Sensitive:   true,
+						},
 						"app_id": {
 							Type:        schema.TypeInt,
 							Optional:    true,
@@ -1107,6 +1113,8 @@ func flattenCloudbuildv2ConnectionGithubEnterpriseConfig(v interface{}, d *schem
 	transformed := make(map[string]interface{})
 	transformed["host_uri"] =
 		flattenCloudbuildv2ConnectionGithubEnterpriseConfigHostUri(original["hostUri"], d, config)
+	transformed["api_key"] =
+		flattenCloudbuildv2ConnectionGithubEnterpriseConfigApiKey(original["apiKey"], d, config)
 	transformed["app_id"] =
 		flattenCloudbuildv2ConnectionGithubEnterpriseConfigAppId(original["appId"], d, config)
 	transformed["app_slug"] =
@@ -1124,6 +1132,10 @@ func flattenCloudbuildv2ConnectionGithubEnterpriseConfig(v interface{}, d *schem
 	return []interface{}{transformed}
 }
 func flattenCloudbuildv2ConnectionGithubEnterpriseConfigHostUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudbuildv2ConnectionGithubEnterpriseConfigApiKey(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1624,6 +1636,13 @@ func expandCloudbuildv2ConnectionGithubEnterpriseConfig(v interface{}, d tpgreso
 		transformed["hostUri"] = transformedHostUri
 	}
 
+	transformedApiKey, err := expandCloudbuildv2ConnectionGithubEnterpriseConfigApiKey(original["api_key"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedApiKey); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["apiKey"] = transformedApiKey
+	}
+
 	transformedAppId, err := expandCloudbuildv2ConnectionGithubEnterpriseConfigAppId(original["app_id"], d, config)
 	if err != nil {
 		return nil, err
@@ -1677,6 +1696,10 @@ func expandCloudbuildv2ConnectionGithubEnterpriseConfig(v interface{}, d tpgreso
 }
 
 func expandCloudbuildv2ConnectionGithubEnterpriseConfigHostUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudbuildv2ConnectionGithubEnterpriseConfigApiKey(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 

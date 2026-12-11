@@ -12,11 +12,14 @@ fields:
       provider_only: true
     - api_field: connectedRepositories.projectKey
     - api_field: connectedRepositories.repoSlug
+    - api_field: connectedRepositories.webhookId
+    - api_field: createTime
     - api_field: hostUri
     - field: location
       provider_only: true
     - api_field: name
     - api_field: peeredNetwork
+    - api_field: peeredNetworkIpRange
     - api_field: secrets.adminAccessTokenVersionName
     - api_field: secrets.readAccessTokenVersionName
     - api_field: secrets.webhookSecretVersionName

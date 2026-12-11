@@ -34,7 +34,7 @@ import (
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/cloudbuild"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
-	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/servicenetworking"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/servicenetworking"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -186,6 +186,69 @@ resource "google_cloudbuild_bitbucket_server_config" "bbs-config-with-peered-net
     peered_network = replace(google_compute_network.vpc_network.id, data.google_project.project.name, data.google_project.project.number)
     ssl_ca = "-----BEGIN CERTIFICATE-----\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\n-----END CERTIFICATE-----\n"
     depends_on = [google_service_networking_connection.default]
+}
+`, context)
+}
+
+func TestAccCloudBuildBitbucketServerConfig_cloudbuildBitbucketServerConfigPeeredNetworkIpRangeExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"config_id":     "tf-test-bbs-config" + randomSuffix,
+		"network_name":  servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "default-vpc"),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCloudBuildBitbucketServerConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCloudBuildBitbucketServerConfig_cloudbuildBitbucketServerConfigPeeredNetworkIpRangeExample(context),
+			},
+			{
+				ResourceName:            "google_cloudbuild_bitbucket_server_config.bbs-config-with-peered-network-ip-range",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"config_id", "location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_bitbucket_server_config.bbs-config-with-peered-network-ip-range",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCloudBuildBitbucketServerConfig_cloudbuildBitbucketServerConfigPeeredNetworkIpRangeExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+data "google_compute_network" "vpc_network" {
+  name = "%{network_name}"
+}
+
+resource "google_cloudbuild_bitbucket_server_config" "bbs-config-with-peered-network-ip-range" {
+  config_id = "%{config_id}"
+  location  = "us-central1"
+  host_uri  = "https://bbs.com"
+
+  secrets {
+    admin_access_token_version_name = "projects/myProject/secrets/mybbspat/versions/1"
+    read_access_token_version_name  = "projects/myProject/secrets/mybbspat/versions/1"
+    webhook_secret_version_name     = "projects/myProject/secrets/mybbspat/versions/1"
+  }
+
+  username                = "test"
+  api_key                 = "<api-key>"
+  peered_network          = "projects/${data.google_project.project.number}/global/networks/${data.google_compute_network.vpc_network.name}"
+  peered_network_ip_range = "/29"
+  ssl_ca                  = "-----BEGIN CERTIFICATE-----\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\n-----END CERTIFICATE-----\n"
 }
 `, context)
 }

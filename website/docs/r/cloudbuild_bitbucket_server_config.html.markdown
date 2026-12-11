@@ -178,6 +178,15 @@ The following arguments are supported:
   no network peering will occur and calls to the Bitbucket Server instance will be made over the public internet. Must be in the format
   projects/{project}/global/networks/{network}, where {project} is a project number or id and {network} is the name of a VPC network in the project.
 
+* `peered_network_ip_range` -
+  (Optional)
+  IP range within the peered network. This is specified in CIDR notation with a slash and the
+  subnet prefix size. You can optionally specify an IP address before the subnet prefix value.
+  e.g. `192.168.0.0/29` would specify an IP range starting at 192.168.0.0 with a 29 bit prefix
+  size. `/16` would specify a prefix size of 16 bits, with an automatically determined IP within
+  the peered VPC. If unspecified, a value of `/24` will be used. The field only has an effect if
+  `peered_network` is set.
+
 * `ssl_ca` -
   (Optional)
   SSL certificate to use for requests to Bitbucket Server. The format should be PEM format but the extension can be one of .pem, .cer, or .crt.
@@ -218,6 +227,11 @@ The following arguments are supported:
   (Required)
   Identifier for the repository.
 
+* `webhook_id` -
+  (Output)
+  The ID of the webhook that was created for receiving events from this repo.
+  We only create and manage a single webhook for each repo.
+
 ## Attributes Reference
 
 In addition to the arguments listed above, the following computed attributes are exported:
@@ -226,6 +240,9 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `name` -
   The resource name for the config.
+
+* `create_time` -
+  Time when the config was created.
 
 * `webhook_key` -
   Output only. UUID included in webhook requests. The UUID is used to look up the corresponding config.
