@@ -1,0 +1,32 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_dataplex_data_domain
+generation_type: mmv1
+source_file: products/dataplex/DataDomain.yaml
+api_service_name: dataplex.googleapis.com
+api_version: v1
+api_resource_type_kind: DataDomain
+fields:
+    - api_field: contacts.identities.contactId
+    - api_field: contacts.identities.contactName
+    - api_field: contacts.identities.contactRole
+    - api_field: createTime
+    - field: data_domain_id
+      provider_only: true
+    - api_field: description
+    - api_field: displayName
+    - field: effective_labels
+      provider_only: true
+    - api_field: labels
+    - field: location
+      provider_only: true
+    - api_field: name
+    - api_field: parentDataDomain
+    - api_field: policyMember.iamPolicyNamePrincipal
+    - api_field: policyMember.iamPolicyUidPrincipal
+    - field: terraform_labels
+      provider_only: true
+    - api_field: uid
+    - api_field: updateTime
+    - field: deletion_policy
+      provider_only: true
