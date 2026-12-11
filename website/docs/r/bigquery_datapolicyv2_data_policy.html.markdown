@@ -160,8 +160,19 @@ The following arguments are supported:
 
 * `data_governance_tag` -
   (Optional)
-  Data Governance tag bound to the Data Policy.
+  Data Governance tag bound to the Data Policy. Conflicts with `matching_condition`.
   Structure is [documented below](#nested_data_governance_tag).
+
+* `matching_condition` -
+  (Optional)
+  Matching condition specified as a SQL expression string, for example
+  "COLUMN_HAS_TAG_KEY('project-id/pii')" or "COLUMN_MATCH_TAG('project-id/pii', 'ssn')".
+  Conflicts with `data_governance_tag`. While an existing `matching_condition` can be
+  updated in-place, adding it to or removing it from an existing data policy forces
+  resource recreation.
+  Supported Data Governance Tag matcher functions:
+  * `COLUMN_HAS_TAG_KEY(keyName STRING) -> BOOL`
+  * `COLUMN_MATCH_TAG(keyName STRING, valueShortName STRING) -> BOOL`
 
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.

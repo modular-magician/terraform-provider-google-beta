@@ -64,6 +64,7 @@ func TestAccWorkstationsWorkstationCluster_workstationClusterBasicExample(t *tes
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
+		"location":                 envvar.GetTestRegionFromEnv(),
 		"annotation_value":         "value-one",
 		"label_value":              "key",
 		"workstation_cluster_name": "tf-test-workstation-cluster" + randomSuffix,
@@ -71,6 +72,7 @@ func TestAccWorkstationsWorkstationCluster_workstationClusterBasicExample(t *tes
 	}
 
 	context_1 := map[string]interface{}{
+		"location":                 envvar.GetTestRegionFromEnv(),
 		"annotation_value":         "value-updated",
 		"label_value":              "updated-key",
 		"workstation_cluster_name": "tf-test-workstation-cluster" + randomSuffix,
@@ -127,7 +129,7 @@ resource "google_workstations_workstation_cluster" "default" {
   workstation_cluster_id = "%{workstation_cluster_name}"
   network                = google_compute_network.default.id
   subnetwork             = google_compute_subnetwork.default.id
-  location               = "us-west4"
+  location               = "%{location}"
 
   labels = {
     "label" = "%{label_value}"
@@ -149,7 +151,7 @@ resource "google_compute_network" "default" {
 resource "google_compute_subnetwork" "default" {
   name          = "%{workstation_cluster_name}"
   ip_cidr_range = "10.0.0.0/24"
-  region        = "us-west4"
+  region        = "%{location}"
   network       = google_compute_network.default.name
 }
 `, context)
@@ -168,6 +170,15 @@ func TestAccWorkstationsWorkstationCluster_workstationClusterPrivateExample(t *t
 	}
 
 	context_1 := map[string]interface{}{
+		"console_base_url":         "https://console-updated.cloud.google.com",
+		"key_short_name":           "tf-test-keyname" + randomSuffix,
+		"value_short_name":         "tf-test-valuename" + randomSuffix,
+		"workstation_cluster_name": "tf-test-workstation-cluster-private" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"console_base_url":         nil,
 		"key_short_name":           "tf-test-keyname" + randomSuffix,
 		"value_short_name":         "tf-test-valuename" + randomSuffix,
 		"workstation_cluster_name": "tf-test-workstation-cluster-private" + randomSuffix,
@@ -196,6 +207,26 @@ func TestAccWorkstationsWorkstationCluster_workstationClusterPrivateExample(t *t
 			},
 			{
 				Config: testAccWorkstationsWorkstationCluster_workstationClusterPrivateUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_workstations_workstation_cluster.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_workstations_workstation_cluster.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "tags", "terraform_labels", "workstation_cluster_id"},
+			},
+			{
+				ResourceName:       "google_workstations_workstation_cluster.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccWorkstationsWorkstationCluster_workstationClusterPrivateUpdateExample(context_2),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction("google_workstations_workstation_cluster.default", plancheck.ResourceActionUpdate),
@@ -250,6 +281,7 @@ resource "google_workstations_workstation_cluster" "default" {
 
   workstation_authorization_url = "https://console.cloud.google.com/workstations/auth"
   workstation_launch_url        = "https://console.cloud.google.com/workstations/launch"
+  console_base_url              = "https://console.cloud.google.com"
 
   labels = {
     "label" = "key"
@@ -311,6 +343,7 @@ resource "google_workstations_workstation_cluster" "default" {
 
   workstation_authorization_url = "https://console.cloud.google.com/workstations/auth-updated"
   workstation_launch_url        = "https://console.cloud.google.com/workstations/launch-updated"
+  console_base_url              = "%{console_base_url}"
 
   labels = {
     foo = "bar"
