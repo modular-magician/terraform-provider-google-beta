@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -222,6 +223,191 @@ resource "google_contact_center_insights_analysis_rule" "analysis_rule_profile" 
     run_summarization_annotator  = false
     summarization_config {
       conversation_profile = "projects/%{project_number}/locations/us-central1/conversationProfiles/some_conversation_profile"
+    }
+  }
+  analysis_percentage = 0.5
+  active    = true
+}
+`, context)
+}
+
+func TestAccContactCenterInsightsAnalysisRule_contactCenterInsightsAnalysisRuleGeneratorExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_number": envvar.GetTestProjectNumberFromEnv(),
+		"generator_id":   "some_generator_id",
+		"random_suffix":  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_number": envvar.GetTestProjectNumberFromEnv(),
+		"generator_id":   "alt_generator_id",
+		"random_suffix":  randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"project_number": envvar.GetTestProjectNumberFromEnv(),
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckContactCenterInsightsAnalysisRuleDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccContactCenterInsightsAnalysisRule_contactCenterInsightsAnalysisRuleGeneratorExample(context),
+			},
+			{
+				ResourceName:            "google_contact_center_insights_analysis_rule.analysis_rule_generator",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_contact_center_insights_analysis_rule.analysis_rule_generator",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccContactCenterInsightsAnalysisRule_contactCenterInsightsAnalysisRuleGeneratorUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_contact_center_insights_analysis_rule.analysis_rule_generator", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_contact_center_insights_analysis_rule.analysis_rule_generator",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_contact_center_insights_analysis_rule.analysis_rule_generator",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccContactCenterInsightsAnalysisRule_contactCenterInsightsAnalysisRuleGeneratorUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_contact_center_insights_analysis_rule.analysis_rule_generator", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_contact_center_insights_analysis_rule.analysis_rule_generator",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_contact_center_insights_analysis_rule.analysis_rule_generator",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccContactCenterInsightsAnalysisRule_contactCenterInsightsAnalysisRuleGeneratorExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_contact_center_insights_analysis_rule" "analysis_rule_generator" {
+  location = "us-central1"
+  display_name = "analysis-rule-display-name"
+  conversation_filter = "agent_id = \"1\""
+  annotator_selector {
+    run_interruption_annotator = false
+    issue_models    = ["projects/%{project_number}/locations/us-central1/issueModels/some_issue_model_id"]
+    phrase_matchers = ["projects/%{project_number}/locations/us-central1/phraseMatchers/123"]
+    qa_config {
+      scorecard_list {
+        qa_scorecard_revisions = ["projects/%{project_number}/locations/us-central1/qaScorecards/*/revisions/some_scorecard_revision_id"]
+      }
+    }
+    run_entity_annotator         = false
+    run_intent_annotator         = false
+    run_issue_model_annotator    = false
+    run_phrase_matcher_annotator = false
+    run_qa_annotator             = false
+    run_sentiment_annotator      = false
+    run_silence_annotator        = true
+    run_summarization_annotator  = true
+    summarization_config {
+      generator = "projects/%{project_number}/locations/us-central1/generators/%{generator_id}"
+    }
+  }
+  analysis_percentage = 0.5
+  active    = true
+}
+`, context)
+}
+
+func testAccContactCenterInsightsAnalysisRule_contactCenterInsightsAnalysisRuleGeneratorUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_contact_center_insights_analysis_rule" "analysis_rule_generator" {
+  location = "us-central1"
+  display_name = "analysis-rule-display-name"
+  conversation_filter = "agent_id = \"1\""
+  annotator_selector {
+    run_interruption_annotator = false
+    issue_models    = ["projects/%{project_number}/locations/us-central1/issueModels/some_issue_model_id"]
+    phrase_matchers = ["projects/%{project_number}/locations/us-central1/phraseMatchers/123"]
+    qa_config {
+      scorecard_list {
+        qa_scorecard_revisions = ["projects/%{project_number}/locations/us-central1/qaScorecards/*/revisions/some_scorecard_revision_id"]
+      }
+    }
+    run_entity_annotator         = false
+    run_intent_annotator         = false
+    run_issue_model_annotator    = false
+    run_phrase_matcher_annotator = false
+    run_qa_annotator             = false
+    run_sentiment_annotator      = false
+    run_silence_annotator        = true
+    run_summarization_annotator  = true
+    summarization_config {
+      generator = "projects/%{project_number}/locations/us-central1/generators/%{generator_id}"
+    }
+  }
+  analysis_percentage = 0.5
+  active    = true
+}
+`, context)
+}
+
+func testAccContactCenterInsightsAnalysisRule_contactCenterInsightsAnalysisRuleGeneratorUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_contact_center_insights_analysis_rule" "analysis_rule_generator" {
+  location = "us-central1"
+  display_name = "analysis-rule-display-name"
+  conversation_filter = "agent_id = \"1\""
+  annotator_selector {
+    run_interruption_annotator = false
+    issue_models    = ["projects/%{project_number}/locations/us-central1/issueModels/some_issue_model_id"]
+    phrase_matchers = ["projects/%{project_number}/locations/us-central1/phraseMatchers/123"]
+    qa_config {
+      scorecard_list {
+        qa_scorecard_revisions = ["projects/%{project_number}/locations/us-central1/qaScorecards/*/revisions/some_scorecard_revision_id"]
+      }
+    }
+    run_entity_annotator         = false
+    run_intent_annotator         = false
+    run_issue_model_annotator    = false
+    run_phrase_matcher_annotator = false
+    run_qa_annotator             = false
+    run_sentiment_annotator      = false
+    run_silence_annotator        = true
+    run_summarization_annotator  = true
+    summarization_config {
+      summarization_model = "BASELINE_MODEL"
     }
   }
   analysis_percentage = 0.5
