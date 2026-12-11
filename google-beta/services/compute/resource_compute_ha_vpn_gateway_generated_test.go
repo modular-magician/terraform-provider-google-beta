@@ -65,6 +65,8 @@ func TestAccComputeHaVpnGateway_haVpnGatewayBasicExample(t *testing.T) {
 		"random_suffix":        randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/vpnGateways", compute.ComputeHaVpnGatewayApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -114,6 +116,8 @@ func TestAccComputeHaVpnGateway_haVpnGatewayIpv6Example(t *testing.T) {
 		"network1_name":        "tf-test-network1" + randomSuffix,
 		"random_suffix":        randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/vpnGateways", compute.ComputeHaVpnGatewayApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -169,7 +173,7 @@ func testAccCheckComputeHaVpnGatewayDestroyProducer(t *testing.T) func(s *terraf
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/vpnGateways/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/vpnGateways/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -181,11 +185,12 @@ func testAccCheckComputeHaVpnGatewayDestroyProducer(t *testing.T) func(s *terraf
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeHaVpnGatewayApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeHaVpnGateway still exists at %s", url)
