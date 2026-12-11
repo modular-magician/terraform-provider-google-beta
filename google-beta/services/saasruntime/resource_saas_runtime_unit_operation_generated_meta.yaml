@@ -10,6 +10,7 @@ autogen_status: true
 autogen_version: 1
 fields:
     - api_field: annotations
+    - api_field: cancel
     - api_field: conditions.lastTransitionTime
     - api_field: conditions.message
     - api_field: conditions.reason
@@ -17,6 +18,7 @@ fields:
     - api_field: conditions.type
     - api_field: createTime
     - api_field: deprovision
+    - api_field: durationLimits.unitOperationTimeout
     - field: effective_annotations
       provider_only: true
     - field: effective_labels
@@ -28,10 +30,13 @@ fields:
     - field: location
       provider_only: true
     - api_field: name
+    - api_field: parentUnitOperation
     - api_field: provision.inputVariables.type
     - api_field: provision.inputVariables.value
     - api_field: provision.inputVariables.variable
     - api_field: provision.release
+    - api_field: rollout
+    - api_field: schedule.startTime
     - api_field: state
     - field: terraform_labels
       provider_only: true
