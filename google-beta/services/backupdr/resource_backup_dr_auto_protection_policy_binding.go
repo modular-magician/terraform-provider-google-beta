@@ -167,6 +167,12 @@ func ResourceBackupDRAutoProtectionPolicyBinding() *schema.Resource {
 				Required:    true,
 				Description: `The container that the policy is applied to, in the format 'projects/{project}'.`,
 			},
+			"description": {
+				Type:        schema.TypeString,
+				Optional:    true,
+				ForceNew:    true,
+				Description: `A description of the binding. The description must be at most 2048 characters.`,
+			},
 			"binding_evaluation_summary": {
 				Type:        schema.TypeList,
 				Computed:    true,
@@ -258,6 +264,12 @@ func resourceBackupDRAutoProtectionPolicyBindingCreate(d *schema.ResourceData, m
 	}
 
 	obj := make(map[string]interface{})
+	descriptionProp, err := expandBackupDRAutoProtectionPolicyBindingDescription(d.Get("description"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("description"); !tpgresource.IsEmptyValue(reflect.ValueOf(descriptionProp)) && (ok || !reflect.DeepEqual(v, descriptionProp)) {
+		obj["description"] = descriptionProp
+	}
 	scopeProp, err := expandBackupDRAutoProtectionPolicyBindingScope(d.Get("scope"), d, config)
 	if err != nil {
 		return err
@@ -598,6 +610,10 @@ func flattenBackupDRAutoProtectionPolicyBindingName(v interface{}, d *schema.Res
 	return v
 }
 
+func flattenBackupDRAutoProtectionPolicyBindingDescription(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenBackupDRAutoProtectionPolicyBindingScope(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -653,6 +669,10 @@ func flattenBackupDRAutoProtectionPolicyBindingBindingEvaluationSummaryFailedRes
 	return v
 }
 
+func expandBackupDRAutoProtectionPolicyBindingDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandBackupDRAutoProtectionPolicyBindingScope(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -674,6 +694,9 @@ func ResourceBackupDRAutoProtectionPolicyBindingFlatten(d *schema.ResourceData, 
 	var err error
 
 	if err = d.Set("name", flattenBackupDRAutoProtectionPolicyBindingName(res["name"], d, config)); err != nil {
+		return fmt.Errorf("Error reading AutoProtectionPolicyBinding: %s", err)
+	}
+	if err = d.Set("description", flattenBackupDRAutoProtectionPolicyBindingDescription(res["description"], d, config)); err != nil {
 		return fmt.Errorf("Error reading AutoProtectionPolicyBinding: %s", err)
 	}
 	if err = d.Set("scope", flattenBackupDRAutoProtectionPolicyBindingScope(res["scope"], d, config)); err != nil {
