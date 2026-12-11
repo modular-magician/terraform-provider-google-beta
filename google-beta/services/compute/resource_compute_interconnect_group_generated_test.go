@@ -64,6 +64,8 @@ func TestAccComputeInterconnectGroup_interconnectGroupBasicExample(t *testing.T)
 		"random_suffix":           randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/interconnectGroups", compute.ComputeInterconnectGroupApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -109,7 +111,7 @@ func testAccCheckComputeInterconnectGroupDestroyProducer(t *testing.T) func(s *t
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/global/interconnectGroups/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/global/interconnectGroups/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -121,11 +123,12 @@ func testAccCheckComputeInterconnectGroupDestroyProducer(t *testing.T) func(s *t
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeInterconnectGroupApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeInterconnectGroup still exists at %s", url)

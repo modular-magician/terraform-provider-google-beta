@@ -1,0 +1,50 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_apihub_spec
+generation_type: mmv1
+source_file: products/apihub/Spec.yaml
+api_service_name: apihub.googleapis.com
+api_version: v1
+api_resource_type_kind: Spec
+fields:
+    - api_field: additionalSpecContents.createTime
+    - api_field: additionalSpecContents.labels
+    - api_field: additionalSpecContents.specContentType
+    - api_field: additionalSpecContents.specContents.contents
+    - api_field: additionalSpecContents.specContents.mimeType
+    - api_field: additionalSpecContents.updateTime
+    - field: api
+      provider_only: true
+    - api_field: contents.contents
+    - api_field: contents.mimeType
+    - api_field: createTime
+    - api_field: details.description
+    - api_field: details.openApiSpecDetails.format
+    - api_field: details.openApiSpecDetails.owner.displayName
+    - api_field: details.openApiSpecDetails.owner.email
+    - api_field: details.openApiSpecDetails.version
+    - api_field: displayName
+    - api_field: documentation.externalUri
+    - field: location
+      provider_only: true
+    - api_field: name
+    - api_field: parsingMode
+    - api_field: sourceMetadata.originalResourceCreateTime
+    - api_field: sourceMetadata.originalResourceId
+    - api_field: sourceMetadata.originalResourceUpdateTime
+    - api_field: sourceMetadata.pluginInstanceActionSource.actionId
+    - api_field: sourceMetadata.pluginInstanceActionSource.pluginInstance
+    - api_field: sourceMetadata.sourceType
+    - api_field: sourceUri
+    - field: spec_id
+      provider_only: true
+    - api_field: specType.attribute
+    - api_field: specType.enumValues.values.description
+    - api_field: specType.enumValues.values.displayName
+    - api_field: specType.enumValues.values.id
+    - api_field: specType.enumValues.values.immutable
+    - api_field: updateTime
+    - field: version
+      provider_only: true
+    - field: deletion_policy
+      provider_only: true
