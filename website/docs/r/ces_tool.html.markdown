@@ -1423,6 +1423,20 @@ The following arguments are supported:
   The description of the Python function, parsed from the python code's
   docstring.
 
+* `service_directory_config` -
+  (Optional)
+  Optional. Service Directory configuration for the tool.
+  Structure is [documented below](#nested_widget_tool_data_mapping_python_function_service_directory_config).
+
+
+<a name="nested_widget_tool_data_mapping_python_function_service_directory_config"></a>The `service_directory_config` block supports:
+
+* `service` -
+  (Required)
+  The name of [Service Directory](https://cloud.google.com/service-directory) service.
+  Format: `projects/{project}/locations/{location}/namespaces/{namespace}/services/{service}`.
+  Location of the service directory must be the same as the location of the app.
+
 <a name="nested_widget_tool_text_response_config"></a>The `text_response_config` block supports:
 
 * `type` -
@@ -1590,6 +1604,10 @@ In addition to the arguments listed above, the following computed attributes are
 * `open_api_tool` -
   A remote API tool defined by an OpenAPI schema.
   Structure is [documented below](#nested_open_api_tool).
+
+* `read_only` -
+  Indicates whether the tool is read-only. If true, the tool cannot be
+  modified by the user.
 
 * `update_time` -
   Timestamp when the tool was last updated.
