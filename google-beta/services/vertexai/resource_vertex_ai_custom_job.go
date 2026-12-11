@@ -106,7 +106,7 @@ func ResourceVertexAICustomJob() *schema.Resource {
 
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(20 * time.Minute),
-			Update: schema.DefaultTimeout(0 * time.Minute),
+			Update: schema.DefaultTimeout(20 * time.Minute),
 			Delete: schema.DefaultTimeout(20 * time.Minute),
 		},
 
@@ -695,6 +695,15 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 							Computed:    true,
 							Description: `The status code, which should be an enum value of google.rpc.Code.`,
 						},
+						"details": {
+							Type:     schema.TypeList,
+							Computed: true,
+							Description: `A list of messages that carry the error details. There is a common set of
+message types for APIs to use.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
 						"message": {
 							Type:        schema.TypeString,
 							Computed:    true,
@@ -707,6 +716,16 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `The resource name of the CustomJob.`,
+			},
+			"satisfies_pzi": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Reserved for future use.`,
+			},
+			"satisfies_pzs": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Reserved for future use.`,
 			},
 			"start_time": {
 				Type:        schema.TypeString,
@@ -1766,6 +1785,8 @@ func flattenVertexAICustomJobError(v interface{}, d *schema.ResourceData, config
 		flattenVertexAICustomJobErrorCode(original["code"], d, config)
 	transformed["message"] =
 		flattenVertexAICustomJobErrorMessage(original["message"], d, config)
+	transformed["details"] =
+		flattenVertexAICustomJobErrorDetails(original["details"], d, config)
 	return []interface{}{transformed}
 }
 func flattenVertexAICustomJobErrorCode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1789,7 +1810,34 @@ func flattenVertexAICustomJobErrorMessage(v interface{}, d *schema.ResourceData,
 	return v
 }
 
+func flattenVertexAICustomJobErrorDetails(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		b, err := json.Marshal(raw)
+		if err != nil {
+			log.Printf("[ERROR] failed to marshal schema to JSON: %v", err)
+		}
+		transformed = append(transformed, string(b))
+	}
+	return transformed
+}
+
 func flattenVertexAICustomJobWebAccessUris(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAICustomJobSatisfiesPzs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAICustomJobSatisfiesPzi(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2778,6 +2826,12 @@ func ResourceVertexAICustomJobFlatten(d *schema.ResourceData, meta interface{}, 
 		return fmt.Errorf("Error reading CustomJob: %s", err)
 	}
 	if err = d.Set("web_access_uris", flattenVertexAICustomJobWebAccessUris(res["webAccessUris"], d, config)); err != nil {
+		return fmt.Errorf("Error reading CustomJob: %s", err)
+	}
+	if err = d.Set("satisfies_pzs", flattenVertexAICustomJobSatisfiesPzs(res["satisfiesPzs"], d, config)); err != nil {
+		return fmt.Errorf("Error reading CustomJob: %s", err)
+	}
+	if err = d.Set("satisfies_pzi", flattenVertexAICustomJobSatisfiesPzi(res["satisfiesPzi"], d, config)); err != nil {
 		return fmt.Errorf("Error reading CustomJob: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenVertexAICustomJobTerraformLabels(res["labels"], d, config)); err != nil {
