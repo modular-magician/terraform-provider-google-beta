@@ -741,6 +741,17 @@ CES service agent
 														},
 													},
 												},
+												"service_agent_id_token_auth_config": {
+													Type:     schema.TypeList,
+													Optional: true,
+													Description: `Configurations for authentication with [ID
+token](https://cloud.google.com/docs/authentication/token-types#id) generated
+from service agent.`,
+													MaxItems: 1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{},
+													},
+												},
 											},
 										},
 									},
@@ -987,6 +998,14 @@ Format: 'projects/{project}/locations/{location}/apps/{app}/agents/{agent}'`,
 				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `Timestamp when the agent was last updated.`,
+			},
+			"validation_errors": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `Misconfigurations or errors in the agent that may affect agent quality.`,
+				Elem: &schema.Schema{
+					Type: schema.TypeString,
+				},
 			},
 			"project": {
 				Type:     schema.TypeString,
@@ -2141,6 +2160,8 @@ func flattenCESAgentRemoteA2aAgentA2aConfigApiAuthentication(v interface{}, d *s
 		flattenCESAgentRemoteA2aAgentA2aConfigApiAuthenticationOauthConfig(original["oauthConfig"], d, config)
 	transformed["service_account_auth_config"] =
 		flattenCESAgentRemoteA2aAgentA2aConfigApiAuthenticationServiceAccountAuthConfig(original["serviceAccountAuthConfig"], d, config)
+	transformed["service_agent_id_token_auth_config"] =
+		flattenCESAgentRemoteA2aAgentA2aConfigApiAuthenticationServiceAgentIdTokenAuthConfig(original["serviceAgentIdTokenAuthConfig"], d, config)
 	return []interface{}{transformed}
 }
 func flattenCESAgentRemoteA2aAgentA2aConfigApiAuthenticationApiKeyConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2251,6 +2272,14 @@ func flattenCESAgentRemoteA2aAgentA2aConfigApiAuthenticationServiceAccountAuthCo
 
 func flattenCESAgentRemoteA2aAgentA2aConfigApiAuthenticationServiceAccountAuthConfigServiceAccount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
+}
+
+func flattenCESAgentRemoteA2aAgentA2aConfigApiAuthenticationServiceAgentIdTokenAuthConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	return []interface{}{transformed}
 }
 
 func flattenCESAgentRemoteA2aAgentA2aConfigContextId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2464,6 +2493,10 @@ func flattenCESAgentTransferRulesDisablePlannerTransferExpressionConditionExpres
 }
 
 func flattenCESAgentUpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESAgentValidationErrors(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -3274,6 +3307,13 @@ func expandCESAgentRemoteA2aAgentA2aConfigApiAuthentication(v interface{}, d tpg
 		transformed["serviceAccountAuthConfig"] = transformedServiceAccountAuthConfig
 	}
 
+	transformedServiceAgentIdTokenAuthConfig, err := expandCESAgentRemoteA2aAgentA2aConfigApiAuthenticationServiceAgentIdTokenAuthConfig(original["service_agent_id_token_auth_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["serviceAgentIdTokenAuthConfig"] = transformedServiceAgentIdTokenAuthConfig
+	}
+
 	return transformed, nil
 }
 
@@ -3456,6 +3496,24 @@ func expandCESAgentRemoteA2aAgentA2aConfigApiAuthenticationServiceAccountAuthCon
 
 func expandCESAgentRemoteA2aAgentA2aConfigApiAuthenticationServiceAccountAuthConfigServiceAccount(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
+}
+
+func expandCESAgentRemoteA2aAgentA2aConfigApiAuthenticationServiceAgentIdTokenAuthConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	transformed := make(map[string]interface{})
+
+	return transformed, nil
 }
 
 func expandCESAgentRemoteA2aAgentA2aConfigContextId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -3899,6 +3957,9 @@ func ResourceCESAgentFlatten(d *schema.ResourceData, meta interface{}, res map[s
 		return fmt.Errorf("Error reading Agent: %s", err)
 	}
 	if err = d.Set("update_time", flattenCESAgentUpdateTime(res["updateTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Agent: %s", err)
+	}
+	if err = d.Set("validation_errors", flattenCESAgentValidationErrors(res["validationErrors"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Agent: %s", err)
 	}
 
