@@ -596,6 +596,9 @@ func resourceApihubPluginInstanceCreate(d *schema.ResourceData, meta interface{}
 	if err != nil {
 		return err
 	}
+	if strings.Contains(url, "{{location}}") {
+		return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
+	}
 
 	log.Printf("[DEBUG] Creating new PluginInstance: %#v", obj)
 	billingProject := ""
@@ -633,8 +636,10 @@ func resourceApihubPluginInstanceCreate(d *schema.ResourceData, meta interface{}
 	}
 	d.SetId(id)
 
+	// Derive location for use in REP endpoints
+	endpointLocation := tpgresource.LocationFromId(d.Id())
 	err = ApihubOperationWaitTime(
-		config, res, project, "Creating PluginInstance", userAgent,
+		config, res, project, endpointLocation, "Creating PluginInstance", userAgent,
 		d.Timeout(schema.TimeoutCreate))
 
 	if err != nil {
@@ -684,6 +689,9 @@ func resourceApihubPluginInstanceRead(d *schema.ResourceData, meta interface{}) 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/plugins/{{plugin}}/instances/{{plugin_instance_id}}")
 	if err != nil {
 		return err
+	}
+	if strings.Contains(url, "{{location}}") {
+		return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 	}
 
 	billingProject := ""
@@ -838,6 +846,9 @@ func resourceApihubPluginInstanceUpdate(d *schema.ResourceData, meta interface{}
 		if err != nil {
 			return err
 		}
+		if strings.Contains(url, "{{location}}") {
+			return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
+		}
 
 		headers := make(http.Header)
 
@@ -862,8 +873,10 @@ func resourceApihubPluginInstanceUpdate(d *schema.ResourceData, meta interface{}
 			log.Printf("[DEBUG] Finished updating PluginInstance %q: %#v", d.Id(), res)
 		}
 
+		// Derive location for use in REP endpoints
+		endpointLocation := tpgresource.LocationFromId(d.Id())
 		err = ApihubOperationWaitTime(
-			config, res, project, "Updating PluginInstance", userAgent,
+			config, res, project, endpointLocation, "Updating PluginInstance", userAgent,
 			d.Timeout(schema.TimeoutUpdate))
 		if err != nil {
 			return err
@@ -900,6 +913,9 @@ func resourceApihubPluginInstanceDelete(d *schema.ResourceData, meta interface{}
 	if err != nil {
 		return err
 	}
+	if strings.Contains(url, "{{location}}") {
+		return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
+	}
 
 	var obj map[string]interface{}
 
@@ -925,8 +941,10 @@ func resourceApihubPluginInstanceDelete(d *schema.ResourceData, meta interface{}
 		return transport_tpg.HandleNotFoundError(err, d, "PluginInstance")
 	}
 
+	// Derive location for use in REP endpoints
+	endpointLocation := tpgresource.LocationFromId(d.Id())
 	err = ApihubOperationWaitTime(
-		config, res, project, "Deleting PluginInstance", userAgent,
+		config, res, project, endpointLocation, "Deleting PluginInstance", userAgent,
 		d.Timeout(schema.TimeoutDelete))
 
 	if err != nil {
