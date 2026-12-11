@@ -133,7 +133,7 @@ func ListComputeNetworkFirewallPolicyPacketMirroringRules(config *transport_tpg.
 		}
 	}
 
-	url, err := tpgresource.ReplaceVarsForId(resourceData, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/firewallPolicies/{{firewall_policy}}")
+	url, err := tpgresource.ReplaceVarsForId(resourceData, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/firewallPolicies/{{firewall_policy}}")
 	if err != nil {
 		return err
 	}
@@ -153,6 +153,7 @@ func ListComputeNetworkFirewallPolicyPacketMirroringRules(config *transport_tpg.
 		ListURL:        url,
 		BillingProject: billingProject,
 		UserAgent:      userAgent,
+		ApiVersion:     ComputeNetworkFirewallPolicyPacketMirroringRuleApiVersion,
 		ItemName:       "packetMirroringRules",
 		Flattener: func(res map[string]interface{}, d *schema.ResourceData, config *transport_tpg.Config) error {
 			headers := make(http.Header)
