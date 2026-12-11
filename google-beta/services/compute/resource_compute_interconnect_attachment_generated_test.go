@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -123,6 +124,25 @@ func TestAccComputeInterconnectAttachment_interconnectAttachmentDedicatedExample
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
+		"interconnect":                 "google_compute_interconnect.foobar.id",
+		"interconnect_attachment_name": "tf-test-on-prem-attachment" + randomSuffix,
+		"interconnect_name":            "tf-test-interconenct-1" + randomSuffix,
+		"network_name":                 "tf-test-network-1" + randomSuffix,
+		"router_name":                  "tf-test-router-1" + randomSuffix,
+		"random_suffix":                randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"interconnect":                 "google_compute_interconnect.foobar.self_link_with_id",
+		"interconnect_attachment_name": "tf-test-on-prem-attachment" + randomSuffix,
+		"interconnect_name":            "tf-test-interconenct-1" + randomSuffix,
+		"network_name":                 "tf-test-network-1" + randomSuffix,
+		"router_name":                  "tf-test-router-1" + randomSuffix,
+		"random_suffix":                randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"interconnect":                 "google_compute_interconnect.foobar.id",
 		"interconnect_attachment_name": "tf-test-on-prem-attachment" + randomSuffix,
 		"interconnect_name":            "tf-test-interconenct-1" + randomSuffix,
 		"network_name":                 "tf-test-network-1" + randomSuffix,
@@ -137,6 +157,46 @@ func TestAccComputeInterconnectAttachment_interconnectAttachmentDedicatedExample
 		Steps: []resource.TestStep{
 			{
 				Config: testAccComputeInterconnectAttachment_interconnectAttachmentDedicatedExample(context),
+			},
+			{
+				ResourceName:            "google_compute_interconnect_attachment.on_prem",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"candidate_subnets", "labels", "params", "region", "router", "subnet_length", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_interconnect_attachment.on_prem",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeInterconnectAttachment_interconnectAttachmentDedicatedExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_interconnect_attachment.on_prem", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_interconnect_attachment.on_prem",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"candidate_subnets", "labels", "params", "region", "router", "subnet_length", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_interconnect_attachment.on_prem",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeInterconnectAttachment_interconnectAttachmentDedicatedExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_interconnect_attachment.on_prem", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_compute_interconnect_attachment.on_prem",
@@ -170,7 +230,7 @@ resource "google_compute_interconnect" "foobar" {
 resource "google_compute_interconnect_attachment" "on_prem" {
   name                     = "%{interconnect_attachment_name}"
   type                     = "DEDICATED"
-  interconnect             = google_compute_interconnect.foobar.id
+  interconnect             = %{interconnect}
   router                   = google_compute_router.foobar.id
   mtu                      = 1500
   subnet_length            = 29

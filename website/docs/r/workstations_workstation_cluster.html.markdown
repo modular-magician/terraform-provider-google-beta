@@ -30,11 +30,6 @@ To get more information about WorkstationCluster, see:
 * How-to Guides
     * [Workstations](https://cloud.google.com/workstations/docs/)
 
-<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
-  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=workstation_cluster_basic&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
-    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
-  </a>
-</div>
 
 ## Example Usage - Workstation Cluster Basic
 
@@ -44,7 +39,7 @@ resource "google_workstations_workstation_cluster" "default" {
   workstation_cluster_id = "workstation-cluster"
   network                = google_compute_network.default.id
   subnetwork             = google_compute_subnetwork.default.id
-  location               = "us-west4"
+  location               = "us-west1"
 
   labels = {
     "label" = "key"
@@ -66,7 +61,7 @@ resource "google_compute_network" "default" {
 resource "google_compute_subnetwork" "default" {
   name          = "workstation-cluster"
   ip_cidr_range = "10.0.0.0/24"
-  region        = "us-west4"
+  region        = "us-west1"
   network       = google_compute_network.default.name
 }
 ```
@@ -110,6 +105,7 @@ resource "google_workstations_workstation_cluster" "default" {
 
   workstation_authorization_url = "https://console.cloud.google.com/workstations/auth"
   workstation_launch_url        = "https://console.cloud.google.com/workstations/launch"
+  console_base_url              = "https://console.cloud.google.com"
 
   labels = {
     "label" = "key"
@@ -176,6 +172,12 @@ The following arguments are supported:
   (Optional)
   Specifies the launch URL for workstations in this cluster. Requests sent to unstarted workstations will be redirected to this URL.
   Requests redirected to the launch endpoint will be sent with a `workstation` query parameter containing the full workstation resource. The launch endpoint is responsible for starting the workstation, polling it until it reaches `STATE_RUNNING`, and then issuing a redirect to the workstation's host URL.
+
+* `console_base_url` -
+  (Optional)
+  Specifies a custom base URL for the Google Cloud Console.
+  This field is intended to be user-configurable to support data residency for Cloud Workstations users. This will be used generally for user journeys where users need to go to the Cloud Console from Code OSS.
+  When `workstation_authorization_url` and `workstation_launch_url` are unset, this will be used as the base URL for those endpoints if set.
 
 * `annotations` -
   (Optional)
