@@ -1,0 +1,36 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_fault_injection_testing_validation
+generation_type: mmv1
+source_file: products/faultinjectiontesting/Validation.yaml
+api_service_name: faulttesting.googleapis.com
+api_version: v1beta
+api_resource_type_kind: Validation
+fields:
+    - api_field: action.cloudSqlFailover.instance
+    - api_field: action.gceFailCompute.instances.instances
+    - api_field: action.gceFailCompute.location
+    - api_field: action.gceFailCompute.mig.instanceGroupManager
+    - api_field: action.gceFailCompute.secureTagValue
+    - api_field: action.l7LbHttpFault.abort.percentage
+    - api_field: action.l7LbHttpFault.abort.statusCode
+    - api_field: action.l7LbHttpFault.backendService
+    - api_field: action.l7LbHttpFault.delay.delay
+    - api_field: action.l7LbHttpFault.delay.percentage
+    - api_field: action.l7LbHttpFault.forwardingRule
+    - api_field: createTime
+    - api_field: description
+    - api_field: displayName
+    - api_field: error.code
+    - api_field: error.details
+    - api_field: error.message
+    - field: location
+      provider_only: true
+    - api_field: name
+    - api_field: state
+    - api_field: stopTime
+    - api_field: tags
+    - field: validation_id
+      provider_only: true
+    - field: deletion_policy
+      provider_only: true
