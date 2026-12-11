@@ -64,6 +64,8 @@ func TestAccComputeRegionCompositeHealthCheck_computeRegionCompositeHealthCheckB
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/compositeHealthChecks", compute.ComputeRegionCompositeHealthCheckApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -162,7 +164,7 @@ func testAccCheckComputeRegionCompositeHealthCheckDestroyProducer(t *testing.T) 
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/compositeHealthChecks/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/compositeHealthChecks/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -174,11 +176,12 @@ func testAccCheckComputeRegionCompositeHealthCheckDestroyProducer(t *testing.T) 
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeRegionCompositeHealthCheckApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeRegionCompositeHealthCheck still exists at %s", url)
