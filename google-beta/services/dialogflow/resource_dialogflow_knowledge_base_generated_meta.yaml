@@ -1,0 +1,16 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_dialogflow_knowledge_base
+generation_type: mmv1
+source_file: products/dialogflow/KnowledgeBase.yaml
+api_service_name: dialogflow.googleapis.com
+api_version: v2beta1
+api_resource_type_kind: KnowledgeBase
+fields:
+    - api_field: displayName
+    - api_field: languageCode
+    - field: location
+      provider_only: true
+    - api_field: name
+    - field: deletion_policy
+      provider_only: true

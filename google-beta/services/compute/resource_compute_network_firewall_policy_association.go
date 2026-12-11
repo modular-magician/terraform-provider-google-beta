@@ -53,6 +53,8 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+const ComputeNetworkFirewallPolicyAssociationApiVersion = "2026-11-01"
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -207,7 +209,7 @@ func resourceComputeNetworkFirewallPolicyAssociationCreate(d *schema.ResourceDat
 		obj["attachmentTarget"] = attachmentTargetProp
 	}
 
-	url, err := tpgresource.ReplaceVarsForId(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/firewallPolicies/{{firewall_policy}}/addAssociation")
+	url, err := tpgresource.ReplaceVarsForId(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/firewallPolicies/{{firewall_policy}}/addAssociation")
 	if err != nil {
 		return err
 	}
@@ -228,14 +230,15 @@ func resourceComputeNetworkFirewallPolicyAssociationCreate(d *schema.ResourceDat
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutCreate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutCreate),
+		Headers:    headers,
+		ApiVersion: ComputeNetworkFirewallPolicyAssociationApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating NetworkFirewallPolicyAssociation: %s", err)
@@ -291,7 +294,7 @@ func resourceComputeNetworkFirewallPolicyAssociationRead(d *schema.ResourceData,
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVarsForId(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/firewallPolicies/{{firewall_policy}}/getAssociation?name={{name}}")
+	url, err := tpgresource.ReplaceVarsForId(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/firewallPolicies/{{firewall_policy}}/getAssociation?name={{name}}")
 	if err != nil {
 		return err
 	}
@@ -311,12 +314,13 @@ func resourceComputeNetworkFirewallPolicyAssociationRead(d *schema.ResourceData,
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Headers:   headers,
+		Config:     config,
+		Method:     "GET",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Headers:    headers,
+		ApiVersion: ComputeNetworkFirewallPolicyAssociationApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputeNetworkFirewallPolicyAssociation %q", d.Id()))
@@ -399,7 +403,7 @@ func resourceComputeNetworkFirewallPolicyAssociationDelete(d *schema.ResourceDat
 		return fmt.Errorf("Error fetching project for NetworkFirewallPolicyAssociation: %s", err)
 	}
 	billingProject = strings.TrimPrefix(project, "projects/")
-	url, err := tpgresource.ReplaceVarsForId(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/firewallPolicies/{{firewall_policy}}/removeAssociation?name={{name}}")
+	url, err := tpgresource.ReplaceVarsForId(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/firewallPolicies/{{firewall_policy}}/removeAssociation?name={{name}}")
 	if err != nil {
 		return err
 	}
@@ -415,14 +419,15 @@ func resourceComputeNetworkFirewallPolicyAssociationDelete(d *schema.ResourceDat
 
 	log.Printf("[DEBUG] Deleting NetworkFirewallPolicyAssociation %q", d.Id())
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutDelete),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutDelete),
+		Headers:    headers,
+		ApiVersion: ComputeNetworkFirewallPolicyAssociationApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "NetworkFirewallPolicyAssociation")
