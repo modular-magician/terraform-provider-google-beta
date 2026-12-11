@@ -1,0 +1,33 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_database_migration_service_conversion_workspace
+generation_type: mmv1
+source_file: products/databasemigrationservice/ConversionWorkspace.yaml
+api_service_name: datamigration.googleapis.com
+api_version: v1
+api_resource_type_kind: ConversionWorkspace
+api_variant_patterns:
+    - projects/{project}/locations/{location}/conversionWorkspaces/{conversion_workspace}
+fields:
+    - field: conversion_workspace_id
+      provider_only: true
+    - api_field: createTime
+    - api_field: destination.engine
+    - api_field: destination.version
+    - api_field: destinationProvider
+    - api_field: displayName
+    - api_field: globalSettings
+    - api_field: hasUncommittedChanges
+    - api_field: latestApplyTime
+    - api_field: latestCommitId
+    - api_field: latestCommitTime
+    - api_field: latestConvertTime
+    - field: location
+      provider_only: true
+    - api_field: name
+    - api_field: source.engine
+    - api_field: source.version
+    - api_field: sourceProvider
+    - api_field: updateTime
+    - field: deletion_policy
+      provider_only: true
