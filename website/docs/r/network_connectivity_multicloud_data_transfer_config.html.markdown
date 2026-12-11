@@ -83,8 +83,9 @@ The following arguments are supported:
 
 * `services` -
   (Optional)
-  Maps services to their current or planned states. Service names are keys,
-  and the associated values describe the state of the service.
+  Maps services to their current or planned states. Service names (like
+  "big-query" or "cloud-storage") are keys (`service_name`), and the
+  associated values describe the state of the service.
   Structure is [documented below](#nested_services).
 
 * `project` - (Optional) The ID of the project in which the resource belongs.
@@ -100,10 +101,7 @@ The following arguments are supported:
 
 <a name="nested_services"></a>The `services` block supports:
 
-* `service_name` -
-  (Required)
-  The name of the service, like "big-query" or "cloud-storage".
-  This corresponds to the map key in the API.
+* `service_name` - (Required) The identifier for this object. Format specified above.
 
 * `states` -
   (Output)
