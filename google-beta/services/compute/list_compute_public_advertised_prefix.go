@@ -122,7 +122,7 @@ func ListComputePublicAdvertisedPrefixs(config *transport_tpg.Config,
 		}
 	}
 
-	url, err := tpgresource.ReplaceVars(resourceData, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/publicAdvertisedPrefixes")
+	url, err := tpgresource.ReplaceVars(resourceData, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/publicAdvertisedPrefixes")
 	if err != nil {
 		return err
 	}
@@ -142,6 +142,7 @@ func ListComputePublicAdvertisedPrefixs(config *transport_tpg.Config,
 		ListURL:        url,
 		BillingProject: billingProject,
 		UserAgent:      userAgent,
+		ApiVersion:     ComputePublicAdvertisedPrefixApiVersion,
 		ItemName:       "publicAdvertisedPrefixs",
 		Flattener: func(res map[string]interface{}, d *schema.ResourceData, config *transport_tpg.Config) error {
 			headers := make(http.Header)
