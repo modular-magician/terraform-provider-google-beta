@@ -110,6 +110,15 @@ func ResourceContainerAnalysisOccurrence() *schema.Resource {
 			Delete: schema.DefaultTimeout(20 * time.Minute),
 		},
 
+		SchemaVersion: 1,
+
+		StateUpgraders: []schema.StateUpgrader{
+			{
+				Type:    resourceContainerAnalysisOccurrenceResourceV0().CoreConfigSchema().ImpliedType(),
+				Upgrade: ResourceContainerAnalysisOccurrenceUpgradeV0,
+				Version: 0,
+			},
+		},
 		CustomizeDiff: customdiff.All(
 			tpgresource.DefaultProviderProject,
 			tpgresource.DefaultProviderDeletionPolicy("DELETE"),
@@ -122,6 +131,10 @@ func ResourceContainerAnalysisOccurrence() *schema.Resource {
 					"name": {
 						Type:              schema.TypeString,
 						RequiredForImport: true,
+					},
+					"location": {
+						Type:              schema.TypeString,
+						OptionalForImport: true,
 					},
 					"project": {
 						Type:              schema.TypeString,
@@ -174,8 +187,9 @@ details on signature structure and verification.`,
 				Required: true,
 				ForceNew: true,
 				Description: `The analysis note associated with this occurrence, in the form of
-projects/[PROJECT]/notes/[NOTE_ID]. This field can be used as a
-filter in list requests.`,
+projects/[PROJECT]/notes/[NOTE_ID] or
+projects/[PROJECT]/locations/[LOCATION]/notes/[NOTE_ID]. This field can be
+used as a filter in list requests.`,
 			},
 			"resource_uri": {
 				Type:     schema.TypeString,
@@ -184,6 +198,14 @@ filter in list requests.`,
 				Description: `Required. Immutable. A URI that represents the resource for which
 the occurrence applies. For example,
 https://gcr.io/project/image@sha256:123abc for a Docker image.`,
+			},
+			"location": {
+				Type:     schema.TypeString,
+				Optional: true,
+				ForceNew: true,
+				Description: `The location of the occurrence, for example 'us-central1' or 'global'.
+If not specified, 'global' is used.`,
+				Default: "global",
 			},
 			"remediation": {
 				Type:        schema.TypeString,
@@ -313,7 +335,7 @@ func resourceContainerAnalysisOccurrenceCreate(d *schema.ResourceData, meta inte
 	transport_tpg.MutexStore.Lock(lockName)
 	defer transport_tpg.MutexStore.Unlock(lockName)
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/occurrences")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/occurrences")
 	if err != nil {
 		return err
 	}
@@ -354,10 +376,14 @@ func resourceContainerAnalysisOccurrenceCreate(d *schema.ResourceData, meta inte
 	}
 
 	// Store the ID now
-	id, err := tpgresource.ReplaceVars(d, config, "projects/{{project}}/occurrences/{{name}}")
+	id, err := tpgresource.ReplaceVars(d, config, "projects/{{project}}/locations/{{location}}/occurrences/{{name}}")
 	if err != nil {
 		return fmt.Errorf("Error constructing id: %s", err)
 	}
+	d.SetId(id)
+
+	// Preserve legacy id format for global occurrences.
+	id = strings.ReplaceAll(id, "/locations/global/", "/")
 	d.SetId(id)
 
 	log.Printf("[DEBUG] Finished creating Occurrence %q: %#v", d.Id(), res)
@@ -367,6 +393,11 @@ func resourceContainerAnalysisOccurrenceCreate(d *schema.ResourceData, meta inte
 		if nameValue, ok := d.GetOk("name"); ok && nameValue.(string) != "" {
 			if err = identity.Set("name", nameValue.(string)); err != nil {
 				return fmt.Errorf("Error setting name: %s", err)
+			}
+		}
+		if locationValue, ok := d.GetOk("location"); ok && locationValue.(string) != "" {
+			if err = identity.Set("location", locationValue.(string)); err != nil {
+				return fmt.Errorf("Error setting location: %s", err)
 			}
 		}
 		if projectValue, ok := d.GetOk("project"); ok && projectValue.(string) != "" {
@@ -388,7 +419,7 @@ func resourceContainerAnalysisOccurrenceRead(d *schema.ResourceData, meta interf
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/occurrences/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/occurrences/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -463,6 +494,12 @@ func resourceContainerAnalysisOccurrenceRead(d *schema.ResourceData, meta interf
 				return fmt.Errorf("Error setting name: %s", err)
 			}
 		}
+		if v, ok := identity.GetOk("location"); !ok && v == "" {
+			err = identity.Set("location", d.Get("location").(string))
+			if err != nil {
+				return fmt.Errorf("Error setting location: %s", err)
+			}
+		}
 		if v, ok := identity.GetOk("project"); !ok && v == "" {
 			err = identity.Set("project", d.Get("project").(string))
 			if err != nil {
@@ -500,6 +537,11 @@ func resourceContainerAnalysisOccurrenceUpdate(d *schema.ResourceData, meta inte
 		if nameValue, ok := d.GetOk("name"); ok && nameValue.(string) != "" {
 			if err = identity.Set("name", nameValue.(string)); err != nil {
 				return fmt.Errorf("Error setting name: %s", err)
+			}
+		}
+		if locationValue, ok := d.GetOk("location"); ok && locationValue.(string) != "" {
+			if err = identity.Set("location", locationValue.(string)); err != nil {
+				return fmt.Errorf("Error setting location: %s", err)
 			}
 		}
 		if projectValue, ok := d.GetOk("project"); ok && projectValue.(string) != "" {
@@ -545,7 +587,7 @@ func resourceContainerAnalysisOccurrenceUpdate(d *schema.ResourceData, meta inte
 	transport_tpg.MutexStore.Lock(lockName)
 	defer transport_tpg.MutexStore.Unlock(lockName)
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/occurrences/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/occurrences/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -625,7 +667,7 @@ func resourceContainerAnalysisOccurrenceDelete(d *schema.ResourceData, meta inte
 	}
 	transport_tpg.MutexStore.Lock(lockName)
 	defer transport_tpg.MutexStore.Unlock(lockName)
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/occurrences/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/occurrences/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -661,6 +703,7 @@ func resourceContainerAnalysisOccurrenceDelete(d *schema.ResourceData, meta inte
 func resourceContainerAnalysisOccurrenceImport(d *schema.ResourceData, meta interface{}) ([]*schema.ResourceData, error) {
 	config := meta.(*transport_tpg.Config)
 	if err := tpgresource.ParseImportId([]string{
+		"^projects/(?P<project>[^/]+)/locations/(?P<location>[^/]+)/occurrences/(?P<name>[^/]+)$",
 		"^projects/(?P<project>[^/]+)/occurrences/(?P<name>[^/]+)$",
 		"^(?P<project>[^/]+)/(?P<name>[^/]+)$",
 		"^(?P<name>[^/]+)$",
@@ -669,11 +712,22 @@ func resourceContainerAnalysisOccurrenceImport(d *schema.ResourceData, meta inte
 	}
 
 	// Replace import id for the resource id
-	id, err := tpgresource.ReplaceVars(d, config, "projects/{{project}}/occurrences/{{name}}")
+	id, err := tpgresource.ReplaceVars(d, config, "projects/{{project}}/locations/{{location}}/occurrences/{{name}}")
 	if err != nil {
 		return nil, fmt.Errorf("Error constructing id: %s", err)
 	}
 	d.SetId(id)
+
+	// Preserve legacy id format for global occurrences.
+	id = strings.ReplaceAll(id, "/locations//", "/")
+	id = strings.ReplaceAll(id, "/locations/global/", "/")
+	d.SetId(id)
+	if d.Get("location") == "" {
+		// Happens when imported with legacy import format.
+		if err := d.Set("location", "global"); err != nil {
+			return nil, fmt.Errorf("Error setting location: %s", err)
+		}
+	}
 
 	return []*schema.ResourceData{d}, nil
 }
@@ -907,6 +961,144 @@ func resourceContainerAnalysisOccurrenceDecoder(d *schema.ResourceData, meta int
 	}
 
 	return res, nil
+}
+
+func ResourceContainerAnalysisOccurrenceUpgradeV0(_ context.Context, rawState map[string]interface{}, meta interface{}) (map[string]interface{}, error) {
+	log.Printf("[DEBUG] Attributes before migration: %#v", rawState)
+	// Version 0 didn't support location. Default it to global.
+	rawState["location"] = "global"
+	log.Printf("[DEBUG] Attributes after migration: %#v", rawState)
+	return rawState, nil
+}
+
+func resourceContainerAnalysisOccurrenceResourceV0() *schema.Resource {
+	return &schema.Resource{
+		Schema: map[string]*schema.Schema{
+			"attestation": {
+				Type:     schema.TypeList,
+				Required: true,
+				Description: `Occurrence that represents a single "attestation". The authenticity
+of an attestation can be verified using the attached signature.
+If the verifier trusts the public key of the signer, then verifying
+the signature is sufficient to establish trust. In this circumstance,
+the authority to which this attestation is attached is primarily
+useful for lookup (how to find this attestation if you already
+know the authority and artifact to be verified) and intent (for
+which authority this attestation was intended to sign.`,
+				MaxItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"serialized_payload": {
+							Type:     schema.TypeString,
+							Required: true,
+							Description: `The serialized payload that is verified by one or
+more signatures. A base64-encoded string.`,
+						},
+						"signatures": {
+							Type:     schema.TypeSet,
+							Required: true,
+							Description: `One or more signatures over serializedPayload.
+Verifier implementations should consider this attestation
+message verified if at least one signature verifies
+serializedPayload. See Signature in common.proto for more
+details on signature structure and verification.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"public_key_id": {
+										Type:     schema.TypeString,
+										Required: true,
+										Description: `The identifier for the public key that verifies this
+signature. MUST be an RFC3986 conformant
+URI. * When possible, the key id should be an
+immutable reference, such as a cryptographic digest.
+Examples of valid values:
+
+* OpenPGP V4 public key fingerprint. See https://www.iana.org/assignments/uri-schemes/prov/openpgp4fpr
+  for more details on this scheme.
+    * 'openpgp4fpr:74FAF3B861BDA0870C7B6DEF607E48D2A663AEEA'
+* RFC6920 digest-named SubjectPublicKeyInfo (digest of the DER serialization):
+    * "ni:///sha-256;cD9o9Cq6LG3jD0iKXqEi_vdjJGecm_iXkbqVoScViaU"`,
+									},
+									"signature": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Description: `The content of the signature, an opaque bytestring.
+The payload that this signature verifies MUST be
+unambiguously provided with the Signature during
+verification. A wrapper message might provide the
+payload explicitly. Alternatively, a message might
+have a canonical serialization that can always be
+unambiguously computed to derive the payload.`,
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+			"note_name": {
+				Type:     schema.TypeString,
+				Required: true,
+				ForceNew: true,
+				Description: `The analysis note associated with this occurrence, in the form of
+projects/[PROJECT]/notes/[NOTE_ID]. This field can be used as a
+filter in list requests.`,
+			},
+			"resource_uri": {
+				Type:     schema.TypeString,
+				Required: true,
+				ForceNew: true,
+				Description: `Required. Immutable. A URI that represents the resource for which
+the occurrence applies. For example,
+https://gcr.io/project/image@sha256:123abc for a Docker image.`,
+			},
+			"remediation": {
+				Type:        schema.TypeString,
+				Optional:    true,
+				Description: `A description of actions that can be taken to remedy the note.`,
+			},
+			"create_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The time when the repository was created.`,
+			},
+			"kind": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The note kind which explicitly denotes which of the occurrence
+details are specified. This field can be used as a filter in list
+requests.`,
+			},
+			"name": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The name of the occurrence.`,
+			},
+			"update_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The time when the repository was last updated.`,
+			},
+			"project": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+				ForceNew: true,
+			},
+			"deletion_policy": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+				Description: `Whether Terraform will be prevented from destroying the instance. Defaults to "DELETE".
+When a 'terraform destroy' or 'terraform apply' would delete the instance,
+the command will fail if this field is set to "PREVENT" in Terraform state.
+When set to "ABANDON", the command will remove the resource from Terraform
+management without updating or deleting the resource in the API.
+When set to "DELETE", deleting the resource is allowed.
+`,
+			},
+		},
+	}
 }
 func resourceContainerAnalysisOccurrencePostCreateSetComputedFields(d *schema.ResourceData, meta interface{}, res map[string]interface{}) error {
 	config := meta.(*transport_tpg.Config)

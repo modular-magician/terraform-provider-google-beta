@@ -56,12 +56,12 @@ func listAndActionContainerAnalysisOccurrence(action sweeper.ResourceAction) err
 	var configs []*tpgresource.ResourceDataMock
 	t := &testing.T{}
 	billingId := envvar.GetTestBillingAccountFromEnv(t)
-	// Default single config
-	intermediateValues := []map[string]string{
-		{
-			"region": "us-central1",
-		},
-	}
+	// Build URL substitution maps individually to ensure proper formatting
+	intermediateValues := make([]map[string]string, 2)
+	intermediateValues[0] = map[string]string{}
+	intermediateValues[0]["location"] = "us-central1"
+	intermediateValues[1] = map[string]string{}
+	intermediateValues[1]["location"] = "global"
 
 	// Create configs from intermediate values
 	for _, values := range intermediateValues {
@@ -116,7 +116,7 @@ func listAndActionContainerAnalysisOccurrence(action sweeper.ResourceAction) err
 		}
 
 		// Prepare list URL
-		listTemplate := "https://containeranalysis.googleapis.com/v1beta1/projects/{{project}}/occurrences"
+		listTemplate := "https://containeranalysis.googleapis.com/v1beta1/projects/{{project}}/locations/{{location}}/occurrences"
 		listUrl, err := tpgresource.ReplaceVars(mockConfig, config, listTemplate)
 		if err != nil {
 			log.Printf("[INFO][SWEEPER_LOG] error preparing sweeper list url: %s", err)
@@ -211,7 +211,7 @@ func deleteResourceContainerAnalysisOccurrence(config *transport_tpg.Config, d *
 		return nil
 	}
 
-	deleteTemplate := "https://containeranalysis.googleapis.com/v1beta1/projects/{{project}}/occurrences/{{name}}"
+	deleteTemplate := "https://containeranalysis.googleapis.com/v1beta1/projects/{{project}}/locations/{{location}}/occurrences/{{name}}"
 
 	url, err := tpgresource.ReplaceVars(d, config, deleteTemplate)
 	if err != nil {

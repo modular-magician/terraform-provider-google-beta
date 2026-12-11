@@ -104,8 +104,9 @@ The following arguments are supported:
 * `note_name` -
   (Required)
   The analysis note associated with this occurrence, in the form of
-  projects/[PROJECT]/notes/[NOTE_ID]. This field can be used as a
-  filter in list requests.
+  projects/[PROJECT]/notes/[NOTE_ID] or
+  projects/[PROJECT]/locations/[LOCATION]/notes/[NOTE_ID]. This field can be
+  used as a filter in list requests.
 
 * `attestation` -
   (Required)
@@ -123,6 +124,11 @@ The following arguments are supported:
 * `remediation` -
   (Optional)
   A description of actions that can be taken to remedy the note.
+
+* `location` -
+  (Optional)
+  The location of the occurrence, for example `us-central1` or `global`.
+  If not specified, `global` is used.
 
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
@@ -181,7 +187,7 @@ The following arguments are supported:
 
 In addition to the arguments listed above, the following computed attributes are exported:
 
-* `id` - an identifier for the resource with format `projects/{{project}}/occurrences/{{name}}`
+* `id` - an identifier for the resource with format `projects/{{project}}/locations/{{location}}/occurrences/{{name}}`
 
 * `name` -
   The name of the occurrence.
@@ -212,6 +218,7 @@ This resource provides the following
 
 Occurrence can be imported using any of these accepted formats:
 
+* `projects/{{project}}/locations/{{location}}/occurrences/{{name}}`
 * `projects/{{project}}/occurrences/{{name}}`
 * `{{project}}/{{name}}`
 * `{{name}}`
@@ -222,6 +229,7 @@ In Terraform v1.12.0 and later, use an [`identity` block](https://developer.hash
 import {
   identity = {
     name = "<-optional value->"
+    location = "<-optional value->"
     project = "<-optional value->"
   }
   to = google_container_analysis_occurrence.default
@@ -232,7 +240,7 @@ In Terraform v1.5.0 and later, use an [`import` block](https://developer.hashico
 
 ```tf
 import {
-  id = "projects/{{project}}/occurrences/{{name}}"
+  id = "projects/{{project}}/locations/{{location}}/occurrences/{{name}}"
   to = google_container_analysis_occurrence.default
 }
 ```
@@ -240,6 +248,7 @@ import {
 When using the [`terraform import` command](https://developer.hashicorp.com/terraform/cli/commands/import), Occurrence can be imported using one of the formats above. For example:
 
 ```
+$ terraform import google_container_analysis_occurrence.default projects/{{project}}/locations/{{location}}/occurrences/{{name}}
 $ terraform import google_container_analysis_occurrence.default projects/{{project}}/occurrences/{{name}}
 $ terraform import google_container_analysis_occurrence.default {{project}}/{{name}}
 $ terraform import google_container_analysis_occurrence.default {{name}}
