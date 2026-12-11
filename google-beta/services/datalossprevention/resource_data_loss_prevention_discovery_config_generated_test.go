@@ -27,12 +27,18 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/bigquery"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/datalossprevention"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/pubsub"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/sql"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/storage"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/tags"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -55,9 +61,7 @@ var (
 	_ = datalossprevention.Product
 )
 
-func TestAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigOrgFolderPausedExample(t *testing.T) {
-	t.Parallel()
-
+func testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigOrgFolderPausedExampleTest(t *testing.T) {
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
@@ -131,6 +135,2013 @@ resource "google_folder" "basic" {
 	parent = "organizations/%{organization}"
 	display_name = "%{folder_name}"
 	deletion_protection = false
+}
+`, context)
+}
+
+func testAccDataLossPreventionDiscoveryConfig_basicUpdateExampleTest(t *testing.T) {
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"location":      envvar.GetTestRegionFromEnv(),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"location":      envvar.GetTestRegionFromEnv(),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataLossPreventionDiscoveryConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigStartExample(context),
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_data_loss_prevention_discovery_config.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_data_loss_prevention_inspect_template" "basic" {
+  parent       = "projects/%{project}"
+  description  = "Description"
+  display_name = "Display"
+
+  inspect_config {
+    info_types {
+      name = "EMAIL_ADDRESS"
+    }
+  }
+}
+
+resource "google_data_loss_prevention_discovery_config" "basic" {
+  parent       = "projects/%{project}/locations/%{location}"
+  location     = "%{location}"
+  display_name = "display name"
+  status       = "RUNNING"
+
+  targets {
+    big_query_target {
+      filter {
+        other_tables {}
+      }
+    }
+  }
+  inspect_templates = ["projects/%{project}/inspectTemplates/${google_data_loss_prevention_inspect_template.basic.name}"]
+}
+`, context)
+}
+
+func testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_data_loss_prevention_inspect_template" "custom_type" {
+  parent       = "projects/%{project}"
+  description  = "Description"
+  display_name = "Display"
+
+  inspect_config {
+    custom_info_types {
+      info_type {
+        name = "MY_CUSTOM_TYPE"
+      }
+
+      likelihood = "UNLIKELY"
+
+      regex {
+        pattern = "test*"
+      }
+    }
+    info_types {
+      name = "EMAIL_ADDRESS"
+    }
+  }
+}
+
+resource "google_data_loss_prevention_discovery_config" "basic" {
+  parent   = "projects/%{project}/locations/%{location}"
+  location = "%{location}"
+  status   = "RUNNING"
+
+  targets {
+    big_query_target {
+      filter {
+        other_tables {}
+      }
+      conditions {
+        or_conditions {
+          min_row_count = 10
+          min_age       = "10800s"
+        }
+      }
+    }
+  }
+  inspect_templates = ["projects/%{project}/inspectTemplates/${google_data_loss_prevention_inspect_template.custom_type.name}"]
+}
+`, context)
+}
+
+func testAccDataLossPreventionDiscoveryConfig_orgUpdateExampleTest(t *testing.T) {
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"location":      envvar.GetTestRegionFromEnv(),
+		"organization":  envvar.GetTestOrgFromEnv(t),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"location":      envvar.GetTestRegionFromEnv(),
+		"organization":  envvar.GetTestOrgFromEnv(t),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"folder_name":   "tf-test-my-folder" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataLossPreventionDiscoveryConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigOrgRunningTestExample(context),
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigOrgFolderPausedUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_data_loss_prevention_discovery_config.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigOrgRunningTestExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_data_loss_prevention_inspect_template" "basic" {
+  parent       = "projects/%{project}"
+  description  = "Description"
+  display_name = "Display"
+
+  inspect_config {
+    info_types {
+      name = "EMAIL_ADDRESS"
+    }
+  }
+}
+
+resource "google_data_loss_prevention_discovery_config" "basic" {
+  parent   = "organizations/%{organization}/locations/%{location}"
+  location = "%{location}"
+
+  targets {
+    big_query_target {
+      filter {
+        other_tables {}
+      }
+    }
+  }
+  org_config {
+    project_id = "%{project}"
+    location {
+      organization_id = "%{organization}"
+    }
+  }
+  inspect_templates = ["projects/%{project}/inspectTemplates/${google_data_loss_prevention_inspect_template.basic.name}"]
+  status            = "RUNNING"
+}
+`, context)
+}
+
+func testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigOrgFolderPausedUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_data_loss_prevention_inspect_template" "basic" {
+  parent       = "projects/%{project}"
+  description  = "Description"
+  display_name = "Display"
+
+  inspect_config {
+    info_types {
+      name = "EMAIL_ADDRESS"
+    }
+  }
+}
+
+resource "google_folder" "basic" {
+  parent              = "organizations/%{organization}"
+  display_name        = "%{folder_name}"
+  deletion_protection = false
+}
+
+resource "google_data_loss_prevention_discovery_config" "basic" {
+  parent   = "organizations/%{organization}/locations/%{location}"
+  location = "%{location}"
+
+  targets {
+    big_query_target {
+      filter {
+        other_tables {}
+      }
+    }
+  }
+  org_config {
+    project_id = "%{project}"
+    location {
+      folder_id = google_folder.basic.folder_id
+    }
+  }
+  actions {
+    publish_to_chronicle {}
+  }
+  inspect_templates = ["projects/%{project}/inspectTemplates/${google_data_loss_prevention_inspect_template.basic.name}"]
+  status            = "PAUSED"
+}
+`, context)
+}
+
+func testAccDataLossPreventionDiscoveryConfig_actionsUpdateExampleTest(t *testing.T) {
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"location":      envvar.GetTestRegionFromEnv(),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"location":      envvar.GetTestRegionFromEnv(),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"tag_key":       "tf_test_environment_key" + randomSuffix,
+		"tag_value":     "tf_test_prod_value" + randomSuffix,
+		"topic_name":    "tf-test-topic" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"location":      envvar.GetTestRegionFromEnv(),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"topic_name":    "tf-test-topic" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataLossPreventionDiscoveryConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigStartExample(context),
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigActionsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_data_loss_prevention_discovery_config.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigActionsSensitivityUpdateExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_data_loss_prevention_discovery_config.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigActionsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+  project_id = "%{project}"
+}
+
+resource "google_tags_tag_key" "tag_key" {
+  parent     = "projects/${data.google_project.project.number}"
+  short_name = "%{tag_key}"
+}
+
+resource "google_tags_tag_value" "tag_value" {
+  parent     = google_tags_tag_key.tag_key.id
+  short_name = "%{tag_value}"
+}
+
+resource "google_data_loss_prevention_inspect_template" "basic" {
+  parent       = "projects/%{project}"
+  description  = "Description"
+  display_name = "Display"
+
+  inspect_config {
+    info_types {
+      name = "EMAIL_ADDRESS"
+    }
+  }
+}
+
+resource "google_pubsub_topic" "basic" {
+  name = "%{topic_name}"
+}
+
+resource "google_project_iam_member" "tag_role" {
+  project = "%{project}"
+  role    = "roles/resourcemanager.tagUser"
+  member  = "serviceAccount:service-${data.google_project.project.number}@dlp-api.iam.gserviceaccount.com"
+}
+
+resource "google_data_loss_prevention_discovery_config" "basic" {
+  parent   = "projects/%{project}/locations/%{location}"
+  location = "%{location}"
+  status   = "RUNNING"
+
+  targets {
+    big_query_target {
+      filter {
+        other_tables {}
+      }
+    }
+  }
+  actions {
+    export_data {
+      profile_table {
+        project_id = "%{project}"
+        dataset_id = "dataset"
+        table_id   = "table"
+      }
+      sample_findings_table {
+        project_id = "%{project}"
+        dataset_id = "dataset"
+        table_id   = "sample-table"
+      }
+    }
+  }
+  actions {
+    pub_sub_notification {
+      topic = "projects/%{project}/topics/${google_pubsub_topic.basic.name}"
+      event = "NEW_PROFILE"
+      pubsub_condition {
+        expressions {
+          logical_operator = "OR"
+          conditions {
+            minimum_risk_score = "HIGH"
+          }
+        }
+      }
+      detail_of_message = "TABLE_PROFILE"
+    }
+  }
+  actions {
+    tag_resources {
+      tag_conditions {
+        tag {
+          namespaced_value = "%{project}/%{tag_key}/%{tag_value}"
+        }
+        sensitivity_score {
+          score = "SENSITIVITY_HIGH"
+        }
+      }
+      tag_conditions {
+        tag {
+          namespaced_value = "%{project}/%{tag_key}/%{tag_value}"
+        }
+        sensitivity_score {
+          score = "SENSITIVITY_UNKNOWN"
+        }
+      }
+      profile_generations_to_tag = ["PROFILE_GENERATION_NEW", "PROFILE_GENERATION_UPDATE"]
+      lower_data_risk_to_low     = true
+    }
+  }
+  actions {
+    publish_to_dataplex_catalog {}
+  }
+  actions {
+    publish_to_scc {}
+  }
+  inspect_templates = ["projects/%{project}/inspectTemplates/${google_data_loss_prevention_inspect_template.basic.name}"]
+  depends_on = [
+    google_project_iam_member.tag_role,
+    google_tags_tag_key.tag_key,
+    google_tags_tag_value.tag_value,
+  ]
+}
+`, context)
+}
+
+func testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigActionsSensitivityUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_data_loss_prevention_inspect_template" "basic" {
+  parent       = "projects/%{project}"
+  description  = "Description"
+  display_name = "Display"
+
+  inspect_config {
+    info_types {
+      name = "EMAIL_ADDRESS"
+    }
+  }
+}
+
+resource "google_pubsub_topic" "basic" {
+  name = "%{topic_name}"
+}
+
+resource "google_data_loss_prevention_discovery_config" "basic" {
+  parent   = "projects/%{project}/locations/%{location}"
+  location = "%{location}"
+  status   = "RUNNING"
+
+  targets {
+    big_query_target {
+      filter {
+        other_tables {}
+      }
+    }
+  }
+  actions {
+    export_data {
+      profile_table {
+        project_id = "project"
+        dataset_id = "dataset"
+        table_id   = "table"
+      }
+    }
+  }
+  actions {
+    pub_sub_notification {
+      topic = "projects/%{project}/topics/${google_pubsub_topic.basic.name}"
+      event = "NEW_PROFILE"
+      pubsub_condition {
+        expressions {
+          logical_operator = "OR"
+          conditions {
+            minimum_sensitivity_score = "HIGH"
+          }
+        }
+      }
+      detail_of_message = "TABLE_PROFILE"
+    }
+  }
+  inspect_templates = ["projects/%{project}/inspectTemplates/${google_data_loss_prevention_inspect_template.basic.name}"]
+}
+`, context)
+}
+
+func testAccDataLossPreventionDiscoveryConfig_conditionsCadenceUpdateExampleTest(t *testing.T) {
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"location":      envvar.GetTestRegionFromEnv(),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"location":      envvar.GetTestRegionFromEnv(),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataLossPreventionDiscoveryConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigStartExample(context),
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigConditionsCadenceUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_data_loss_prevention_discovery_config.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigConditionsCadenceUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_data_loss_prevention_inspect_template" "basic" {
+  parent       = "projects/%{project}"
+  description  = "Description"
+  display_name = "Display"
+
+  inspect_config {
+    info_types {
+      name = "EMAIL_ADDRESS"
+    }
+  }
+}
+
+resource "google_data_loss_prevention_discovery_config" "basic" {
+  parent   = "projects/%{project}/locations/%{location}"
+  location = "%{location}"
+  status   = "RUNNING"
+
+  targets {
+    big_query_target {
+      filter {
+        other_tables {}
+      }
+      conditions {
+        type_collection = "BIG_QUERY_COLLECTION_ALL_TYPES"
+      }
+      cadence {
+        schema_modified_cadence {
+          types     = ["SCHEMA_NEW_COLUMNS"]
+          frequency = "UPDATE_FREQUENCY_DAILY"
+        }
+        table_modified_cadence {
+          types     = ["TABLE_MODIFIED_TIMESTAMP"]
+          frequency = "UPDATE_FREQUENCY_DAILY"
+        }
+        inspect_template_modified_cadence {
+          frequency = "UPDATE_FREQUENCY_DAILY"
+        }
+        refresh_frequency = "UPDATE_FREQUENCY_DAILY"
+      }
+    }
+  }
+  inspect_templates = ["projects/%{project}/inspectTemplates/${google_data_loss_prevention_inspect_template.basic.name}"]
+}
+`, context)
+}
+
+func testAccDataLossPreventionDiscoveryConfig_filterUpdateExampleTest(t *testing.T) {
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"location":      envvar.GetTestRegionFromEnv(),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"location":      envvar.GetTestRegionFromEnv(),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataLossPreventionDiscoveryConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigStartExample(context),
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigFilterRegexesAndConditionsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_data_loss_prevention_discovery_config.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigFilterRegexesAndConditionsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_data_loss_prevention_inspect_template" "basic" {
+  parent       = "projects/%{project}"
+  description  = "Description"
+  display_name = "Display"
+
+  inspect_config {
+    info_types {
+      name = "EMAIL_ADDRESS"
+    }
+  }
+}
+
+resource "google_data_loss_prevention_discovery_config" "basic" {
+  parent   = "projects/%{project}/locations/%{location}"
+  location = "%{location}"
+  status   = "RUNNING"
+
+  targets {
+    big_query_target {
+      filter {
+        tables {
+          include_regexes {
+            patterns {
+              project_id_regex = ".*"
+              dataset_id_regex = ".*"
+              table_id_regex   = ".*"
+            }
+          }
+        }
+      }
+      conditions {
+        created_after = "2023-10-02T15:01:23Z"
+        types {
+          types = ["BIG_QUERY_TABLE_TYPE_TABLE", "BIG_QUERY_TABLE_TYPE_EXTERNAL_BIG_LAKE"]
+        }
+        or_conditions {
+          min_row_count = 10
+          min_age       = "21600s"
+        }
+      }
+    }
+  }
+  targets {
+    big_query_target {
+      filter {
+        other_tables {}
+      }
+    }
+  }
+  inspect_templates = ["projects/%{project}/inspectTemplates/${google_data_loss_prevention_inspect_template.basic.name}"]
+}
+`, context)
+}
+
+func testAccDataLossPreventionDiscoveryConfig_cloudSqlUpdateExampleTest(t *testing.T) {
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"location":      envvar.GetTestRegionFromEnv(),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"location":      envvar.GetTestRegionFromEnv(),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataLossPreventionDiscoveryConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigCloudSqlStartExample(context),
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigCloudSqlUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_data_loss_prevention_discovery_config.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigCloudSqlStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_data_loss_prevention_inspect_template" "basic" {
+  parent       = "projects/%{project}"
+  description  = "Description"
+  display_name = "Display"
+
+  inspect_config {
+    info_types {
+      name = "EMAIL_ADDRESS"
+    }
+  }
+}
+
+resource "google_data_loss_prevention_discovery_config" "basic" {
+  parent   = "projects/%{project}/locations/%{location}"
+  location = "%{location}"
+  status   = "RUNNING"
+
+  targets {
+    cloud_sql_target {
+      filter {
+        collection {
+          include_regexes {
+            patterns {
+              project_id_regex             = ".*"
+              instance_regex               = ".*"
+              database_regex               = "do-not-scan.*"
+              database_resource_name_regex = ".*"
+            }
+          }
+        }
+      }
+      conditions {
+        database_engines = ["MYSQL", "POSTGRES"]
+        types            = ["DATABASE_RESOURCE_TYPE_ALL_SUPPORTED_TYPES"]
+      }
+      disabled {}
+    }
+  }
+  targets {
+    cloud_sql_target {
+      filter {
+        others {}
+      }
+      generation_cadence {
+        schema_modified_cadence {
+          types     = ["NEW_COLUMNS"]
+          frequency = "UPDATE_FREQUENCY_MONTHLY"
+        }
+        refresh_frequency = "UPDATE_FREQUENCY_MONTHLY"
+      }
+    }
+  }
+  inspect_templates = ["projects/%{project}/inspectTemplates/${google_data_loss_prevention_inspect_template.basic.name}"]
+}
+`, context)
+}
+
+func testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigCloudSqlUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_data_loss_prevention_inspect_template" "basic" {
+  parent       = "projects/%{project}"
+  description  = "Description"
+  display_name = "Display"
+
+  inspect_config {
+    info_types {
+      name = "EMAIL_ADDRESS"
+    }
+  }
+}
+
+resource "google_data_loss_prevention_discovery_config" "basic" {
+  parent   = "projects/%{project}/locations/%{location}"
+  location = "%{location}"
+  status   = "RUNNING"
+
+  targets {
+    cloud_sql_target {
+      filter {
+        collection {
+          include_regexes {
+            patterns {
+              project_id_regex             = ".*"
+              instance_regex               = ".*"
+              database_regex               = ".*"
+              database_resource_name_regex = "mytable.*"
+            }
+          }
+        }
+      }
+      conditions {
+        database_engines = ["ALL_SUPPORTED_DATABASE_ENGINES"]
+        types            = ["DATABASE_RESOURCE_TYPE_TABLE"]
+      }
+      generation_cadence {
+        schema_modified_cadence {
+          types     = ["NEW_COLUMNS", "REMOVED_COLUMNS"]
+          frequency = "UPDATE_FREQUENCY_DAILY"
+        }
+        refresh_frequency = "UPDATE_FREQUENCY_MONTHLY"
+        inspect_template_modified_cadence {
+          frequency = "UPDATE_FREQUENCY_DAILY"
+        }
+      }
+    }
+  }
+  targets {
+    cloud_sql_target {
+      filter {
+        others {}
+      }
+      generation_cadence {
+        schema_modified_cadence {
+          types     = ["NEW_COLUMNS", "REMOVED_COLUMNS"]
+          frequency = "UPDATE_FREQUENCY_DAILY"
+        }
+        refresh_frequency = "UPDATE_FREQUENCY_DAILY"
+      }
+    }
+  }
+  inspect_templates = ["projects/%{project}/inspectTemplates/${google_data_loss_prevention_inspect_template.basic.name}"]
+}
+`, context)
+}
+
+func testAccDataLossPreventionDiscoveryConfig_bqSingleTableExampleTest(t *testing.T) {
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"location":      envvar.GetTestRegionFromEnv(),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"location":      envvar.GetTestRegionFromEnv(),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"dataset_id":    "tf_test_bq_dataset" + randomSuffix,
+		"table_id":      "tf_test_bq_table" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataLossPreventionDiscoveryConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigStartExample(context),
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigBqSingleUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_data_loss_prevention_discovery_config.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigBqSingleUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_data_loss_prevention_inspect_template" "basic" {
+  parent       = "projects/%{project}"
+  description  = "Description"
+  display_name = "Display"
+
+  inspect_config {
+    info_types {
+      name = "EMAIL_ADDRESS"
+    }
+  }
+}
+
+resource "google_bigquery_dataset" "default" {
+  dataset_id                  = "%{dataset_id}"
+  friendly_name               = "terraform-test"
+  description                 = "Description for the dataset created by terraform"
+  location                    = "US"
+  default_table_expiration_ms = 3600000
+
+  labels = {
+    env = "default"
+  }
+}
+
+resource "google_bigquery_table" "default" {
+  dataset_id          = google_bigquery_dataset.default.dataset_id
+  table_id            = "%{table_id}"
+  deletion_protection = false
+
+  labels = {
+    env = "default"
+  }
+
+  schema = <<EOF
+[
+  {
+    "name": "quantity",
+    "type": "NUMERIC",
+    "mode": "NULLABLE",
+    "description": "The quantity"
+  },
+  {
+    "name": "name",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "Name of the object"
+  }
+]
+EOF
+}
+
+resource "google_data_loss_prevention_discovery_config" "basic" {
+  parent       = "projects/%{project}/locations/%{location}"
+  location     = "%{location}"
+  display_name = "display name"
+  status       = "RUNNING"
+
+  targets {
+    big_query_target {
+      filter {
+        table_reference {
+          project_id = "%{project}"
+          dataset_id = google_bigquery_dataset.default.dataset_id
+          table_id   = google_bigquery_table.default.table_id
+        }
+      }
+    }
+  }
+  inspect_templates = ["projects/%{project}/inspectTemplates/${google_data_loss_prevention_inspect_template.basic.name}"]
+}
+`, context)
+}
+
+func testAccDataLossPreventionDiscoveryConfig_sqlSingleTableExampleTest(t *testing.T) {
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"location":      envvar.GetTestRegionFromEnv(),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"location":      envvar.GetTestRegionFromEnv(),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"instance_name": "tf-test-instance" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataLossPreventionDiscoveryConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigCloudSqlStartExample(context),
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigCloudSqlSingleUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_data_loss_prevention_discovery_config.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigCloudSqlSingleUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_data_loss_prevention_inspect_template" "basic" {
+  parent       = "projects/%{project}"
+  description  = "Description"
+  display_name = "Display"
+
+  inspect_config {
+    info_types {
+      name = "EMAIL_ADDRESS"
+    }
+  }
+}
+
+resource "google_sql_database_instance" "instance" {
+  name             = "%{instance_name}"
+  database_version = "POSTGRES_14"
+  region           = "%{location}"
+
+  settings {
+    tier = "db-f1-micro"
+  }
+
+  deletion_protection = false
+}
+
+resource "google_sql_database" "db" {
+  instance = google_sql_database_instance.instance.name
+  name     = "database"
+}
+
+data "google_project" "project" {
+}
+
+resource "google_project_iam_member" "dlp_role" {
+  project = "%{project}"
+  role    = "roles/dlp.projectdriver"
+  member  = "serviceAccount:service-${data.google_project.project.number}@dlp-api.iam.gserviceaccount.com"
+}
+
+resource "google_data_loss_prevention_discovery_config" "basic" {
+  parent   = "projects/%{project}/locations/%{location}"
+  location = "%{location}"
+  status   = "RUNNING"
+
+  targets {
+    cloud_sql_target {
+      filter {
+        database_resource_reference {
+          project_id        = "%{project}"
+          instance          = google_sql_database_instance.instance.name
+          database          = "database"
+          database_resource = "resource"
+        }
+      }
+      conditions {
+        database_engines = ["ALL_SUPPORTED_DATABASE_ENGINES"]
+        types            = ["DATABASE_RESOURCE_TYPE_TABLE"]
+      }
+      generation_cadence {
+        schema_modified_cadence {
+          types     = ["NEW_COLUMNS", "REMOVED_COLUMNS"]
+          frequency = "UPDATE_FREQUENCY_DAILY"
+        }
+        refresh_frequency = "UPDATE_FREQUENCY_MONTHLY"
+      }
+    }
+  }
+  inspect_templates = ["projects/%{project}/inspectTemplates/${google_data_loss_prevention_inspect_template.basic.name}"]
+}
+`, context)
+}
+
+func testAccDataLossPreventionDiscoveryConfig_secretsUpdateExampleTest(t *testing.T) {
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"location":      envvar.GetTestRegionFromEnv(),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"status":        "RUNNING",
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"location":      envvar.GetTestRegionFromEnv(),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"status":        "PAUSED",
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataLossPreventionDiscoveryConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigSecretsExample(context),
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigSecretsExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_data_loss_prevention_discovery_config.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigSecretsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_data_loss_prevention_discovery_config" "basic" {
+  parent   = "projects/%{project}/locations/%{location}"
+  location = "%{location}"
+  status   = "%{status}"
+
+  targets {
+    secrets_target {}
+  }
+}
+`, context)
+}
+
+func testAccDataLossPreventionDiscoveryConfig_cloudStorageUpdateExampleTest(t *testing.T) {
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"location":      envvar.GetTestRegionFromEnv(),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"location":      envvar.GetTestRegionFromEnv(),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"tag_key":       "tf_test_environment_key" + randomSuffix,
+		"tag_value":     "tf_test_prod_value" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataLossPreventionDiscoveryConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigCloudStorageStartExample(context),
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigCloudStorageUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_data_loss_prevention_discovery_config.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigCloudStorageStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_data_loss_prevention_inspect_template" "basic" {
+  parent       = "projects/%{project}"
+  description  = "Description"
+  display_name = "Display"
+
+  inspect_config {
+    info_types {
+      name = "EMAIL_ADDRESS"
+    }
+  }
+}
+
+resource "google_data_loss_prevention_discovery_config" "basic" {
+  parent   = "projects/%{project}/locations/%{location}"
+  location = "%{location}"
+  status   = "RUNNING"
+
+  targets {
+    cloud_storage_target {
+      filter {
+        others {}
+      }
+      generation_cadence {
+        inspect_template_modified_cadence {
+          frequency = "UPDATE_FREQUENCY_MONTHLY"
+        }
+        refresh_frequency = "UPDATE_FREQUENCY_MONTHLY"
+      }
+    }
+  }
+  inspect_templates = ["projects/%{project}/inspectTemplates/${google_data_loss_prevention_inspect_template.basic.name}"]
+}
+`, context)
+}
+
+func testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigCloudStorageUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_data_loss_prevention_inspect_template" "basic" {
+  parent       = "projects/%{project}"
+  description  = "Description"
+  display_name = "Display"
+
+  inspect_config {
+    info_types {
+      name = "EMAIL_ADDRESS"
+    }
+  }
+}
+
+resource "google_project_iam_member" "tag_role" {
+  project = "%{project}"
+  role    = "roles/resourcemanager.tagViewer"
+  member  = "serviceAccount:service-${data.google_project.project.number}@dlp-api.iam.gserviceaccount.com"
+}
+
+data "google_project" "project" {
+  project_id = "%{project}"
+}
+
+resource "google_tags_tag_key" "tag_key" {
+  parent     = "projects/${data.google_project.project.number}"
+  short_name = "%{tag_key}"
+}
+
+resource "google_tags_tag_value" "tag_value" {
+  parent     = "tagKeys/${google_tags_tag_key.tag_key.name}"
+  short_name = "%{tag_value}"
+}
+
+resource "google_data_loss_prevention_discovery_config" "basic" {
+  parent   = "projects/%{project}/locations/%{location}"
+  location = "%{location}"
+  status   = "RUNNING"
+
+  targets {
+    cloud_storage_target {
+      filter {
+        collection {
+          include_regexes {
+            patterns {
+              cloud_storage_regex {
+                project_id_regex  = "foo-project"
+                bucket_name_regex = "bucket"
+              }
+            }
+          }
+          include_tags {
+            tag_filters {
+              namespaced_tag_key = "%{project}/%{tag_key}"
+            }
+          }
+        }
+      }
+      conditions {
+        created_after = "2023-10-02T15:01:23Z"
+        min_age       = "10800s"
+        cloud_storage_conditions {
+          included_object_attributes = ["ALL_SUPPORTED_OBJECTS"]
+          included_bucket_attributes = ["ALL_SUPPORTED_BUCKETS"]
+        }
+      }
+      generation_cadence {
+        inspect_template_modified_cadence {
+          frequency = "UPDATE_FREQUENCY_DAILY"
+        }
+        refresh_frequency = "UPDATE_FREQUENCY_MONTHLY"
+      }
+    }
+  }
+  targets {
+    cloud_storage_target {
+      filter {
+        collection {
+          include_regexes {
+            patterns {
+              cloud_storage_regex {
+                project_id_regex  = "foo-project"
+                bucket_name_regex = "do-not-scan"
+              }
+            }
+          }
+          include_tags {
+            tag_filters {
+              namespaced_tag_value = "%{project}/%{tag_key}/%{tag_value}"
+            }
+          }
+        }
+      }
+      disabled {}
+    }
+  }
+  targets {
+    cloud_storage_target {
+      filter {
+        others {}
+      }
+      generation_cadence {
+        inspect_template_modified_cadence {
+          frequency = "UPDATE_FREQUENCY_MONTHLY"
+        }
+        refresh_frequency = "UPDATE_FREQUENCY_MONTHLY"
+      }
+    }
+  }
+  inspect_templates = ["projects/%{project}/inspectTemplates/${google_data_loss_prevention_inspect_template.basic.name}"]
+  depends_on = [
+    google_project_iam_member.tag_role,
+    google_tags_tag_key.tag_key,
+    google_tags_tag_value.tag_value,
+  ]
+}
+`, context)
+}
+
+func testAccDataLossPreventionDiscoveryConfig_cloudStorageSingleBucketExampleTest(t *testing.T) {
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"location":      envvar.GetTestRegionFromEnv(),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"location":      envvar.GetTestRegionFromEnv(),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"bucket_name":   "tf_test_dlp_test_bucket" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataLossPreventionDiscoveryConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigCloudStorageStartExample(context),
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigCloudStorageSingleUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_data_loss_prevention_discovery_config.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigCloudStorageSingleUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_data_loss_prevention_inspect_template" "basic" {
+  parent       = "projects/%{project}"
+  description  = "Description"
+  display_name = "Display"
+
+  inspect_config {
+    info_types {
+      name = "EMAIL_ADDRESS"
+    }
+  }
+}
+
+resource "google_storage_bucket" "testbucket" {
+  name                        = "%{bucket_name}"
+  location                    = "%{location}"
+  uniform_bucket_level_access = true
+}
+
+data "google_project" "project" {
+}
+
+resource "google_project_iam_member" "dlp_role" {
+  project = "%{project}"
+  role    = "roles/dlp.projectdriver"
+  member  = "serviceAccount:service-${data.google_project.project.number}@dlp-api.iam.gserviceaccount.com"
+}
+
+resource "google_data_loss_prevention_discovery_config" "basic" {
+  parent   = "projects/%{project}/locations/%{location}"
+  location = "%{location}"
+  status   = "RUNNING"
+
+  targets {
+    cloud_storage_target {
+      filter {
+        cloud_storage_resource_reference {
+          project_id  = "%{project}"
+          bucket_name = google_storage_bucket.testbucket.name
+        }
+      }
+      generation_cadence {
+        inspect_template_modified_cadence {
+          frequency = "UPDATE_FREQUENCY_DAILY"
+        }
+        refresh_frequency = "UPDATE_FREQUENCY_DAILY"
+      }
+    }
+  }
+  inspect_templates = ["projects/%{project}/inspectTemplates/${google_data_loss_prevention_inspect_template.basic.name}"]
+}
+`, context)
+}
+
+func testAccDataLossPreventionDiscoveryConfig_awsS3UpdateExampleTest(t *testing.T) {
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"location":      envvar.GetTestRegionFromEnv(),
+		"organization":  envvar.GetTestOrgFromEnv(t),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"location":                   envvar.GetTestRegionFromEnv(),
+		"organization":               envvar.GetTestOrgFromEnv(t),
+		"project":                    envvar.GetTestProjectFromEnv(),
+		"account_id":                 "012345678901",
+		"all_asset_inventory_assets": nil,
+		"random_suffix":              randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"location":                   envvar.GetTestRegionFromEnv(),
+		"organization":               envvar.GetTestOrgFromEnv(t),
+		"project":                    envvar.GetTestProjectFromEnv(),
+		"account_id":                 nil,
+		"all_asset_inventory_assets": true,
+		"random_suffix":              randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataLossPreventionDiscoveryConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigAwsS3StartExample(context),
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigAwsS3UpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_data_loss_prevention_discovery_config.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigAwsS3UpdateExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_data_loss_prevention_discovery_config.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigAwsS3StartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+}
+
+resource "google_data_loss_prevention_inspect_template" "basic" {
+  parent       = "projects/%{project}"
+  description  = "Description"
+  display_name = "Display"
+
+  inspect_config {
+    info_types {
+      name = "EMAIL_ADDRESS"
+    }
+  }
+}
+
+resource "google_data_loss_prevention_discovery_config" "basic" {
+  parent   = "organizations/%{organization}/locations/%{location}"
+  location = "%{location}"
+  org_config {
+    project_id = "%{project}"
+    location {
+      organization_id = "%{organization}"
+    }
+  }
+  other_cloud_starting_location {
+    aws_location {
+      account_id = "012345678910"
+    }
+  }
+  status = "RUNNING"
+
+  targets {
+    other_cloud_target {
+      data_source_type {
+        data_source = "aws/s3/bucket"
+      }
+      filter {
+        others {}
+      }
+      generation_cadence {
+        inspect_template_modified_cadence {
+          frequency = "UPDATE_FREQUENCY_MONTHLY"
+        }
+        refresh_frequency = "UPDATE_FREQUENCY_MONTHLY"
+      }
+    }
+  }
+  inspect_templates = ["projects/%{project}/inspectTemplates/${google_data_loss_prevention_inspect_template.basic.name}"]
+}
+`, context)
+}
+
+func testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigAwsS3UpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+}
+
+resource "google_data_loss_prevention_inspect_template" "basic" {
+  parent       = "projects/%{project}"
+  description  = "Description"
+  display_name = "Display"
+
+  inspect_config {
+    info_types {
+      name = "EMAIL_ADDRESS"
+    }
+  }
+}
+
+resource "google_data_loss_prevention_discovery_config" "basic" {
+  parent   = "organizations/%{organization}/locations/%{location}"
+  location = "%{location}"
+  org_config {
+    project_id = "%{project}"
+    location {
+      organization_id = "%{organization}"
+    }
+  }
+  other_cloud_starting_location {
+    aws_location {
+      account_id                 = "%{account_id}"
+      all_asset_inventory_assets = %{all_asset_inventory_assets}
+    }
+  }
+  status = "RUNNING"
+
+  targets {
+    other_cloud_target {
+      data_source_type {
+        data_source = "aws/s3/bucket"
+      }
+      filter {
+        collection {
+          include_regexes {
+            patterns {
+              amazon_s3_bucket_regex {
+                aws_account_regex {
+                  account_id_regex = "012345678901"
+                }
+                bucket_name_regex = "bucket"
+              }
+            }
+          }
+        }
+      }
+      conditions {
+        min_age = "10800s"
+        amazon_s3_bucket_conditions {
+          bucket_types           = ["TYPE_ALL_SUPPORTED"]
+          object_storage_classes = ["STANDARD", "STANDARD_INFREQUENT_ACCESS"]
+        }
+      }
+      generation_cadence {
+        inspect_template_modified_cadence {
+          frequency = "UPDATE_FREQUENCY_DAILY"
+        }
+        refresh_frequency = "UPDATE_FREQUENCY_MONTHLY"
+      }
+    }
+  }
+  targets {
+    other_cloud_target {
+      data_source_type {
+        data_source = "aws/s3/bucket"
+      }
+      filter {
+        collection {
+          include_regexes {
+            patterns {
+              amazon_s3_bucket_regex {
+                aws_account_regex {
+                  account_id_regex = "012345678901"
+                }
+                bucket_name_regex = "do-not-scan"
+              }
+            }
+          }
+        }
+      }
+      disabled {}
+    }
+  }
+  targets {
+    other_cloud_target {
+      data_source_type {
+        data_source = "aws/s3/bucket"
+      }
+      filter {
+        others {}
+      }
+      generation_cadence {
+        inspect_template_modified_cadence {
+          frequency = "UPDATE_FREQUENCY_MONTHLY"
+        }
+        refresh_frequency = "UPDATE_FREQUENCY_MONTHLY"
+      }
+    }
+  }
+  inspect_templates = ["projects/%{project}/inspectTemplates/${google_data_loss_prevention_inspect_template.basic.name}"]
+}
+`, context)
+}
+
+func testAccDataLossPreventionDiscoveryConfig_awsS3SingleBucketExampleTest(t *testing.T) {
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"location":      envvar.GetTestRegionFromEnv(),
+		"organization":  envvar.GetTestOrgFromEnv(t),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"location":      envvar.GetTestRegionFromEnv(),
+		"organization":  envvar.GetTestOrgFromEnv(t),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataLossPreventionDiscoveryConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigAwsS3StartExample(context),
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigAwsS3SingleUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_data_loss_prevention_discovery_config.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_discovery_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"errors", "last_run_time", "location", "parent", "update_time"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_discovery_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataLossPreventionDiscoveryConfig_dlpDiscoveryConfigAwsS3SingleUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+}
+
+resource "google_data_loss_prevention_inspect_template" "basic" {
+  parent       = "projects/%{project}"
+  description  = "Description"
+  display_name = "Display"
+
+  inspect_config {
+    info_types {
+      name = "EMAIL_ADDRESS"
+    }
+  }
+}
+
+resource "google_data_loss_prevention_discovery_config" "basic" {
+  parent   = "organizations/%{organization}/locations/%{location}"
+  location = "%{location}"
+  org_config {
+    project_id = "%{project}"
+    location {
+      organization_id = "%{organization}"
+    }
+  }
+  status = "RUNNING"
+
+  targets {
+    other_cloud_target {
+      data_source_type {
+        data_source = "aws/s3/bucket"
+      }
+      filter {
+        single_resource {
+          amazon_s3_bucket {
+            aws_account {
+              account_id = "012345678901"
+            }
+            bucket_name = "aws_bucket"
+          }
+        }
+      }
+      generation_cadence {
+        inspect_template_modified_cadence {
+          frequency = "UPDATE_FREQUENCY_DAILY"
+        }
+        refresh_frequency = "UPDATE_FREQUENCY_DAILY"
+      }
+    }
+  }
+  inspect_templates = ["projects/%{project}/inspectTemplates/${google_data_loss_prevention_inspect_template.basic.name}"]
 }
 `, context)
 }
