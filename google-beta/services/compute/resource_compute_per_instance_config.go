@@ -165,11 +165,43 @@ func ResourceComputePerInstanceConfig() *schema.Resource {
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
 						"disk": {
-							Type:        schema.TypeSet,
-							Optional:    true,
-							Description: `Stateful disks for the instance.`,
-							Elem:        computePerInstanceConfigPreservedStateDiskSchema(),
-							// Default schema.HashSchema is used.
+							Type:     schema.TypeSet,
+							Optional: true,
+							Description: `Stateful disks for the instance. This map is keyed with the unique device
+name ('device_name') that is reflected into the /dev/ tree of a Linux
+operating system running within the instance.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"device_name": {
+										Type:     schema.TypeString,
+										Required: true,
+									},
+									"source": {
+										Type:     schema.TypeString,
+										Required: true,
+										Description: `The URI of an existing persistent disk to attach under the specified device-name in the format
+'projects/project-id/zones/zone/disks/disk-name'.`,
+									},
+									"delete_rule": {
+										Type:         schema.TypeString,
+										Optional:     true,
+										ValidateFunc: verify.ValidateEnum([]string{"NEVER", "ON_PERMANENT_INSTANCE_DELETION", ""}),
+										Description: `A value that prescribes what should happen to the stateful disk when the VM instance is deleted.
+The available options are 'NEVER' and 'ON_PERMANENT_INSTANCE_DELETION'.
+'NEVER' - detach the disk when the VM is deleted, but do not delete the disk.
+'ON_PERMANENT_INSTANCE_DELETION' will delete the stateful disk when the VM is permanently
+deleted from the instance group. Default value: "NEVER" Possible values: ["NEVER", "ON_PERMANENT_INSTANCE_DELETION"]`,
+										Default: "NEVER",
+									},
+									"mode": {
+										Type:         schema.TypeString,
+										Optional:     true,
+										ValidateFunc: verify.ValidateEnum([]string{"READ_ONLY", "READ_WRITE", ""}),
+										Description:  `The mode of the disk. Default value: "READ_WRITE" Possible values: ["READ_ONLY", "READ_WRITE"]`,
+										Default:      "READ_WRITE",
+									},
+								},
+							},
 						},
 						"external_ip": {
 							Type:        schema.TypeSet,
@@ -339,42 +371,6 @@ When set to "DELETE", deleting the resource is allowed.
 			},
 		},
 		UseJSONNumber: true,
-	}
-}
-
-func computePerInstanceConfigPreservedStateDiskSchema() *schema.Resource {
-	return &schema.Resource{
-		Schema: map[string]*schema.Schema{
-			"device_name": {
-				Type:        schema.TypeString,
-				Required:    true,
-				Description: `A unique device name that is reflected into the /dev/ tree of a Linux operating system running within the instance.`,
-			},
-			"source": {
-				Type:     schema.TypeString,
-				Required: true,
-				Description: `The URI of an existing persistent disk to attach under the specified device-name in the format
-'projects/project-id/zones/zone/disks/disk-name'.`,
-			},
-			"delete_rule": {
-				Type:         schema.TypeString,
-				Optional:     true,
-				ValidateFunc: verify.ValidateEnum([]string{"NEVER", "ON_PERMANENT_INSTANCE_DELETION", ""}),
-				Description: `A value that prescribes what should happen to the stateful disk when the VM instance is deleted.
-The available options are 'NEVER' and 'ON_PERMANENT_INSTANCE_DELETION'.
-'NEVER' - detach the disk when the VM is deleted, but do not delete the disk.
-'ON_PERMANENT_INSTANCE_DELETION' will delete the stateful disk when the VM is permanently
-deleted from the instance group. Default value: "NEVER" Possible values: ["NEVER", "ON_PERMANENT_INSTANCE_DELETION"]`,
-				Default: "NEVER",
-			},
-			"mode": {
-				Type:         schema.TypeString,
-				Optional:     true,
-				ValidateFunc: verify.ValidateEnum([]string{"READ_ONLY", "READ_WRITE", ""}),
-				Description:  `The mode of the disk. Default value: "READ_WRITE" Possible values: ["READ_ONLY", "READ_WRITE"]`,
-				Default:      "READ_WRITE",
-			},
-		},
 	}
 }
 

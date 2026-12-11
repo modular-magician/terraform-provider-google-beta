@@ -80,7 +80,7 @@ func TestAccDesignCenterApplication_designcenterApplicationBasicExample(t *testi
 				ResourceName:            "google_design_center_application.example",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"application_id", "location", "space"},
+				ImportStateVerifyIgnore: []string{"application_id", "location", "params_update_strategy", "space"},
 			},
 			{
 				ResourceName:       "google_design_center_application.example",
@@ -162,7 +162,7 @@ func TestAccDesignCenterApplication_designcenterApplicationFullExample(t *testin
 				ResourceName:            "google_design_center_application.example",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"application_id", "location", "space"},
+				ImportStateVerifyIgnore: []string{"application_id", "location", "params_update_strategy", "space"},
 			},
 			{
 				ResourceName:       "google_design_center_application.example",
@@ -182,7 +182,7 @@ func TestAccDesignCenterApplication_designcenterApplicationFullExample(t *testin
 				ResourceName:            "google_design_center_application.example",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"application_id", "location", "space"},
+				ImportStateVerifyIgnore: []string{"application_id", "location", "params_update_strategy", "space"},
 			},
 			{
 				ResourceName:       "google_design_center_application.example",
@@ -202,7 +202,7 @@ func TestAccDesignCenterApplication_designcenterApplicationFullExample(t *testin
 				ResourceName:            "google_design_center_application.example",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"application_id", "location", "space"},
+				ImportStateVerifyIgnore: []string{"application_id", "location", "params_update_strategy", "space"},
 			},
 			{
 				ResourceName:       "google_design_center_application.example",
@@ -585,6 +585,673 @@ resource "google_design_center_application" "example" {
 
     apis {
       api = "logging.googleapis.com"
+    }
+  }
+}
+`, context)
+}
+
+func TestAccDesignCenterApplication_designcenterApplicationSharedTemplateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"app_template_revision_1": BootstrapDesignCenterSharedSourceAppTemplateRevision1URI(t),
+		"app_template_revision_2": BootstrapDesignCenterSharedSourceAppTemplateRevision2URI(t),
+		"application_id":          "tf-test-example-shared-application" + randomSuffix,
+		"catalog":                 BootstrapDesignCenterApplicationCatalog(t),
+		"catalog_template_id":     "tf-test-example-shared-catalog-template" + randomSuffix,
+		"project":                 BootstrapDesignCenterProject(t),
+		"revision_1_id":           "tf-test-example-rev-1" + randomSuffix,
+		"revision_2_id":           "tf-test-example-rev-2" + randomSuffix,
+		"share_id":                "tf-test-example-app-share" + randomSuffix,
+		"space":                   BootstrapDesignCenterSpace(t),
+		"random_suffix":           randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"app_template_revision_1": BootstrapDesignCenterSharedSourceAppTemplateRevision1URI(t),
+		"app_template_revision_2": BootstrapDesignCenterSharedSourceAppTemplateRevision2URI(t),
+		"application_id":          "tf-test-example-shared-application" + randomSuffix,
+		"catalog":                 BootstrapDesignCenterApplicationCatalog(t),
+		"catalog_template_id":     "tf-test-example-shared-catalog-template" + randomSuffix,
+		"project":                 BootstrapDesignCenterProject(t),
+		"revision_1_id":           "tf-test-example-rev-1" + randomSuffix,
+		"revision_2_id":           "tf-test-example-rev-2" + randomSuffix,
+		"share_id":                "tf-test-example-app-share" + randomSuffix,
+		"space":                   BootstrapDesignCenterSpace(t),
+		"random_suffix":           randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDesignCenterApplicationDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDesignCenterApplication_designcenterApplicationSharedTemplateExample(context),
+			},
+			{
+				ResourceName:            "google_design_center_application.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"application_id", "location", "params_update_strategy", "roles_apis_config", "space", "update_time"},
+			},
+			{
+				ResourceName:       "google_design_center_application.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDesignCenterApplication_designcenterApplicationSharedTemplateUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_design_center_application.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_design_center_application.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"application_id", "location", "params_update_strategy", "roles_apis_config", "space", "update_time"},
+			},
+			{
+				ResourceName:       "google_design_center_application.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDesignCenterApplication_designcenterApplicationSharedTemplateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_design_center_catalog_template" "example" {
+  project             = "%{project}"
+  location            = "us-central1"
+  space               = "%{space}"
+  catalog             = "%{catalog}"
+  catalog_template_id = "%{catalog_template_id}"
+  template_category   = "APPLICATION_TEMPLATE"
+  display_name        = "Example Application Catalog Template"
+}
+
+resource "google_design_center_catalog_template_revision" "rev1" {
+  project                              = "%{project}"
+  location                             = "us-central1"
+  space                                = "%{space}"
+  catalog                              = "%{catalog}"
+  catalog_template                     = google_design_center_catalog_template.example.catalog_template_id
+  revision_id                          = "%{revision_1_id}"
+  application_template_revision_source = "%{app_template_revision_1}"
+}
+
+resource "google_design_center_catalog_template_revision" "rev2" {
+  project                              = "%{project}"
+  location                             = "us-central1"
+  space                                = "%{space}"
+  catalog                              = "%{catalog}"
+  catalog_template                     = google_design_center_catalog_template.example.catalog_template_id
+  revision_id                          = "%{revision_2_id}"
+  application_template_revision_source = "%{app_template_revision_2}"
+
+  depends_on = [
+    google_design_center_catalog_template_revision.rev1,
+  ]
+}
+
+resource "google_design_center_share" "example" {
+  project           = "%{project}"
+  location          = "us-central1"
+  space             = "%{space}"
+  catalog           = "%{catalog}"
+  share_id          = "%{share_id}"
+  destination_space = "projects/%{project}/locations/us-central1/spaces/%{space}"
+
+  depends_on = [
+    google_design_center_catalog_template_revision.rev1,
+    google_design_center_catalog_template_revision.rev2,
+  ]
+}
+
+resource "google_design_center_application" "example" {
+  project           = "%{project}"
+  location          = "us-central1"
+  space             = "%{space}"
+  application_id    = "%{application_id}"
+  deployment_region = "us-central1"
+
+  source {
+    shared_template_revision_uri = "projects/%{project}/locations/us-central1/spaces/%{space}/sharedTemplates/${google_design_center_catalog_template.example.uuid}/revisions/${google_design_center_catalog_template_revision.rev1.uuid}"
+  }
+
+  scope {
+    type = "REGIONAL"
+  }
+
+  depends_on = [
+    google_design_center_share.example,
+  ]
+}
+`, context)
+}
+
+func testAccDesignCenterApplication_designcenterApplicationSharedTemplateUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_design_center_catalog_template" "example" {
+  project             = "%{project}"
+  location            = "us-central1"
+  space               = "%{space}"
+  catalog             = "%{catalog}"
+  catalog_template_id = "%{catalog_template_id}"
+  template_category   = "APPLICATION_TEMPLATE"
+  display_name        = "Example Application Catalog Template"
+}
+
+resource "google_design_center_catalog_template_revision" "rev1" {
+  project                              = "%{project}"
+  location                             = "us-central1"
+  space                                = "%{space}"
+  catalog                              = "%{catalog}"
+  catalog_template                     = google_design_center_catalog_template.example.catalog_template_id
+  revision_id                          = "%{revision_1_id}"
+  application_template_revision_source = "%{app_template_revision_1}"
+}
+
+resource "google_design_center_catalog_template_revision" "rev2" {
+  project                              = "%{project}"
+  location                             = "us-central1"
+  space                                = "%{space}"
+  catalog                              = "%{catalog}"
+  catalog_template                     = google_design_center_catalog_template.example.catalog_template_id
+  revision_id                          = "%{revision_2_id}"
+  application_template_revision_source = "%{app_template_revision_2}"
+
+  depends_on = [
+    google_design_center_catalog_template_revision.rev1,
+  ]
+}
+
+resource "google_design_center_share" "example" {
+  project           = "%{project}"
+  location          = "us-central1"
+  space             = "%{space}"
+  catalog           = "%{catalog}"
+  share_id          = "%{share_id}"
+  destination_space = "projects/%{project}/locations/us-central1/spaces/%{space}"
+
+  depends_on = [
+    google_design_center_catalog_template_revision.rev1,
+    google_design_center_catalog_template_revision.rev2,
+  ]
+}
+
+resource "google_design_center_application" "example" {
+  project                = "%{project}"
+  location               = "us-central1"
+  space                  = "%{space}"
+  application_id         = "%{application_id}"
+  deployment_region      = "us-central1"
+  params_update_strategy = "REPLACE"
+
+  source {
+    shared_template_revision_uri = "projects/%{project}/locations/us-central1/spaces/%{space}/sharedTemplates/${google_design_center_catalog_template.example.uuid}/revisions/${google_design_center_catalog_template_revision.rev2.uuid}"
+  }
+
+  scope {
+    type = "REGIONAL"
+  }
+
+  depends_on = [
+    google_design_center_share.example,
+  ]
+}
+`, context)
+}
+
+func TestAccDesignCenterApplication_designcenterApplicationCompositeExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"apphub_application_id":             "tf-test-example-comp-apphub" + randomSuffix,
+		"application_id":                    "tf-test-example-composite-app" + randomSuffix,
+		"application_template_revision_uri": BootstrapDesignCenterCompositeApplicationTemplateRevisionURI(t),
+		"component":                         BootstrapDesignCenterCompositeComponentURI(t),
+		"project":                           BootstrapDesignCenterProject(t),
+		"space":                             BootstrapDesignCenterSpace(t),
+		"random_suffix":                     randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"apphub_application_id":             "tf-test-example-comp-apphub" + randomSuffix,
+		"application_id":                    "tf-test-example-composite-app" + randomSuffix,
+		"application_template_revision_uri": BootstrapDesignCenterCompositeApplicationTemplateRevisionURI(t),
+		"component":                         BootstrapDesignCenterCompositeComponentURI(t),
+		"project":                           BootstrapDesignCenterProject(t),
+		"space":                             BootstrapDesignCenterSpace(t),
+		"random_suffix":                     randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"apphub_application_id":             "tf-test-example-comp-apphub" + randomSuffix,
+		"application_id":                    "tf-test-example-composite-app" + randomSuffix,
+		"application_template_revision_uri": BootstrapDesignCenterCompositeApplicationTemplateRevisionURI(t),
+		"component":                         BootstrapDesignCenterCompositeComponentURI(t),
+		"project":                           BootstrapDesignCenterProject(t),
+		"space":                             BootstrapDesignCenterSpace(t),
+		"random_suffix":                     randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"apphub_application_id":             "tf-test-example-comp-apphub" + randomSuffix,
+		"application_id":                    "tf-test-example-composite-app" + randomSuffix,
+		"application_template_revision_uri": BootstrapDesignCenterCompositeApplicationTemplateRevisionURI(t),
+		"component":                         BootstrapDesignCenterCompositeComponentURI(t),
+		"project":                           BootstrapDesignCenterProject(t),
+		"space":                             BootstrapDesignCenterSpace(t),
+		"random_suffix":                     randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"apphub_application_id":             "tf-test-example-comp-apphub" + randomSuffix,
+		"application_id":                    "tf-test-example-composite-app" + randomSuffix,
+		"application_template_revision_uri": BootstrapDesignCenterCompositeApplicationTemplateRevisionURI(t),
+		"component":                         BootstrapDesignCenterCompositeComponentURI(t),
+		"project":                           BootstrapDesignCenterProject(t),
+		"space":                             BootstrapDesignCenterSpace(t),
+		"random_suffix":                     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDesignCenterApplicationDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDesignCenterApplication_designcenterApplicationCompositeExample(context),
+			},
+			{
+				ResourceName:            "google_design_center_application.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"application_id", "location", "params_update_strategy", "space"},
+			},
+			{
+				ResourceName:       "google_design_center_application.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDesignCenterApplication_designcenterApplicationCompositeUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_design_center_application.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_design_center_application.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"application_id", "location", "params_update_strategy", "space"},
+			},
+			{
+				ResourceName:       "google_design_center_application.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDesignCenterApplication_designcenterApplicationCompositeUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_design_center_application.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_design_center_application.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"application_id", "location", "params_update_strategy", "space"},
+			},
+			{
+				ResourceName:       "google_design_center_application.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDesignCenterApplication_designcenterApplicationCompositeUnsetOwnersExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_design_center_application.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_design_center_application.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"application_id", "location", "params_update_strategy", "space"},
+			},
+			{
+				ResourceName:       "google_design_center_application.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDesignCenterApplication_designcenterApplicationCompositeMinimalExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_design_center_application.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_design_center_application.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"application_id", "location", "params_update_strategy", "space"},
+			},
+			{
+				ResourceName:       "google_design_center_application.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDesignCenterApplication_designcenterApplicationCompositeExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_design_center_application" "example" {
+  project           = "%{project}"
+  location          = "us-central1"
+  space             = "%{space}"
+  application_id    = "%{application_id}"
+  deployment_region = "us-central1"
+
+  source {
+    application_template_revision = "%{application_template_revision_uri}"
+  }
+
+  scope {
+    type = "REGIONAL"
+  }
+
+  component_parameters {
+    component = "%{component}"
+
+    parameters {
+      key   = "location"
+      value = jsonencode("us-central1")
+    }
+
+    application_info {
+      apphub_application_id = "%{apphub_application_id}"
+      display_name          = "Example Component App"
+      deployment_region     = "us-central1"
+
+      scope {
+        type = "REGIONAL"
+      }
+
+      attributes {
+        criticality {
+          type = "HIGH"
+        }
+
+        environment {
+          type = "STAGING"
+        }
+
+        developer_owners {
+          display_name = "Example Developer"
+          email        = "developer@example.com"
+
+          channel {
+            uri = "https://example.com/channels/dev"
+          }
+        }
+
+        operator_owners {
+          display_name = "Example Operator"
+          email        = "operator@example.com"
+
+          channel {
+            uri = "https://example.com/channels/ops"
+          }
+        }
+
+        business_owners {
+          display_name = "Example Business Owner"
+          email        = "business@example.com"
+
+          channel {
+            uri = "https://example.com/channels/biz"
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDesignCenterApplication_designcenterApplicationCompositeUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_design_center_application" "example" {
+  project           = "%{project}"
+  location          = "us-central1"
+  space             = "%{space}"
+  application_id    = "%{application_id}"
+  deployment_region = "us-central1"
+
+  source {
+    application_template_revision = "%{application_template_revision_uri}"
+  }
+
+  scope {
+    type = "REGIONAL"
+  }
+
+  component_parameters {
+    component = "%{component}"
+
+    parameters {
+      key   = "location"
+      value = jsonencode("us-central1")
+    }
+
+    application_info {
+      apphub_application_id = "%{apphub_application_id}"
+      display_name          = "Updated Example Component App"
+      deployment_region     = "us-central1"
+
+      scope {
+        type = "REGIONAL"
+      }
+
+      attributes {
+        criticality {
+          type = "MEDIUM"
+        }
+
+        environment {
+          type = "TEST"
+        }
+
+        developer_owners {
+          display_name = "Updated Example Developer"
+          email        = "updated-developer@example.com"
+
+          channel {
+            uri = "https://example.com/channels/dev-updated"
+          }
+        }
+
+        operator_owners {
+          display_name = "Updated Example Operator"
+          email        = "updated-operator@example.com"
+
+          channel {
+            uri = "https://example.com/channels/ops-updated"
+          }
+        }
+
+        business_owners {
+          display_name = "Updated Example Business Owner"
+          email        = "updated-business@example.com"
+
+          channel {
+            uri = "https://example.com/channels/biz-updated"
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDesignCenterApplication_designcenterApplicationCompositeUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_design_center_application" "example" {
+  project           = "%{project}"
+  location          = "us-central1"
+  space             = "%{space}"
+  application_id    = "%{application_id}"
+  deployment_region = "us-central1"
+
+  source {
+    application_template_revision = "%{application_template_revision_uri}"
+  }
+
+  scope {
+    type = "REGIONAL"
+  }
+
+  component_parameters {
+    component = "%{component}"
+
+    parameters {
+      key   = "location"
+      value = jsonencode("us-central1")
+    }
+
+    application_info {
+      apphub_application_id = "%{apphub_application_id}"
+      deployment_region     = "us-central1"
+
+      scope {
+        type = "REGIONAL"
+      }
+
+      attributes {
+        developer_owners {
+          email = "updated-developer@example.com"
+        }
+
+        operator_owners {
+          email = "updated-operator@example.com"
+        }
+
+        business_owners {
+          email = "updated-business@example.com"
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDesignCenterApplication_designcenterApplicationCompositeUnsetOwnersExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_design_center_application" "example" {
+  project           = "%{project}"
+  location          = "us-central1"
+  space             = "%{space}"
+  application_id    = "%{application_id}"
+  deployment_region = "us-central1"
+
+  source {
+    application_template_revision = "%{application_template_revision_uri}"
+  }
+
+  scope {
+    type = "REGIONAL"
+  }
+
+  component_parameters {
+    component = "%{component}"
+
+    parameters {
+      key   = "location"
+      value = jsonencode("us-central1")
+    }
+
+    application_info {
+      apphub_application_id = "%{apphub_application_id}"
+      deployment_region     = "us-central1"
+
+      scope {
+        type = "REGIONAL"
+      }
+
+      attributes {
+        criticality {
+          type = "LOW"
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDesignCenterApplication_designcenterApplicationCompositeMinimalExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_design_center_application" "example" {
+  project           = "%{project}"
+  location          = "us-central1"
+  space             = "%{space}"
+  application_id    = "%{application_id}"
+  deployment_region = "us-central1"
+
+  source {
+    application_template_revision = "%{application_template_revision_uri}"
+  }
+
+  scope {
+    type = "REGIONAL"
+  }
+
+  component_parameters {
+    component = "%{component}"
+
+    parameters {
+      key   = "location"
+      value = jsonencode("us-central1")
+    }
+
+    application_info {
+      apphub_application_id = "%{apphub_application_id}"
+      deployment_region     = "us-central1"
+
+      scope {
+        type = "REGIONAL"
+      }
     }
   }
 }
