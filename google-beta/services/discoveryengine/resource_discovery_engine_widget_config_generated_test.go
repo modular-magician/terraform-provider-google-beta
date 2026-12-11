@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -60,9 +61,27 @@ func TestAccDiscoveryEngineWidgetConfig_discoveryengineWidgetconfigBasicExample(
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"data_store_id": "tf-test-data-store-id" + randomSuffix,
-		"engine_id":     "tf-test-engine-id" + randomSuffix,
-		"random_suffix": randomSuffix,
+		"data_store_id":       "tf-test-data-store-id" + randomSuffix,
+		"display_name":        "default-widget-config",
+		"enable_result_score": false,
+		"engine_id":           "tf-test-engine-id" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"data_store_id":       "tf-test-data-store-id" + randomSuffix,
+		"display_name":        "updated-widget-config",
+		"enable_result_score": true,
+		"engine_id":           "tf-test-engine-id" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"data_store_id":       "tf-test-data-store-id" + randomSuffix,
+		"display_name":        "updated-widget-config",
+		"enable_result_score": nil,
+		"engine_id":           "tf-test-engine-id" + randomSuffix,
+		"random_suffix":       randomSuffix,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -71,6 +90,46 @@ func TestAccDiscoveryEngineWidgetConfig_discoveryengineWidgetconfigBasicExample(
 		Steps: []resource.TestStep{
 			{
 				Config: testAccDiscoveryEngineWidgetConfig_discoveryengineWidgetconfigBasicExample(context),
+			},
+			{
+				ResourceName:            "google_discovery_engine_widget_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"collection_id", "engine_id", "location", "widget_config_id"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_widget_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDiscoveryEngineWidgetConfig_discoveryengineWidgetconfigBasicExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_discovery_engine_widget_config.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_discovery_engine_widget_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"collection_id", "engine_id", "location", "widget_config_id"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_widget_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDiscoveryEngineWidgetConfig_discoveryengineWidgetconfigBasicExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_discovery_engine_widget_config.basic", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_discovery_engine_widget_config.basic",
@@ -115,6 +174,8 @@ resource "google_discovery_engine_search_engine" "basic" {
 resource "google_discovery_engine_widget_config" "basic" {
   location                            = google_discovery_engine_search_engine.basic.location
   engine_id                           = google_discovery_engine_search_engine.basic.engine_id
+  display_name                        = "%{display_name}"
+  enable_result_score                 = %{enable_result_score}
   access_settings {
     enable_web_app                    = true
     workforce_identity_pool_provider  = "locations/global/workforcePools/workforce-pool-id/providers/workforce-pool-provider"
