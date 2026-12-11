@@ -81,7 +81,7 @@ func TestAccVertexAiAadAgentAnomalyDetectionScope_vertexAiAgentAnomalyDetectionS
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
-		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
 		CheckDestroy:             testAccCheckVertexAiAadAgentAnomalyDetectionScopeDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
@@ -106,7 +106,6 @@ func TestAccVertexAiAadAgentAnomalyDetectionScope_vertexAiAgentAnomalyDetectionS
 func testAccVertexAiAadAgentAnomalyDetectionScope_vertexAiAgentAnomalyDetectionScopeBasicExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_logging_project_bucket_config" "%{log_bucket_id}" {
-  provider         = google-beta
   project          = data.google_project.project.project_id
   location         = "us"
   retention_days   = 30
@@ -115,7 +114,6 @@ resource "google_logging_project_bucket_config" "%{log_bucket_id}" {
 }
 
 resource "google_vertex_ai_agent_anomaly_detection_scope" "scope" {
-  provider                         = google-beta
   region                           = "us"
   agent_anomaly_detection_scope_id = "%{scope_id}"
   display_name                     = "Basic AAD scope"
@@ -132,7 +130,6 @@ resource "google_vertex_ai_agent_anomaly_detection_scope" "scope" {
 }
 
 data "google_project" "project" {
-  provider = google-beta
 }
 `, context)
 }

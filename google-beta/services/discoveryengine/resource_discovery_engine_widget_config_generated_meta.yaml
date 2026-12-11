@@ -17,6 +17,8 @@ fields:
     - field: collection_id
       provider_only: true
     - api_field: configId
+    - api_field: displayName
+    - api_field: enableResultScore
     - field: engine_id
       provider_only: true
     - api_field: homepageSetting.shortcuts.destinationUri
@@ -25,6 +27,7 @@ fields:
     - field: location
       provider_only: true
     - api_field: name
+    - api_field: solutionType
     - api_field: uiBranding.logo.url
     - api_field: uiSettings.dataStoreUiConfigs.facetField.displayName
     - api_field: uiSettings.dataStoreUiConfigs.facetField.field
