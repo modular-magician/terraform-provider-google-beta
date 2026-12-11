@@ -127,16 +127,10 @@ resource "google_logging_metric" "logging_metric" {
 
 
 ```hcl
-resource "google_logging_project_bucket_config" "logging_metric" {
-    location  = "global"
-    project   = "my-project-name"
-    bucket_id = "_Default"
-}
-
 resource "google_logging_metric" "logging_metric" {
   name        = "my-(custom)/metric"
   filter      = "resource.type=gae_app AND severity>=ERROR"
-  bucket_name = google_logging_project_bucket_config.logging_metric.name
+  bucket_name = "projects/my-project-name/locations/global/buckets/_Default"
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">

@@ -43,7 +43,6 @@ resource "google_scc_event_threat_detection_custom_module" "example" {
   display_name = "basic_custom_module"
   enablement_state = "ENABLED"
   type = "CONFIGURABLE_BAD_IP"
-  description = "My Event Threat Detection Custom Module"
   config = jsonencode({
     "metadata": {
       "severity": "LOW",

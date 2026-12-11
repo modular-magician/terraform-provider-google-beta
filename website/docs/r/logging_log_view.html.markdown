@@ -35,16 +35,11 @@ To get more information about LogView, see:
 
 
 ```hcl
-resource "google_logging_project_bucket_config" "logging_log_view" {
-    project        = "my-project-name"
-    location       = "global"
-    retention_days = 30
-    bucket_id      = "_Default"
-}
-
 resource "google_logging_log_view" "logging_log_view" {
   name        = "my-view"
-  bucket      = google_logging_project_bucket_config.logging_log_view.id
+  parent      = "projects/my-project-name"
+  location    = "global"
+  bucket      = "_Default"
   description = "A logging view configured with Terraform"
   filter      = "SOURCE(\"projects/myproject\") AND resource.type = \"gce_instance\" AND LOG_ID(\"stdout\")"
 }
