@@ -521,13 +521,14 @@ This field may only be specified when signedRequestMode is set to REQUIRE_TOKENS
 																			Elem: &schema.Resource{
 																				Schema: map[string]*schema.Schema{
 																					"actions": {
-																						Type:        schema.TypeList,
-																						Required:    true,
-																						Description: `The actions to take to add signatures to responses. Possible values: ["GENERATE_COOKIE", "GENERATE_TOKEN_HLS_COOKIELESS", "PROPAGATE_TOKEN_HLS_COOKIELESS"]`,
-																						MaxItems:    1,
+																						Type:     schema.TypeList,
+																						Required: true,
+																						Description: `The actions to take to add signatures to responses.
+Possible values include 'GENERATE_COOKIE', 'GENERATE_TOKEN_HLS_COOKIELESS', 'PROPAGATE_TOKEN_HLS_COOKIELESS', 'PROPAGATE_TOKEN_DASH_COOKIELESS', and 'GENERATE_TOKEN_DASH_COOKIELESS'.
+See [SignatureAction](https://docs.cloud.google.com/media-cdn/docs/reference/rest/v1/projects.locations.edgeCacheServices#signatureaction) for the full list of supported values.`,
+																						MaxItems: 1,
 																						Elem: &schema.Schema{
-																							Type:         schema.TypeString,
-																							ValidateFunc: verify.ValidateEnum([]string{"GENERATE_COOKIE", "GENERATE_TOKEN_HLS_COOKIELESS", "PROPAGATE_TOKEN_HLS_COOKIELESS"}),
+																							Type: schema.TypeString,
 																						},
 																					},
 																					"copied_parameters": {
@@ -551,7 +552,7 @@ Only the following parameters may be copied:
 
 You may specify up to 6 parameters to copy.  A given parameter is be copied only if the parameter exists in the verified token.  Parameter names are matched exactly as specified.  The order of the parameters does not matter.  Duplicates are not allowed.
 
-This field may only be specified when the GENERATE_COOKIE or GENERATE_TOKEN_HLS_COOKIELESS actions are specified.`,
+This field may only be specified when the 'GENERATE_COOKIE', 'GENERATE_TOKEN_HLS_COOKIELESS', or 'GENERATE_TOKEN_DASH_COOKIELESS' actions are specified.`,
 																						Elem: &schema.Schema{
 																							Type: schema.TypeString,
 																						},
@@ -566,7 +567,7 @@ The following are both valid paths to an EdgeCacheKeyset resource:
   * 'projects/project/locations/global/edgeCacheKeysets/yourKeyset'
   * 'yourKeyset'
 
-This must be specified when the GENERATE_COOKIE or GENERATE_TOKEN_HLS_COOKIELESS actions are specified.  This field may not be specified otherwise.`,
+This must be specified when the 'GENERATE_COOKIE', 'GENERATE_TOKEN_HLS_COOKIELESS', or 'GENERATE_TOKEN_DASH_COOKIELESS' actions are specified. This field may not be specified otherwise.`,
 																					},
 																					"token_query_parameter": {
 																						Type:     schema.TypeString,
@@ -577,7 +578,7 @@ If not specified, defaults to 'edge-cache-token'.
 
 If specified, the name must be 1-64 characters long and match the regular expression '[a-zA-Z]([a-zA-Z0-9_-])*' which means the first character must be a letter, and all following characters must be a dash, underscore, letter or digit.
 
-This field may only be set when the GENERATE_TOKEN_HLS_COOKIELESS or PROPAGATE_TOKEN_HLS_COOKIELESS actions are specified.`,
+This field may only be set when the 'GENERATE_TOKEN_HLS_COOKIELESS', 'GENERATE_TOKEN_DASH_COOKIELESS', 'PROPAGATE_TOKEN_HLS_COOKIELESS', or 'PROPAGATE_TOKEN_DASH_COOKIELESS' actions are specified.`,
 																					},
 																					"token_ttl": {
 																						Type:     schema.TypeString,
@@ -588,7 +589,7 @@ Defaults to '86400s' (1 day).
 
 The TTL must be >= 0 and <= 604,800 seconds (1 week).
 
-This field may only be specified when the GENERATE_COOKIE or GENERATE_TOKEN_HLS_COOKIELESS actions are specified.
+This field may only be specified when the 'GENERATE_COOKIE', 'GENERATE_TOKEN_HLS_COOKIELESS', or 'GENERATE_TOKEN_DASH_COOKIELESS' actions are specified.
 
 A duration in seconds with up to nine fractional digits, terminated by 's'. Example: "3.5s".`,
 																					},
