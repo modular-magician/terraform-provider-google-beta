@@ -870,9 +870,11 @@ resource "google_workstations_workstation_config" "default" {
   persistent_directories {
     mount_path = "/home"
     gce_hd {
-      size_gb         = 200
-      reclaim_policy  = "DELETE"
-      archive_timeout = "3600s"
+      size_gb                = 200
+      reclaim_policy         = "DELETE"
+      archive_timeout        = "3600s"
+      provisioned_iops       = 3000
+      provisioned_throughput = 140
     }
   }
 }
@@ -1492,6 +1494,18 @@ The following arguments are supported:
 * `archive_timeout` -
   (Optional)
   How long to wait before converting the disk into a snapshot.
+
+* `provisioned_iops` -
+  (Optional)
+  Indicates how many IOPS to provision for the disk. This sets the number of
+  I/O operations per second that the disk can handle. Values must be between
+  3,000 and 100,000.
+
+* `provisioned_throughput` -
+  (Optional)
+  Indicates how much throughput to provision for the disk. This sets the number
+  of throughput MB per second that the disk can handle. Values must be between
+  1 and 2,400.
 
 <a name="nested_ephemeral_directories"></a>The `ephemeral_directories` block supports:
 

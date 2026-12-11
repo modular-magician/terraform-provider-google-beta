@@ -137,6 +137,7 @@ type ProviderModel struct {
 	DeveloperConnectCustomEndpoint         types.String `tfsdk:"developer_connect_custom_endpoint"`
 	DialogflowCustomEndpoint               types.String `tfsdk:"dialogflow_custom_endpoint"`
 	DialogflowCXCustomEndpoint             types.String `tfsdk:"dialogflow_cx_custom_endpoint"`
+	Dialogflowv2CustomEndpoint             types.String `tfsdk:"dialogflowv2_custom_endpoint"`
 	DiscoveryEngineCustomEndpoint          types.String `tfsdk:"discovery_engine_custom_endpoint"`
 	DNSCustomEndpoint                      types.String `tfsdk:"dns_custom_endpoint"`
 	DocumentAICustomEndpoint               types.String `tfsdk:"document_ai_custom_endpoint"`
@@ -145,6 +146,7 @@ type ProviderModel struct {
 	EdgenetworkCustomEndpoint              types.String `tfsdk:"edgenetwork_custom_endpoint"`
 	EssentialContactsCustomEndpoint        types.String `tfsdk:"essential_contacts_custom_endpoint"`
 	EventarcCustomEndpoint                 types.String `tfsdk:"eventarc_custom_endpoint"`
+	FaultInjectionTestingCustomEndpoint    types.String `tfsdk:"fault_injection_testing_custom_endpoint"`
 	FilestoreCustomEndpoint                types.String `tfsdk:"filestore_custom_endpoint"`
 	FirebaseCustomEndpoint                 types.String `tfsdk:"firebase_custom_endpoint"`
 	FirebaseAILogicCustomEndpoint          types.String `tfsdk:"firebase_ai_logic_custom_endpoint"`
