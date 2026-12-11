@@ -1141,9 +1141,11 @@ The following arguments are supported:
   Structure is [documented below](#nested_max_stream_duration).
 
 * `network_pass_through_lb_traffic_policy` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional, [Beta](../guides/provider_versions.html.markdown), Deprecated)
   Configures traffic steering properties of internal passthrough Network Load Balancers.
   Structure is [documented below](#nested_network_pass_through_lb_traffic_policy).
+
+  ~> **Warning:** `network_pass_through_lb_traffic_policy` is deprecated and will be removed in a future major release. This field is only supported on regional internal passthrough Network Load Balancers; use `google_compute_region_backend_service` instead.
 
 * `dynamic_forwarding` -
   (Optional)

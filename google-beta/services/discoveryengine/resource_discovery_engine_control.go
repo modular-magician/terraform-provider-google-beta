@@ -218,6 +218,7 @@ only be one of "global", "us" and "eu".`,
 									"control_point": {
 										Type:        schema.TypeList,
 										Optional:    true,
+										Deprecated:  "`control_point` is deprecated and will be removed in a future major release. Use `control_points` instead.",
 										Description: `The control points used to define the curve.`,
 										MaxItems:    1,
 										Elem: &schema.Resource{
@@ -232,6 +233,33 @@ only be one of "global", "us" and "eu".`,
 													Optional: true,
 													Description: `The value between -1 to 1 by which to boost the score if the attributeValue
 evaluates to the value specified above.`,
+												},
+											},
+										},
+									},
+									"control_points": {
+										Type:     schema.TypeList,
+										Optional: true,
+										Description: `The control points used to define the curve. The monotonic function
+(defined through the interpolation_type above) passes through the
+control points listed here.`,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"attribute_value": {
+													Type:     schema.TypeString,
+													Optional: true,
+													Description: `Can be one of:
+1. The numerical field value.
+2. The duration spec for freshness:
+The value must be formatted as an XSD 'dayTimeDuration' value (a
+restricted subset of an ISO 8601 duration value). The pattern for
+this is: '[nD][T[nH][nM][nS]]'.`,
+												},
+												"boost_amount": {
+													Type:     schema.TypeFloat,
+													Optional: true,
+													Description: `The value between -1 to 1 by which to boost the score if the
+attribute_value evaluates to the value specified above.`,
 												},
 											},
 										},
@@ -1125,6 +1153,8 @@ func flattenDiscoveryEngineControlBoostActionInterpolationBoostSpec(v interface{
 		flattenDiscoveryEngineControlBoostActionInterpolationBoostSpecInterpolationType(original["interpolationType"], d, config)
 	transformed["control_point"] =
 		flattenDiscoveryEngineControlBoostActionInterpolationBoostSpecControlPoint(original["controlPoint"], d, config)
+	transformed["control_points"] =
+		flattenDiscoveryEngineControlBoostActionInterpolationBoostSpecControlPoints(original["controlPoints"], d, config)
 	return []interface{}{transformed}
 }
 func flattenDiscoveryEngineControlBoostActionInterpolationBoostSpecFieldName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1159,6 +1189,34 @@ func flattenDiscoveryEngineControlBoostActionInterpolationBoostSpecControlPointA
 }
 
 func flattenDiscoveryEngineControlBoostActionInterpolationBoostSpecControlPointBoostAmount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDiscoveryEngineControlBoostActionInterpolationBoostSpecControlPoints(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"attribute_value": flattenDiscoveryEngineControlBoostActionInterpolationBoostSpecControlPointsAttributeValue(original["attributeValue"], d, config),
+			"boost_amount":    flattenDiscoveryEngineControlBoostActionInterpolationBoostSpecControlPointsBoostAmount(original["boostAmount"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenDiscoveryEngineControlBoostActionInterpolationBoostSpecControlPointsAttributeValue(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDiscoveryEngineControlBoostActionInterpolationBoostSpecControlPointsBoostAmount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1515,6 +1573,13 @@ func expandDiscoveryEngineControlBoostActionInterpolationBoostSpec(v interface{}
 		transformed["controlPoint"] = transformedControlPoint
 	}
 
+	transformedControlPoints, err := expandDiscoveryEngineControlBoostActionInterpolationBoostSpecControlPoints(original["control_points"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedControlPoints); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["controlPoints"] = transformedControlPoints
+	}
+
 	return transformed, nil
 }
 
@@ -1564,6 +1629,46 @@ func expandDiscoveryEngineControlBoostActionInterpolationBoostSpecControlPointAt
 }
 
 func expandDiscoveryEngineControlBoostActionInterpolationBoostSpecControlPointBoostAmount(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDiscoveryEngineControlBoostActionInterpolationBoostSpecControlPoints(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedAttributeValue, err := expandDiscoveryEngineControlBoostActionInterpolationBoostSpecControlPointsAttributeValue(original["attribute_value"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedAttributeValue); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["attributeValue"] = transformedAttributeValue
+		}
+
+		transformedBoostAmount, err := expandDiscoveryEngineControlBoostActionInterpolationBoostSpecControlPointsBoostAmount(original["boost_amount"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedBoostAmount); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["boostAmount"] = transformedBoostAmount
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandDiscoveryEngineControlBoostActionInterpolationBoostSpecControlPointsAttributeValue(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDiscoveryEngineControlBoostActionInterpolationBoostSpecControlPointsBoostAmount(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
