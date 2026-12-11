@@ -310,6 +310,23 @@ full access to the cluster.`,
 					},
 				},
 			},
+			"binary_authorization": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `Binary Authorization related configurations.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"evaluation_mode": {
+							Type:         schema.TypeString,
+							Optional:     true,
+							ValidateFunc: verify.ValidateEnum([]string{"DISABLED", "PROJECT_SINGLETON_POLICY_ENFORCE", ""}),
+							Description:  `Mode of operation for binauthz policy evaluation. Default value: "DISABLED" Possible values: ["DISABLED", "PROJECT_SINGLETON_POLICY_ENFORCE"]`,
+							Default:      "DISABLED",
+						},
+					},
+				},
+			},
 			"dataplane_v2": {
 				Type:        schema.TypeList,
 				Computed:    true,
@@ -327,6 +344,13 @@ full access to the cluster.`,
 							Type:        schema.TypeBool,
 							Optional:    true,
 							Description: `Enables Dataplane V2.`,
+						},
+						"forward_mode": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Description: `Configure ForwardMode for Dataplane v2. Allowed values are 'dsr' and 'snat'.
+Requires 'dataplane_v2_enabled' to be set to 'true'.
+See [API documentation](https://cloud.google.com/kubernetes-engine/distributed-cloud/reference/on-prem-api/rest/v1/projects.locations.vmwareClusters#vmwaredataplanev2config) for details.`,
 						},
 						"windows_dataplane_v2_enabled": {
 							Type:        schema.TypeBool,
@@ -1105,6 +1129,12 @@ func resourceGkeonpremVmwareClusterCreate(d *schema.ResourceData, meta interface
 	} else if v, ok := d.GetOkExists("enable_control_plane_v2"); !tpgresource.IsEmptyValue(reflect.ValueOf(enableControlPlaneV2Prop)) && (ok || !reflect.DeepEqual(v, enableControlPlaneV2Prop)) {
 		obj["enableControlPlaneV2"] = enableControlPlaneV2Prop
 	}
+	binaryAuthorizationProp, err := expandGkeonpremVmwareClusterBinaryAuthorization(d.Get("binary_authorization"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("binary_authorization"); !tpgresource.IsEmptyValue(reflect.ValueOf(binaryAuthorizationProp)) && (ok || !reflect.DeepEqual(v, binaryAuthorizationProp)) {
+		obj["binaryAuthorization"] = binaryAuthorizationProp
+	}
 	enableAdvancedClusterProp, err := expandGkeonpremVmwareClusterEnableAdvancedCluster(d.Get("enable_advanced_cluster"), d, config)
 	if err != nil {
 		return err
@@ -1434,6 +1464,12 @@ func resourceGkeonpremVmwareClusterUpdate(d *schema.ResourceData, meta interface
 	} else if v, ok := d.GetOkExists("enable_control_plane_v2"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, enableControlPlaneV2Prop)) {
 		obj["enableControlPlaneV2"] = enableControlPlaneV2Prop
 	}
+	binaryAuthorizationProp, err := expandGkeonpremVmwareClusterBinaryAuthorization(d.Get("binary_authorization"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("binary_authorization"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, binaryAuthorizationProp)) {
+		obj["binaryAuthorization"] = binaryAuthorizationProp
+	}
 	enableAdvancedClusterProp, err := expandGkeonpremVmwareClusterEnableAdvancedCluster(d.Get("enable_advanced_cluster"), d, config)
 	if err != nil {
 		return err
@@ -1520,6 +1556,10 @@ func resourceGkeonpremVmwareClusterUpdate(d *schema.ResourceData, meta interface
 
 	if d.HasChange("enable_control_plane_v2") {
 		updateMask = append(updateMask, "enableControlPlaneV2")
+	}
+
+	if d.HasChange("binary_authorization") {
+		updateMask = append(updateMask, "binaryAuthorization")
 	}
 
 	if d.HasChange("enable_advanced_cluster") {
@@ -2282,6 +2322,8 @@ func flattenGkeonpremVmwareClusterDataplaneV2(v interface{}, d *schema.ResourceD
 		flattenGkeonpremVmwareClusterDataplaneV2WindowsDataplaneV2Enabled(original["windowsDataplaneV2Enabled"], d, config)
 	transformed["advanced_networking"] =
 		flattenGkeonpremVmwareClusterDataplaneV2AdvancedNetworking(original["advancedNetworking"], d, config)
+	transformed["forward_mode"] =
+		flattenGkeonpremVmwareClusterDataplaneV2ForwardMode(original["forwardMode"], d, config)
 	return []interface{}{transformed}
 }
 func flattenGkeonpremVmwareClusterDataplaneV2DataplaneV2Enabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2293,6 +2335,10 @@ func flattenGkeonpremVmwareClusterDataplaneV2WindowsDataplaneV2Enabled(v interfa
 }
 
 func flattenGkeonpremVmwareClusterDataplaneV2AdvancedNetworking(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGkeonpremVmwareClusterDataplaneV2ForwardMode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2435,6 +2481,23 @@ func flattenGkeonpremVmwareClusterValidationCheckScenario(v interface{}, d *sche
 }
 
 func flattenGkeonpremVmwareClusterEnableControlPlaneV2(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGkeonpremVmwareClusterBinaryAuthorization(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["evaluation_mode"] =
+		flattenGkeonpremVmwareClusterBinaryAuthorizationEvaluationMode(original["evaluationMode"], d, config)
+	return []interface{}{transformed}
+}
+func flattenGkeonpremVmwareClusterBinaryAuthorizationEvaluationMode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -3499,6 +3562,13 @@ func expandGkeonpremVmwareClusterDataplaneV2(v interface{}, d tpgresource.Terraf
 		transformed["advancedNetworking"] = transformedAdvancedNetworking
 	}
 
+	transformedForwardMode, err := expandGkeonpremVmwareClusterDataplaneV2ForwardMode(original["forward_mode"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedForwardMode); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["forwardMode"] = transformedForwardMode
+	}
+
 	return transformed, nil
 }
 
@@ -3511,6 +3581,10 @@ func expandGkeonpremVmwareClusterDataplaneV2WindowsDataplaneV2Enabled(v interfac
 }
 
 func expandGkeonpremVmwareClusterDataplaneV2AdvancedNetworking(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGkeonpremVmwareClusterDataplaneV2ForwardMode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -3596,6 +3670,32 @@ func expandGkeonpremVmwareClusterAuthorizationAdminUsersUsername(v interface{}, 
 }
 
 func expandGkeonpremVmwareClusterEnableControlPlaneV2(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGkeonpremVmwareClusterBinaryAuthorization(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedEvaluationMode, err := expandGkeonpremVmwareClusterBinaryAuthorizationEvaluationMode(original["evaluation_mode"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEvaluationMode); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["evaluationMode"] = transformedEvaluationMode
+	}
+
+	return transformed, nil
+}
+
+func expandGkeonpremVmwareClusterBinaryAuthorizationEvaluationMode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -3798,6 +3898,9 @@ func ResourceGkeonpremVmwareClusterFlatten(d *schema.ResourceData, meta interfac
 		return fmt.Errorf("Error reading VmwareCluster: %s", err)
 	}
 	if err = d.Set("enable_control_plane_v2", flattenGkeonpremVmwareClusterEnableControlPlaneV2(res["enableControlPlaneV2"], d, config)); err != nil {
+		return fmt.Errorf("Error reading VmwareCluster: %s", err)
+	}
+	if err = d.Set("binary_authorization", flattenGkeonpremVmwareClusterBinaryAuthorization(res["binaryAuthorization"], d, config)); err != nil {
 		return fmt.Errorf("Error reading VmwareCluster: %s", err)
 	}
 	if err = d.Set("enable_advanced_cluster", flattenGkeonpremVmwareClusterEnableAdvancedCluster(res["enableAdvancedCluster"], d, config)); err != nil {
