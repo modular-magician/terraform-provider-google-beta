@@ -69,6 +69,8 @@ func TestAccComputeTargetSslProxy_targetSslProxyBasicExample(t *testing.T) {
 		"random_suffix":         randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/targetSslProxies", compute.ComputeTargetSslProxyApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -142,7 +144,7 @@ func testAccCheckComputeTargetSslProxyDestroyProducer(t *testing.T) func(s *terr
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/global/targetSslProxies/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/global/targetSslProxies/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -154,11 +156,12 @@ func testAccCheckComputeTargetSslProxyDestroyProducer(t *testing.T) func(s *terr
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeTargetSslProxyApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeTargetSslProxy still exists at %s", url)
