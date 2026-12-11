@@ -171,7 +171,7 @@ Format: projects/{{project}}/locations/{{location}}/buckets/{{bucket}}/datasets/
 				Type:        schema.TypeString,
 				Required:    true,
 				ForceNew:    true,
-				Description: `The region of the AgentAnomalyDetectionScope, e.g. us-central1.`,
+				Description: `The region of the AgentAnomalyDetectionScope, e.g. us or eu.`,
 			},
 			"auto_enroll": {
 				Type:     schema.TypeBool,

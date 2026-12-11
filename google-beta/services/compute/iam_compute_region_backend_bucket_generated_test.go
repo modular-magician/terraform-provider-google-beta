@@ -30,7 +30,7 @@ import (
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
-	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/storage"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 )
@@ -58,6 +58,8 @@ func TestAccComputeRegionBackendBucketIamBindingGenerated(t *testing.T) {
 		"condition_title_no_desc": "expires_after_2019_12_31-no-description",
 		"condition_expr_no_desc":  `request.time < timestamp(\"2020-01-01T00:00:00Z\")`,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendBuckets", compute.ComputeRegionBackendBucketApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -103,6 +105,8 @@ func TestAccComputeRegionBackendBucketIamMemberGenerated(t *testing.T) {
 		"condition_expr_no_desc":  `request.time < timestamp(\"2020-01-01T00:00:00Z\")`,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendBuckets", compute.ComputeRegionBackendBucketApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		TerraformVersionChecks: []tfversion.TerraformVersionCheck{
 			tfversion.RequireAbove(tfversion.Version1_12_0), // resource identity min version
@@ -144,6 +148,8 @@ func TestAccComputeRegionBackendBucketIamPolicyGenerated(t *testing.T) {
 		"condition_title_no_desc": "expires_after_2019_12_31-no-description",
 		"condition_expr_no_desc":  `request.time < timestamp(\"2020-01-01T00:00:00Z\")`,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendBuckets", compute.ComputeRegionBackendBucketApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -189,6 +195,8 @@ func TestAccComputeRegionBackendBucketIamBindingGenerated_withCondition(t *testi
 		"condition_expr_no_desc":  `request.time < timestamp(\"2020-01-01T00:00:00Z\")`,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendBuckets", compute.ComputeRegionBackendBucketApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -224,6 +232,8 @@ func TestAccComputeRegionBackendBucketIamBindingGenerated_withAndWithoutConditio
 		"condition_title_no_desc": "expires_after_2019_12_31-no-description",
 		"condition_expr_no_desc":  `request.time < timestamp(\"2020-01-01T00:00:00Z\")`,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendBuckets", compute.ComputeRegionBackendBucketApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -271,6 +281,8 @@ func TestAccComputeRegionBackendBucketIamMemberGenerated_withCondition(t *testin
 		"condition_expr_no_desc":  `request.time < timestamp(\"2020-01-01T00:00:00Z\")`,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendBuckets", compute.ComputeRegionBackendBucketApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -306,6 +318,8 @@ func TestAccComputeRegionBackendBucketIamMemberGenerated_withAndWithoutCondition
 		"condition_title_no_desc": "expires_after_2019_12_31-no-description",
 		"condition_expr_no_desc":  `request.time < timestamp(\"2020-01-01T00:00:00Z\")`,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendBuckets", compute.ComputeRegionBackendBucketApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -352,6 +366,8 @@ func TestAccComputeRegionBackendBucketIamPolicyGenerated_withCondition(t *testin
 		"condition_title_no_desc": "expires_after_2019_12_31-no-description",
 		"condition_expr_no_desc":  `request.time < timestamp(\"2020-01-01T00:00:00Z\")`,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendBuckets", compute.ComputeRegionBackendBucketApiVersion)
 
 	// Test should have 2 bindings: one with a description and one without. Any < chars are converted to a unicode character by the API.
 	expectedPolicyData := acctest.Nprintf(`{"bindings":[{"condition":{"description":"%{condition_desc}","expression":"%{condition_expr}","title":"%{condition_title}"},"members":["user:admin@hashicorptest.com"],"role":"%{role}"},{"condition":{"expression":"%{condition_expr}","title":"%{condition_title}-no-description"},"members":["user:admin@hashicorptest.com"],"role":"%{role}"}]}`, context)
