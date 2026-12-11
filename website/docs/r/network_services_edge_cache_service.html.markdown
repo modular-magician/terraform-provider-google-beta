@@ -951,7 +951,8 @@ The following arguments are supported:
 * `actions` -
   (Required)
   The actions to take to add signatures to responses.
-  Each value may be one of: `GENERATE_COOKIE`, `GENERATE_TOKEN_HLS_COOKIELESS`, `PROPAGATE_TOKEN_HLS_COOKIELESS`.
+  Possible values include `GENERATE_COOKIE`, `GENERATE_TOKEN_HLS_COOKIELESS`, `PROPAGATE_TOKEN_HLS_COOKIELESS`, `PROPAGATE_TOKEN_DASH_COOKIELESS`, and `GENERATE_TOKEN_DASH_COOKIELESS`.
+  See [SignatureAction](https://docs.cloud.google.com/media-cdn/docs/reference/rest/v1/projects.locations.edgeCacheServices#signatureaction) for the full list of supported values.
 
 * `keyset` -
   (Optional)
@@ -959,14 +960,14 @@ The following arguments are supported:
   The following are both valid paths to an EdgeCacheKeyset resource:
     * `projects/project/locations/global/edgeCacheKeysets/yourKeyset`
     * `yourKeyset`
-  This must be specified when the GENERATE_COOKIE or GENERATE_TOKEN_HLS_COOKIELESS actions are specified.  This field may not be specified otherwise.
+  This must be specified when the `GENERATE_COOKIE`, `GENERATE_TOKEN_HLS_COOKIELESS`, or `GENERATE_TOKEN_DASH_COOKIELESS` actions are specified. This field may not be specified otherwise.
 
 * `token_ttl` -
   (Optional)
   The duration the token is valid starting from the moment the token is first generated.
   Defaults to `86400s` (1 day).
   The TTL must be >= 0 and <= 604,800 seconds (1 week).
-  This field may only be specified when the GENERATE_COOKIE or GENERATE_TOKEN_HLS_COOKIELESS actions are specified.
+  This field may only be specified when the `GENERATE_COOKIE`, `GENERATE_TOKEN_HLS_COOKIELESS`, or `GENERATE_TOKEN_DASH_COOKIELESS` actions are specified.
   A duration in seconds with up to nine fractional digits, terminated by 's'. Example: "3.5s".
 
 * `token_query_parameter` -
@@ -974,7 +975,7 @@ The following arguments are supported:
   The query parameter in which to put the generated token.
   If not specified, defaults to `edge-cache-token`.
   If specified, the name must be 1-64 characters long and match the regular expression `[a-zA-Z]([a-zA-Z0-9_-])*` which means the first character must be a letter, and all following characters must be a dash, underscore, letter or digit.
-  This field may only be set when the GENERATE_TOKEN_HLS_COOKIELESS or PROPAGATE_TOKEN_HLS_COOKIELESS actions are specified.
+  This field may only be set when the `GENERATE_TOKEN_HLS_COOKIELESS`, `GENERATE_TOKEN_DASH_COOKIELESS`, `PROPAGATE_TOKEN_HLS_COOKIELESS`, or `PROPAGATE_TOKEN_DASH_COOKIELESS` actions are specified.
 
 * `copied_parameters` -
   (Optional)
@@ -992,7 +993,7 @@ The following arguments are supported:
     * `payload`
     * `Headers`
   You may specify up to 6 parameters to copy.  A given parameter is be copied only if the parameter exists in the verified token.  Parameter names are matched exactly as specified.  The order of the parameters does not matter.  Duplicates are not allowed.
-  This field may only be specified when the GENERATE_COOKIE or GENERATE_TOKEN_HLS_COOKIELESS actions are specified.
+  This field may only be specified when the `GENERATE_COOKIE`, `GENERATE_TOKEN_HLS_COOKIELESS`, or `GENERATE_TOKEN_DASH_COOKIELESS` actions are specified.
 
 <a name="nested_routing_path_matcher_route_rule_route_action_url_rewrite"></a>The `url_rewrite` block supports:
 

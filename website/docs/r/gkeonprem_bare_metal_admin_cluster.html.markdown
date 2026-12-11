@@ -242,6 +242,12 @@ resource "google_gkeonprem_bare_metal_admin_cluster" "admin-cluster-basic" {
     uri = "test proxy uri"
     no_proxy = ["127.0.0.1"]
   }
+  os_environment_config {
+    package_repo_excluded = true
+  }
+  binary_authorization {
+    evaluation_mode = "PROJECT_SINGLETON_POLICY_ENFORCE"
+  }
 }
 ```
 
@@ -330,6 +336,16 @@ The following arguments are supported:
   (Optional)
   Specifies the security related settings for the Bare Metal User Cluster.
   Structure is [documented below](#nested_security_config).
+
+* `os_environment_config` -
+  (Optional)
+  OS environment related configurations.
+  Structure is [documented below](#nested_os_environment_config).
+
+* `binary_authorization` -
+  (Optional)
+  Binary Authorization related configurations.
+  Structure is [documented below](#nested_binary_authorization).
 
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
@@ -753,6 +769,21 @@ The following arguments are supported:
 * `username` -
   (Required)
   The name of the user, e.g. `my-gcp-id@gmail.com`.
+
+<a name="nested_os_environment_config"></a>The `os_environment_config` block supports:
+
+* `package_repo_excluded` -
+  (Required)
+  Whether the package repo should not be included when initializing
+  bare metal machines.
+
+<a name="nested_binary_authorization"></a>The `binary_authorization` block supports:
+
+* `evaluation_mode` -
+  (Optional)
+  Mode of operation for binauthz policy evaluation.
+  Default value is `DISABLED`.
+  Possible values are: `DISABLED`, `PROJECT_SINGLETON_POLICY_ENFORCE`.
 
 ## Attributes Reference
 
