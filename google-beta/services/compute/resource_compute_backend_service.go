@@ -1218,6 +1218,7 @@ Must be from 0 to 999,999,999 inclusive.`,
 			"network_pass_through_lb_traffic_policy": {
 				Type:        schema.TypeList,
 				Optional:    true,
+				Deprecated:  "`network_pass_through_lb_traffic_policy` is deprecated and will be removed in a future major release. This field is only supported on regional internal passthrough Network Load Balancers; use `google_compute_region_backend_service` instead.",
 				Description: `Configures traffic steering properties of internal passthrough Network Load Balancers.`,
 				MaxItems:    1,
 				Elem: &schema.Resource{

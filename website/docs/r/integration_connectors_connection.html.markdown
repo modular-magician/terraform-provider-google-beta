@@ -30,6 +30,11 @@ To get more information about Connection, see:
 * How-to Guides
     * [Official Documentation](https://cloud.google.com/integration-connectors/docs/createconnection)
 
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=integration_connectors_connection_basic&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
 
 ## Example Usage - Integration Connectors Connection Basic
 
@@ -41,6 +46,7 @@ data "google_project" "test_project" {
 resource "google_integration_connectors_connection" "pubsubconnection" {
   name     = "test-pubsub"
   location = "us-central1"
+  service_account = "${data.google_project.test_project.number}-compute@developer.gserviceaccount.com"
   connector_version = "projects/${data.google_project.test_project.project_id}/locations/global/providers/gcp/connectors/pubsub/versions/1"
   description = "tf created description"
   config_variable {
@@ -53,6 +59,11 @@ resource "google_integration_connectors_connection" "pubsubconnection" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=integration_connectors_connection_advanced&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
 
 ## Example Usage - Integration Connectors Connection Advanced
 
@@ -165,6 +176,7 @@ resource "google_integration_connectors_connection" "zendeskconnection" {
   }
   log_config {
     enabled = true
+    level   = "DEBUG"
   }
   node_config {
     min_node_count = 2
