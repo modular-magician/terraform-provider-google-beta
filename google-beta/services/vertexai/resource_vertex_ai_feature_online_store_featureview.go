@@ -53,6 +53,50 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+func resourceVertexAIFeatureOnlineStoreFeatureviewServiceAgentTypeCustomDiff(_ context.Context, diff *schema.ResourceDiff, _ interface{}) error {
+	if diff.Id() == "" {
+		return nil
+	}
+	if err := resourceVertexAIFeatureOnlineStoreFeatureviewServiceAgentTypeCustomDiffFunc(diff); err != nil {
+		return err
+	}
+	if diff.HasChange("service_agent_type") {
+		_, newVal := diff.GetChange("service_agent_type")
+		continuous, _ := diff.Get("sync_config.0.continuous").(bool)
+		if newStr, ok := newVal.(string); ok && newStr == "SERVICE_AGENT_TYPE_FEATURE_VIEW" && !continuous {
+			return diff.SetNewComputed("service_account_email")
+		}
+	}
+	return nil
+}
+
+func resourceVertexAIFeatureOnlineStoreFeatureviewServiceAgentTypeCustomDiffFunc(diff tpgresource.TerraformResourceDiff) error {
+	if !diff.HasChange("service_agent_type") {
+		return nil
+	}
+	oldVal, newVal := diff.GetChange("service_agent_type")
+	oldStr, _ := oldVal.(string)
+	newStr, _ := newVal.(string)
+	oldEmailVal, _ := diff.GetChange("service_account_email")
+	oldEmail, _ := oldEmailVal.(string)
+
+	// Changing away from SERVICE_AGENT_TYPE_FEATURE_VIEW (or from an existing FeatureView
+	// service account) is not supported in-place by the API.
+	if (oldStr == "SERVICE_AGENT_TYPE_FEATURE_VIEW" || oldEmail != "") && newStr != "SERVICE_AGENT_TYPE_FEATURE_VIEW" {
+		return diff.ForceNew("service_agent_type")
+	}
+
+	// Changing to SERVICE_AGENT_TYPE_FEATURE_VIEW is not supported in-place when continuous
+	// sync is enabled and a FeatureView service account has not yet been provisioned.
+	if newStr == "SERVICE_AGENT_TYPE_FEATURE_VIEW" && oldEmail == "" {
+		if continuous, ok := diff.Get("sync_config.0.continuous").(bool); ok && continuous {
+			return diff.ForceNew("service_agent_type")
+		}
+	}
+
+	return nil
+}
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -111,6 +155,7 @@ func ResourceVertexAIFeatureOnlineStoreFeatureview() *schema.Resource {
 		},
 
 		CustomizeDiff: customdiff.All(
+			resourceVertexAIFeatureOnlineStoreFeatureviewServiceAgentTypeCustomDiff,
 			tpgresource.SetLabelsDiff,
 			tpgresource.DefaultProviderProject,
 			tpgresource.DefaultProviderDeletionPolicy("DELETE"),
@@ -236,6 +281,12 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 				ForceNew:    true,
 				Description: `The region for the resource. It should be the same as the featureonlinestore region.`,
 			},
+			"service_agent_type": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ValidateFunc: verify.ValidateEnum([]string{"SERVICE_AGENT_TYPE_PROJECT", "SERVICE_AGENT_TYPE_FEATURE_VIEW", ""}),
+				Description:  `Service agent type used during data sync. By default, the Vertex AI Service Agent is used. When using an IAM Policy to isolate this FeatureView within a project, a separate service account should be provisioned by setting this field to 'SERVICE_AGENT_TYPE_FEATURE_VIEW'. This will generate a separate service account to access the BigQuery source table. Possible values: ["SERVICE_AGENT_TYPE_PROJECT", "SERVICE_AGENT_TYPE_FEATURE_VIEW"]`,
+			},
 			"sync_config": {
 				Type:        schema.TypeList,
 				Optional:    true,
@@ -338,6 +389,11 @@ For details on allowed values, see the [API documentation](https://cloud.google.
 				Description: `All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.`,
 				Elem:        &schema.Schema{Type: schema.TypeString},
 			},
+			"service_account_email": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `A Service Account unique to this FeatureView. The role bigquery.dataViewer should be granted to this service account to allow Vertex AI Feature Store to sync data to the online store.`,
+			},
 			"terraform_labels": {
 				Type:     schema.TypeMap,
 				Computed: true,
@@ -404,6 +460,12 @@ func resourceVertexAIFeatureOnlineStoreFeatureviewCreate(d *schema.ResourceData,
 		return err
 	} else if v, ok := d.GetOkExists("vector_search_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(vectorSearchConfigProp)) && (ok || !reflect.DeepEqual(v, vectorSearchConfigProp)) {
 		obj["vectorSearchConfig"] = vectorSearchConfigProp
+	}
+	serviceAgentTypeProp, err := expandVertexAIFeatureOnlineStoreFeatureviewServiceAgentType(d.Get("service_agent_type"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("service_agent_type"); !tpgresource.IsEmptyValue(reflect.ValueOf(serviceAgentTypeProp)) && (ok || !reflect.DeepEqual(v, serviceAgentTypeProp)) {
+		obj["serviceAgentType"] = serviceAgentTypeProp
 	}
 	effectiveLabelsProp, err := expandVertexAIFeatureOnlineStoreFeatureviewEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
@@ -669,6 +731,12 @@ func resourceVertexAIFeatureOnlineStoreFeatureviewUpdate(d *schema.ResourceData,
 	} else if v, ok := d.GetOkExists("feature_registry_source"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, featureRegistrySourceProp)) {
 		obj["featureRegistrySource"] = featureRegistrySourceProp
 	}
+	serviceAgentTypeProp, err := expandVertexAIFeatureOnlineStoreFeatureviewServiceAgentType(d.Get("service_agent_type"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("service_agent_type"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, serviceAgentTypeProp)) {
+		obj["serviceAgentType"] = serviceAgentTypeProp
+	}
 	effectiveLabelsProp, err := expandVertexAIFeatureOnlineStoreFeatureviewEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
 		return err
@@ -698,6 +766,10 @@ func resourceVertexAIFeatureOnlineStoreFeatureviewUpdate(d *schema.ResourceData,
 
 	if d.HasChange("feature_registry_source") {
 		updateMask = append(updateMask, "featureRegistrySource")
+	}
+
+	if d.HasChange("service_agent_type") {
+		updateMask = append(updateMask, "serviceAgentType")
 	}
 
 	if d.HasChange("effective_labels") {
@@ -734,6 +806,15 @@ func resourceVertexAIFeatureOnlineStoreFeatureviewUpdate(d *schema.ResourceData,
 			log.Printf("[DEBUG] Finished updating FeatureOnlineStoreFeatureview %q: %#v", d.Id(), res)
 		}
 
+		// Derive location for use in REP endpoints
+		endpointLocation := tpgresource.LocationFromId(d.Id())
+		err = VertexAIOperationWaitTime(
+			config, res, project, endpointLocation, "Updating FeatureOnlineStoreFeatureview", userAgent,
+			d.Timeout(schema.TimeoutUpdate))
+
+		if err != nil {
+			return err
+		}
 	}
 
 	return resourceVertexAIFeatureOnlineStoreFeatureviewRead(d, meta)
@@ -1024,6 +1105,10 @@ func flattenVertexAIFeatureOnlineStoreFeatureviewVectorSearchConfigEmbeddingDime
 	}
 
 	return v // let terraform core handle it otherwise
+}
+
+func flattenVertexAIFeatureOnlineStoreFeatureviewServiceAccountEmail(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
 }
 
 func flattenVertexAIFeatureOnlineStoreFeatureviewTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1320,6 +1405,10 @@ func expandVertexAIFeatureOnlineStoreFeatureviewVectorSearchConfigEmbeddingDimen
 	return v, nil
 }
 
+func expandVertexAIFeatureOnlineStoreFeatureviewServiceAgentType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandVertexAIFeatureOnlineStoreFeatureviewEffectiveLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
 	if v == nil {
 		return map[string]string{}, nil
@@ -1353,6 +1442,9 @@ func ResourceVertexAIFeatureOnlineStoreFeatureviewFlatten(d *schema.ResourceData
 		return fmt.Errorf("Error reading FeatureOnlineStoreFeatureview: %s", err)
 	}
 	if err = d.Set("vector_search_config", flattenVertexAIFeatureOnlineStoreFeatureviewVectorSearchConfig(res["vectorSearchConfig"], d, config)); err != nil {
+		return fmt.Errorf("Error reading FeatureOnlineStoreFeatureview: %s", err)
+	}
+	if err = d.Set("service_account_email", flattenVertexAIFeatureOnlineStoreFeatureviewServiceAccountEmail(res["serviceAccountEmail"], d, config)); err != nil {
 		return fmt.Errorf("Error reading FeatureOnlineStoreFeatureview: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenVertexAIFeatureOnlineStoreFeatureviewTerraformLabels(res["labels"], d, config)); err != nil {
