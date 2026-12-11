@@ -73,7 +73,7 @@ resource "google_compute_reservation" "gce_reservation" {
 resource "google_compute_reservation" "gce_reservation" {
   provider = google-beta
   name     = "gce-reservation"
-  zone     = "us-central1-a"
+  zone     = "us-west1-a"
 
   specific_reservation {
     count = 1
