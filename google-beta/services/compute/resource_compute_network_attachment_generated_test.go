@@ -71,6 +71,8 @@ func TestAccComputeNetworkAttachment_networkAttachmentBasicExample(t *testing.T)
 		"random_suffix":                  randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/networkAttachments", compute.ComputeNetworkAttachmentApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -154,6 +156,8 @@ func TestAccComputeNetworkAttachment_networkAttachmentInstanceUsageExample(t *te
 		"random_suffix":   randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/networkAttachments", compute.ComputeNetworkAttachmentApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
@@ -233,7 +237,7 @@ func testAccCheckComputeNetworkAttachmentDestroyProducer(t *testing.T) func(s *t
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/networkAttachments/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/networkAttachments/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -251,6 +255,7 @@ func testAccCheckComputeNetworkAttachmentDestroyProducer(t *testing.T) func(s *t
 				RawURL:               url,
 				UserAgent:            config.UserAgent,
 				ErrorRetryPredicates: []transport_tpg.RetryErrorPredicateFunc{transport_tpg.IsNetworkAttachmentConnectedEndpointsError},
+				ApiVersion:           compute.ComputeNetworkAttachmentApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeNetworkAttachment still exists at %s", url)

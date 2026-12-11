@@ -11,6 +11,7 @@ fields:
     - api_field: conditions.code
     - api_field: conditions.details
     - api_field: conditions.message
+    - api_field: consoleBaseUrl
     - api_field: controlPlaneIp
     - api_field: createTime
     - api_field: degraded
