@@ -200,6 +200,12 @@ resource "google_discovery_engine_search_engine" "basic" {
     "gemini-3.1-pro-preview" = "MODEL_DISABLED"
     "gemini-2.5-pro"         = "MODEL_ENABLED"
   }
+  session_config {
+    session_management_policy = "VERTEX_AI_MANAGED"
+    session_ttl {
+      days = 30
+    }
+  }
   knowledge_graph_config {
     enable_cloud_knowledge_graph = false
     cloud_knowledge_graph_types = ["foobar"]
@@ -264,6 +270,12 @@ resource "google_discovery_engine_search_engine" "basic" {
     "gemini-3.5-flash" = "MODEL_DISABLED"
     "gemini-2.5-pro"   = "MODEL_ENABLED"
   }
+  session_config {
+    session_management_policy = "VERTEX_AI_MANAGED"
+    session_ttl {
+      days = 60
+    }
+  }
   knowledge_graph_config {
     enable_cloud_knowledge_graph = false
     cloud_knowledge_graph_types = ["foobar"]
@@ -325,6 +337,12 @@ resource "google_discovery_engine_search_engine" "basic" {
     "workflow-agents" = "FEATURE_STATE_ON"
   }
   model_configs = {}
+  session_config {
+    session_management_policy = "VERTEX_AI_MANAGED"
+    session_ttl {
+      days = 60
+    }
+  }
   knowledge_graph_config {
     enable_cloud_knowledge_graph = false
     cloud_knowledge_graph_types = ["foobar"]
