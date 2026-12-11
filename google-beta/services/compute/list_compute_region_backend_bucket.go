@@ -132,7 +132,7 @@ func ListComputeRegionBackendBuckets(config *transport_tpg.Config,
 		}
 	}
 
-	url, err := tpgresource.ReplaceVars(resourceData, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/backendBuckets")
+	url, err := tpgresource.ReplaceVars(resourceData, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/backendBuckets")
 	if err != nil {
 		return err
 	}
@@ -152,6 +152,7 @@ func ListComputeRegionBackendBuckets(config *transport_tpg.Config,
 		ListURL:        url,
 		BillingProject: billingProject,
 		UserAgent:      userAgent,
+		ApiVersion:     ComputeRegionBackendBucketApiVersion,
 		ItemName:       "items",
 		Flattener: func(res map[string]interface{}, d *schema.ResourceData, config *transport_tpg.Config) error {
 			headers := make(http.Header)
