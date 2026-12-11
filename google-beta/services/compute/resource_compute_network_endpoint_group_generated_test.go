@@ -66,6 +66,8 @@ func TestAccComputeNetworkEndpointGroup_networkEndpointGroupExample(t *testing.T
 		"random_suffix":   randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/zones/{{zone}}/networkEndpointGroups", compute.ComputeNetworkEndpointGroupApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -125,6 +127,8 @@ func TestAccComputeNetworkEndpointGroup_networkEndpointGroupNonGcpExample(t *tes
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/zones/{{zone}}/networkEndpointGroups", compute.ComputeNetworkEndpointGroupApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -182,7 +186,7 @@ func testAccCheckComputeNetworkEndpointGroupDestroyProducer(t *testing.T) func(s
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/zones/{{zone}}/networkEndpointGroups/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/zones/{{zone}}/networkEndpointGroups/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -194,11 +198,12 @@ func testAccCheckComputeNetworkEndpointGroupDestroyProducer(t *testing.T) func(s
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeNetworkEndpointGroupApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeNetworkEndpointGroup still exists at %s", url)
