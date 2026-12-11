@@ -27,11 +27,13 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/cloudbuildv2"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -100,6 +102,113 @@ resource "google_cloudbuildv2_connection" "my-connection" {
     authorizer_credential {
       oauth_token_secret_version = "projects/gcb-terraform-creds/secrets/github-pat/versions/1"
     }
+  }
+}
+`, context)
+}
+
+func TestAccCloudbuildv2Connection_cloudbuildv2ConnectionGheApiKeyExample(t *testing.T) {
+	t.Parallel()
+	resourcemanager.BootstrapIamMembers(t, []resourcemanager.IamMember{
+		{
+			Member: "serviceAccount:service-{project_number}@gcp-sa-cloudbuild.iam.gserviceaccount.com",
+			Role:   "roles/secretmanager.admin",
+		},
+	})
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"api_key":         "initial-api-key",
+		"connection_name": "tf-test-ghe-api-key-connection" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"api_key":         "updated-api-key",
+		"connection_name": "tf-test-ghe-api-key-connection" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"api_key":         nil,
+		"connection_name": "tf-test-ghe-api-key-connection" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCloudbuildv2ConnectionDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCloudbuildv2Connection_cloudbuildv2ConnectionGheApiKeyExample(context),
+			},
+			{
+				ResourceName:            "google_cloudbuildv2_connection.my-connection",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "location", "name"},
+			},
+			{
+				ResourceName:       "google_cloudbuildv2_connection.my-connection",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudbuildv2Connection_cloudbuildv2ConnectionGheApiKeyExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuildv2_connection.my-connection", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuildv2_connection.my-connection",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "location", "name"},
+			},
+			{
+				ResourceName:       "google_cloudbuildv2_connection.my-connection",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudbuildv2Connection_cloudbuildv2ConnectionGheApiKeyExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuildv2_connection.my-connection", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuildv2_connection.my-connection",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "location", "name"},
+			},
+			{
+				ResourceName:       "google_cloudbuildv2_connection.my-connection",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCloudbuildv2Connection_cloudbuildv2ConnectionGheApiKeyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloudbuildv2_connection" "my-connection" {
+  location = "us-central1"
+  name     = "%{connection_name}"
+
+  github_enterprise_config {
+    host_uri = "https://ghe.proctor-staging-test.com"
+    api_key  = "%{api_key}"
   }
 }
 `, context)
