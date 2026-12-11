@@ -272,7 +272,9 @@ The following arguments are supported:
 
 * `schema` -
   (Required)
-  The schema of the table.
+  The schema of the table. Changes are applied in place. Columns are matched by field `id`:
+  a new `id` adds a column, a removed `id` drops it, and a new `name` on an existing `id`
+  renames the column. Columns take the order of the `fields` blocks.
   Structure is [documented below](#nested_schema).
 
 * `catalog` -
