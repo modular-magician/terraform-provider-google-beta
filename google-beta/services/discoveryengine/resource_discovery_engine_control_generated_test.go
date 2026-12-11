@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -123,6 +124,383 @@ resource "google_discovery_engine_control" "basic" {
   use_cases      = ["SEARCH_USE_CASE_SEARCH"]
   synonyms_action {
     synonyms     = ["test", "experiment"]
+  }
+}
+`, context)
+}
+
+func TestAccDiscoveryEngineControl_discoveryengineControlInterpolationBoostExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"control_id":    "tf-test-control-id" + randomSuffix,
+		"data_store_id": "tf-test-data-store-id" + randomSuffix,
+		"engine_id":     "tf-test-engine-id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"control_id":    "tf-test-control-id" + randomSuffix,
+		"data_store_id": "tf-test-data-store-id" + randomSuffix,
+		"engine_id":     "tf-test-engine-id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"control_id":    "tf-test-control-id" + randomSuffix,
+		"data_store_id": "tf-test-data-store-id" + randomSuffix,
+		"engine_id":     "tf-test-engine-id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"control_id":    "tf-test-control-id" + randomSuffix,
+		"data_store_id": "tf-test-data-store-id" + randomSuffix,
+		"engine_id":     "tf-test-engine-id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"control_id":    "tf-test-control-id" + randomSuffix,
+		"data_store_id": "tf-test-data-store-id" + randomSuffix,
+		"engine_id":     "tf-test-engine-id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDiscoveryEngineControlDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDiscoveryEngineControl_discoveryengineControlInterpolationBoostExample(context),
+			},
+			{
+				ResourceName:            "google_discovery_engine_control.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"collection_id", "control_id", "engine_id", "location"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_control.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDiscoveryEngineControl_discoveryengineControlInterpolationBoostUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_discovery_engine_control.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_discovery_engine_control.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"collection_id", "control_id", "engine_id", "location"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_control.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDiscoveryEngineControl_discoveryengineControlInterpolationBoostUnsetBoostAmountExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_discovery_engine_control.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_discovery_engine_control.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"collection_id", "control_id", "engine_id", "location"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_control.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDiscoveryEngineControl_discoveryengineControlInterpolationBoostUnsetAttributeValueExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_discovery_engine_control.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_discovery_engine_control.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"collection_id", "control_id", "engine_id", "location"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_control.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDiscoveryEngineControl_discoveryengineControlInterpolationBoostUnsetSpecExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_discovery_engine_control.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_discovery_engine_control.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"collection_id", "control_id", "engine_id", "location"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_control.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDiscoveryEngineControl_discoveryengineControlInterpolationBoostExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_data_store" "basic" {
+  location                    = "global"
+  data_store_id               = "%{data_store_id}"
+  display_name                = "tf-test-datastore"
+  industry_vertical           = "MEDIA"
+  content_config              = "NO_CONTENT"
+  solution_types              = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search = false
+}
+
+resource "google_discovery_engine_search_engine" "basic" {
+  engine_id         = "%{engine_id}"
+  collection_id     = "default_collection"
+  location          = google_discovery_engine_data_store.basic.location
+  display_name      = "tf-test-engine"
+  data_store_ids    = [google_discovery_engine_data_store.basic.data_store_id]
+  industry_vertical = "MEDIA"
+  search_engine_config {
+  }
+}
+
+resource "google_discovery_engine_control" "basic" {
+  location      = google_discovery_engine_search_engine.basic.location
+  engine_id     = google_discovery_engine_search_engine.basic.engine_id
+  control_id    = "%{control_id}"
+  display_name  = "tf-test-control"
+  solution_type = "SOLUTION_TYPE_SEARCH"
+  use_cases     = ["SEARCH_USE_CASE_SEARCH"]
+  boost_action {
+    data_store = google_discovery_engine_data_store.basic.name
+    filter     = "production_year > 2000"
+    interpolation_boost_spec {
+      field_name         = "production_year"
+      attribute_type     = "NUMERICAL"
+      interpolation_type = "LINEAR"
+      control_points {
+        attribute_value = "2000"
+        boost_amount    = 0.25
+      }
+      control_points {
+        attribute_value = "2024"
+        boost_amount    = 0.75
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDiscoveryEngineControl_discoveryengineControlInterpolationBoostUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_data_store" "basic" {
+  location                    = "global"
+  data_store_id               = "%{data_store_id}"
+  display_name                = "tf-test-datastore"
+  industry_vertical           = "MEDIA"
+  content_config              = "NO_CONTENT"
+  solution_types              = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search = false
+}
+
+resource "google_discovery_engine_search_engine" "basic" {
+  engine_id         = "%{engine_id}"
+  collection_id     = "default_collection"
+  location          = google_discovery_engine_data_store.basic.location
+  display_name      = "tf-test-engine"
+  data_store_ids    = [google_discovery_engine_data_store.basic.data_store_id]
+  industry_vertical = "MEDIA"
+  search_engine_config {
+  }
+}
+
+resource "google_discovery_engine_control" "basic" {
+  location      = google_discovery_engine_search_engine.basic.location
+  engine_id     = google_discovery_engine_search_engine.basic.engine_id
+  control_id    = "%{control_id}"
+  display_name  = "tf-test-control"
+  solution_type = "SOLUTION_TYPE_SEARCH"
+  use_cases     = ["SEARCH_USE_CASE_SEARCH"]
+  boost_action {
+    data_store = google_discovery_engine_data_store.basic.name
+    filter     = "production_year > 2000"
+    interpolation_boost_spec {
+      field_name         = "production_year"
+      attribute_type     = "NUMERICAL"
+      interpolation_type = "LINEAR"
+      control_points {
+        attribute_value = "2010"
+        boost_amount    = 0.5
+      }
+      control_points {
+        attribute_value = "2025"
+        boost_amount    = 1.0
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDiscoveryEngineControl_discoveryengineControlInterpolationBoostUnsetBoostAmountExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_data_store" "basic" {
+  location                    = "global"
+  data_store_id               = "%{data_store_id}"
+  display_name                = "tf-test-datastore"
+  industry_vertical           = "MEDIA"
+  content_config              = "NO_CONTENT"
+  solution_types              = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search = false
+}
+
+resource "google_discovery_engine_search_engine" "basic" {
+  engine_id         = "%{engine_id}"
+  collection_id     = "default_collection"
+  location          = google_discovery_engine_data_store.basic.location
+  display_name      = "tf-test-engine"
+  data_store_ids    = [google_discovery_engine_data_store.basic.data_store_id]
+  industry_vertical = "MEDIA"
+  search_engine_config {
+  }
+}
+
+resource "google_discovery_engine_control" "basic" {
+  location      = google_discovery_engine_search_engine.basic.location
+  engine_id     = google_discovery_engine_search_engine.basic.engine_id
+  control_id    = "%{control_id}"
+  display_name  = "tf-test-control"
+  solution_type = "SOLUTION_TYPE_SEARCH"
+  use_cases     = ["SEARCH_USE_CASE_SEARCH"]
+  boost_action {
+    data_store = google_discovery_engine_data_store.basic.name
+    filter     = "production_year > 2000"
+    interpolation_boost_spec {
+      field_name         = "production_year"
+      attribute_type     = "NUMERICAL"
+      interpolation_type = "LINEAR"
+      control_points {
+        attribute_value = "2010"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDiscoveryEngineControl_discoveryengineControlInterpolationBoostUnsetAttributeValueExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_data_store" "basic" {
+  location                    = "global"
+  data_store_id               = "%{data_store_id}"
+  display_name                = "tf-test-datastore"
+  industry_vertical           = "MEDIA"
+  content_config              = "NO_CONTENT"
+  solution_types              = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search = false
+}
+
+resource "google_discovery_engine_search_engine" "basic" {
+  engine_id         = "%{engine_id}"
+  collection_id     = "default_collection"
+  location          = google_discovery_engine_data_store.basic.location
+  display_name      = "tf-test-engine"
+  data_store_ids    = [google_discovery_engine_data_store.basic.data_store_id]
+  industry_vertical = "MEDIA"
+  search_engine_config {
+  }
+}
+
+resource "google_discovery_engine_control" "basic" {
+  location      = google_discovery_engine_search_engine.basic.location
+  engine_id     = google_discovery_engine_search_engine.basic.engine_id
+  control_id    = "%{control_id}"
+  display_name  = "tf-test-control"
+  solution_type = "SOLUTION_TYPE_SEARCH"
+  use_cases     = ["SEARCH_USE_CASE_SEARCH"]
+  boost_action {
+    data_store = google_discovery_engine_data_store.basic.name
+    filter     = "production_year > 2000"
+    interpolation_boost_spec {
+      field_name         = "production_year"
+      attribute_type     = "NUMERICAL"
+      interpolation_type = "LINEAR"
+      control_points {
+        boost_amount = 0.5
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDiscoveryEngineControl_discoveryengineControlInterpolationBoostUnsetSpecExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_data_store" "basic" {
+  location                    = "global"
+  data_store_id               = "%{data_store_id}"
+  display_name                = "tf-test-datastore"
+  industry_vertical           = "MEDIA"
+  content_config              = "NO_CONTENT"
+  solution_types              = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search = false
+}
+
+resource "google_discovery_engine_search_engine" "basic" {
+  engine_id         = "%{engine_id}"
+  collection_id     = "default_collection"
+  location          = google_discovery_engine_data_store.basic.location
+  display_name      = "tf-test-engine"
+  data_store_ids    = [google_discovery_engine_data_store.basic.data_store_id]
+  industry_vertical = "MEDIA"
+  search_engine_config {
+  }
+}
+
+resource "google_discovery_engine_control" "basic" {
+  location      = google_discovery_engine_search_engine.basic.location
+  engine_id     = google_discovery_engine_search_engine.basic.engine_id
+  control_id    = "%{control_id}"
+  display_name  = "tf-test-control"
+  solution_type = "SOLUTION_TYPE_SEARCH"
+  use_cases     = ["SEARCH_USE_CASE_SEARCH"]
+  boost_action {
+    data_store  = google_discovery_engine_data_store.basic.name
+    filter      = "production_year > 2000"
+    fixed_boost = 0.5
   }
 }
 `, context)
