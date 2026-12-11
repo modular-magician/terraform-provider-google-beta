@@ -94,7 +94,7 @@ resource "google_gkeonprem_vmware_cluster" "cluster-f5lb" {
   location = "us-west1"
   admin_cluster_membership = "projects/870316890899/locations/global/memberships/gkeonprem-terraform-test"
   description = "test cluster"
-  on_prem_version = "1.13.1-gke.35"
+  on_prem_version = "1.33.0-gke.35"
   annotations = {}
   network_config {
     service_address_cidr_blocks = ["10.96.0.0/12"]
@@ -137,10 +137,14 @@ resource "google_gkeonprem_vmware_cluster" "cluster-f5lb" {
     dataplane_v2_enabled = true
     windows_dataplane_v2_enabled = true
     advanced_networking = true
+    forward_mode = "dsr"
   }
   vm_tracking_enabled = true
   enable_control_plane_v2 = true
   disable_bundled_ingress = true
+  binary_authorization {
+    evaluation_mode = "DISABLED"
+  }
   authorization {
     admin_users {
       username = "testuser@gmail.com"
@@ -352,6 +356,11 @@ The following arguments are supported:
 * `enable_control_plane_v2` -
   (Optional)
   Enable control plane V2. Default to false.
+
+* `binary_authorization` -
+  (Optional)
+  Binary Authorization related configurations.
+  Structure is [documented below](#nested_binary_authorization).
 
 * `enable_advanced_cluster` -
   (Optional)
@@ -691,6 +700,12 @@ The following arguments are supported:
   (Optional)
   Enable advanced networking which requires dataplane_v2_enabled to be set true.
 
+* `forward_mode` -
+  (Optional)
+  Configure ForwardMode for Dataplane v2. Allowed values are `dsr` and `snat`.
+  Requires `dataplane_v2_enabled` to be set to `true`.
+  See [API documentation](https://cloud.google.com/kubernetes-engine/distributed-cloud/reference/on-prem-api/rest/v1/projects.locations.vmwareClusters#vmwaredataplanev2config) for details.
+
 <a name="nested_auto_repair_config"></a>The `auto_repair_config` block supports:
 
 * `enabled` -
@@ -711,6 +726,14 @@ The following arguments are supported:
 * `username` -
   (Required)
   The name of the user, e.g. `my-gcp-id@gmail.com`.
+
+<a name="nested_binary_authorization"></a>The `binary_authorization` block supports:
+
+* `evaluation_mode` -
+  (Optional)
+  Mode of operation for binauthz policy evaluation.
+  Default value is `DISABLED`.
+  Possible values are: `DISABLED`, `PROJECT_SINGLETON_POLICY_ENFORCE`.
 
 <a name="nested_upgrade_policy"></a>The `upgrade_policy` block supports:
 
