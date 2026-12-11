@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -610,6 +611,32 @@ func TestAccCESTool_cesToolWidgetBasicExample(t *testing.T) {
 		"random_suffix":     randomSuffix,
 	}
 
+	context_1 := map[string]interface{}{
+		"app_display_name":          "tf-test-my-app" + randomSuffix,
+		"app_id":                    "tf-test-app-id" + randomSuffix,
+		"service_directory_service": "projects/example/locations/us/namespaces/namespace/services/service",
+		"tool_display_name":         "tf_test_ces_tool_widget_basic" + randomSuffix,
+		"tool_id":                   "tf_test_ces_tool_basic7" + randomSuffix,
+		"random_suffix":             randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"app_display_name":          "tf-test-my-app" + randomSuffix,
+		"app_id":                    "tf-test-app-id" + randomSuffix,
+		"service_directory_service": "projects/example/locations/us/namespaces/namespace/services/service-updated",
+		"tool_display_name":         "tf_test_ces_tool_widget_basic" + randomSuffix,
+		"tool_id":                   "tf_test_ces_tool_basic7" + randomSuffix,
+		"random_suffix":             randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"app_display_name":  "tf-test-my-app" + randomSuffix,
+		"app_id":            "tf-test-app-id" + randomSuffix,
+		"tool_display_name": "tf_test_ces_tool_widget_basic" + randomSuffix,
+		"tool_id":           "tf_test_ces_tool_basic7" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -617,6 +644,66 @@ func TestAccCESTool_cesToolWidgetBasicExample(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCESTool_cesToolWidgetBasicExample(context),
+			},
+			{
+				ResourceName:            "google_ces_tool.ces_tool_widget_basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "location", "tool_id"},
+			},
+			{
+				ResourceName:       "google_ces_tool.ces_tool_widget_basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESTool_cesToolWidgetServiceDirectoryExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_tool.ces_tool_widget_basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_tool.ces_tool_widget_basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "location", "tool_id"},
+			},
+			{
+				ResourceName:       "google_ces_tool.ces_tool_widget_basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESTool_cesToolWidgetServiceDirectoryUpdateExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_tool.ces_tool_widget_basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_tool.ces_tool_widget_basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "location", "tool_id"},
+			},
+			{
+				ResourceName:       "google_ces_tool.ces_tool_widget_basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESTool_cesToolWidgetServiceDirectoryUnsetExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_tool.ces_tool_widget_basic", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_ces_tool.ces_tool_widget_basic",
@@ -668,6 +755,159 @@ resource "google_ces_tool" "ces_tool_widget_basic" {
         }
         text_response_config {
             type = "STATIC"
+            static_text = "example-static-text"
+        }
+        parameters {
+            type = "OBJECT"
+            properties = jsonencode({
+                param1 = {
+                    type = "STRING"
+                }
+            })
+        }
+    }
+}
+`, context)
+}
+
+func testAccCESTool_cesToolWidgetServiceDirectoryExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "my-app" {
+    location     = "us"
+    display_name = "%{app_display_name}"
+    app_id       = "%{app_id}"
+    time_zone_settings {
+        time_zone = "America/Los_Angeles"
+    }
+}
+
+resource "google_ces_tool" "ces_tool_widget_basic" {
+    location       = "us"
+    app            = google_ces_app.my-app.name
+    tool_id        = "%{tool_id}"
+    execution_type = "SYNCHRONOUS"
+    widget_tool {
+        name        = "%{tool_display_name}"
+        description = "example-description"
+        widget_type = "PRODUCT_CAROUSEL"
+        ui_config = jsonencode({
+            displaySettings = {
+                showHeader = true
+            }
+        })
+        data_mapping {
+            mode = "PYTHON_SCRIPT"
+            python_function {
+                name        = "transform_function"
+                python_code = "def transform_function() -> int: return 0"
+                service_directory_config {
+                    service = "%{service_directory_service}"
+                }
+            }
+        }
+        text_response_config {
+            type        = "STATIC"
+            static_text = "example-static-text"
+        }
+        parameters {
+            type = "OBJECT"
+            properties = jsonencode({
+                param1 = {
+                    type = "STRING"
+                }
+            })
+        }
+    }
+}
+`, context)
+}
+
+func testAccCESTool_cesToolWidgetServiceDirectoryUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "my-app" {
+    location     = "us"
+    display_name = "%{app_display_name}"
+    app_id       = "%{app_id}"
+    time_zone_settings {
+        time_zone = "America/Los_Angeles"
+    }
+}
+
+resource "google_ces_tool" "ces_tool_widget_basic" {
+    location       = "us"
+    app            = google_ces_app.my-app.name
+    tool_id        = "%{tool_id}"
+    execution_type = "SYNCHRONOUS"
+    widget_tool {
+        name        = "%{tool_display_name}"
+        description = "example-description"
+        widget_type = "PRODUCT_CAROUSEL"
+        ui_config = jsonencode({
+            displaySettings = {
+                showHeader = true
+            }
+        })
+        data_mapping {
+            mode = "PYTHON_SCRIPT"
+            python_function {
+                name        = "transform_function"
+                python_code = "def transform_function() -> int: return 0"
+                service_directory_config {
+                    service = "%{service_directory_service}"
+                }
+            }
+        }
+        text_response_config {
+            type        = "STATIC"
+            static_text = "example-static-text"
+        }
+        parameters {
+            type = "OBJECT"
+            properties = jsonencode({
+                param1 = {
+                    type = "STRING"
+                }
+            })
+        }
+    }
+}
+`, context)
+}
+
+func testAccCESTool_cesToolWidgetServiceDirectoryUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "my-app" {
+    location     = "us"
+    display_name = "%{app_display_name}"
+    app_id       = "%{app_id}"
+    time_zone_settings {
+        time_zone = "America/Los_Angeles"
+    }
+}
+
+resource "google_ces_tool" "ces_tool_widget_basic" {
+    location       = "us"
+    app            = google_ces_app.my-app.name
+    tool_id        = "%{tool_id}"
+    execution_type = "SYNCHRONOUS"
+    widget_tool {
+        name        = "%{tool_display_name}"
+        description = "example-description"
+        widget_type = "PRODUCT_CAROUSEL"
+        ui_config = jsonencode({
+            displaySettings = {
+                showHeader = true
+            }
+        })
+        data_mapping {
+            mode = "PYTHON_SCRIPT"
+            python_function {
+                name        = "transform_function"
+                python_code = "def transform_function() -> int: return 0"
+            }
+        }
+        text_response_config {
+            type        = "STATIC"
             static_text = "example-static-text"
         }
         parameters {
