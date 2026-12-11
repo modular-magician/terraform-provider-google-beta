@@ -1200,6 +1200,30 @@ func TestAccWorkstationsWorkstationConfig_workstationConfigHyperdiskExample(t *t
 	context := map[string]interface{}{
 		"key_short_name":           "tf-test-keyname" + randomSuffix,
 		"org_id":                   envvar.GetTestOrgFromEnv(t),
+		"provisioned_iops":         3000,
+		"provisioned_throughput":   140,
+		"value_short_name":         "tf-test-valuename" + randomSuffix,
+		"workstation_cluster_name": "tf-test-workstation-cluster" + randomSuffix,
+		"workstation_config_name":  "tf-test-workstation-config" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"key_short_name":           "tf-test-keyname" + randomSuffix,
+		"org_id":                   envvar.GetTestOrgFromEnv(t),
+		"provisioned_iops":         4000,
+		"provisioned_throughput":   200,
+		"value_short_name":         "tf-test-valuename" + randomSuffix,
+		"workstation_cluster_name": "tf-test-workstation-cluster" + randomSuffix,
+		"workstation_config_name":  "tf-test-workstation-config" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"key_short_name":           "tf-test-keyname" + randomSuffix,
+		"org_id":                   envvar.GetTestOrgFromEnv(t),
+		"provisioned_iops":         nil,
+		"provisioned_throughput":   nil,
 		"value_short_name":         "tf-test-valuename" + randomSuffix,
 		"workstation_cluster_name": "tf-test-workstation-cluster" + randomSuffix,
 		"workstation_config_name":  "tf-test-workstation-config" + randomSuffix,
@@ -1213,6 +1237,46 @@ func TestAccWorkstationsWorkstationConfig_workstationConfigHyperdiskExample(t *t
 		Steps: []resource.TestStep{
 			{
 				Config: testAccWorkstationsWorkstationConfig_workstationConfigHyperdiskExample(context),
+			},
+			{
+				ResourceName:            "google_workstations_workstation_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "enable_audit_agent", "labels", "location", "terraform_labels", "workstation_cluster_id", "workstation_config_id"},
+			},
+			{
+				ResourceName:       "google_workstations_workstation_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccWorkstationsWorkstationConfig_workstationConfigHyperdiskExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_workstations_workstation_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_workstations_workstation_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "enable_audit_agent", "labels", "location", "terraform_labels", "workstation_cluster_id", "workstation_config_id"},
+			},
+			{
+				ResourceName:       "google_workstations_workstation_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccWorkstationsWorkstationConfig_workstationConfigHyperdiskExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_workstations_workstation_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_workstations_workstation_config.default",
@@ -1289,9 +1353,11 @@ resource "google_workstations_workstation_config" "default" {
   persistent_directories {
     mount_path = "/home"
     gce_hd {
-      size_gb         = 200
-      reclaim_policy  = "DELETE"
-      archive_timeout = "3600s"
+      size_gb                = 200
+      reclaim_policy         = "DELETE"
+      archive_timeout        = "3600s"
+      provisioned_iops       = %{provisioned_iops}
+      provisioned_throughput = %{provisioned_throughput}
     }
   }
 }

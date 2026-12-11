@@ -1,0 +1,44 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_fault_injection_testing_experiment
+generation_type: mmv1
+source_file: products/faultinjectiontesting/Experiment.yaml
+api_service_name: faulttesting.googleapis.com
+api_version: v1beta
+api_resource_type_kind: Experiment
+fields:
+    - api_field: createTime
+    - api_field: description
+    - api_field: displayName
+    - api_field: effectiveAction.cloudSqlFailover.instance
+    - api_field: effectiveAction.gceFailCompute.instances.instances
+    - api_field: effectiveAction.gceFailCompute.location
+    - api_field: effectiveAction.gceFailCompute.mig.instanceGroupManager
+    - api_field: effectiveAction.gceFailCompute.secureTagValue
+    - api_field: effectiveAction.l7LbHttpFault.abort.percentage
+    - api_field: effectiveAction.l7LbHttpFault.abort.statusCode
+    - api_field: effectiveAction.l7LbHttpFault.backendService
+    - api_field: effectiveAction.l7LbHttpFault.delay.delay
+    - api_field: effectiveAction.l7LbHttpFault.delay.percentage
+    - api_field: effectiveAction.l7LbHttpFault.forwardingRule
+    - api_field: endReason
+    - api_field: error.code
+    - api_field: error.details
+    - api_field: error.message
+    - field: experiment_id
+      provider_only: true
+    - api_field: experimentTemplate
+    - field: location
+      provider_only: true
+    - api_field: name
+    - api_field: startOnCreateEnabled
+    - api_field: startTime
+    - api_field: state
+    - api_field: stateUpdateTime
+    - api_field: stopTime
+    - api_field: tags
+    - api_field: templateDescription
+    - api_field: templateDisplayName
+    - api_field: templateDuration
+    - field: deletion_policy
+      provider_only: true
