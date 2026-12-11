@@ -134,7 +134,7 @@ func testAccComputeReservation_reservationBasicBetaExample(context map[string]in
 resource "google_compute_reservation" "gce_reservation" {
   provider = google-beta
   name     = "%{reservation_name}"
-  zone     = "us-central1-a"
+  zone     = "us-west1-a"
 
   specific_reservation {
     count = 1
