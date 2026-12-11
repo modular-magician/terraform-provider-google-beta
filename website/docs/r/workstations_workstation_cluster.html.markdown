@@ -110,6 +110,7 @@ resource "google_workstations_workstation_cluster" "default" {
 
   workstation_authorization_url = "https://console.cloud.google.com/workstations/auth"
   workstation_launch_url        = "https://console.cloud.google.com/workstations/launch"
+  console_base_url              = "https://console.cloud.google.com"
 
   labels = {
     "label" = "key"
@@ -176,6 +177,12 @@ The following arguments are supported:
   (Optional)
   Specifies the launch URL for workstations in this cluster. Requests sent to unstarted workstations will be redirected to this URL.
   Requests redirected to the launch endpoint will be sent with a `workstation` query parameter containing the full workstation resource. The launch endpoint is responsible for starting the workstation, polling it until it reaches `STATE_RUNNING`, and then issuing a redirect to the workstation's host URL.
+
+* `console_base_url` -
+  (Optional)
+  Specifies a custom base URL for the Google Cloud Console.
+  This field is intended to be user-configurable to support data residency for Cloud Workstations users. This will be used generally for user journeys where users need to go to the Cloud Console from Code OSS.
+  When `workstation_authorization_url` and `workstation_launch_url` are unset, this will be used as the base URL for those endpoints if set.
 
 * `annotations` -
   (Optional)
