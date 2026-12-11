@@ -186,7 +186,9 @@ State will be removed on the next instance recreation or update.
 
 * `disk` -
   (Optional)
-  Stateful disks for the instance.
+  Stateful disks for the instance. This map is keyed with the unique device
+  name (`device_name`) that is reflected into the /dev/ tree of a Linux
+  operating system running within the instance.
   Structure is [documented below](#nested_preserved_state_disk).
 
 * `internal_ip` -
@@ -202,9 +204,7 @@ State will be removed on the next instance recreation or update.
 
 <a name="nested_preserved_state_disk"></a>The `disk` block supports:
 
-* `device_name` -
-  (Required)
-  A unique device name that is reflected into the /dev/ tree of a Linux operating system running within the instance.
+* `device_name` - (Required) The identifier for this object. Format specified above.
 
 * `source` -
   (Required)
