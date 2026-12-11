@@ -137,6 +137,7 @@ type ProviderModel struct {
 	DeveloperConnectCustomEndpoint         types.String `tfsdk:"developer_connect_custom_endpoint"`
 	DialogflowCustomEndpoint               types.String `tfsdk:"dialogflow_custom_endpoint"`
 	DialogflowCXCustomEndpoint             types.String `tfsdk:"dialogflow_cx_custom_endpoint"`
+	Dialogflowv2CustomEndpoint             types.String `tfsdk:"dialogflowv2_custom_endpoint"`
 	DiscoveryEngineCustomEndpoint          types.String `tfsdk:"discovery_engine_custom_endpoint"`
 	DNSCustomEndpoint                      types.String `tfsdk:"dns_custom_endpoint"`
 	DocumentAICustomEndpoint               types.String `tfsdk:"document_ai_custom_endpoint"`
