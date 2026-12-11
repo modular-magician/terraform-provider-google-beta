@@ -371,6 +371,100 @@ resource "google_service_networking_connection" "vpc_connection" {
   reserved_peering_ranges = [google_compute_global_address.private_ip_alloc.name]
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=alloydb_cluster_tags&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Alloydb Cluster Tags
+
+
+```hcl
+data "google_project" "project" {}
+
+resource "google_compute_network" "default" {
+  name = "alloydb-cluster-tags"
+}
+
+resource "google_tags_tag_key" "tag_key" {
+  parent     = "projects/${data.google_project.project.number}"
+  short_name = "alloydb_tag_key"
+}
+
+resource "google_tags_tag_value" "tag_value" {
+  parent     = "tagKeys/${google_tags_tag_key.tag_key.name}"
+  short_name = "alloydb_tag_value"
+}
+
+resource "google_alloydb_cluster" "default" {
+  cluster_id = "alloydb-cluster-tags"
+  location   = "us-east1"
+  network_config {
+    network = google_compute_network.default.id
+  }
+
+  tags = {
+    "${data.google_project.project.project_id}/${google_tags_tag_key.tag_key.short_name}" = google_tags_tag_value.tag_value.short_name
+  }
+
+  deletion_protection = false
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=alloydb_cluster_maintenance_update&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Alloydb Cluster Maintenance Update
+
+
+```hcl
+resource "google_alloydb_cluster" "default" {
+  cluster_id = "alloydb-cluster-maint"
+  location   = "us-east1"
+  network_config {
+    network = google_compute_network.default.id
+  }
+
+  maintenance_update_policy {
+    maintenance_windows {
+      day = "WEDNESDAY"
+      start_time {
+        hours   = 12
+        minutes = 0
+        seconds = 0
+        nanos   = 0
+      }
+    }
+    deny_maintenance_periods {
+      start_date {
+        year  = 2027
+        month = 1
+        day   = 1
+      }
+      end_date {
+        year  = 2027
+        month = 1
+        day   = 15
+      }
+      time {
+        hours   = 1
+        minutes = 30
+        seconds = 15
+        nanos   = 500
+      }
+    }
+  }
+
+  deletion_protection = false
+}
+
+resource "google_compute_network" "default" {
+  name = "alloydb-cluster-maint"
+}
+```
 
 ## Argument Reference
 
@@ -479,6 +573,16 @@ The following arguments are supported:
   (Optional)
   MaintenanceUpdatePolicy defines the policy for system updates.
   Structure is [documented below](#nested_maintenance_update_policy).
+
+* `tags` -
+  (Optional)
+  Input only. Resource manager tags to be bound to the cluster. Tag keys and
+  values have the same definition as resource manager tags. Keys must be in
+  the format `tagKeys/{tag_key_id}` or `{project_id_or_number}/{tag_key_short_name}`,
+  and values are in the format `tagValues/{tag_value_id}` or `{tag_value_short_name}`.
+  The field is ignored when empty. The field is immutable and causes resource
+  replacement when mutated. To apply tags to an existing resource, see the
+  `google_tags_tag_binding` resource.
 
 * `subscription_type` -
   (Optional)
@@ -736,6 +840,11 @@ Default value: "true"
   Preferred windows to perform maintenance. Currently limited to 1.
   Structure is [documented below](#nested_maintenance_update_policy_maintenance_windows).
 
+* `deny_maintenance_periods` -
+  (Optional)
+  Periods to deny maintenance. Currently limited to 1.
+  Structure is [documented below](#nested_maintenance_update_policy_deny_maintenance_periods).
+
 
 <a name="nested_maintenance_update_policy_maintenance_windows"></a>The `maintenance_windows` block supports:
 
@@ -767,6 +876,78 @@ Default value: "true"
 * `nanos` -
   (Optional)
   Fractions of seconds in nanoseconds. Currently, only the value 0 is supported.
+
+<a name="nested_maintenance_update_policy_deny_maintenance_periods"></a>The `deny_maintenance_periods` block supports:
+
+* `start_date` -
+  (Required)
+  Deny period start date.
+  This can be:
+  * A full date, with non-zero year, month and day values OR
+  * A month and day value, with a zero year for recurring
+  Structure is [documented below](#nested_maintenance_update_policy_deny_maintenance_periods_start_date).
+
+* `end_date` -
+  (Required)
+  Deny period end date.
+  This can be:
+  * A full date, with non-zero year, month and day values OR
+  * A month and day value, with a zero year for recurring
+  Structure is [documented below](#nested_maintenance_update_policy_deny_maintenance_periods_end_date).
+
+* `time` -
+  (Required)
+  Time in UTC when the deny period starts on start_date and ends on end_date. This can be:
+  * Full time OR
+  * All zeros for 00:00:00 UTC
+  Structure is [documented below](#nested_maintenance_update_policy_deny_maintenance_periods_time).
+
+
+<a name="nested_maintenance_update_policy_deny_maintenance_periods_start_date"></a>The `start_date` block supports:
+
+* `year` -
+  (Optional)
+  Year of the date. Must be from 1 to 9999, or 0 to specify a date without a year.
+
+* `month` -
+  (Required)
+  Month of a year. Must be from 1 to 12.
+
+* `day` -
+  (Required)
+  Day of a month. Must be from 1 to 31 and valid for the year and month.
+
+<a name="nested_maintenance_update_policy_deny_maintenance_periods_end_date"></a>The `end_date` block supports:
+
+* `year` -
+  (Optional)
+  Year of the date. Must be from 1 to 9999, or 0 to specify a date without a year.
+
+* `month` -
+  (Required)
+  Month of a year. Must be from 1 to 12.
+
+* `day` -
+  (Required)
+  Day of a month. Must be from 1 to 31 and valid for the year and month.
+
+<a name="nested_maintenance_update_policy_deny_maintenance_periods_time"></a>The `time` block supports:
+
+* `hours` -
+  (Optional)
+  Hours of day in 24 hour format. Should be from 0 to 23.
+
+* `minutes` -
+  (Optional)
+  Minutes of hour of day. Must be from 0 to 59.
+
+* `seconds` -
+  (Optional)
+  Seconds of minutes of the time. Must be from 0 to 59.
+
+* `nanos` -
+  (Optional)
+  Fractions of seconds in nanoseconds. Must be from 0 to 999,999,999.
 
 <a name="nested_dataplex_config"></a>The `dataplex_config` block supports:
 
