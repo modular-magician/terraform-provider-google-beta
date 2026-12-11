@@ -191,6 +191,7 @@ fields:
     - api_field: pythonFunction.name
     - api_field: pythonFunction.pythonCode
     - api_field: pythonFunction.serviceDirectoryConfig.service
+    - api_field: readOnly
     - api_field: remoteAgentTool.agentCard.description
     - api_field: remoteAgentTool.agentCard.name
     - api_field: remoteAgentTool.agentCard.skills.description
@@ -235,6 +236,7 @@ fields:
     - api_field: widgetTool.dataMapping.pythonFunction.description
     - api_field: widgetTool.dataMapping.pythonFunction.name
     - api_field: widgetTool.dataMapping.pythonFunction.pythonCode
+    - api_field: widgetTool.dataMapping.pythonFunction.serviceDirectoryConfig.service
     - api_field: widgetTool.dataMapping.sourceToolName
     - api_field: widgetTool.description
     - api_field: widgetTool.name
