@@ -1219,6 +1219,17 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 							Description: `In Cloud Run the namespace must be equal to either the
 project ID or project number.`,
 						},
+						"creation_timestamp": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `UTC timestamp representing the server time when this object was created.`,
+						},
+						"deletion_timestamp": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `The read-only soft deletion timestamp for this resource. In Cloud Run, users are not able
+to set this field. Instead, they must call the corresponding Delete API.`,
+						},
 						"effective_annotations": {
 							Type:        schema.TypeMap,
 							Computed:    true,
@@ -1272,12 +1283,31 @@ allowed to change on PUT operations.`,
 				Description: `The current status of the Service.`,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
+						"address": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `From RouteStatus. Similar to url, information on where the service is available on HTTP.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"url": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `The URL on which the service is available.`,
+									},
+								},
+							},
+						},
 						"conditions": {
 							Type:        schema.TypeList,
 							Computed:    true,
 							Description: `Array of observed Service Conditions, indicating the current ready state of the service.`,
 							Elem: &schema.Resource{
 								Schema: map[string]*schema.Schema{
+									"last_transition_time": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `Last time the condition transitioned from one status to another.`,
+									},
 									"message": {
 										Type:        schema.TypeString,
 										Computed:    true,
@@ -1287,6 +1317,12 @@ allowed to change on PUT operations.`,
 										Type:        schema.TypeString,
 										Computed:    true,
 										Description: `One-word CamelCase reason for the condition's current status.`,
+									},
+									"severity": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `How to interpret this condition. One of Error, Warning, or Info.
+Conditions of severity Info do not contribute to resource readiness.`,
 									},
 									"status": {
 										Type:        schema.TypeString,
@@ -3232,6 +3268,8 @@ func flattenCloudRunServiceStatus(v interface{}, d *schema.ResourceData, config 
 		flattenCloudRunServiceStatusConditions(original["conditions"], d, config)
 	transformed["url"] =
 		flattenCloudRunServiceStatusUrl(original["url"], d, config)
+	transformed["address"] =
+		flattenCloudRunServiceStatusAddress(original["address"], d, config)
 	transformed["observed_generation"] =
 		flattenCloudRunServiceStatusObservedGeneration(original["observedGeneration"], d, config)
 	transformed["latest_created_revision_name"] =
@@ -3256,10 +3294,12 @@ func flattenCloudRunServiceStatusConditions(v interface{}, d *schema.ResourceDat
 			continue
 		}
 		transformed = append(transformed, map[string]interface{}{
-			"message": flattenCloudRunServiceStatusConditionsMessage(original["message"], d, config),
-			"status":  flattenCloudRunServiceStatusConditionsStatus(original["status"], d, config),
-			"reason":  flattenCloudRunServiceStatusConditionsReason(original["reason"], d, config),
-			"type":    flattenCloudRunServiceStatusConditionsType(original["type"], d, config),
+			"message":              flattenCloudRunServiceStatusConditionsMessage(original["message"], d, config),
+			"status":               flattenCloudRunServiceStatusConditionsStatus(original["status"], d, config),
+			"reason":               flattenCloudRunServiceStatusConditionsReason(original["reason"], d, config),
+			"type":                 flattenCloudRunServiceStatusConditionsType(original["type"], d, config),
+			"last_transition_time": flattenCloudRunServiceStatusConditionsLastTransitionTime(original["lastTransitionTime"], d, config),
+			"severity":             flattenCloudRunServiceStatusConditionsSeverity(original["severity"], d, config),
 		})
 	}
 	return transformed
@@ -3280,7 +3320,32 @@ func flattenCloudRunServiceStatusConditionsType(v interface{}, d *schema.Resourc
 	return v
 }
 
+func flattenCloudRunServiceStatusConditionsLastTransitionTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunServiceStatusConditionsSeverity(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenCloudRunServiceStatusUrl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunServiceStatusAddress(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["url"] =
+		flattenCloudRunServiceStatusAddressUrl(original["url"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCloudRunServiceStatusAddressUrl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -3384,6 +3449,10 @@ func flattenCloudRunServiceMetadata(v interface{}, d *schema.ResourceData, confi
 		flattenCloudRunServiceMetadataSelfLink(original["selfLink"], d, config)
 	transformed["uid"] =
 		flattenCloudRunServiceMetadataUid(original["uid"], d, config)
+	transformed["creation_timestamp"] =
+		flattenCloudRunServiceMetadataCreationTimestamp(original["creationTimestamp"], d, config)
+	transformed["deletion_timestamp"] =
+		flattenCloudRunServiceMetadataDeletionTimestamp(original["deletionTimestamp"], d, config)
 	transformed["namespace"] =
 		flattenCloudRunServiceMetadataNamespace(original["namespace"], d, config)
 	transformed["annotations"] =
@@ -3437,6 +3506,14 @@ func flattenCloudRunServiceMetadataSelfLink(v interface{}, d *schema.ResourceDat
 }
 
 func flattenCloudRunServiceMetadataUid(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunServiceMetadataCreationTimestamp(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunServiceMetadataDeletionTimestamp(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -5317,6 +5394,20 @@ func expandCloudRunServiceMetadata(v interface{}, d tpgresource.TerraformResourc
 		transformed["uid"] = transformedUid
 	}
 
+	transformedCreationTimestamp, err := expandCloudRunServiceMetadataCreationTimestamp(original["creation_timestamp"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCreationTimestamp); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["creationTimestamp"] = transformedCreationTimestamp
+	}
+
+	transformedDeletionTimestamp, err := expandCloudRunServiceMetadataDeletionTimestamp(original["deletion_timestamp"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDeletionTimestamp); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["deletionTimestamp"] = transformedDeletionTimestamp
+	}
+
 	transformedNamespace, err := expandCloudRunServiceMetadataNamespace(original["namespace"], d, config)
 	if err != nil {
 		return nil, err
@@ -5354,6 +5445,14 @@ func expandCloudRunServiceMetadataSelfLink(v interface{}, d tpgresource.Terrafor
 }
 
 func expandCloudRunServiceMetadataUid(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunServiceMetadataCreationTimestamp(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunServiceMetadataDeletionTimestamp(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 

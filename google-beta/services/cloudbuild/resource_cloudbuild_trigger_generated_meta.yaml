@@ -57,6 +57,15 @@ fields:
       field: build.secret.kms_key_name
     - api_field: build.secrets.secretEnv
       field: build.secret.secret_env
+    - api_field: build.source.connectedRepository.dir
+    - api_field: build.source.connectedRepository.repository
+    - api_field: build.source.connectedRepository.revision
+    - api_field: build.source.developerConnectConfig.dir
+    - api_field: build.source.developerConnectConfig.gitRepositoryLink
+    - api_field: build.source.developerConnectConfig.revision
+    - api_field: build.source.gitSource.dir
+    - api_field: build.source.gitSource.revision
+    - api_field: build.source.gitSource.url
     - api_field: build.source.repoSource.branchName
     - api_field: build.source.repoSource.commitSha
     - api_field: build.source.repoSource.dir
@@ -68,6 +77,10 @@ fields:
     - api_field: build.source.storageSource.bucket
     - api_field: build.source.storageSource.generation
     - api_field: build.source.storageSource.object
+    - api_field: build.source.storageSource.sourceFetcher
+    - api_field: build.source.storageSourceManifest.bucket
+    - api_field: build.source.storageSourceManifest.generation
+    - api_field: build.source.storageSourceManifest.object
     - api_field: build.steps.allowExitCodes
       field: build.step.allow_exit_codes
     - api_field: build.steps.allowFailure
