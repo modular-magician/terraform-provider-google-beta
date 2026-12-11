@@ -71,6 +71,8 @@ func TestAccComputeRegionTargetHttpsProxy_regionTargetHttpsProxyBasicExample(t *
 		"random_suffix":                  randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/targetHttpsProxies", compute.ComputeRegionTargetHttpsProxyApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -167,6 +169,8 @@ func TestAccComputeRegionTargetHttpsProxy_regionTargetHttpsProxyHttpKeepAliveTim
 		"region_url_map_name":            "tf-test-url-map" + randomSuffix,
 		"random_suffix":                  randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/targetHttpsProxies", compute.ComputeRegionTargetHttpsProxyApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -269,6 +273,8 @@ func TestAccComputeRegionTargetHttpsProxy_regionTargetHttpsProxyMtlsExample(t *t
 		"url_map_name":            "tf-test-url-map" + randomSuffix,
 		"random_suffix":           randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/targetHttpsProxies", compute.ComputeRegionTargetHttpsProxyApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -413,6 +419,8 @@ func TestAccComputeRegionTargetHttpsProxy_regionTargetHttpsProxyCertificateManag
 		"random_suffix":                        randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/targetHttpsProxies", compute.ComputeRegionTargetHttpsProxyApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -481,7 +489,7 @@ func testAccCheckComputeRegionTargetHttpsProxyDestroyProducer(t *testing.T) func
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/targetHttpsProxies/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/targetHttpsProxies/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -493,11 +501,12 @@ func testAccCheckComputeRegionTargetHttpsProxyDestroyProducer(t *testing.T) func
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeRegionTargetHttpsProxyApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeRegionTargetHttpsProxy still exists at %s", url)
