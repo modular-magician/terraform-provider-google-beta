@@ -65,6 +65,8 @@ func TestAccComputeRegionInstantSnapshot_regionInstantSnapshotBasicExample(t *te
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/instantSnapshots", compute.ComputeRegionInstantSnapshotApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -118,7 +120,7 @@ func testAccCheckComputeRegionInstantSnapshotDestroyProducer(t *testing.T) func(
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/instantSnapshots/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/instantSnapshots/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -130,11 +132,12 @@ func testAccCheckComputeRegionInstantSnapshotDestroyProducer(t *testing.T) func(
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeRegionInstantSnapshotApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeRegionInstantSnapshot still exists at %s", url)

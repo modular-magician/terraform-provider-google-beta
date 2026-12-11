@@ -616,6 +616,24 @@ resource "google_vertex_ai_reasoning_engine" "reasoning_engine" {
                     }
                   }
                 }
+                parts {
+                  tool_call {
+                    id        = "tc-1"
+                    tool_type = "GOOGLE_SEARCH_WEB"
+                    args = jsonencode({
+                      query = "pepperoni pizza"
+                    })
+                  }
+                }
+                parts {
+                  tool_response {
+                    id        = "tc-1"
+                    tool_type = "GOOGLE_SEARCH_WEB"
+                    response = jsonencode({
+                      result = "found pizza"
+                    })
+                  }
+                }
               }
             }
           }
@@ -1810,6 +1828,16 @@ When set to "DELETE", deleting the resource is permitted.
   Turn-level metadata for speech generation. May be set alongside `text` to attach speaker and style information to a text part.
   Structure is [documented below](#nested_context_spec_memory_bank_config_customization_configs_generate_memories_examples_conversation_source_events_content_parts_speech_metadata).
 
+* `tool_call` -
+  (Optional)
+  Server-side tool call. This field is populated when the model predicts a tool invocation that should be executed on the server. The client is expected to echo this message back to the API.
+  Structure is [documented below](#nested_context_spec_memory_bank_config_customization_configs_generate_memories_examples_conversation_source_events_content_parts_tool_call).
+
+* `tool_response` -
+  (Optional)
+  The output from a server-side `ToolCall` execution. This field is populated by the client with the results of executing the corresponding `ToolCall`.
+  Structure is [documented below](#nested_context_spec_memory_bank_config_customization_configs_generate_memories_examples_conversation_source_events_content_parts_tool_response).
+
 
 <a name="nested_context_spec_memory_bank_config_customization_configs_generate_memories_examples_conversation_source_events_content_parts_inline_data"></a>The `inline_data` block supports:
 
@@ -1936,6 +1964,34 @@ When set to "DELETE", deleting the resource is permitted.
 * `style` -
   (Optional)
   Natural language description of the vocal style (e.g., "cheerful").
+
+<a name="nested_context_spec_memory_bank_config_customization_configs_generate_memories_examples_conversation_source_events_content_parts_tool_call"></a>The `tool_call` block supports:
+
+* `id` -
+  (Optional)
+  Unique identifier of the tool call. The server returns the tool response with the matching `id`.
+
+* `tool_type` -
+  (Optional)
+  The type of tool that was called. Possible values: ["GOOGLE_SEARCH_WEB", "GOOGLE_SEARCH_IMAGE", "URL_CONTEXT", "GOOGLE_MAPS", "MEDIA_PROCESSING"]. See the [API documentation](https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/rest/v1/projects.locations.reasoningEngines#tooltype) for all supported values.
+
+* `args` -
+  (Optional)
+  The tool call arguments in JSON object format.
+
+<a name="nested_context_spec_memory_bank_config_customization_configs_generate_memories_examples_conversation_source_events_content_parts_tool_response"></a>The `tool_response` block supports:
+
+* `id` -
+  (Optional)
+  The identifier of the tool call this response is for.
+
+* `tool_type` -
+  (Optional)
+  The type of tool that was called, matching the `tool_type` in the corresponding `ToolCall`. Possible values: ["GOOGLE_SEARCH_WEB", "GOOGLE_SEARCH_IMAGE", "URL_CONTEXT", "GOOGLE_MAPS", "MEDIA_PROCESSING"]. See the [API documentation](https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/rest/v1/projects.locations.reasoningEngines#tooltype) for all supported values.
+
+* `response` -
+  (Optional)
+  The tool response in JSON object format.
 
 <a name="nested_context_spec_memory_bank_config_customization_configs_generate_memories_examples_generated_memories"></a>The `generated_memories` block supports:
 
