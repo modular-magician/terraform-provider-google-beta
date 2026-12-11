@@ -17,11 +17,13 @@ fields:
     - api_field: attestation.format
     - field: crypto_key
       provider_only: true
+    - api_field: externalProtectionLevelOptions.ekmConnectionBackendOverride
     - api_field: externalProtectionLevelOptions.ekmConnectionKeyPath
     - api_field: externalProtectionLevelOptions.externalKeyUri
     - api_field: generateTime
     - api_field: name
     - api_field: protectionLevel
     - api_field: state
+    - api_field: trustedWrappingEnabled
     - field: deletion_policy
       provider_only: true
