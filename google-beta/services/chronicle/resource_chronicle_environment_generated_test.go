@@ -84,7 +84,7 @@ func TestAccChronicleEnvironment_chronicleEnvironmentUpdateExample(t *testing.T)
 				ResourceName:            "google_chronicle_environment.sample",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"deletion_protection", "instance", "location"},
+				ImportStateVerifyIgnore: []string{"deletion_protection", "environment_allowed_for_all_users", "instance", "location"},
 			},
 			{
 				ResourceName:       "google_chronicle_environment.sample",
@@ -104,7 +104,7 @@ func TestAccChronicleEnvironment_chronicleEnvironmentUpdateExample(t *testing.T)
 				ResourceName:            "google_chronicle_environment.sample",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"deletion_protection", "instance", "location"},
+				ImportStateVerifyIgnore: []string{"deletion_protection", "environment_allowed_for_all_users", "instance", "location"},
 			},
 			{
 				ResourceName:       "google_chronicle_environment.sample",
@@ -170,6 +170,68 @@ resource "google_chronicle_environment" "sample" {
   weight = 2
 
   deletion_protection  = false
+}
+`, context)
+}
+
+func TestAccChronicleEnvironment_chronicleEnvironmentAllowedForAllUsersExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"chronicle_id":  envvar.GetTestChronicleInstanceIdFromEnv(t),
+		"display_name":  "tf-test-my-environment-all-users" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckChronicleEnvironmentDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccChronicleEnvironment_chronicleEnvironmentAllowedForAllUsersExample(context),
+			},
+			{
+				ResourceName:            "google_chronicle_environment.sample",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"deletion_protection", "environment_allowed_for_all_users", "instance", "location"},
+			},
+			{
+				ResourceName:       "google_chronicle_environment.sample",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccChronicleEnvironment_chronicleEnvironmentAllowedForAllUsersExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_chronicle_environment" "sample" {
+  location = "us"
+  instance = "%{chronicle_id}"
+
+  display_name = "%{display_name}"
+  description = "MyEnvironment is managed with Terraform"
+  contact = "Contact"
+  contact_emails = "example@example.com"
+  contact_phone = "00000"
+  aliases_json            = jsonencode([])
+  data_access_scopes_json = jsonencode([])
+  retention_duration = 3
+
+  dynamic_parameters {
+    dynamic_parameter_id = 123
+    value = "value1"
+  }
+  weight = 1
+
+  environment_allowed_for_all_users = true
+  deletion_protection = false
 }
 `, context)
 }
