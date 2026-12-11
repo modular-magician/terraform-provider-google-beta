@@ -174,6 +174,25 @@ and Postgres' [Collation Support](https://www.postgresql.org/docs/9.6/static/col
 for more details and supported values. Postgres databases only support
 a value of 'en_US.UTF8' at creation time.`,
 			},
+			"sqlserver_database_details": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `Represents a SQL Server database on the Cloud SQL instance.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"compatibility_level": {
+							Type:        schema.TypeInt,
+							Computed:    true,
+							Description: `The version of SQL Server with which the database is to be made compatible.`,
+						},
+						"recovery_model": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The recovery model of a SQL Server database.`,
+						},
+					},
+				},
+			},
 			"project": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -662,6 +681,42 @@ func flattenSQLDatabaseName(v interface{}, d *schema.ResourceData, config *trans
 	return v
 }
 
+func flattenSQLDatabaseSqlserverDatabaseDetails(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["compatibility_level"] =
+		flattenSQLDatabaseSqlserverDatabaseDetailsCompatibilityLevel(original["compatibilityLevel"], d, config)
+	transformed["recovery_model"] =
+		flattenSQLDatabaseSqlserverDatabaseDetailsRecoveryModel(original["recoveryModel"], d, config)
+	return []interface{}{transformed}
+}
+func flattenSQLDatabaseSqlserverDatabaseDetailsCompatibilityLevel(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenSQLDatabaseSqlserverDatabaseDetailsRecoveryModel(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenSQLDatabaseInstance(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -692,6 +747,9 @@ func ResourceSQLDatabaseFlatten(d *schema.ResourceData, meta interface{}, res ma
 		return fmt.Errorf("Error reading Database: %s", err)
 	}
 	if err = d.Set("name", flattenSQLDatabaseName(res["name"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Database: %s", err)
+	}
+	if err = d.Set("sqlserver_database_details", flattenSQLDatabaseSqlserverDatabaseDetails(res["sqlserverDatabaseDetails"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Database: %s", err)
 	}
 	if err = d.Set("instance", flattenSQLDatabaseInstance(res["instance"], d, config)); err != nil {
