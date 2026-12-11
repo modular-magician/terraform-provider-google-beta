@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -139,8 +140,17 @@ func TestAccGkeonpremVmwareCluster_gkeonpremVmwareClusterF5lbExample(t *testing.
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"name":          "tf-test-cluster-f5lb" + randomSuffix,
-		"random_suffix": randomSuffix,
+		"evaluation_mode": "DISABLED",
+		"forward_mode":    "dsr",
+		"name":            "tf-test-cluster-f5lb" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"evaluation_mode": "PROJECT_SINGLETON_POLICY_ENFORCE",
+		"forward_mode":    "snat",
+		"name":            "tf-test-cluster-f5lb" + randomSuffix,
+		"random_suffix":   randomSuffix,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -150,6 +160,26 @@ func TestAccGkeonpremVmwareCluster_gkeonpremVmwareClusterF5lbExample(t *testing.
 		Steps: []resource.TestStep{
 			{
 				Config: testAccGkeonpremVmwareCluster_gkeonpremVmwareClusterF5lbExample(context),
+			},
+			{
+				ResourceName:            "google_gkeonprem_vmware_cluster.cluster-f5lb",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "location", "name", "skip_validations"},
+			},
+			{
+				ResourceName:       "google_gkeonprem_vmware_cluster.cluster-f5lb",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGkeonpremVmwareCluster_gkeonpremVmwareClusterF5lbUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gkeonprem_vmware_cluster.cluster-f5lb", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_gkeonprem_vmware_cluster.cluster-f5lb",
@@ -174,7 +204,7 @@ resource "google_gkeonprem_vmware_cluster" "cluster-f5lb" {
   location = "us-west1"
   admin_cluster_membership = "projects/870316890899/locations/global/memberships/gkeonprem-terraform-test"
   description = "test cluster"
-  on_prem_version = "1.13.1-gke.35"
+  on_prem_version = "1.33.0-gke.35"
   annotations = {}
   network_config {
     service_address_cidr_blocks = ["10.96.0.0/12"]
@@ -217,10 +247,90 @@ resource "google_gkeonprem_vmware_cluster" "cluster-f5lb" {
     dataplane_v2_enabled = true
     windows_dataplane_v2_enabled = true
     advanced_networking = true
+    forward_mode = "%{forward_mode}"
   }
   vm_tracking_enabled = true
   enable_control_plane_v2 = true
   disable_bundled_ingress = true
+  binary_authorization {
+    evaluation_mode = "%{evaluation_mode}"
+  }
+  authorization {
+    admin_users {
+      username = "testuser@gmail.com"
+    }
+  }
+  anti_affinity_groups {
+    aag_config_disabled = true
+  }
+  auto_repair_config {
+    enabled = true
+  }
+  storage {
+    vsphere_csi_disabled = true
+  }
+}
+`, context)
+}
+
+func testAccGkeonpremVmwareCluster_gkeonpremVmwareClusterF5lbUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gkeonprem_vmware_cluster" "cluster-f5lb" {
+  name = "%{name}"
+  location = "us-west1"
+  admin_cluster_membership = "projects/870316890899/locations/global/memberships/gkeonprem-terraform-test"
+  description = "test cluster"
+  on_prem_version = "1.33.0-gke.35"
+  annotations = {}
+  network_config {
+    service_address_cidr_blocks = ["10.96.0.0/12"]
+    pod_address_cidr_blocks = ["192.168.0.0/16"]
+    dhcp_ip_config {
+      enabled = true
+    }
+    control_plane_v2_config {
+      control_plane_ip_block {
+        ips {
+          hostname = "test-hostname"
+          ip = "10.0.0.1"
+        }
+        netmask="10.0.0.1/32"
+        gateway="test-gateway"
+      }
+    }
+    vcenter_network = "test-vcenter-network"
+  }
+  control_plane_node {
+     cpus = 4
+     memory = 8192
+     replicas = 1
+     auto_resize_config {
+      enabled = true
+     }
+  }
+  load_balancer {
+    vip_config {
+      control_plane_vip = "10.251.133.5"
+      ingress_vip = "10.251.135.19"
+    }
+    f5_config {
+        address = "10.0.0.1"
+        partition = "test-partition"
+        snat_pool = "test-snap-pool"
+    }
+  }
+  dataplane_v2 {
+    dataplane_v2_enabled = true
+    windows_dataplane_v2_enabled = true
+    advanced_networking = true
+    forward_mode = "%{forward_mode}"
+  }
+  vm_tracking_enabled = true
+  enable_control_plane_v2 = true
+  disable_bundled_ingress = true
+  binary_authorization {
+    evaluation_mode = "%{evaluation_mode}"
+  }
   authorization {
     admin_users {
       username = "testuser@gmail.com"
