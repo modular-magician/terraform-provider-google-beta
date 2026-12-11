@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -417,6 +418,32 @@ func TestAccSecretManagerRegionalRegionalSecret_regionalSecretCloudSqlDbCredenti
 		"random_suffix": randomSuffix,
 	}
 
+	context_1 := map[string]interface{}{
+		"next_rotation_time": "2114-11-30T00:00:00Z",
+		"rotation_period":    "7200s",
+		"secret_id":          "tf-test-tf-reg-secret" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"next_rotation_time": "2114-11-30T00:00:00Z",
+		"rotation_period":    "10800s",
+		"secret_id":          "tf-test-tf-reg-secret" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"next_rotation_time": "2116-11-30T00:00:00Z",
+		"rotation_period":    "10800s",
+		"secret_id":          "tf-test-tf-reg-secret" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"secret_id":     "tf-test-tf-reg-secret" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -424,6 +451,86 @@ func TestAccSecretManagerRegionalRegionalSecret_regionalSecretCloudSqlDbCredenti
 		Steps: []resource.TestStep{
 			{
 				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretCloudSqlDbCredentialsExample(context),
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-cloud-sql-db-credentials",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-cloud-sql-db-credentials",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretCloudSqlDbCredentialsRotationExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-cloud-sql-db-credentials", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-cloud-sql-db-credentials",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-cloud-sql-db-credentials",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretCloudSqlDbCredentialsRotationExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-cloud-sql-db-credentials", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-cloud-sql-db-credentials",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-cloud-sql-db-credentials",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretCloudSqlDbCredentialsRotationExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-cloud-sql-db-credentials", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-cloud-sql-db-credentials",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-cloud-sql-db-credentials",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretCloudSqlDbCredentialsExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-cloud-sql-db-credentials", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_secret_manager_regional_secret.regional-secret-cloud-sql-db-credentials",
@@ -447,6 +554,25 @@ resource "google_secret_manager_regional_secret" "regional-secret-cloud-sql-db-c
   secret_id   = "%{secret_id}"
   location    = "us-central1"
   secret_type = "CLOUD_SQL_DB_CREDENTIALS"
+}
+`, context)
+}
+
+func testAccSecretManagerRegionalRegionalSecret_regionalSecretCloudSqlDbCredentialsRotationExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_regional_secret" "regional-secret-cloud-sql-db-credentials" {
+  secret_id   = "%{secret_id}"
+  location    = "us-central1"
+  secret_type = "CLOUD_SQL_DB_CREDENTIALS"
+
+  labels = {
+    env = "updated"
+  }
+
+  rotation {
+    rotation_period    = "%{rotation_period}"
+    next_rotation_time = "%{next_rotation_time}"
+  }
 }
 `, context)
 }
