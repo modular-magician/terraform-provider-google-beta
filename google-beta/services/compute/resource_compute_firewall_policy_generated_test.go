@@ -65,6 +65,8 @@ func TestAccComputeFirewallPolicy_firewallPolicyExample(t *testing.T) {
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "locations/global/firewallPolicies", compute.ComputeFirewallPolicyApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -103,7 +105,7 @@ func testAccCheckComputeFirewallPolicyDestroyProducer(t *testing.T) func(s *terr
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"locations/global/firewallPolicies/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"locations/global/firewallPolicies/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -115,11 +117,12 @@ func testAccCheckComputeFirewallPolicyDestroyProducer(t *testing.T) func(s *terr
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeFirewallPolicyApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeFirewallPolicy still exists at %s", url)

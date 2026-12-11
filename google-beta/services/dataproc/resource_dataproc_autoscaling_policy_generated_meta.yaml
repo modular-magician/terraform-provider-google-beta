@@ -12,11 +12,21 @@ api_variant_patterns:
     - projects/{project}/locations/{location}/autoscalingPolicies/{autoscalingPolicy}
 fields:
     - api_field: basicAlgorithm.cooldownPeriod
+    - api_field: basicAlgorithm.sparkStandaloneConfig.gracefulDecommissionTimeout
+    - api_field: basicAlgorithm.sparkStandaloneConfig.removeOnlyIdleWorkers
+    - api_field: basicAlgorithm.sparkStandaloneConfig.scaleDownFactor
+    - api_field: basicAlgorithm.sparkStandaloneConfig.scaleDownMinWorkerFraction
+    - api_field: basicAlgorithm.sparkStandaloneConfig.scaleUpFactor
+    - api_field: basicAlgorithm.sparkStandaloneConfig.scaleUpMinWorkerFraction
     - api_field: basicAlgorithm.yarnConfig.gracefulDecommissionTimeout
     - api_field: basicAlgorithm.yarnConfig.scaleDownFactor
     - api_field: basicAlgorithm.yarnConfig.scaleDownMinWorkerFraction
     - api_field: basicAlgorithm.yarnConfig.scaleUpFactor
     - api_field: basicAlgorithm.yarnConfig.scaleUpMinWorkerFraction
+    - api_field: clusterType
+    - field: effective_labels
+      provider_only: true
+    - api_field: labels
     - field: location
       provider_only: true
     - api_field: name
@@ -25,6 +35,8 @@ fields:
     - api_field: secondaryWorkerConfig.maxInstances
     - api_field: secondaryWorkerConfig.minInstances
     - api_field: secondaryWorkerConfig.weight
+    - field: terraform_labels
+      provider_only: true
     - api_field: workerConfig.maxInstances
     - api_field: workerConfig.minInstances
     - api_field: workerConfig.weight

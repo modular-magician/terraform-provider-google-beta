@@ -73,6 +73,8 @@ func TestAccComputeVpnGateway_targetVpnGatewayBasicExample(t *testing.T) {
 		"random_suffix":                randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/targetVpnGateways", compute.ComputeVpnGatewayApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -179,6 +181,8 @@ func TestAccComputeVpnGateway_targetVpnGatewayTagsExample(t *testing.T) {
 		"vpn_tunnel_name":              "tf-test-tunnel1" + randomSuffix,
 		"random_suffix":                randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/targetVpnGateways", compute.ComputeVpnGatewayApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -296,7 +300,7 @@ func testAccCheckComputeVpnGatewayDestroyProducer(t *testing.T) func(s *terrafor
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/targetVpnGateways/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/targetVpnGateways/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -308,11 +312,12 @@ func testAccCheckComputeVpnGatewayDestroyProducer(t *testing.T) func(s *terrafor
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeVpnGatewayApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeVpnGateway still exists at %s", url)
