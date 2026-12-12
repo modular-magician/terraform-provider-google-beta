@@ -189,6 +189,7 @@ func ResourceRedisClusterAuthToken() *schema.Resource {
 				Required:         true,
 				ForceNew:         true,
 				DiffSuppressFunc: tpgresource.CompareResourceNames,
+				StateFunc:        func(v interface{}) string { return tpgresource.GetResourceNameFromSelfLink(v.(string)) },
 				Description:      `The name or resource ID of the Redis cluster.`,
 			},
 			"user_id": {
@@ -196,6 +197,7 @@ func ResourceRedisClusterAuthToken() *schema.Resource {
 				Required:         true,
 				ForceNew:         true,
 				DiffSuppressFunc: tpgresource.CompareResourceNames,
+				StateFunc:        func(v interface{}) string { return tpgresource.GetResourceNameFromSelfLink(v.(string)) },
 				Description:      `The unique ID (username) of the Token Auth User.`,
 			},
 			"region": {
@@ -211,6 +213,7 @@ func ResourceRedisClusterAuthToken() *schema.Resource {
 				Optional:         true,
 				ForceNew:         true,
 				DiffSuppressFunc: tpgresource.CompareResourceNames,
+				StateFunc:        func(v interface{}) string { return tpgresource.GetResourceNameFromSelfLink(v.(string)) },
 				Description: `The ID of the auth token (for example, 'version-1'), or its full resource name.
 If specified, Terraform acquires and manages the existing active token with this ID (such as the initial 'version-1' token automatically created with the cluster or user) and returns an error if it does not exist.
 If omitted, a new token version will be created on the server.`,

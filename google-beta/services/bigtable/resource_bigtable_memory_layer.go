@@ -149,6 +149,7 @@ func ResourceBigtableMemoryLayer() *schema.Resource {
 				Required:         true,
 				ForceNew:         true,
 				DiffSuppressFunc: tpgresource.CompareResourceNames,
+				StateFunc:        func(v interface{}) string { return tpgresource.GetResourceNameFromSelfLink(v.(string)) },
 				Description:      `The name of the instance to enable the memory layer within.`,
 			},
 			"etag": {

@@ -158,6 +158,7 @@ func ResourceMonitoringMonitoredProject() *schema.Resource {
 				Required:         true,
 				ForceNew:         true,
 				DiffSuppressFunc: tpgresource.CompareResourceNames,
+				StateFunc:        func(v interface{}) string { return tpgresource.GetResourceNameFromSelfLink(v.(string)) },
 				Description:      `Required. The resource name of the existing Metrics Scope that will monitor this project. Example: locations/global/metricsScopes/{SCOPING_PROJECT_ID_OR_NUMBER}`,
 			},
 			"name": {

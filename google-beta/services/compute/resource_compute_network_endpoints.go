@@ -301,6 +301,7 @@ func ResourceComputeNetworkEndpoints() *schema.Resource {
 				Type:             schema.TypeString,
 				Required:         true,
 				DiffSuppressFunc: tpgresource.CompareResourceNames,
+				StateFunc:        func(v interface{}) string { return tpgresource.GetResourceNameFromSelfLink(v.(string)) },
 				Description:      `The network endpoint group these endpoints are part of.`,
 			},
 			"network_endpoints": {

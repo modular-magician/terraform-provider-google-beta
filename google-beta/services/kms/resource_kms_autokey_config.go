@@ -136,6 +136,7 @@ func ResourceKMSAutokeyConfig() *schema.Resource {
 				Required:         true,
 				ForceNew:         true,
 				DiffSuppressFunc: folderPrefixSuppress,
+				StateFunc:        func(v interface{}) string { return strings.TrimPrefix(v.(string), "folders/") },
 				Description:      `The folder for which to retrieve config.`,
 			},
 			"key_project": {
