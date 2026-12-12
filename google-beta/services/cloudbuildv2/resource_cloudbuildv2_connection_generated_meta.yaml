@@ -31,6 +31,7 @@ fields:
     - api_field: githubConfig.appInstallationId
     - api_field: githubConfig.authorizerCredential.oauthTokenSecretVersion
     - api_field: githubConfig.authorizerCredential.username
+    - api_field: githubEnterpriseConfig.apiKey
     - api_field: githubEnterpriseConfig.appId
     - api_field: githubEnterpriseConfig.appInstallationId
     - api_field: githubEnterpriseConfig.appSlug

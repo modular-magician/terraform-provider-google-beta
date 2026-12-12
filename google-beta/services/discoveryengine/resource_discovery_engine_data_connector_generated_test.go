@@ -77,7 +77,7 @@ func TestAccDiscoveryEngineDataConnector_discoveryengineDataconnectorServicenowB
 				ResourceName:            "google_discovery_engine_data_connector.servicenow-basic",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"action_config.0.action_params", "action_config.0.create_bap_connection", "action_config.0.json_action_params", "auto_run_disabled", "collection_display_name", "collection_id", "incremental_sync_disabled", "json_params", "location", "params", "sync_mode"},
+				ImportStateVerifyIgnore: []string{"auto_run_disabled", "collection_display_name", "collection_id", "incremental_sync_disabled", "json_params", "location", "params", "sync_mode"},
 			},
 			{
 				ResourceName:       "google_discovery_engine_data_connector.servicenow-basic",
@@ -165,7 +165,7 @@ func TestAccDiscoveryEngineDataConnector_discoveryengineDataconnectorJiraWithAct
 				ResourceName:            "google_discovery_engine_data_connector.jira-with-actions",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"action_config.0.action_params", "action_config.0.create_bap_connection", "action_config.0.json_action_params", "action_state", "auto_run_disabled", "collection_display_name", "collection_id", "errors", "incremental_sync_disabled", "json_params", "location", "params", "state", "sync_mode", "update_time"},
+				ImportStateVerifyIgnore: []string{"action_config.0.action_params", "action_config.0.json_action_params", "action_state", "auto_run_disabled", "collection_display_name", "collection_id", "errors", "incremental_sync_disabled", "json_params", "location", "params", "state", "sync_mode", "update_time"},
 			},
 			{
 				ResourceName:       "google_discovery_engine_data_connector.jira-with-actions",
@@ -282,7 +282,7 @@ func TestAccDiscoveryEngineDataConnector_discoveryengineDataconnectorJiraWithJso
 				ResourceName:            "google_discovery_engine_data_connector.jira-with-json-action-params",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"action_config.0.action_params", "action_config.0.create_bap_connection", "action_config.0.json_action_params", "action_state", "auto_run_disabled", "collection_display_name", "collection_id", "errors", "incremental_sync_disabled", "json_params", "location", "params", "state", "sync_mode", "update_time"},
+				ImportStateVerifyIgnore: []string{"action_config.0.action_params", "action_config.0.json_action_params", "action_state", "auto_run_disabled", "collection_display_name", "collection_id", "errors", "incremental_sync_disabled", "json_params", "location", "params", "state", "sync_mode", "update_time"},
 			},
 			{
 				ResourceName:       "google_discovery_engine_data_connector.jira-with-json-action-params",
@@ -302,7 +302,7 @@ func TestAccDiscoveryEngineDataConnector_discoveryengineDataconnectorJiraWithJso
 				ResourceName:            "google_discovery_engine_data_connector.jira-with-json-action-params",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"action_config.0.action_params", "action_config.0.create_bap_connection", "action_config.0.json_action_params", "action_state", "auto_run_disabled", "collection_display_name", "collection_id", "errors", "incremental_sync_disabled", "json_params", "location", "params", "state", "sync_mode", "update_time"},
+				ImportStateVerifyIgnore: []string{"action_config.0.action_params", "action_config.0.json_action_params", "action_state", "auto_run_disabled", "collection_display_name", "collection_id", "errors", "incremental_sync_disabled", "json_params", "location", "params", "state", "sync_mode", "update_time"},
 			},
 			{
 				ResourceName:       "google_discovery_engine_data_connector.jira-with-json-action-params",
@@ -385,6 +385,87 @@ resource "google_discovery_engine_data_connector" "jira-with-json-action-params"
     short_description = "Jira Connector Short Description"
     author            = "Google"
     note              = "Sample Note"
+  }
+}
+`, context)
+}
+
+func TestAccDiscoveryEngineDataConnector_discoveryengineDataconnectorMsftGoogleManagedExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"collection_id": "tf-test-msft-goog-managed" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDiscoveryEngineDataConnectorDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDiscoveryEngineDataConnector_discoveryengineDataconnectorMsftGoogleManagedExample(context),
+			},
+			{
+				ResourceName:            "google_discovery_engine_data_connector.msft_google_managed",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"action_state", "auto_run_disabled", "collection_display_name", "collection_id", "errors", "incremental_sync_disabled", "location", "state", "sync_mode", "update_time"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_data_connector.msft_google_managed",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDiscoveryEngineDataConnector_discoveryengineDataconnectorMsftGoogleManagedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_data_connector" "msft_google_managed" {
+  location                = "global"
+  collection_id           = "%{collection_id}"
+  collection_display_name = "msft-goog-managed"
+  data_source             = "msft"
+
+  json_params = jsonencode({
+    auth_token = "unused"
+    auth_type  = "API_TOKEN"
+    admin_filter = {
+      Site = []
+      Path = []
+    }
+  })
+
+  refresh_interval  = "86400s"
+  auto_run_disabled = true
+  static_ip_enabled = false
+
+  entities {
+    entity_name = "enterprise_search"
+  }
+
+  connector_modes = ["FEDERATED", "ACTIONS"]
+
+  action_config {
+    action_params = {
+      o365_environment_type = "com"
+      auth_type             = "OAUTH"
+      auth_key              = "GoogleManagedOAuth"
+      azure_host_url        = "https://graph.microsoft.com"
+    }
+    create_bap_connection = true
+  }
+
+  bap_config {
+    supported_connector_modes = ["ACTIONS"]
+    enabled_actions = [
+      "entra_add_group_member",
+    ]
   }
 }
 `, context)
