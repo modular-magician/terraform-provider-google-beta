@@ -296,16 +296,11 @@ func TestAccLoggingLogViewIamPolicyGenerated_withCondition(t *testing.T) {
 
 func testAccLoggingLogViewIamMember_basicGenerated(context map[string]interface{}) string {
 	return acctest.Nprintf(`
-resource "google_logging_project_bucket_config" "logging_log_view" {
-    project        = "%{project}"
-    location       = "global"
-    retention_days = 30
-    bucket_id      = "_Default"
-}
-
 resource "google_logging_log_view" "logging_log_view" {
   name        = "%{log_view_name}"
-  bucket      = google_logging_project_bucket_config.logging_log_view.id
+  parent      = "projects/%{project}"
+  location    = "global"
+  bucket      = "_Default"
   description = "A logging view configured with Terraform"
   filter      = "SOURCE(\"projects/myproject\") AND resource.type = \"gce_instance\" AND LOG_ID(\"stdout\")"
 }
@@ -323,16 +318,11 @@ resource "google_logging_log_view_iam_member" "foo" {
 
 func testAccLoggingLogViewIamPolicy_basicGenerated(context map[string]interface{}) string {
 	return acctest.Nprintf(`
-resource "google_logging_project_bucket_config" "logging_log_view" {
-    project        = "%{project}"
-    location       = "global"
-    retention_days = 30
-    bucket_id      = "_Default"
-}
-
 resource "google_logging_log_view" "logging_log_view" {
   name        = "%{log_view_name}"
-  bucket      = google_logging_project_bucket_config.logging_log_view.id
+  parent      = "projects/%{project}"
+  location    = "global"
+  bucket      = "_Default"
   description = "A logging view configured with Terraform"
   filter      = "SOURCE(\"projects/myproject\") AND resource.type = \"gce_instance\" AND LOG_ID(\"stdout\")"
 }
@@ -366,16 +356,11 @@ data "google_logging_log_view_iam_policy" "foo" {
 
 func testAccLoggingLogViewIamPolicy_emptyBinding(context map[string]interface{}) string {
 	return acctest.Nprintf(`
-resource "google_logging_project_bucket_config" "logging_log_view" {
-    project        = "%{project}"
-    location       = "global"
-    retention_days = 30
-    bucket_id      = "_Default"
-}
-
 resource "google_logging_log_view" "logging_log_view" {
   name        = "%{log_view_name}"
-  bucket      = google_logging_project_bucket_config.logging_log_view.id
+  parent      = "projects/%{project}"
+  location    = "global"
+  bucket      = "_Default"
   description = "A logging view configured with Terraform"
   filter      = "SOURCE(\"projects/myproject\") AND resource.type = \"gce_instance\" AND LOG_ID(\"stdout\")"
 }
@@ -395,16 +380,11 @@ resource "google_logging_log_view_iam_policy" "foo" {
 
 func testAccLoggingLogViewIamBinding_basicGenerated(context map[string]interface{}) string {
 	return acctest.Nprintf(`
-resource "google_logging_project_bucket_config" "logging_log_view" {
-    project        = "%{project}"
-    location       = "global"
-    retention_days = 30
-    bucket_id      = "_Default"
-}
-
 resource "google_logging_log_view" "logging_log_view" {
   name        = "%{log_view_name}"
-  bucket      = google_logging_project_bucket_config.logging_log_view.id
+  parent      = "projects/%{project}"
+  location    = "global"
+  bucket      = "_Default"
   description = "A logging view configured with Terraform"
   filter      = "SOURCE(\"projects/myproject\") AND resource.type = \"gce_instance\" AND LOG_ID(\"stdout\")"
 }
@@ -422,16 +402,11 @@ resource "google_logging_log_view_iam_binding" "foo" {
 
 func testAccLoggingLogViewIamBinding_updateGenerated(context map[string]interface{}) string {
 	return acctest.Nprintf(`
-resource "google_logging_project_bucket_config" "logging_log_view" {
-    project        = "%{project}"
-    location       = "global"
-    retention_days = 30
-    bucket_id      = "_Default"
-}
-
 resource "google_logging_log_view" "logging_log_view" {
   name        = "%{log_view_name}"
-  bucket      = google_logging_project_bucket_config.logging_log_view.id
+  parent      = "projects/%{project}"
+  location    = "global"
+  bucket      = "_Default"
   description = "A logging view configured with Terraform"
   filter      = "SOURCE(\"projects/myproject\") AND resource.type = \"gce_instance\" AND LOG_ID(\"stdout\")"
 }
@@ -449,16 +424,11 @@ resource "google_logging_log_view_iam_binding" "foo" {
 
 func testAccLoggingLogViewIamBinding_withConditionGenerated(context map[string]interface{}) string {
 	return acctest.Nprintf(`
-resource "google_logging_project_bucket_config" "logging_log_view" {
-    project        = "%{project}"
-    location       = "global"
-    retention_days = 30
-    bucket_id      = "_Default"
-}
-
 resource "google_logging_log_view" "logging_log_view" {
   name        = "%{log_view_name}"
-  bucket      = google_logging_project_bucket_config.logging_log_view.id
+  parent      = "projects/%{project}"
+  location    = "global"
+  bucket      = "_Default"
   description = "A logging view configured with Terraform"
   filter      = "SOURCE(\"projects/myproject\") AND resource.type = \"gce_instance\" AND LOG_ID(\"stdout\")"
 }
@@ -481,16 +451,11 @@ resource "google_logging_log_view_iam_binding" "foo" {
 
 func testAccLoggingLogViewIamBinding_withAndWithoutConditionGenerated(context map[string]interface{}) string {
 	return acctest.Nprintf(`
-resource "google_logging_project_bucket_config" "logging_log_view" {
-    project        = "%{project}"
-    location       = "global"
-    retention_days = 30
-    bucket_id      = "_Default"
-}
-
 resource "google_logging_log_view" "logging_log_view" {
   name        = "%{log_view_name}"
-  bucket      = google_logging_project_bucket_config.logging_log_view.id
+  parent      = "projects/%{project}"
+  location    = "global"
+  bucket      = "_Default"
   description = "A logging view configured with Terraform"
   filter      = "SOURCE(\"projects/myproject\") AND resource.type = \"gce_instance\" AND LOG_ID(\"stdout\")"
 }
@@ -537,16 +502,11 @@ resource "google_logging_log_view_iam_binding" "foo3" {
 
 func testAccLoggingLogViewIamMember_withConditionGenerated(context map[string]interface{}) string {
 	return acctest.Nprintf(`
-resource "google_logging_project_bucket_config" "logging_log_view" {
-    project        = "%{project}"
-    location       = "global"
-    retention_days = 30
-    bucket_id      = "_Default"
-}
-
 resource "google_logging_log_view" "logging_log_view" {
   name        = "%{log_view_name}"
-  bucket      = google_logging_project_bucket_config.logging_log_view.id
+  parent      = "projects/%{project}"
+  location    = "global"
+  bucket      = "_Default"
   description = "A logging view configured with Terraform"
   filter      = "SOURCE(\"projects/myproject\") AND resource.type = \"gce_instance\" AND LOG_ID(\"stdout\")"
 }
@@ -569,16 +529,11 @@ resource "google_logging_log_view_iam_member" "foo" {
 
 func testAccLoggingLogViewIamMember_withAndWithoutConditionGenerated(context map[string]interface{}) string {
 	return acctest.Nprintf(`
-resource "google_logging_project_bucket_config" "logging_log_view" {
-    project        = "%{project}"
-    location       = "global"
-    retention_days = 30
-    bucket_id      = "_Default"
-}
-
 resource "google_logging_log_view" "logging_log_view" {
   name        = "%{log_view_name}"
-  bucket      = google_logging_project_bucket_config.logging_log_view.id
+  parent      = "projects/%{project}"
+  location    = "global"
+  bucket      = "_Default"
   description = "A logging view configured with Terraform"
   filter      = "SOURCE(\"projects/myproject\") AND resource.type = \"gce_instance\" AND LOG_ID(\"stdout\")"
 }
@@ -625,16 +580,11 @@ resource "google_logging_log_view_iam_member" "foo3" {
 
 func testAccLoggingLogViewIamPolicy_withConditionGenerated(context map[string]interface{}) string {
 	return acctest.Nprintf(`
-resource "google_logging_project_bucket_config" "logging_log_view" {
-    project        = "%{project}"
-    location       = "global"
-    retention_days = 30
-    bucket_id      = "_Default"
-}
-
 resource "google_logging_log_view" "logging_log_view" {
   name        = "%{log_view_name}"
-  bucket      = google_logging_project_bucket_config.logging_log_view.id
+  parent      = "projects/%{project}"
+  location    = "global"
+  bucket      = "_Default"
   description = "A logging view configured with Terraform"
   filter      = "SOURCE(\"projects/myproject\") AND resource.type = \"gce_instance\" AND LOG_ID(\"stdout\")"
 }

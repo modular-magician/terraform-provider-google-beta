@@ -50,7 +50,7 @@ func TestAccLoggingOrganizationExclusion(t *testing.T) {
 }
 
 func testAccLoggingOrganizationExclusion_basic(t *testing.T) {
-	org := envvar.GetTestOrgFromEnv(t)
+	org := envvar.GetTestOrgTargetFromEnv(t)
 	exclusionName := "tf-test-exclusion-" + acctest.RandString(t, 10)
 	description := "Description " + acctest.RandString(t, 10)
 
@@ -72,7 +72,7 @@ func testAccLoggingOrganizationExclusion_basic(t *testing.T) {
 }
 
 func testAccLoggingOrganizationExclusion_update(t *testing.T) {
-	org := envvar.GetTestOrgFromEnv(t)
+	org := envvar.GetTestOrgTargetFromEnv(t)
 	exclusionName := "tf-test-exclusion-" + acctest.RandString(t, 10)
 	descriptionBefore := "Basic Organization Logging Exclusion" + acctest.RandString(t, 10)
 	descriptionAfter := "Updated Basic Organization Logging Exclusion" + acctest.RandString(t, 10)
@@ -103,7 +103,7 @@ func testAccLoggingOrganizationExclusion_update(t *testing.T) {
 }
 
 func testAccLoggingOrganizationExclusion_multiple(t *testing.T) {
-	org := envvar.GetTestOrgFromEnv(t)
+	org := envvar.GetTestOrgTargetFromEnv(t)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
