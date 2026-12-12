@@ -101,8 +101,9 @@ The following arguments are supported:
   Structure is [documented below](#nested_local_data).
 
 * `behavior` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
-  Answer this query with a behavior rather than DNS data. Acceptable values are 'behaviorUnspecified', and 'bypassResponsePolicy'
+  (Optional)
+  Answer this query with a behavior rather than DNS data. Acceptable values include `bypassResponsePolicy`.
+  See the [Cloud DNS API documentation](https://cloud.google.com/dns/docs/reference/rest/v1/responsePolicyRules#Behavior) for possible values.
 
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.

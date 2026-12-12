@@ -118,6 +118,40 @@ resource "google_contact_center_insights_analysis_rule" "analysis_rule_profile" 
 }
 ```
 
+## Example Usage - Contact Center Insights Analysis Rule Generator
+
+
+```hcl
+resource "google_contact_center_insights_analysis_rule" "analysis_rule_generator" {
+  location = "us-central1"
+  display_name = "analysis-rule-display-name"
+  conversation_filter = "agent_id = \"1\""
+  annotator_selector {
+    run_interruption_annotator = false
+    issue_models    = ["projects/1111111111111/locations/us-central1/issueModels/some_issue_model_id"]
+    phrase_matchers = ["projects/1111111111111/locations/us-central1/phraseMatchers/123"]
+    qa_config {
+      scorecard_list {
+        qa_scorecard_revisions = ["projects/1111111111111/locations/us-central1/qaScorecards/*/revisions/some_scorecard_revision_id"]
+      }
+    }
+    run_entity_annotator         = false
+    run_intent_annotator         = false
+    run_issue_model_annotator    = false
+    run_phrase_matcher_annotator = false
+    run_qa_annotator             = false
+    run_sentiment_annotator      = false
+    run_silence_annotator        = true
+    run_summarization_annotator  = true
+    summarization_config {
+      generator = "projects/1111111111111/locations/us-central1/generators/some_generator_id"
+    }
+  }
+  analysis_percentage = 0.5
+  active    = true
+}
+```
+
 ## Argument Reference
 
 The following arguments are supported:
@@ -246,6 +280,11 @@ The following arguments are supported:
   (Optional)
   Default summarization model to be used.
   Possible values are: `BASELINE_MODEL`, `BASELINE_MODEL_V2_0`.
+
+* `generator` -
+  (Optional)
+  The resource name of the existing created generator. Format:
+  projects/{project}/locations/{location}/generators/{generator}
 
 <a name="nested_annotator_selector_qa_config"></a>The `qa_config` block supports:
 
