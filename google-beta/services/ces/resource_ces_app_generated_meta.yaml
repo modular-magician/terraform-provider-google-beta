@@ -36,6 +36,7 @@ fields:
     - api_field: clientCertificateSettings.privateKey
     - api_field: clientCertificateSettings.tlsCertificate
     - api_field: createTime
+    - api_field: dashboardSettings.defaultDashboard
     - api_field: dataStoreSettings.engines.name
     - api_field: dataStoreSettings.engines.type
     - api_field: defaultChannelProfile.channelType
