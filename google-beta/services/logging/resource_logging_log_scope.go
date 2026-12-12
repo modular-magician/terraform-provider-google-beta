@@ -139,6 +139,7 @@ func ResourceLoggingLogScope() *schema.Resource {
 				Required:         true,
 				ForceNew:         true,
 				DiffSuppressFunc: tpgresource.CompareResourceNames,
+				StateFunc:        func(v interface{}) string { return tpgresource.GetResourceNameFromSelfLink(v.(string)) },
 				Description:      `The resource name of the log scope. For example: \'projects/my-project/locations/global/logScopes/my-log-scope\'`,
 			},
 			"resource_names": {

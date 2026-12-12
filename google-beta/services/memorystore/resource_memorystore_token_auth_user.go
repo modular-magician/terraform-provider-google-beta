@@ -147,6 +147,7 @@ func ResourceMemorystoreTokenAuthUser() *schema.Resource {
 				Required:         true,
 				ForceNew:         true,
 				DiffSuppressFunc: tpgresource.CompareResourceNames,
+				StateFunc:        func(v interface{}) string { return tpgresource.GetResourceNameFromSelfLink(v.(string)) },
 				Description:      `The ID or resource name of the Memorystore instance.`,
 			},
 			"location": {

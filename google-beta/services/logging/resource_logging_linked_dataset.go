@@ -142,6 +142,7 @@ func ResourceLoggingLinkedDataset() *schema.Resource {
 				Required:         true,
 				ForceNew:         true,
 				DiffSuppressFunc: tpgresource.CompareResourceNames,
+				StateFunc:        func(v interface{}) string { return tpgresource.GetResourceNameFromSelfLink(v.(string)) },
 				Description:      `The bucket to which the linked dataset is attached.`,
 			},
 			"link_id": {

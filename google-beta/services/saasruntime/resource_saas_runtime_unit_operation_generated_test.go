@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -83,6 +84,40 @@ func TestAccSaasRuntimeUnitOperation_saasRuntimeUnitOperationBasicExample(t *tes
 		"random_suffix":              randomSuffix,
 	}
 
+	context_1 := map[string]interface{}{
+		"billing_account":            envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":                     envvar.GetTestOrgFromEnv(t),
+		"project":                    envvar.GetTestProjectFromEnv(),
+		"project_number":             envvar.GetTestProjectNumberFromEnv(),
+		"actuation_service_account":  "actuator" + randomSuffix,
+		"deprovision_operation_name": "tf-test-deprovision-unit-operation" + randomSuffix,
+		"provision_operation_name":   "tf-test-provision-unit-operation" + randomSuffix,
+		"release_name":               "tf-test-example-release" + randomSuffix,
+		"saas_name":                  "tf-test-example-saas" + randomSuffix,
+		"tenant_project_name":        "tenant" + randomSuffix,
+		"unit_name":                  "tf-test-example-unit" + randomSuffix,
+		"unitkind_name":              "tf-test-vm-unitkind" + randomSuffix,
+		"upgrade_operation_name":     "tf-test-upgrade-unit-operation" + randomSuffix,
+		"random_suffix":              randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"billing_account":            envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":                     envvar.GetTestOrgFromEnv(t),
+		"project":                    envvar.GetTestProjectFromEnv(),
+		"project_number":             envvar.GetTestProjectNumberFromEnv(),
+		"actuation_service_account":  "actuator" + randomSuffix,
+		"deprovision_operation_name": "tf-test-deprovision-unit-operation" + randomSuffix,
+		"provision_operation_name":   "tf-test-provision-unit-operation" + randomSuffix,
+		"release_name":               "tf-test-example-release" + randomSuffix,
+		"saas_name":                  "tf-test-example-saas" + randomSuffix,
+		"tenant_project_name":        "tenant" + randomSuffix,
+		"unit_name":                  "tf-test-example-unit" + randomSuffix,
+		"unitkind_name":              "tf-test-vm-unitkind" + randomSuffix,
+		"upgrade_operation_name":     "tf-test-upgrade-unit-operation" + randomSuffix,
+		"random_suffix":              randomSuffix,
+	}
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -92,13 +127,53 @@ func TestAccSaasRuntimeUnitOperation_saasRuntimeUnitOperationBasicExample(t *tes
 				Config: testAccSaasRuntimeUnitOperation_saasRuntimeUnitOperationBasicExample(context),
 			},
 			{
-				ResourceName:            "google_saas_runtime_unit_operation.provision_unit_operation",
+				ResourceName:            "google_saas_runtime_unit_operation.deprovision_operation",
 				ImportState:             true,
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"annotations", "conditions", "error_category", "etag", "labels", "location", "state", "terraform_labels", "unit_operation_id", "update_time"},
 			},
 			{
-				ResourceName:       "google_saas_runtime_unit_operation.provision_unit_operation",
+				ResourceName:       "google_saas_runtime_unit_operation.deprovision_operation",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSaasRuntimeUnitOperation_saasRuntimeUnitOperationUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_saas_runtime_unit_operation.deprovision_operation", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_saas_runtime_unit_operation.deprovision_operation",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "conditions", "error_category", "etag", "labels", "location", "state", "terraform_labels", "unit_operation_id", "update_time"},
+			},
+			{
+				ResourceName:       "google_saas_runtime_unit_operation.deprovision_operation",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSaasRuntimeUnitOperation_saasRuntimeUnitOperationUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_saas_runtime_unit_operation.deprovision_operation", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_saas_runtime_unit_operation.deprovision_operation",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "conditions", "error_category", "etag", "labels", "location", "state", "terraform_labels", "unit_operation_id", "update_time"},
+			},
+			{
+				ResourceName:       "google_saas_runtime_unit_operation.deprovision_operation",
 				ImportState:        true,
 				ExpectNonEmptyPlan: true,
 				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
@@ -195,10 +270,10 @@ resource "google_project_iam_member" "producer_config_agent" {
 }
 
 resource "google_saas_runtime_unit_operation" "provision_unit_operation" {
-  depends_on        = [google_project_iam_member.tenant_config_admin, google_project_iam_member.tenant_storage_admin, google_project_iam_member.tenant_compute_admin, google_service_account_iam_member.actuation_token_creator, google_project_service.saas_services, google_project_iam_member.producer_config_agent]
-  location          = local.location
-  unit_operation_id = "%{provision_operation_name}"
-  unit              = google_saas_runtime_unit.example_unit.id
+  depends_on          = [google_project_iam_member.tenant_config_admin, google_project_iam_member.tenant_storage_admin, google_project_iam_member.tenant_compute_admin, google_service_account_iam_member.actuation_token_creator, google_project_service.saas_services, google_project_iam_member.producer_config_agent]
+  location            = local.location
+  unit_operation_id   = "%{provision_operation_name}"
+  unit                = google_saas_runtime_unit.example_unit.id
   wait_for_completion = true
 
   provision {
@@ -238,10 +313,10 @@ resource "google_saas_runtime_unit_operation" "provision_unit_operation" {
 }
 
 resource "google_saas_runtime_unit_operation" "noop_upgrade_unit_operation" {
-  depends_on        = [google_saas_runtime_unit_operation.provision_unit_operation]
-  location          = local.location
-  unit_operation_id = "%{upgrade_operation_name}"
-  unit              = google_saas_runtime_unit.example_unit.id
+  depends_on          = [google_saas_runtime_unit_operation.provision_unit_operation]
+  location            = local.location
+  unit_operation_id   = "%{upgrade_operation_name}"
+  unit                = google_saas_runtime_unit.example_unit.id
   wait_for_completion = true
 
   upgrade {
@@ -275,12 +350,399 @@ resource "google_saas_runtime_unit_operation" "noop_upgrade_unit_operation" {
 }
 
 resource "google_saas_runtime_unit_operation" "deprovision_operation" {
-  depends_on        = [google_saas_runtime_unit_operation.noop_upgrade_unit_operation]
-  location          = local.location
-  unit_operation_id = "%{deprovision_operation_name}"
-  unit              = google_saas_runtime_unit.example_unit.id
+  depends_on            = [google_saas_runtime_unit_operation.noop_upgrade_unit_operation]
+  location              = local.location
+  unit_operation_id     = "%{deprovision_operation_name}"
+  unit                  = google_saas_runtime_unit.example_unit.id
+  parent_unit_operation = google_saas_runtime_unit_operation.provision_unit_operation.id
+  wait_for_completion   = true
+  deprovision {}
+  duration_limits {
+    unit_operation_timeout = "3600s"
+  }
+  cancel = false
+  schedule {
+    start_time = "2026-01-01T00:00:00Z"
+  }
+  rollout = "projects/%{project}/locations/${local.location}/rollouts/test-rollout"
+  labels = {
+    "label-one" : "foo"
+  }
+  annotations = {
+    "annotation-one" : "bar"
+  }
+}
+`, context)
+}
+
+func testAccSaasRuntimeUnitOperation_saasRuntimeUnitOperationUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+locals {
+  location          = "us-east1"
+  tenant_project_id = "%{tenant_project_name}"
+}
+
+resource "google_saas_runtime_saas" "example_saas" {
+  saas_id  = "%{saas_name}"
+  location = local.location
+
+  locations {
+    name = local.location
+  }
+}
+
+resource "google_saas_runtime_unit_kind" "cluster_unit_kind" {
+  location     = local.location
+  unit_kind_id = "%{unitkind_name}"
+  saas         = google_saas_runtime_saas.example_saas.id
+}
+
+resource "google_saas_runtime_release" "example_release" {
+  location   = local.location
+  release_id = "%{release_name}"
+  unit_kind  = google_saas_runtime_unit_kind.cluster_unit_kind.id
+  blueprint {
+    package = "us-central1-docker.pkg.dev/ci-test-project-188019/test-repo/tf-test-easysaas-alpha-image@sha256:16f50ddbcbc7926ad9d4f09fa6c37306b88ccc4d6370f627a4733b1ab0823680"
+  }
+}
+
+resource "google_saas_runtime_unit" "example_unit" {
+  location  = local.location
+  unit_id   = "%{unit_name}"
+  unit_kind = google_saas_runtime_unit_kind.cluster_unit_kind.id
+}
+
+resource "google_project" "tenant_project" {
+  project_id      = local.tenant_project_id
+  name            = local.tenant_project_id
+  billing_account = "%{billing_account}"
+  org_id          = "%{org_id}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_project_service" "saas_services" {
+  project                    = google_project.tenant_project.project_id
+  service                    = "compute.googleapis.com"
+  disable_dependent_services = true
+}
+
+resource "google_service_account" "actuation_service_account" {
+  account_id   = "%{actuation_service_account}"
+  display_name = "SaaS Actuation Service Account"
+}
+
+resource "google_project_iam_member" "tenant_config_admin" {
+  project  = google_project.tenant_project.project_id
+  role     = "roles/config.admin"
+  member   = "serviceAccount:${google_service_account.actuation_service_account.email}"
+}
+
+resource "google_project_iam_member" "tenant_storage_admin" {
+  project  = google_project.tenant_project.project_id
+  role     = "roles/storage.admin"
+  member   = "serviceAccount:${google_service_account.actuation_service_account.email}"
+}
+
+resource "google_project_iam_member" "tenant_compute_admin" {
+  project  = google_project.tenant_project.project_id
+  role     = "roles/compute.admin"
+  member   = "serviceAccount:${google_service_account.actuation_service_account.email}"
+}
+
+resource "google_service_account_iam_member" "actuation_token_creator" {
+  service_account_id = google_service_account.actuation_service_account.name
+  role               = "roles/iam.serviceAccountTokenCreator"
+  member             = "serviceAccount:service-%{project_number}@gcp-sa-saasservicemgmt.iam.gserviceaccount.com"
+}
+
+# Infra Manager engine: actuation SA needs config.agent in the producer project.
+resource "google_project_iam_member" "producer_config_agent" {
+  project  = "%{project}"
+  role     = "roles/config.agent"
+  member   = "serviceAccount:${google_service_account.actuation_service_account.email}"
+}
+
+resource "google_saas_runtime_unit_operation" "provision_unit_operation" {
+  depends_on          = [google_project_iam_member.tenant_config_admin, google_project_iam_member.tenant_storage_admin, google_project_iam_member.tenant_compute_admin, google_service_account_iam_member.actuation_token_creator, google_project_service.saas_services, google_project_iam_member.producer_config_agent]
+  location            = local.location
+  unit_operation_id   = "%{provision_operation_name}"
+  unit                = google_saas_runtime_unit.example_unit.id
+  wait_for_completion = true
+
+  provision {
+    release = google_saas_runtime_release.example_release.id
+    input_variables {
+      variable = "tenant_project_id"
+      value    = google_project.tenant_project.project_id
+      type     = "STRING"
+    }
+    input_variables {
+      variable = "tenant_project_number"
+      value    = google_project.tenant_project.number
+      type     = "INT"
+    }
+    input_variables {
+      variable = "zone"
+      value    = "us-central1-a"
+      type     = "STRING"
+    }
+    input_variables {
+      variable = "instance_name"
+      value    = "terraform-test-instance"
+      type     = "STRING"
+    }
+    input_variables {
+      variable = "actuation_sa"
+      value    = google_service_account.actuation_service_account.email
+      type     = "STRING"
+    }
+  }
+  labels = {
+    "label-one" : "foo"
+  }
+  annotations = {
+    "annotation-one" : "bar"
+  }
+}
+
+resource "google_saas_runtime_unit_operation" "noop_upgrade_unit_operation" {
+  depends_on          = [google_saas_runtime_unit_operation.provision_unit_operation]
+  location            = local.location
+  unit_operation_id   = "%{upgrade_operation_name}"
+  unit                = google_saas_runtime_unit.example_unit.id
+  wait_for_completion = true
+
+  upgrade {
+    release = google_saas_runtime_release.example_release.id
+    input_variables {
+      variable = "tenant_project_id"
+      value    = google_project.tenant_project.project_id
+      type     = "STRING"
+    }
+    input_variables {
+      variable = "tenant_project_number"
+      value    = google_project.tenant_project.number
+      type     = "INT"
+    }
+    input_variables {
+      variable = "zone"
+      value    = "us-central1-a"
+      type     = "STRING"
+    }
+    input_variables {
+      variable = "instance_name"
+      value    = "terraform-test-instance"
+      type     = "STRING"
+    }
+    input_variables {
+      variable = "actuation_sa"
+      value    = google_service_account.actuation_service_account.email
+      type     = "STRING"
+    }
+  }
+}
+
+resource "google_saas_runtime_unit_operation" "deprovision_operation" {
+  depends_on            = [google_saas_runtime_unit_operation.noop_upgrade_unit_operation]
+  location              = local.location
+  unit_operation_id     = "%{deprovision_operation_name}"
+  unit                  = google_saas_runtime_unit.example_unit.id
+  parent_unit_operation = google_saas_runtime_unit_operation.noop_upgrade_unit_operation.id
+  wait_for_completion   = true
+  deprovision {}
+  duration_limits {
+    unit_operation_timeout = "7200s"
+  }
+  cancel = true
+  schedule {
+    start_time = "2026-02-01T00:00:00Z"
+  }
+  rollout = "projects/%{project}/locations/${local.location}/rollouts/test-rollout"
+  labels = {
+    "label-one" : "baz"
+  }
+  annotations = {
+    "annotation-one" : "qux"
+  }
+}
+`, context)
+}
+
+func testAccSaasRuntimeUnitOperation_saasRuntimeUnitOperationUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+locals {
+  location          = "us-east1"
+  tenant_project_id = "%{tenant_project_name}"
+}
+
+resource "google_saas_runtime_saas" "example_saas" {
+  saas_id  = "%{saas_name}"
+  location = local.location
+
+  locations {
+    name = local.location
+  }
+}
+
+resource "google_saas_runtime_unit_kind" "cluster_unit_kind" {
+  location     = local.location
+  unit_kind_id = "%{unitkind_name}"
+  saas         = google_saas_runtime_saas.example_saas.id
+}
+
+resource "google_saas_runtime_release" "example_release" {
+  location   = local.location
+  release_id = "%{release_name}"
+  unit_kind  = google_saas_runtime_unit_kind.cluster_unit_kind.id
+  blueprint {
+    package = "us-central1-docker.pkg.dev/ci-test-project-188019/test-repo/tf-test-easysaas-alpha-image@sha256:16f50ddbcbc7926ad9d4f09fa6c37306b88ccc4d6370f627a4733b1ab0823680"
+  }
+}
+
+resource "google_saas_runtime_unit" "example_unit" {
+  location  = local.location
+  unit_id   = "%{unit_name}"
+  unit_kind = google_saas_runtime_unit_kind.cluster_unit_kind.id
+}
+
+resource "google_project" "tenant_project" {
+  project_id      = local.tenant_project_id
+  name            = local.tenant_project_id
+  billing_account = "%{billing_account}"
+  org_id          = "%{org_id}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_project_service" "saas_services" {
+  project                    = google_project.tenant_project.project_id
+  service                    = "compute.googleapis.com"
+  disable_dependent_services = true
+}
+
+resource "google_service_account" "actuation_service_account" {
+  account_id   = "%{actuation_service_account}"
+  display_name = "SaaS Actuation Service Account"
+}
+
+resource "google_project_iam_member" "tenant_config_admin" {
+  project  = google_project.tenant_project.project_id
+  role     = "roles/config.admin"
+  member   = "serviceAccount:${google_service_account.actuation_service_account.email}"
+}
+
+resource "google_project_iam_member" "tenant_storage_admin" {
+  project  = google_project.tenant_project.project_id
+  role     = "roles/storage.admin"
+  member   = "serviceAccount:${google_service_account.actuation_service_account.email}"
+}
+
+resource "google_project_iam_member" "tenant_compute_admin" {
+  project  = google_project.tenant_project.project_id
+  role     = "roles/compute.admin"
+  member   = "serviceAccount:${google_service_account.actuation_service_account.email}"
+}
+
+resource "google_service_account_iam_member" "actuation_token_creator" {
+  service_account_id = google_service_account.actuation_service_account.name
+  role               = "roles/iam.serviceAccountTokenCreator"
+  member             = "serviceAccount:service-%{project_number}@gcp-sa-saasservicemgmt.iam.gserviceaccount.com"
+}
+
+# Infra Manager engine: actuation SA needs config.agent in the producer project.
+resource "google_project_iam_member" "producer_config_agent" {
+  project  = "%{project}"
+  role     = "roles/config.agent"
+  member   = "serviceAccount:${google_service_account.actuation_service_account.email}"
+}
+
+resource "google_saas_runtime_unit_operation" "provision_unit_operation" {
+  depends_on          = [google_project_iam_member.tenant_config_admin, google_project_iam_member.tenant_storage_admin, google_project_iam_member.tenant_compute_admin, google_service_account_iam_member.actuation_token_creator, google_project_service.saas_services, google_project_iam_member.producer_config_agent]
+  location            = local.location
+  unit_operation_id   = "%{provision_operation_name}"
+  unit                = google_saas_runtime_unit.example_unit.id
+  wait_for_completion = true
+
+  provision {
+    release = google_saas_runtime_release.example_release.id
+    input_variables {
+      variable = "tenant_project_id"
+      value    = google_project.tenant_project.project_id
+      type     = "STRING"
+    }
+    input_variables {
+      variable = "tenant_project_number"
+      value    = google_project.tenant_project.number
+      type     = "INT"
+    }
+    input_variables {
+      variable = "zone"
+      value    = "us-central1-a"
+      type     = "STRING"
+    }
+    input_variables {
+      variable = "instance_name"
+      value    = "terraform-test-instance"
+      type     = "STRING"
+    }
+    input_variables {
+      variable = "actuation_sa"
+      value    = google_service_account.actuation_service_account.email
+      type     = "STRING"
+    }
+  }
+  labels = {
+    "label-one" : "foo"
+  }
+  annotations = {
+    "annotation-one" : "bar"
+  }
+}
+
+resource "google_saas_runtime_unit_operation" "noop_upgrade_unit_operation" {
+  depends_on          = [google_saas_runtime_unit_operation.provision_unit_operation]
+  location            = local.location
+  unit_operation_id   = "%{upgrade_operation_name}"
+  unit                = google_saas_runtime_unit.example_unit.id
+  wait_for_completion = true
+
+  upgrade {
+    release = google_saas_runtime_release.example_release.id
+    input_variables {
+      variable = "tenant_project_id"
+      value    = google_project.tenant_project.project_id
+      type     = "STRING"
+    }
+    input_variables {
+      variable = "tenant_project_number"
+      value    = google_project.tenant_project.number
+      type     = "INT"
+    }
+    input_variables {
+      variable = "zone"
+      value    = "us-central1-a"
+      type     = "STRING"
+    }
+    input_variables {
+      variable = "instance_name"
+      value    = "terraform-test-instance"
+      type     = "STRING"
+    }
+    input_variables {
+      variable = "actuation_sa"
+      value    = google_service_account.actuation_service_account.email
+      type     = "STRING"
+    }
+  }
+}
+
+resource "google_saas_runtime_unit_operation" "deprovision_operation" {
+  depends_on          = [google_saas_runtime_unit_operation.noop_upgrade_unit_operation]
+  location            = local.location
+  unit_operation_id   = "%{deprovision_operation_name}"
+  unit                = google_saas_runtime_unit.example_unit.id
   wait_for_completion = true
   deprovision {}
+  rollout = "projects/%{project}/locations/${local.location}/rollouts/test-rollout"
 }
 `, context)
 }
