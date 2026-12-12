@@ -260,16 +260,10 @@ func TestAccLoggingMetric_loggingMetricLoggingBucketExample(t *testing.T) {
 
 func testAccLoggingMetric_loggingMetricLoggingBucketExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
-resource "google_logging_project_bucket_config" "logging_metric" {
-    location  = "global"
-    project   = "%{project}"
-    bucket_id = "_Default"
-}
-
 resource "google_logging_metric" "logging_metric" {
   name        = "%{logging_metric_name}"
   filter      = "resource.type=gae_app AND severity>=ERROR"
-  bucket_name = google_logging_project_bucket_config.logging_metric.name
+  bucket_name = "projects/%{project}/locations/global/buckets/_Default"
 }
 `, context)
 }
