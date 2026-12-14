@@ -142,6 +142,31 @@ resource "google_agent_identity_auth_provider" "default" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=agent_identity_auth_provider_xaa_google_account&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Agent Identity Auth Provider Xaa Google Account
+
+
+```hcl
+resource "google_agent_identity_auth_provider" "default" {
+  location         = "us-central1"
+  auth_provider_id = "xaa-ga-provider"
+  description      = "Cross-App Access auth provider with Google Account issuer"
+
+  auth_provider_type_params {
+    xaa_auth_provider {
+      google_account {}
+      id_token_input {
+        agent_identity_pool {}
+      }
+    }
+  }
+}
+```
 
 ## Argument Reference
 
@@ -363,10 +388,22 @@ The following arguments are supported:
   Configuration for a custom or third-party authorization server issuer.
   Structure is [documented below](#nested_auth_provider_type_params_xaa_auth_provider_custom_issuer).
 
+* `google_account` -
+  (Optional)
+  Configuration when using Google Accounts as the issuer.
+
+* `id_jag_input` -
+  (Optional)
+  Configuration for when the input is already an ID-JAG.
+
 * `id_token_input` -
   (Optional)
   Configuration for when the input is an ID token.
   Structure is [documented below](#nested_auth_provider_type_params_xaa_auth_provider_id_token_input).
+
+* `workforce_identity_federation` -
+  (Optional)
+  Configuration when using Workforce Identity Federation as the issuer.
 
 
 <a name="nested_auth_provider_type_params_xaa_auth_provider_client_assertion_jwt_auth"></a>The `client_assertion_jwt_auth` block supports:
@@ -397,6 +434,10 @@ The following arguments are supported:
   Required. The token endpoint of the target OAuth authorization server to retrieve resource tokens.
 
 <a name="nested_auth_provider_type_params_xaa_auth_provider_id_token_input"></a>The `id_token_input` block supports:
+
+* `agent_identity_pool` -
+  (Optional)
+  Indicates the managed Agent Identity pool should be used to fetch the ID-JAG.
 
 * `id_jag_additional_claims` -
   (Optional)
