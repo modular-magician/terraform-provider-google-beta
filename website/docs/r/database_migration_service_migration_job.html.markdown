@@ -679,6 +679,14 @@ The following arguments are supported:
   `objectsSelectionType` is `SPECIFIED_OBJECTS`.
   Structure is [documented below](#nested_objects_config_source_objects_config_object_configs).
 
+* `excluded_object_configs` -
+  (Optional)
+  The list of objects to be excluded from the migration. Should only
+  be set when `objects_selection_type` is `SPECIFIED_OBJECTS` for
+  PostgreSQL native logical migration jobs. Exclusion takes precedence
+  over inclusion in `object_configs`.
+  Structure is [documented below](#nested_objects_config_source_objects_config_excluded_object_configs).
+
 
 <a name="nested_objects_config_source_objects_config_object_configs"></a>The `object_configs` block supports:
 
@@ -694,6 +702,38 @@ The following arguments are supported:
   (Required)
   The category of the migration job object: `DATABASE`,
   `SCHEMA`, or `TABLE`.
+  Possible values are: `DATABASE`, `SCHEMA`, `TABLE`.
+
+* `database` -
+  (Optional)
+  The database name. Required only if the object uses
+  a database name as part of its unique identifier.
+
+* `schema` -
+  (Optional)
+  The schema name. Required only if the object uses
+  a schema name as part of its unique identifier.
+
+* `table` -
+  (Optional)
+  The table name. Required only if the object is a level
+  below database or schema.
+
+<a name="nested_objects_config_source_objects_config_excluded_object_configs"></a>The `excluded_object_configs` block supports:
+
+* `object_identifier` -
+  (Optional)
+  The identifier of the migration job object to exclude.
+  Structure is [documented below](#nested_objects_config_source_objects_config_excluded_object_configs_object_identifier).
+
+
+<a name="nested_objects_config_source_objects_config_excluded_object_configs_object_identifier"></a>The `object_identifier` block supports:
+
+* `type` -
+  (Required)
+  The category of the migration job object: `DATABASE`,
+  `SCHEMA`, or `TABLE`. Note that `DATABASE` level exclusion
+  is not supported.
   Possible values are: `DATABASE`, `SCHEMA`, `TABLE`.
 
 * `database` -
