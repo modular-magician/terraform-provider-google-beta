@@ -194,7 +194,7 @@ func ResourcePrivatecaCertificateAuthority() *schema.Resource {
 											Schema: map[string]*schema.Schema{
 												"common_name": {
 													Type:        schema.TypeString,
-													Required:    true,
+													Optional:    true,
 													ForceNew:    true,
 													Description: `The common name of the distinguished name.`,
 												},
@@ -234,6 +234,64 @@ func ResourcePrivatecaCertificateAuthority() *schema.Resource {
 													ForceNew:    true,
 													Description: `The province, territory, or regional state of the subject.`,
 												},
+												"rdn_sequence": {
+													Type:     schema.TypeList,
+													Optional: true,
+													ForceNew: true,
+													Description: `This field can be used in place of the named subject fields.
+Note: 'rdn_sequence' is not supported with CEL expressions in
+'CertificateIdentityConstraints' or conditional IAM policies that
+inspect the certificate subject; requests that combine them will be
+rejected.`,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"attributes": {
+																Type:        schema.TypeList,
+																Optional:    true,
+																ForceNew:    true,
+																Description: `Attributes describes the attribute value assertions in the RDN.`,
+																Elem: &schema.Resource{
+																	Schema: map[string]*schema.Schema{
+																		"value": {
+																			Type:        schema.TypeString,
+																			Required:    true,
+																			ForceNew:    true,
+																			Description: `The value for the attribute type.`,
+																		},
+																		"object_id": {
+																			Type:        schema.TypeList,
+																			Optional:    true,
+																			ForceNew:    true,
+																			Description: `Object ID for an attribute type of an attribute and value pair.`,
+																			MaxItems:    1,
+																			Elem: &schema.Resource{
+																				Schema: map[string]*schema.Schema{
+																					"object_id_path": {
+																						Type:        schema.TypeList,
+																						Required:    true,
+																						ForceNew:    true,
+																						Description: `An ObjectId specifies an object identifier (OID). These provide context and describe types in ASN.1 messages.`,
+																						Elem: &schema.Schema{
+																							Type: schema.TypeInt,
+																						},
+																					},
+																				},
+																			},
+																		},
+																		"type": {
+																			Type:         schema.TypeString,
+																			Optional:     true,
+																			ForceNew:     true,
+																			ValidateFunc: verify.ValidateEnum([]string{"COMMON_NAME", "COUNTRY_CODE", "ORGANIZATION", "ORGANIZATIONAL_UNIT", "LOCALITY", "PROVINCE", "STREET_ADDRESS", "POSTAL_CODE", ""}),
+																			Description:  `The attribute type of the attribute and value pair. Possible values: ["COMMON_NAME", "COUNTRY_CODE", "ORGANIZATION", "ORGANIZATIONAL_UNIT", "LOCALITY", "PROVINCE", "STREET_ADDRESS", "POSTAL_CODE"]`,
+																		},
+																	},
+																},
+															},
+														},
+													},
+													ConflictsWith: []string{"config.0.subject_config.0.subject.0.common_name", "config.0.subject_config.0.subject.0.country_code", "config.0.subject_config.0.subject.0.locality", "config.0.subject_config.0.subject.0.organization", "config.0.subject_config.0.subject.0.organizational_unit", "config.0.subject_config.0.subject.0.postal_code", "config.0.subject_config.0.subject.0.province", "config.0.subject_config.0.subject.0.street_address"},
+												},
 												"street_address": {
 													Type:        schema.TypeString,
 													Optional:    true,
@@ -251,6 +309,51 @@ func ResourcePrivatecaCertificateAuthority() *schema.Resource {
 										MaxItems:    1,
 										Elem: &schema.Resource{
 											Schema: map[string]*schema.Schema{
+												"custom_sans": {
+													Type:     schema.TypeList,
+													Optional: true,
+													ForceNew: true,
+													Description: `Contains additional subject alternative name values.
+For each custom_san, the 'value' field must contain an ASN.1 encoded UTF8String.`,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"object_id": {
+																Type:        schema.TypeList,
+																Required:    true,
+																ForceNew:    true,
+																Description: `The OID for this X.509 extension.`,
+																MaxItems:    1,
+																Elem: &schema.Resource{
+																	Schema: map[string]*schema.Schema{
+																		"object_id_path": {
+																			Type:        schema.TypeList,
+																			Required:    true,
+																			ForceNew:    true,
+																			Description: `An ObjectId specifies an object identifier (OID). These provide context and describe types in ASN.1 messages.`,
+																			Elem: &schema.Schema{
+																				Type: schema.TypeInt,
+																			},
+																		},
+																	},
+																},
+															},
+															"value": {
+																Type:        schema.TypeString,
+																Required:    true,
+																ForceNew:    true,
+																Description: `The value of this X.509 extension. A base64-encoded string.`,
+															},
+															"critical": {
+																Type:     schema.TypeBool,
+																Optional: true,
+																ForceNew: true,
+																Description: `Indicates whether or not this extension is critical (i.e., if the client does not know how to
+handle this extension, the client should consider this to be an error).`,
+															},
+														},
+													},
+													AtLeastOneOf: []string{"config.0.subject_config.0.subject_alt_name.0.custom_sans", "config.0.subject_config.0.subject_alt_name.0.dns_names", "config.0.subject_config.0.subject_alt_name.0.email_addresses", "config.0.subject_config.0.subject_alt_name.0.ip_addresses", "config.0.subject_config.0.subject_alt_name.0.uris"},
+												},
 												"dns_names": {
 													Type:        schema.TypeList,
 													Optional:    true,
@@ -259,7 +362,7 @@ func ResourcePrivatecaCertificateAuthority() *schema.Resource {
 													Elem: &schema.Schema{
 														Type: schema.TypeString,
 													},
-													AtLeastOneOf: []string{"config.0.subject_config.0.subject_alt_name.0.dns_names", "config.0.subject_config.0.subject_alt_name.0.email_addresses", "config.0.subject_config.0.subject_alt_name.0.ip_addresses", "config.0.subject_config.0.subject_alt_name.0.uris"},
+													AtLeastOneOf: []string{"config.0.subject_config.0.subject_alt_name.0.custom_sans", "config.0.subject_config.0.subject_alt_name.0.dns_names", "config.0.subject_config.0.subject_alt_name.0.email_addresses", "config.0.subject_config.0.subject_alt_name.0.ip_addresses", "config.0.subject_config.0.subject_alt_name.0.uris"},
 												},
 												"email_addresses": {
 													Type:        schema.TypeList,
@@ -269,7 +372,7 @@ func ResourcePrivatecaCertificateAuthority() *schema.Resource {
 													Elem: &schema.Schema{
 														Type: schema.TypeString,
 													},
-													AtLeastOneOf: []string{"config.0.subject_config.0.subject_alt_name.0.dns_names", "config.0.subject_config.0.subject_alt_name.0.email_addresses", "config.0.subject_config.0.subject_alt_name.0.ip_addresses", "config.0.subject_config.0.subject_alt_name.0.uris"},
+													AtLeastOneOf: []string{"config.0.subject_config.0.subject_alt_name.0.custom_sans", "config.0.subject_config.0.subject_alt_name.0.dns_names", "config.0.subject_config.0.subject_alt_name.0.email_addresses", "config.0.subject_config.0.subject_alt_name.0.ip_addresses", "config.0.subject_config.0.subject_alt_name.0.uris"},
 												},
 												"ip_addresses": {
 													Type:        schema.TypeList,
@@ -279,7 +382,7 @@ func ResourcePrivatecaCertificateAuthority() *schema.Resource {
 													Elem: &schema.Schema{
 														Type: schema.TypeString,
 													},
-													AtLeastOneOf: []string{"config.0.subject_config.0.subject_alt_name.0.dns_names", "config.0.subject_config.0.subject_alt_name.0.email_addresses", "config.0.subject_config.0.subject_alt_name.0.ip_addresses", "config.0.subject_config.0.subject_alt_name.0.uris"},
+													AtLeastOneOf: []string{"config.0.subject_config.0.subject_alt_name.0.custom_sans", "config.0.subject_config.0.subject_alt_name.0.dns_names", "config.0.subject_config.0.subject_alt_name.0.email_addresses", "config.0.subject_config.0.subject_alt_name.0.ip_addresses", "config.0.subject_config.0.subject_alt_name.0.uris"},
 												},
 												"uris": {
 													Type:        schema.TypeList,
@@ -289,7 +392,7 @@ func ResourcePrivatecaCertificateAuthority() *schema.Resource {
 													Elem: &schema.Schema{
 														Type: schema.TypeString,
 													},
-													AtLeastOneOf: []string{"config.0.subject_config.0.subject_alt_name.0.dns_names", "config.0.subject_config.0.subject_alt_name.0.email_addresses", "config.0.subject_config.0.subject_alt_name.0.ip_addresses", "config.0.subject_config.0.subject_alt_name.0.uris"},
+													AtLeastOneOf: []string{"config.0.subject_config.0.subject_alt_name.0.custom_sans", "config.0.subject_config.0.subject_alt_name.0.dns_names", "config.0.subject_config.0.subject_alt_name.0.email_addresses", "config.0.subject_config.0.subject_alt_name.0.ip_addresses", "config.0.subject_config.0.subject_alt_name.0.uris"},
 												},
 											},
 										},
@@ -1679,6 +1782,8 @@ func flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubject(v interface{
 		flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectPostalCode(original["postalCode"], d, config)
 	transformed["common_name"] =
 		flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectCommonName(original["commonName"], d, config)
+	transformed["rdn_sequence"] =
+		flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectRdnSequence(original["rdnSequence"], d, config)
 	return []interface{}{transformed}
 }
 func flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectCountryCode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1713,6 +1818,71 @@ func flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectCommonName(v 
 	return v
 }
 
+func flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectRdnSequence(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"attributes": flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectRdnSequenceAttributes(original["attributes"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectRdnSequenceAttributes(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"type":      flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectRdnSequenceAttributesType(original["type"], d, config),
+			"object_id": flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectRdnSequenceAttributesObjectId(original["objectId"], d, config),
+			"value":     flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectRdnSequenceAttributesValue(original["value"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectRdnSequenceAttributesType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectRdnSequenceAttributesObjectId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["object_id_path"] =
+		flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectRdnSequenceAttributesObjectIdObjectIdPath(original["objectIdPath"], d, config)
+	return []interface{}{transformed}
+}
+func flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectRdnSequenceAttributesObjectIdObjectIdPath(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectRdnSequenceAttributesValue(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -1730,6 +1900,8 @@ func flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltName(v int
 		flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltNameEmailAddresses(original["emailAddresses"], d, config)
 	transformed["ip_addresses"] =
 		flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltNameIpAddresses(original["ipAddresses"], d, config)
+	transformed["custom_sans"] =
+		flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltNameCustomSans(original["customSans"], d, config)
 	return []interface{}{transformed}
 }
 func flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltNameDnsNames(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1745,6 +1917,52 @@ func flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltNameEmailA
 }
 
 func flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltNameIpAddresses(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltNameCustomSans(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"critical":  flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltNameCustomSansCritical(original["critical"], d, config),
+			"value":     flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltNameCustomSansValue(original["value"], d, config),
+			"object_id": flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltNameCustomSansObjectId(original["objectId"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltNameCustomSansCritical(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltNameCustomSansValue(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltNameCustomSansObjectId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["object_id_path"] =
+		flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltNameCustomSansObjectIdObjectIdPath(original["objectIdPath"], d, config)
+	return []interface{}{transformed}
+}
+func flattenPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltNameCustomSansObjectIdObjectIdPath(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2127,6 +2345,13 @@ func expandPrivatecaCertificateAuthorityConfigSubjectConfigSubject(v interface{}
 		transformed["commonName"] = transformedCommonName
 	}
 
+	transformedRdnSequence, err := expandPrivatecaCertificateAuthorityConfigSubjectConfigSubjectRdnSequence(original["rdn_sequence"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRdnSequence); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["rdnSequence"] = transformedRdnSequence
+	}
+
 	return transformed, nil
 }
 
@@ -2159,6 +2384,104 @@ func expandPrivatecaCertificateAuthorityConfigSubjectConfigSubjectPostalCode(v i
 }
 
 func expandPrivatecaCertificateAuthorityConfigSubjectConfigSubjectCommonName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandPrivatecaCertificateAuthorityConfigSubjectConfigSubjectRdnSequence(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedAttributes, err := expandPrivatecaCertificateAuthorityConfigSubjectConfigSubjectRdnSequenceAttributes(original["attributes"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedAttributes); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["attributes"] = transformedAttributes
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandPrivatecaCertificateAuthorityConfigSubjectConfigSubjectRdnSequenceAttributes(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedType, err := expandPrivatecaCertificateAuthorityConfigSubjectConfigSubjectRdnSequenceAttributesType(original["type"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["type"] = transformedType
+		}
+
+		transformedObjectId, err := expandPrivatecaCertificateAuthorityConfigSubjectConfigSubjectRdnSequenceAttributesObjectId(original["object_id"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedObjectId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["objectId"] = transformedObjectId
+		}
+
+		transformedValue, err := expandPrivatecaCertificateAuthorityConfigSubjectConfigSubjectRdnSequenceAttributesValue(original["value"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedValue); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["value"] = transformedValue
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandPrivatecaCertificateAuthorityConfigSubjectConfigSubjectRdnSequenceAttributesType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandPrivatecaCertificateAuthorityConfigSubjectConfigSubjectRdnSequenceAttributesObjectId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedObjectIdPath, err := expandPrivatecaCertificateAuthorityConfigSubjectConfigSubjectRdnSequenceAttributesObjectIdObjectIdPath(original["object_id_path"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedObjectIdPath); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["objectIdPath"] = transformedObjectIdPath
+	}
+
+	return transformed, nil
+}
+
+func expandPrivatecaCertificateAuthorityConfigSubjectConfigSubjectRdnSequenceAttributesObjectIdObjectIdPath(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandPrivatecaCertificateAuthorityConfigSubjectConfigSubjectRdnSequenceAttributesValue(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -2202,6 +2525,13 @@ func expandPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltName(v inte
 		transformed["ipAddresses"] = transformedIpAddresses
 	}
 
+	transformedCustomSans, err := expandPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltNameCustomSans(original["custom_sans"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCustomSans); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["customSans"] = transformedCustomSans
+	}
+
 	return transformed, nil
 }
 
@@ -2218,6 +2548,79 @@ func expandPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltNameEmailAd
 }
 
 func expandPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltNameIpAddresses(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltNameCustomSans(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedCritical, err := expandPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltNameCustomSansCritical(original["critical"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedCritical); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["critical"] = transformedCritical
+		}
+
+		transformedValue, err := expandPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltNameCustomSansValue(original["value"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedValue); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["value"] = transformedValue
+		}
+
+		transformedObjectId, err := expandPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltNameCustomSansObjectId(original["object_id"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedObjectId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["objectId"] = transformedObjectId
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltNameCustomSansCritical(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltNameCustomSansValue(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltNameCustomSansObjectId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedObjectIdPath, err := expandPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltNameCustomSansObjectIdObjectIdPath(original["object_id_path"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedObjectIdPath); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["objectIdPath"] = transformedObjectIdPath
+	}
+
+	return transformed, nil
+}
+
+func expandPrivatecaCertificateAuthorityConfigSubjectConfigSubjectAltNameCustomSansObjectIdObjectIdPath(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
