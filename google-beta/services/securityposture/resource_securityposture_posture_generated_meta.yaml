@@ -26,6 +26,9 @@ fields:
     - api_field: policySets.policies.constraint.orgPolicyConstraint.policyRules.condition.title
     - api_field: policySets.policies.constraint.orgPolicyConstraint.policyRules.denyAll
     - api_field: policySets.policies.constraint.orgPolicyConstraint.policyRules.enforce
+    - api_field: policySets.policies.constraint.orgPolicyConstraint.policyRules.parameters
+      json: true
+    - api_field: policySets.policies.constraint.orgPolicyConstraint.policyRules.resourceTypes.included
     - api_field: policySets.policies.constraint.orgPolicyConstraint.policyRules.values.allowedValues
     - api_field: policySets.policies.constraint.orgPolicyConstraint.policyRules.values.deniedValues
     - api_field: policySets.policies.constraint.orgPolicyConstraintCustom.customConstraint.actionType
@@ -42,6 +45,9 @@ fields:
     - api_field: policySets.policies.constraint.orgPolicyConstraintCustom.policyRules.condition.title
     - api_field: policySets.policies.constraint.orgPolicyConstraintCustom.policyRules.denyAll
     - api_field: policySets.policies.constraint.orgPolicyConstraintCustom.policyRules.enforce
+    - api_field: policySets.policies.constraint.orgPolicyConstraintCustom.policyRules.parameters
+      json: true
+    - api_field: policySets.policies.constraint.orgPolicyConstraintCustom.policyRules.resourceTypes.included
     - api_field: policySets.policies.constraint.orgPolicyConstraintCustom.policyRules.values.allowedValues
     - api_field: policySets.policies.constraint.orgPolicyConstraintCustom.policyRules.values.deniedValues
     - api_field: policySets.policies.constraint.securityHealthAnalyticsCustomModule.config.customOutput.properties.name

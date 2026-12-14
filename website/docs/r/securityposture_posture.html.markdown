@@ -152,6 +152,73 @@ resource "google_securityposture_posture" "posture1"{
 }
 ```
 
+## Example Usage - Securityposture Posture Policy Rules Full
+
+
+```hcl
+resource "google_securityposture_posture" "posture1" {
+  posture_id  = "posture_policy_rules"
+  parent      = "organizations/123456789"
+  location    = "global"
+  state       = "ACTIVE"
+  description = "a posture with org policy rule parameters and resource types"
+  policy_sets {
+    policy_set_id = "org_policy_set"
+    description   = "set of org policies"
+    policies {
+      policy_id = "canned_org_policy"
+      constraint {
+        org_policy_constraint {
+          canned_constraint_id = "compute.managed.restrictDiskCreation"
+          policy_rules {
+            enforce = true
+            parameters = jsonencode({
+              isSizeLimitCheck = true
+              allowedDiskTypes = ["pd-ssd", "pd-standard"]
+            })
+            resource_types {
+              included = [
+                "compute.googleapis.com/Instance",
+                "compute.googleapis.com/Disk",
+              ]
+            }
+          }
+        }
+      }
+    }
+    policies {
+      policy_id = "custom_org_policy"
+      constraint {
+        org_policy_constraint_custom {
+          custom_constraint {
+            name           = "organizations/123456789/customConstraints/custom.disableGkeAutoUpgradePolicyRules"
+            display_name   = "Disable GKE auto upgrade"
+            description    = "Only allow GKE NodePool resource to be created or updated if AutoUpgrade is not enabled where this custom constraint is enforced."
+            action_type    = "ALLOW"
+            condition      = "resource.management.autoUpgrade == false"
+            method_types   = ["CREATE", "UPDATE"]
+            resource_types = ["container.googleapis.com/NodePool"]
+          }
+          policy_rules {
+            enforce = true
+            parameters = jsonencode({
+              allowedLocations = ["us-east1"]
+              allowAll         = true
+            })
+            resource_types {
+              included = [
+                "compute.googleapis.com/Instance",
+                "compute.googleapis.com/Disk",
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
 ## Argument Reference
 
 The following arguments are supported:
@@ -302,6 +369,33 @@ The following arguments are supported:
   custom access levels - https://cloud.google.com/access-context-manager/docs/custom-access-level-spec.
   Structure is [documented below](#nested_policy_sets_policies_constraint_org_policy_constraint_policy_rules_condition).
 
+* `parameters` -
+  (Optional)
+  Required for managed constraints if parameters are defined.
+  Passes parameter values when policy enforcement is enabled. Ensure that
+  parameter value types match those defined in the constraint definition.
+  For example:
+  ```
+  {
+    "allowedLocations": ["us-east1", "us-west1"],
+    "allowAll": true
+  }
+  ```
+
+* `resource_types` -
+  (Optional)
+  Set multiple resource types for one policy, for example:
+  ```
+  resourceTypes:
+    included:
+    - compute.googleapis.com/Instance
+    - compute.googleapis.com/Disk
+  ```
+  Constraint definition contains an empty resource type in order to
+  support multiple resource types in the policy.
+  Only supports managed constraints. Method type is `GOVERN_TAGS`.
+  Structure is [documented below](#nested_policy_sets_policies_constraint_org_policy_constraint_policy_rules_resource_types).
+
 
 <a name="nested_policy_sets_policies_constraint_org_policy_constraint_policy_rules_values"></a>The `values` block supports:
 
@@ -330,6 +424,12 @@ The following arguments are supported:
 * `location` -
   (Optional)
   String indicating the location of the expression for error reporting, e.g. a file name and a position in the file
+
+<a name="nested_policy_sets_policies_constraint_org_policy_constraint_policy_rules_resource_types"></a>The `resource_types` block supports:
+
+* `included` -
+  (Optional)
+  The resource types we support.
 
 <a name="nested_policy_sets_policies_constraint_org_policy_constraint_custom"></a>The `org_policy_constraint_custom` block supports:
 
@@ -402,6 +502,33 @@ The following arguments are supported:
   custom access levels - https://cloud.google.com/access-context-manager/docs/custom-access-level-spec.
   Structure is [documented below](#nested_policy_sets_policies_constraint_org_policy_constraint_custom_policy_rules_condition).
 
+* `parameters` -
+  (Optional)
+  Required for managed constraints if parameters are defined.
+  Passes parameter values when policy enforcement is enabled. Ensure that
+  parameter value types match those defined in the constraint definition.
+  For example:
+  ```
+  {
+    "allowedLocations": ["us-east1", "us-west1"],
+    "allowAll": true
+  }
+  ```
+
+* `resource_types` -
+  (Optional)
+  Set multiple resource types for one policy, for example:
+  ```
+  resourceTypes:
+    included:
+    - compute.googleapis.com/Instance
+    - compute.googleapis.com/Disk
+  ```
+  Constraint definition contains an empty resource type in order to
+  support multiple resource types in the policy.
+  Only supports managed constraints. Method type is `GOVERN_TAGS`.
+  Structure is [documented below](#nested_policy_sets_policies_constraint_org_policy_constraint_custom_policy_rules_resource_types).
+
 
 <a name="nested_policy_sets_policies_constraint_org_policy_constraint_custom_policy_rules_values"></a>The `values` block supports:
 
@@ -430,6 +557,12 @@ The following arguments are supported:
 * `location` -
   (Optional)
   String indicating the location of the expression for error reporting, e.g. a file name and a position in the file
+
+<a name="nested_policy_sets_policies_constraint_org_policy_constraint_custom_policy_rules_resource_types"></a>The `resource_types` block supports:
+
+* `included` -
+  (Optional)
+  The resource types we support.
 
 <a name="nested_policy_sets_policies_constraint_security_health_analytics_module"></a>The `security_health_analytics_module` block supports:
 

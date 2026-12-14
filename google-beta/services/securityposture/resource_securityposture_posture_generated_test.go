@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -201,6 +202,269 @@ resource "google_securityposture_posture" "posture1"{
     }
   }
 
+}
+`, context)
+}
+
+func TestAccSecurityposturePosture_securityposturePosturePolicyRulesExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
+		"posture_id":    "tf_test_posture_policy_rules" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
+		"posture_id":    "tf_test_posture_policy_rules" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
+		"posture_id":    "tf_test_posture_policy_rules" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSecurityposturePostureDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSecurityposturePosture_securityposturePosturePolicyRulesFullExample(context),
+			},
+			{
+				ResourceName:            "google_securityposture_posture.posture1",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "parent", "posture_id"},
+			},
+			{
+				ResourceName:       "google_securityposture_posture.posture1",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecurityposturePosture_securityposturePosturePolicyRulesUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_securityposture_posture.posture1", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_securityposture_posture.posture1",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "parent", "posture_id"},
+			},
+			{
+				ResourceName:       "google_securityposture_posture.posture1",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecurityposturePosture_securityposturePosturePolicyRulesUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_securityposture_posture.posture1", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_securityposture_posture.posture1",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "parent", "posture_id"},
+			},
+			{
+				ResourceName:       "google_securityposture_posture.posture1",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSecurityposturePosture_securityposturePosturePolicyRulesFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_securityposture_posture" "posture1" {
+  posture_id  = "%{posture_id}"
+  parent      = "organizations/%{org_id}"
+  location    = "global"
+  state       = "ACTIVE"
+  description = "a posture with org policy rule parameters and resource types"
+  policy_sets {
+    policy_set_id = "org_policy_set"
+    description   = "set of org policies"
+    policies {
+      policy_id = "canned_org_policy"
+      constraint {
+        org_policy_constraint {
+          canned_constraint_id = "compute.managed.restrictDiskCreation"
+          policy_rules {
+            enforce = true
+            parameters = jsonencode({
+              isSizeLimitCheck = true
+              allowedDiskTypes = ["pd-ssd", "pd-standard"]
+            })
+            resource_types {
+              included = [
+                "compute.googleapis.com/Instance",
+                "compute.googleapis.com/Disk",
+              ]
+            }
+          }
+        }
+      }
+    }
+    policies {
+      policy_id = "custom_org_policy"
+      constraint {
+        org_policy_constraint_custom {
+          custom_constraint {
+            name           = "organizations/%{org_id}/customConstraints/custom.disableGkeAutoUpgradePolicyRules"
+            display_name   = "Disable GKE auto upgrade"
+            description    = "Only allow GKE NodePool resource to be created or updated if AutoUpgrade is not enabled where this custom constraint is enforced."
+            action_type    = "ALLOW"
+            condition      = "resource.management.autoUpgrade == false"
+            method_types   = ["CREATE", "UPDATE"]
+            resource_types = ["container.googleapis.com/NodePool"]
+          }
+          policy_rules {
+            enforce = true
+            parameters = jsonencode({
+              allowedLocations = ["us-east1"]
+              allowAll         = true
+            })
+            resource_types {
+              included = [
+                "compute.googleapis.com/Instance",
+                "compute.googleapis.com/Disk",
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccSecurityposturePosture_securityposturePosturePolicyRulesUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_securityposture_posture" "posture1" {
+  posture_id  = "%{posture_id}"
+  parent      = "organizations/%{org_id}"
+  location    = "global"
+  state       = "ACTIVE"
+  description = "updated posture with org policy rule parameters and resource types"
+  policy_sets {
+    policy_set_id = "org_policy_set"
+    description   = "set of org policies"
+    policies {
+      policy_id = "canned_org_policy"
+      constraint {
+        org_policy_constraint {
+          canned_constraint_id = "compute.managed.restrictDiskCreation"
+          policy_rules {
+            enforce = true
+            parameters = jsonencode({
+              isSizeLimitCheck = false
+              allowedDiskTypes = ["pd-balanced"]
+            })
+            resource_types {
+              included = [
+                "compute.googleapis.com/Instance",
+              ]
+            }
+          }
+        }
+      }
+    }
+    policies {
+      policy_id = "custom_org_policy"
+      constraint {
+        org_policy_constraint_custom {
+          custom_constraint {
+            name           = "organizations/%{org_id}/customConstraints/custom.disableGkeAutoUpgradePolicyRules"
+            display_name   = "Disable GKE auto upgrade"
+            description    = "Only allow GKE NodePool resource to be created or updated if AutoUpgrade is not enabled where this custom constraint is enforced."
+            action_type    = "ALLOW"
+            condition      = "resource.management.autoUpgrade == false"
+            method_types   = ["CREATE", "UPDATE"]
+            resource_types = ["container.googleapis.com/NodePool"]
+          }
+          policy_rules {
+            enforce = true
+            parameters = jsonencode({
+              allowedLocations = ["us-west1"]
+              allowAll         = false
+            })
+            resource_types {
+              included = [
+                "compute.googleapis.com/Disk",
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccSecurityposturePosture_securityposturePosturePolicyRulesUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_securityposture_posture" "posture1" {
+  posture_id  = "%{posture_id}"
+  parent      = "organizations/%{org_id}"
+  location    = "global"
+  state       = "ACTIVE"
+  description = "unset posture org policy rule parameters and resource types"
+  policy_sets {
+    policy_set_id = "org_policy_set"
+    description   = "set of org policies"
+    policies {
+      policy_id = "canned_org_policy"
+      constraint {
+        org_policy_constraint {
+          canned_constraint_id = "compute.managed.restrictDiskCreation"
+          policy_rules {
+            enforce = true
+          }
+        }
+      }
+    }
+    policies {
+      policy_id = "custom_org_policy"
+      constraint {
+        org_policy_constraint_custom {
+          custom_constraint {
+            name           = "organizations/%{org_id}/customConstraints/custom.disableGkeAutoUpgradePolicyRules"
+            display_name   = "Disable GKE auto upgrade"
+            description    = "Only allow GKE NodePool resource to be created or updated if AutoUpgrade is not enabled where this custom constraint is enforced."
+            action_type    = "ALLOW"
+            condition      = "resource.management.autoUpgrade == false"
+            method_types   = ["CREATE", "UPDATE"]
+            resource_types = ["container.googleapis.com/NodePool"]
+          }
+          policy_rules {
+            enforce = true
+          }
+        }
+      }
+    }
+  }
 }
 `, context)
 }

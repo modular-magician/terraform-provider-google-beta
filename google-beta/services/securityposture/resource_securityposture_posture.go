@@ -249,6 +249,49 @@ custom access levels - https://cloud.google.com/access-context-manager/docs/cust
 																			Description: `If 'true', then the policy is enforced. If 'false', then any configuration is acceptable.
 This field can be set only in policies for boolean constraints.`,
 																		},
+																		"parameters": {
+																			Type:         schema.TypeString,
+																			Optional:     true,
+																			ValidateFunc: validation.StringIsJSON,
+																			StateFunc:    func(v interface{}) string { s, _ := structure.NormalizeJsonString(v); return s },
+																			Description: `Required for managed constraints if parameters are defined.
+Passes parameter values when policy enforcement is enabled. Ensure that
+parameter value types match those defined in the constraint definition.
+For example:
+'''
+{
+  "allowedLocations": ["us-east1", "us-west1"],
+  "allowAll": true
+}
+'''`,
+																		},
+																		"resource_types": {
+																			Type:     schema.TypeList,
+																			Optional: true,
+																			Description: `Set multiple resource types for one policy, for example:
+'''
+resourceTypes:
+  included:
+  - compute.googleapis.com/Instance
+  - compute.googleapis.com/Disk
+'''
+Constraint definition contains an empty resource type in order to
+support multiple resource types in the policy.
+Only supports managed constraints. Method type is 'GOVERN_TAGS'.`,
+																			MaxItems: 1,
+																			Elem: &schema.Resource{
+																				Schema: map[string]*schema.Schema{
+																					"included": {
+																						Type:        schema.TypeList,
+																						Optional:    true,
+																						Description: `The resource types we support.`,
+																						Elem: &schema.Schema{
+																							Type: schema.TypeString,
+																						},
+																					},
+																				},
+																			},
+																		},
 																		"values": {
 																			Type:        schema.TypeList,
 																			Optional:    true,
@@ -343,6 +386,49 @@ custom access levels - https://cloud.google.com/access-context-manager/docs/cust
 																			Optional: true,
 																			Description: `If 'true', then the policy is enforced. If 'false', then any configuration is acceptable.
 This field can be set only in policies for boolean constraints.`,
+																		},
+																		"parameters": {
+																			Type:         schema.TypeString,
+																			Optional:     true,
+																			ValidateFunc: validation.StringIsJSON,
+																			StateFunc:    func(v interface{}) string { s, _ := structure.NormalizeJsonString(v); return s },
+																			Description: `Required for managed constraints if parameters are defined.
+Passes parameter values when policy enforcement is enabled. Ensure that
+parameter value types match those defined in the constraint definition.
+For example:
+'''
+{
+  "allowedLocations": ["us-east1", "us-west1"],
+  "allowAll": true
+}
+'''`,
+																		},
+																		"resource_types": {
+																			Type:     schema.TypeList,
+																			Optional: true,
+																			Description: `Set multiple resource types for one policy, for example:
+'''
+resourceTypes:
+  included:
+  - compute.googleapis.com/Instance
+  - compute.googleapis.com/Disk
+'''
+Constraint definition contains an empty resource type in order to
+support multiple resource types in the policy.
+Only supports managed constraints. Method type is 'GOVERN_TAGS'.`,
+																			MaxItems: 1,
+																			Elem: &schema.Resource{
+																				Schema: map[string]*schema.Schema{
+																					"included": {
+																						Type:        schema.TypeList,
+																						Optional:    true,
+																						Description: `The resource types we support.`,
+																						Elem: &schema.Schema{
+																							Type: schema.TypeString,
+																						},
+																					},
+																				},
+																			},
 																		},
 																		"values": {
 																			Type:        schema.TypeList,
@@ -1305,11 +1391,13 @@ func flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstrain
 			continue
 		}
 		transformed = append(transformed, map[string]interface{}{
-			"values":    flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintPolicyRulesValues(original["values"], d, config),
-			"allow_all": flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintPolicyRulesAllowAll(original["allowAll"], d, config),
-			"deny_all":  flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintPolicyRulesDenyAll(original["denyAll"], d, config),
-			"enforce":   flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintPolicyRulesEnforce(original["enforce"], d, config),
-			"condition": flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintPolicyRulesCondition(original["condition"], d, config),
+			"values":         flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintPolicyRulesValues(original["values"], d, config),
+			"allow_all":      flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintPolicyRulesAllowAll(original["allowAll"], d, config),
+			"deny_all":       flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintPolicyRulesDenyAll(original["denyAll"], d, config),
+			"enforce":        flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintPolicyRulesEnforce(original["enforce"], d, config),
+			"condition":      flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintPolicyRulesCondition(original["condition"], d, config),
+			"parameters":     flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintPolicyRulesParameters(original["parameters"], d, config),
+			"resource_types": flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintPolicyRulesResourceTypes(original["resourceTypes"], d, config),
 		})
 	}
 	return transformed
@@ -1381,6 +1469,34 @@ func flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstrain
 }
 
 func flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintPolicyRulesConditionLocation(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintPolicyRulesParameters(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		log.Printf("[ERROR] failed to marshal schema to JSON: %v", err)
+	}
+	return string(b)
+}
+
+func flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintPolicyRulesResourceTypes(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["included"] =
+		flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintPolicyRulesResourceTypesIncluded(original["included"], d, config)
+	return []interface{}{transformed}
+}
+func flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintPolicyRulesResourceTypesIncluded(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1474,11 +1590,13 @@ func flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstrain
 			continue
 		}
 		transformed = append(transformed, map[string]interface{}{
-			"values":    flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintCustomPolicyRulesValues(original["values"], d, config),
-			"allow_all": flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintCustomPolicyRulesAllowAll(original["allowAll"], d, config),
-			"deny_all":  flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintCustomPolicyRulesDenyAll(original["denyAll"], d, config),
-			"enforce":   flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintCustomPolicyRulesEnforce(original["enforce"], d, config),
-			"condition": flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintCustomPolicyRulesCondition(original["condition"], d, config),
+			"values":         flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintCustomPolicyRulesValues(original["values"], d, config),
+			"allow_all":      flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintCustomPolicyRulesAllowAll(original["allowAll"], d, config),
+			"deny_all":       flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintCustomPolicyRulesDenyAll(original["denyAll"], d, config),
+			"enforce":        flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintCustomPolicyRulesEnforce(original["enforce"], d, config),
+			"condition":      flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintCustomPolicyRulesCondition(original["condition"], d, config),
+			"parameters":     flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintCustomPolicyRulesParameters(original["parameters"], d, config),
+			"resource_types": flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintCustomPolicyRulesResourceTypes(original["resourceTypes"], d, config),
 		})
 	}
 	return transformed
@@ -1550,6 +1668,34 @@ func flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstrain
 }
 
 func flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintCustomPolicyRulesConditionLocation(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintCustomPolicyRulesParameters(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		log.Printf("[ERROR] failed to marshal schema to JSON: %v", err)
+	}
+	return string(b)
+}
+
+func flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintCustomPolicyRulesResourceTypes(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["included"] =
+		flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintCustomPolicyRulesResourceTypesIncluded(original["included"], d, config)
+	return []interface{}{transformed}
+}
+func flattenSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintCustomPolicyRulesResourceTypesIncluded(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2043,6 +2189,20 @@ func expandSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraint
 			transformed["condition"] = transformedCondition
 		}
 
+		transformedParameters, err := expandSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintPolicyRulesParameters(original["parameters"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedParameters); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["parameters"] = transformedParameters
+		}
+
+		transformedResourceTypes, err := expandSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintPolicyRulesResourceTypes(original["resource_types"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedResourceTypes); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["resourceTypes"] = transformedResourceTypes
+		}
+
 		req = append(req, transformed)
 	}
 	return req, nil
@@ -2153,6 +2313,44 @@ func expandSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraint
 }
 
 func expandSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintPolicyRulesConditionLocation(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintPolicyRulesParameters(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	b := []byte(v.(string))
+	if len(b) == 0 {
+		return nil, nil
+	}
+	var j interface{}
+	if err := json.Unmarshal(b, &j); err != nil {
+		return nil, err
+	}
+	return j, nil
+}
+
+func expandSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintPolicyRulesResourceTypes(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedIncluded, err := expandSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintPolicyRulesResourceTypesIncluded(original["included"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedIncluded); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["included"] = transformedIncluded
+	}
+
+	return transformed, nil
+}
+
+func expandSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintPolicyRulesResourceTypesIncluded(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -2325,6 +2523,20 @@ func expandSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraint
 			transformed["condition"] = transformedCondition
 		}
 
+		transformedParameters, err := expandSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintCustomPolicyRulesParameters(original["parameters"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedParameters); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["parameters"] = transformedParameters
+		}
+
+		transformedResourceTypes, err := expandSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintCustomPolicyRulesResourceTypes(original["resource_types"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedResourceTypes); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["resourceTypes"] = transformedResourceTypes
+		}
+
 		req = append(req, transformed)
 	}
 	return req, nil
@@ -2435,6 +2647,44 @@ func expandSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraint
 }
 
 func expandSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintCustomPolicyRulesConditionLocation(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintCustomPolicyRulesParameters(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	b := []byte(v.(string))
+	if len(b) == 0 {
+		return nil, nil
+	}
+	var j interface{}
+	if err := json.Unmarshal(b, &j); err != nil {
+		return nil, err
+	}
+	return j, nil
+}
+
+func expandSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintCustomPolicyRulesResourceTypes(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedIncluded, err := expandSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintCustomPolicyRulesResourceTypesIncluded(original["included"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedIncluded); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["included"] = transformedIncluded
+	}
+
+	return transformed, nil
+}
+
+func expandSecurityposturePosturePolicySetsPoliciesConstraintOrgPolicyConstraintCustomPolicyRulesResourceTypesIncluded(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
