@@ -123,6 +123,11 @@ The following arguments are supported:
   Configuration for external access type SFTP servers.
   Structure is [documented below](#nested_external_config).
 
+* `logging_config` -
+  (Optional)
+  Configuration for Cloud Logging on the Server.
+  Structure is [documented below](#nested_logging_config).
+
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
 
@@ -176,6 +181,17 @@ The following arguments are supported:
 * `ip_address` -
   (Output)
   The public IP address of the external load balancer for the SFTP server.
+
+<a name="nested_logging_config"></a>The `logging_config` block supports:
+
+* `enabled` -
+  (Optional)
+  Whether platform logging (ftp.googleapis.com/ftp_events) is enabled for this server. Defaults to false.
+
+* `verbosity` -
+  (Optional)
+  The verbosity level of logs emitted when enabled is true. Defaults to ALL_EVENTS if unspecified when enabled is true.
+  Possible values are: `ALL_EVENTS`, `TRANSFERS_AND_AUTH_ONLY`, `ERRORS_ONLY`.
 
 ## Attributes Reference
 
