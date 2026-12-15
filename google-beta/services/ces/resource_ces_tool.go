@@ -1305,6 +1305,23 @@ provided, the first function defined in the python code will be used.`,
 													Optional:    true,
 													Description: `Optional. The Python code to execute for the tool.`,
 												},
+												"service_directory_config": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													Description: `Optional. Service Directory configuration for the tool.`,
+													MaxItems:    1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"service": {
+																Type:     schema.TypeString,
+																Required: true,
+																Description: `The name of [Service Directory](https://cloud.google.com/service-directory) service.
+Format: 'projects/{project}/locations/{location}/namespaces/{namespace}/services/{service}'.
+Location of the service directory must be the same as the location of the app.`,
+															},
+														},
+													},
+												},
 												"description": {
 													Type:     schema.TypeString,
 													Computed: true,
@@ -2134,6 +2151,12 @@ placeholder in the schema.`,
 						},
 					},
 				},
+			},
+			"read_only": {
+				Type:     schema.TypeBool,
+				Computed: true,
+				Description: `Indicates whether the tool is read-only. If true, the tool cannot be
+modified by the user.`,
 			},
 			"remote_agent_tool": {
 				Type:        schema.TypeList,
@@ -4823,6 +4846,10 @@ func flattenCESToolPythonFunctionServiceDirectoryConfigService(v interface{}, d 
 	return v
 }
 
+func flattenCESToolReadOnly(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenCESToolUpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -5288,6 +5315,8 @@ func flattenCESToolWidgetToolDataMappingPythonFunction(v interface{}, d *schema.
 		flattenCESToolWidgetToolDataMappingPythonFunctionPythonCode(original["pythonCode"], d, config)
 	transformed["description"] =
 		flattenCESToolWidgetToolDataMappingPythonFunctionDescription(original["description"], d, config)
+	transformed["service_directory_config"] =
+		flattenCESToolWidgetToolDataMappingPythonFunctionServiceDirectoryConfig(original["serviceDirectoryConfig"], d, config)
 	return []interface{}{transformed}
 }
 func flattenCESToolWidgetToolDataMappingPythonFunctionName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -5299,6 +5328,23 @@ func flattenCESToolWidgetToolDataMappingPythonFunctionPythonCode(v interface{}, 
 }
 
 func flattenCESToolWidgetToolDataMappingPythonFunctionDescription(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESToolWidgetToolDataMappingPythonFunctionServiceDirectoryConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["service"] =
+		flattenCESToolWidgetToolDataMappingPythonFunctionServiceDirectoryConfigService(original["service"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCESToolWidgetToolDataMappingPythonFunctionServiceDirectoryConfigService(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -7646,6 +7692,13 @@ func expandCESToolWidgetToolDataMappingPythonFunction(v interface{}, d tpgresour
 		transformed["description"] = transformedDescription
 	}
 
+	transformedServiceDirectoryConfig, err := expandCESToolWidgetToolDataMappingPythonFunctionServiceDirectoryConfig(original["service_directory_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedServiceDirectoryConfig); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["serviceDirectoryConfig"] = transformedServiceDirectoryConfig
+	}
+
 	return transformed, nil
 }
 
@@ -7658,6 +7711,32 @@ func expandCESToolWidgetToolDataMappingPythonFunctionPythonCode(v interface{}, d
 }
 
 func expandCESToolWidgetToolDataMappingPythonFunctionDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESToolWidgetToolDataMappingPythonFunctionServiceDirectoryConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedService, err := expandCESToolWidgetToolDataMappingPythonFunctionServiceDirectoryConfigService(original["service"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedService); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["service"] = transformedService
+	}
+
+	return transformed, nil
+}
+
+func expandCESToolWidgetToolDataMappingPythonFunctionServiceDirectoryConfigService(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -8047,6 +8126,9 @@ func ResourceCESToolFlatten(d *schema.ResourceData, meta interface{}, res map[st
 		return fmt.Errorf("Error reading Tool: %s", err)
 	}
 	if err = d.Set("python_function", flattenCESToolPythonFunction(res["pythonFunction"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Tool: %s", err)
+	}
+	if err = d.Set("read_only", flattenCESToolReadOnly(res["readOnly"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Tool: %s", err)
 	}
 	if err = d.Set("update_time", flattenCESToolUpdateTime(res["updateTime"], d, config)); err != nil {
