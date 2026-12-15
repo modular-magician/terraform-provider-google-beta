@@ -27,12 +27,13 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
-	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/kms"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/kms"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/tags"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
@@ -68,6 +69,8 @@ func TestAccComputeMachineImage_machineImageBasicExample(t *testing.T) {
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/machineImages", compute.ComputeMachineImageApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -80,7 +83,7 @@ func TestAccComputeMachineImage_machineImageBasicExample(t *testing.T) {
 				ResourceName:            "google_compute_machine_image.image",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"params", "source_instance"},
+				ImportStateVerifyIgnore: []string{"labels", "params", "source_disk_encryption_keys", "source_instance", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_compute_machine_image.image",
@@ -135,6 +138,8 @@ func TestAccComputeMachineImage_computeMachineImageKmsExample(t *testing.T) {
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/machineImages", compute.ComputeMachineImageApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -147,7 +152,7 @@ func TestAccComputeMachineImage_computeMachineImageKmsExample(t *testing.T) {
 				ResourceName:            "google_compute_machine_image.image",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"params", "source_instance"},
+				ImportStateVerifyIgnore: []string{"labels", "params", "source_disk_encryption_keys", "source_instance", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_compute_machine_image.image",
@@ -209,6 +214,8 @@ func TestAccComputeMachineImage_machineImageResourceManagerTagsExample(t *testin
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/machineImages", compute.ComputeMachineImageApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -221,7 +228,7 @@ func TestAccComputeMachineImage_machineImageResourceManagerTagsExample(t *testin
 				ResourceName:            "google_compute_machine_image.image",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"params", "source_instance"},
+				ImportStateVerifyIgnore: []string{"labels", "params", "source_disk_encryption_keys", "source_instance", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_compute_machine_image.image",
@@ -275,6 +282,442 @@ resource "google_compute_machine_image" "image" {
 `, context)
 }
 
+func TestAccComputeMachineImage_machineImageFullExample(t *testing.T) {
+	t.Parallel()
+	resourcemanager.BootstrapIamMembers(t, []resourcemanager.IamMember{
+		{
+			Member: "serviceAccount:service-{project_number}@compute-system.iam.gserviceaccount.com",
+			Role:   "roles/cloudkms.cryptoKeyEncrypterDecrypter",
+		},
+		{
+			Member: "serviceAccount:{project_number}-compute@developer.gserviceaccount.com",
+			Role:   "roles/cloudkms.cryptoKeyEncrypterDecrypter",
+		},
+	})
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cmek_disk_name":      "tf-test-my-cmek-disk" + randomSuffix,
+		"image_name":          "tf-test-my-image" + randomSuffix,
+		"kms_key_name":        kms.BootstrapKMSKey(t).CryptoKey.Name,
+		"secondary_disk_name": "tf-test-my-secondary-disk" + randomSuffix,
+		"vm_name":             "tf-test-my-vm" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"cmek_disk_name":      "tf-test-my-cmek-disk" + randomSuffix,
+		"image_name":          "tf-test-my-image" + randomSuffix,
+		"kms_key_name":        kms.BootstrapKMSKey(t).CryptoKey.Name,
+		"secondary_disk_name": "tf-test-my-secondary-disk" + randomSuffix,
+		"vm_name":             "tf-test-my-vm" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"cmek_disk_name":      "tf-test-my-cmek-disk" + randomSuffix,
+		"image_name":          "tf-test-my-image" + randomSuffix,
+		"kms_key_name":        kms.BootstrapKMSKey(t).CryptoKey.Name,
+		"secondary_disk_name": "tf-test-my-secondary-disk" + randomSuffix,
+		"vm_name":             "tf-test-my-vm" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/machineImages", compute.ComputeMachineImageApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeMachineImageDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeMachineImage_machineImageFullExample(context),
+			},
+			{
+				ResourceName:            "google_compute_machine_image.image",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "params", "source_disk_encryption_keys", "source_instance", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_machine_image.image",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeMachineImage_machineImageFullUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_machine_image.image", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_machine_image.image",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "params", "source_disk_encryption_keys", "source_instance", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_machine_image.image",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeMachineImage_machineImageFullUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_machine_image.image", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_machine_image.image",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "params", "source_disk_encryption_keys", "source_instance", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_machine_image.image",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeMachineImage_machineImageFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_default_service_account" "default" {
+}
+
+resource "google_compute_disk" "cmek_disk" {
+  name = "%{cmek_disk_name}"
+  type = "pd-standard"
+  zone = "us-central1-a"
+  size = 10
+
+  disk_encryption_key {
+    kms_key_self_link       = "%{kms_key_name}"
+    kms_key_service_account = data.google_compute_default_service_account.default.email
+  }
+}
+
+resource "google_compute_disk" "secondary_disk" {
+  name = "%{secondary_disk_name}"
+  type = "pd-standard"
+  zone = "us-central1-a"
+  size = 10
+}
+
+resource "google_compute_instance" "vm" {
+  name         = "%{vm_name}"
+  machine_type = "e2-medium"
+  zone         = "us-central1-a"
+
+  boot_disk {
+    device_name = "boot-disk"
+    initialize_params {
+      image = "debian-cloud/debian-13"
+    }
+  }
+
+  attached_disk {
+    source                          = google_compute_disk.cmek_disk.self_link
+    device_name                     = "cmek-disk"
+    kms_key_self_link               = "%{kms_key_name}"
+    disk_encryption_service_account = data.google_compute_default_service_account.default.email
+  }
+
+  attached_disk {
+    source      = google_compute_disk.secondary_disk.self_link
+    device_name = "secondary-disk"
+  }
+
+  network_interface {
+    network = "default"
+  }
+}
+
+resource "google_compute_machine_image" "image" {
+  name            = "%{image_name}"
+  source_instance = google_compute_instance.vm.self_link
+  labels = {
+    env  = "test"
+    team = "compute"
+  }
+  params {
+    excluded_disks = ["secondary-disk"]
+  }
+  source_disk_encryption_keys {
+    source_disk = google_compute_disk.cmek_disk.self_link
+    disk_encryption_key {
+      kms_key_name            = "%{kms_key_name}"
+      kms_key_service_account = data.google_compute_default_service_account.default.email
+    }
+  }
+}
+`, context)
+}
+
+func testAccComputeMachineImage_machineImageFullUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_default_service_account" "default" {
+}
+
+resource "google_compute_disk" "cmek_disk" {
+  name = "%{cmek_disk_name}"
+  type = "pd-standard"
+  zone = "us-central1-a"
+  size = 10
+
+  disk_encryption_key {
+    kms_key_self_link       = "%{kms_key_name}"
+    kms_key_service_account = data.google_compute_default_service_account.default.email
+  }
+}
+
+resource "google_compute_disk" "secondary_disk" {
+  name = "%{secondary_disk_name}"
+  type = "pd-standard"
+  zone = "us-central1-a"
+  size = 10
+}
+
+resource "google_compute_instance" "vm" {
+  name         = "%{vm_name}"
+  machine_type = "e2-medium"
+  zone         = "us-central1-a"
+
+  boot_disk {
+    device_name = "boot-disk"
+    initialize_params {
+      image = "debian-cloud/debian-13"
+    }
+  }
+
+  attached_disk {
+    source                          = google_compute_disk.cmek_disk.self_link
+    device_name                     = "cmek-disk"
+    kms_key_self_link               = "%{kms_key_name}"
+    disk_encryption_service_account = data.google_compute_default_service_account.default.email
+  }
+
+  attached_disk {
+    source      = google_compute_disk.secondary_disk.self_link
+    device_name = "secondary-disk"
+  }
+
+  network_interface {
+    network = "default"
+  }
+}
+
+resource "google_compute_machine_image" "image" {
+  name            = "%{image_name}"
+  source_instance = google_compute_instance.vm.self_link
+  labels = {
+    env = "prod"
+  }
+  params {
+    excluded_disks = ["secondary-disk"]
+  }
+  source_disk_encryption_keys {
+    source_disk = google_compute_disk.cmek_disk.self_link
+    disk_encryption_key {
+      kms_key_name            = "%{kms_key_name}"
+      kms_key_service_account = data.google_compute_default_service_account.default.email
+    }
+  }
+}
+`, context)
+}
+
+func testAccComputeMachineImage_machineImageFullUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_default_service_account" "default" {
+}
+
+resource "google_compute_disk" "cmek_disk" {
+  name = "%{cmek_disk_name}"
+  type = "pd-standard"
+  zone = "us-central1-a"
+  size = 10
+
+  disk_encryption_key {
+    kms_key_self_link       = "%{kms_key_name}"
+    kms_key_service_account = data.google_compute_default_service_account.default.email
+  }
+}
+
+resource "google_compute_disk" "secondary_disk" {
+  name = "%{secondary_disk_name}"
+  type = "pd-standard"
+  zone = "us-central1-a"
+  size = 10
+}
+
+resource "google_compute_instance" "vm" {
+  name         = "%{vm_name}"
+  machine_type = "e2-medium"
+  zone         = "us-central1-a"
+
+  boot_disk {
+    device_name = "boot-disk"
+    initialize_params {
+      image = "debian-cloud/debian-13"
+    }
+  }
+
+  attached_disk {
+    source                          = google_compute_disk.cmek_disk.self_link
+    device_name                     = "cmek-disk"
+    kms_key_self_link               = "%{kms_key_name}"
+    disk_encryption_service_account = data.google_compute_default_service_account.default.email
+  }
+
+  attached_disk {
+    source      = google_compute_disk.secondary_disk.self_link
+    device_name = "secondary-disk"
+  }
+
+  network_interface {
+    network = "default"
+  }
+}
+
+resource "google_compute_machine_image" "image" {
+  name            = "%{image_name}"
+  source_instance = google_compute_instance.vm.self_link
+  params {
+    excluded_disks = ["secondary-disk"]
+  }
+  source_disk_encryption_keys {
+    source_disk = google_compute_disk.cmek_disk.self_link
+    disk_encryption_key {
+      kms_key_name            = "%{kms_key_name}"
+      kms_key_service_account = data.google_compute_default_service_account.default.email
+    }
+  }
+}
+`, context)
+}
+
+func TestAccComputeMachineImage_machineImageIncludedDisksExample(t *testing.T) {
+	t.Parallel()
+	resourcemanager.BootstrapIamMembers(t, []resourcemanager.IamMember{
+		{
+			Member: "serviceAccount:service-{project_number}@compute-system.iam.gserviceaccount.com",
+			Role:   "roles/cloudkms.cryptoKeyEncrypterDecrypter",
+		},
+	})
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cmek_region_disk_name": "tf-test-my-cmek-region-disk" + randomSuffix,
+		"image_name":            "tf-test-my-image" + randomSuffix,
+		"kms_key_name":          kms.BootstrapKMSKey(t).CryptoKey.Name,
+		"secondary_disk_name":   "tf-test-my-secondary-disk" + randomSuffix,
+		"vm_name":               "tf-test-my-vm" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/machineImages", compute.ComputeMachineImageApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeMachineImageDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeMachineImage_machineImageIncludedDisksExample(context),
+			},
+			{
+				ResourceName:            "google_compute_machine_image.image",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "params", "source_disk_encryption_keys", "source_instance", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_machine_image.image",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeMachineImage_machineImageIncludedDisksExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_disk" "cmek_region_disk" {
+  name          = "%{cmek_region_disk_name}"
+  type          = "pd-balanced"
+  region        = "us-central1"
+  replica_zones = ["us-central1-a", "us-central1-f"]
+  size          = 10
+
+  disk_encryption_key {
+    kms_key_name = "%{kms_key_name}"
+  }
+}
+
+resource "google_compute_disk" "secondary_disk" {
+  name = "%{secondary_disk_name}"
+  type = "pd-standard"
+  zone = "us-central1-a"
+  size = 10
+}
+
+resource "google_compute_instance" "vm" {
+  name         = "%{vm_name}"
+  machine_type = "e2-medium"
+  zone         = "us-central1-a"
+
+  boot_disk {
+    device_name = "boot-disk"
+    initialize_params {
+      image = "debian-cloud/debian-13"
+    }
+  }
+
+  attached_disk {
+    source            = google_compute_region_disk.cmek_region_disk.self_link
+    device_name       = "cmek-region-disk"
+    kms_key_self_link = "%{kms_key_name}"
+  }
+
+  attached_disk {
+    source      = google_compute_disk.secondary_disk.self_link
+    device_name = "secondary-disk"
+  }
+
+  network_interface {
+    network = "default"
+  }
+}
+
+resource "google_compute_machine_image" "image" {
+  name            = "%{image_name}"
+  source_instance = google_compute_instance.vm.self_link
+  params {
+    included_disks = ["boot-disk", "cmek-region-disk"]
+  }
+  source_disk_encryption_keys {
+    source_disk = google_compute_region_disk.cmek_region_disk.self_link
+    disk_encryption_key {
+      kms_key_name = "%{kms_key_name}"
+    }
+  }
+}
+`, context)
+}
+
 func testAccCheckComputeMachineImageDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -286,7 +729,7 @@ func testAccCheckComputeMachineImageDestroyProducer(t *testing.T) func(s *terraf
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/global/machineImages/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/global/machineImages/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -298,11 +741,12 @@ func testAccCheckComputeMachineImageDestroyProducer(t *testing.T) func(s *terraf
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeMachineImageApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeMachineImage still exists at %s", url)
