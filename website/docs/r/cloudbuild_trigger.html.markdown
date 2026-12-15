@@ -1279,7 +1279,8 @@ The following arguments are supported:
 * `source` -
   (Optional)
   The location of the source files to build.
-  One of `storageSource` or `repoSource` must be provided.
+  One of `storage_source`, `repo_source`, `git_source`, `storage_source_manifest`,
+  `connected_repository`, or `developer_connect_config` must be provided.
   Structure is [documented below](#nested_build_source).
 
 * `tags` -
@@ -1355,6 +1356,26 @@ The following arguments are supported:
   Location of the source in a Google Cloud Source Repository.
   Structure is [documented below](#nested_build_source_repo_source).
 
+* `git_source` -
+  (Optional)
+  Location of the source in any accessible Git repository.
+  Structure is [documented below](#nested_build_source_git_source).
+
+* `storage_source_manifest` -
+  (Optional)
+  Location of the source manifest in Cloud Storage.
+  Structure is [documented below](#nested_build_source_storage_source_manifest).
+
+* `connected_repository` -
+  (Optional)
+  Location of the source in a 2nd-gen Google Cloud Build repository resource.
+  Structure is [documented below](#nested_build_source_connected_repository).
+
+* `developer_connect_config` -
+  (Optional)
+  This config defines the location of a source through Developer Connect.
+  Structure is [documented below](#nested_build_source_developer_connect_config).
+
 
 <a name="nested_build_source_storage_source"></a>The `storage_source` block supports:
 
@@ -1371,6 +1392,11 @@ The following arguments are supported:
   (Optional)
   Google Cloud Storage generation for the object.
   If the generation is omitted, the latest generation will be used
+
+* `source_fetcher` -
+  (Optional)
+  Option to specify the tool to fetch the source file for the build.
+  Possible values are: `GSUTIL`, `GCS_FETCHER`.
 
 <a name="nested_build_source_repo_source"></a>The `repo_source` block supports:
 
@@ -1412,6 +1438,74 @@ The following arguments are supported:
 * `commit_sha` -
   (Optional)
   Explicit commit SHA to build. Exactly one a of branch name, tag, or commit SHA must be provided.
+
+<a name="nested_build_source_git_source"></a>The `git_source` block supports:
+
+* `url` -
+  (Required)
+  Location of the Git repo to build.
+  This will be used as a `git remote`.
+
+* `dir` -
+  (Optional)
+  Directory, relative to the source root, in which to run the build.
+  This must be a relative path. If a step's `dir` is specified and is an absolute path,
+  this value is ignored for that step's execution.
+
+* `revision` -
+  (Optional)
+  The revision to fetch from the Git repository such as a branch, a tag, a commit SHA,
+  or any Git ref. Cloud Build uses `git fetch` to fetch the revision from the Git
+  repository; therefore make sure that the string you provide for `revision` is parsable
+  by the command.
+
+<a name="nested_build_source_storage_source_manifest"></a>The `storage_source_manifest` block supports:
+
+* `bucket` -
+  (Required)
+  Cloud Storage bucket containing the source manifest.
+
+* `object` -
+  (Required)
+  Cloud Storage object containing the source manifest.
+  This object must be a JSON file.
+
+* `generation` -
+  (Optional)
+  Cloud Storage generation for the object.
+  If the generation is omitted, the latest generation will be used.
+
+<a name="nested_build_source_connected_repository"></a>The `connected_repository` block supports:
+
+* `repository` -
+  (Required)
+  Name of the Google Cloud Build repository, formatted as
+  `projects/*/locations/*/connections/*/repositories/*`.
+
+* `dir` -
+  (Optional)
+  Directory, relative to the source root, in which to run the build.
+
+* `revision` -
+  (Required)
+  The revision to fetch from the Git repository such as a branch, a tag, a commit SHA,
+  or any Git ref.
+
+<a name="nested_build_source_developer_connect_config"></a>The `developer_connect_config` block supports:
+
+* `git_repository_link` -
+  (Required)
+  The Developer Connect Git repository link, formatted as
+  `projects/*/locations/*/connections/*/gitRepositoryLinks/*`.
+
+* `dir` -
+  (Required)
+  Directory, relative to the source root, in which to run the build.
+
+* `revision` -
+  (Required)
+  The revision to fetch from the Git repository such as a branch, a tag, a commit SHA,
+  or any Git ref.
 
 <a name="nested_build_secret"></a>The `secret` block supports:
 
