@@ -53,6 +53,8 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+const ComputeRegionBackendBucketApiVersion = "2026-11-01"
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -247,7 +249,7 @@ func resourceComputeRegionBackendBucketCreate(d *schema.ResourceData, meta inter
 		obj["loadBalancingScheme"] = loadBalancingSchemeProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/backendBuckets")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/backendBuckets")
 	if err != nil {
 		return err
 	}
@@ -268,14 +270,15 @@ func resourceComputeRegionBackendBucketCreate(d *schema.ResourceData, meta inter
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutCreate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutCreate),
+		Headers:    headers,
+		ApiVersion: ComputeRegionBackendBucketApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating RegionBackendBucket: %s", err)
@@ -331,7 +334,7 @@ func resourceComputeRegionBackendBucketRead(d *schema.ResourceData, meta interfa
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/backendBuckets/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/backendBuckets/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -351,12 +354,13 @@ func resourceComputeRegionBackendBucketRead(d *schema.ResourceData, meta interfa
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Headers:   headers,
+		Config:     config,
+		Method:     "GET",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Headers:    headers,
+		ApiVersion: ComputeRegionBackendBucketApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputeRegionBackendBucket %q", d.Id()))
@@ -481,7 +485,7 @@ func resourceComputeRegionBackendBucketUpdate(d *schema.ResourceData, meta inter
 		obj["loadBalancingScheme"] = loadBalancingSchemeProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/backendBuckets/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/backendBuckets/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -495,14 +499,15 @@ func resourceComputeRegionBackendBucketUpdate(d *schema.ResourceData, meta inter
 	}
 
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "PATCH",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutUpdate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "PATCH",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutUpdate),
+		Headers:    headers,
+		ApiVersion: ComputeRegionBackendBucketApiVersion,
 	})
 
 	if err != nil {
@@ -543,7 +548,7 @@ func resourceComputeRegionBackendBucketDelete(d *schema.ResourceData, meta inter
 		return fmt.Errorf("Error fetching project for RegionBackendBucket: %s", err)
 	}
 	billingProject = project
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/backendBuckets/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/backendBuckets/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -559,14 +564,15 @@ func resourceComputeRegionBackendBucketDelete(d *schema.ResourceData, meta inter
 
 	log.Printf("[DEBUG] Deleting RegionBackendBucket %q", d.Id())
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "DELETE",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutDelete),
-		Headers:   headers,
+		Config:     config,
+		Method:     "DELETE",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutDelete),
+		Headers:    headers,
+		ApiVersion: ComputeRegionBackendBucketApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "RegionBackendBucket")
