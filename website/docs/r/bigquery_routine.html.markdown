@@ -379,12 +379,10 @@ resource "google_bigquery_routine" "remote_function" {
 
 ```hcl
 resource "google_bigquery_dataset" "test" {
-  provider = google-beta
   dataset_id = "dataset_id"
 }
 
 resource "google_bigquery_routine" "python_function" {
-  provider = google-beta
   dataset_id = google_bigquery_dataset.test.dataset_id
   routine_id = "routine_id"
   routine_type = "SCALAR_FUNCTION"
@@ -503,12 +501,12 @@ The following arguments are supported:
   Structure is [documented below](#nested_remote_function_options).
 
 * `python_options` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   Options for a user-defined Python function.
   Structure is [documented below](#nested_python_options).
 
 * `external_runtime_options` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   Options for the runtime of the external system.
   This field is only applicable for Python UDFs.
   Structure is [documented below](#nested_external_runtime_options).
@@ -707,7 +705,7 @@ The following arguments are supported:
   UDFs](https://cloud.google.com/bigquery/docs/user-defined-functions-python#configure-container-limits)
 
 * `volume_mounts` -
-  (Optional)
+  (Optional, [Beta](../guides/provider_versions.html.markdown))
   List of volume mounts for the Python UDF container that executes the
   managed function. When volume mounts are set, `runtime_connection` must
   also be set. For more information, see [Create a Python UDF with volume
