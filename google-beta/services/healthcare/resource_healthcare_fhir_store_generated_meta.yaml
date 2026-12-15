@@ -35,6 +35,10 @@ fields:
     - api_field: streamConfigs.bigqueryDestination.schemaConfig.lastUpdatedPartitionConfig.type
     - api_field: streamConfigs.bigqueryDestination.schemaConfig.recursiveStructureDepth
     - api_field: streamConfigs.bigqueryDestination.schemaConfig.schemaType
+    - api_field: streamConfigs.deidentifiedStoreDestination.config.fhir.defaultKeepExtensions
+    - api_field: streamConfigs.deidentifiedStoreDestination.config.fhir.fieldMetadataList.action
+    - api_field: streamConfigs.deidentifiedStoreDestination.config.fhir.fieldMetadataList.paths
+    - api_field: streamConfigs.deidentifiedStoreDestination.store
     - api_field: streamConfigs.resourceTypes
     - field: terraform_labels
       provider_only: true
