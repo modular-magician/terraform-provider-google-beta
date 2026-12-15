@@ -611,7 +611,7 @@ func TestAccBigQueryRoutine_bigqueryRoutinePythonFunctionExample(t *testing.T) {
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
-		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
 		CheckDestroy:             testAccCheckBigQueryRoutineDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
@@ -629,12 +629,10 @@ func TestAccBigQueryRoutine_bigqueryRoutinePythonFunctionExample(t *testing.T) {
 func testAccBigQueryRoutine_bigqueryRoutinePythonFunctionExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_bigquery_dataset" "test" {
-  provider = google-beta
   dataset_id = "%{dataset_id}"
 }
 
 resource "google_bigquery_routine" "python_function" {
-  provider = google-beta
   dataset_id = google_bigquery_dataset.test.dataset_id
   routine_id = "%{routine_id}"
   routine_type = "SCALAR_FUNCTION"
