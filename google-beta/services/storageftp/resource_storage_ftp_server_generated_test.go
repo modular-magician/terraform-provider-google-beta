@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -126,6 +127,34 @@ func TestAccStorageFtpServer_storageFtpServerExternalExample(t *testing.T) {
 		"random_suffix": randomSuffix,
 	}
 
+	context_1 := map[string]interface{}{
+		"enabled":       false,
+		"server_id":     "tf-test-sftp-ext" + randomSuffix,
+		"verbosity":     nil,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"enabled":       true,
+		"server_id":     "tf-test-sftp-ext" + randomSuffix,
+		"verbosity":     nil,
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"enabled":       true,
+		"server_id":     "tf-test-sftp-ext" + randomSuffix,
+		"verbosity":     "ERRORS_ONLY",
+		"random_suffix": randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"enabled":       nil,
+		"server_id":     "tf-test-sftp-ext" + randomSuffix,
+		"verbosity":     "TRANSFERS_AND_AUTH_ONLY",
+		"random_suffix": randomSuffix,
+	}
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -133,6 +162,86 @@ func TestAccStorageFtpServer_storageFtpServerExternalExample(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccStorageFtpServer_storageFtpServerExternalExample(context),
+			},
+			{
+				ResourceName:            "google_storage_ftp_server.external_server",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "server_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_storage_ftp_server.external_server",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccStorageFtpServer_storageFtpServerExternalLoggingDisabledExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_storage_ftp_server.external_server", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_storage_ftp_server.external_server",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "server_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_storage_ftp_server.external_server",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccStorageFtpServer_storageFtpServerExternalLoggingEnabledExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_storage_ftp_server.external_server", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_storage_ftp_server.external_server",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "server_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_storage_ftp_server.external_server",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccStorageFtpServer_storageFtpServerExternalLoggingErrorsOnlyExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_storage_ftp_server.external_server", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_storage_ftp_server.external_server",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "server_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_storage_ftp_server.external_server",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccStorageFtpServer_storageFtpServerExternalLoggingUnsetEnabledExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_storage_ftp_server.external_server", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_storage_ftp_server.external_server",
@@ -163,6 +272,98 @@ resource "google_storage_ftp_server" "external_server" {
       "192.168.1.0/24",
       "10.0.0.0/8"
     ]
+  }
+}
+`, context)
+}
+
+func testAccStorageFtpServer_storageFtpServerExternalLoggingDisabledExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_ftp_server" "external_server" {
+  location     = "us-west1"
+  server_id    = "%{server_id}"
+  display_name = "My SFTP Server"
+  access_type  = "EXTERNAL"
+
+  external_config {
+    allowed_cidr_blocks = [
+      "192.168.1.0/24",
+      "10.0.0.0/8"
+    ]
+  }
+
+  logging_config {
+    enabled   = %{enabled}
+    verbosity = "%{verbosity}"
+  }
+}
+`, context)
+}
+
+func testAccStorageFtpServer_storageFtpServerExternalLoggingEnabledExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_ftp_server" "external_server" {
+  location     = "us-west1"
+  server_id    = "%{server_id}"
+  display_name = "My SFTP Server"
+  access_type  = "EXTERNAL"
+
+  external_config {
+    allowed_cidr_blocks = [
+      "192.168.1.0/24",
+      "10.0.0.0/8"
+    ]
+  }
+
+  logging_config {
+    enabled   = %{enabled}
+    verbosity = "%{verbosity}"
+  }
+}
+`, context)
+}
+
+func testAccStorageFtpServer_storageFtpServerExternalLoggingErrorsOnlyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_ftp_server" "external_server" {
+  location     = "us-west1"
+  server_id    = "%{server_id}"
+  display_name = "My SFTP Server"
+  access_type  = "EXTERNAL"
+
+  external_config {
+    allowed_cidr_blocks = [
+      "192.168.1.0/24",
+      "10.0.0.0/8"
+    ]
+  }
+
+  logging_config {
+    enabled   = %{enabled}
+    verbosity = "%{verbosity}"
+  }
+}
+`, context)
+}
+
+func testAccStorageFtpServer_storageFtpServerExternalLoggingUnsetEnabledExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_ftp_server" "external_server" {
+  location     = "us-west1"
+  server_id    = "%{server_id}"
+  display_name = "My SFTP Server"
+  access_type  = "EXTERNAL"
+
+  external_config {
+    allowed_cidr_blocks = [
+      "192.168.1.0/24",
+      "10.0.0.0/8"
+    ]
+  }
+
+  logging_config {
+    enabled   = %{enabled}
+    verbosity = "%{verbosity}"
   }
 }
 `, context)
