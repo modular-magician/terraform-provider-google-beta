@@ -450,6 +450,237 @@ resource "google_agent_identity_auth_provider" "default" {
 `, context)
 }
 
+func TestAccAgentIdentityAuthProvider_agentIdentityAuthProviderXaaGoogleAccountExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"auth_provider_id": "tf-test-xaa-ga-provider" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project":          envvar.GetTestProjectFromEnv(),
+		"auth_provider_id": "tf-test-xaa-ga-provider" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"auth_provider_id": "tf-test-xaa-ga-provider" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"auth_provider_id": "tf-test-xaa-ga-provider" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"auth_provider_id": "tf-test-xaa-ga-provider" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAgentIdentityAuthProviderDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAgentIdentityAuthProvider_agentIdentityAuthProviderXaaGoogleAccountExample(context),
+			},
+			{
+				ResourceName:            "google_agent_identity_auth_provider.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auth_provider_id", "auth_provider_type_params.0.api_key", "auth_provider_type_params.0.three_legged_oauth.0.client_secret", "auth_provider_type_params.0.three_legged_oauth.0.client_secret_wo", "auth_provider_type_params.0.three_legged_oauth.0.client_secret_wo_version", "auth_provider_type_params.0.two_legged_oauth.0.client_secret", "auth_provider_type_params.0.two_legged_oauth.0.client_secret_wo", "auth_provider_type_params.0.two_legged_oauth.0.client_secret_wo_version", "auth_provider_type_params.0.xaa_auth_provider.0.client_secret_auth.0.client_secret", "labels", "location", "terraform_labels", "workload_ids"},
+			},
+			{
+				ResourceName:       "google_agent_identity_auth_provider.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccAgentIdentityAuthProvider_agentIdentityAuthProviderXaaGoogleAccountIdJagAuthProviderExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_agent_identity_auth_provider.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_agent_identity_auth_provider.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auth_provider_id", "auth_provider_type_params.0.api_key", "auth_provider_type_params.0.three_legged_oauth.0.client_secret", "auth_provider_type_params.0.three_legged_oauth.0.client_secret_wo", "auth_provider_type_params.0.three_legged_oauth.0.client_secret_wo_version", "auth_provider_type_params.0.two_legged_oauth.0.client_secret", "auth_provider_type_params.0.two_legged_oauth.0.client_secret_wo", "auth_provider_type_params.0.two_legged_oauth.0.client_secret_wo_version", "auth_provider_type_params.0.xaa_auth_provider.0.client_secret_auth.0.client_secret", "labels", "location", "terraform_labels", "workload_ids"},
+			},
+			{
+				ResourceName:       "google_agent_identity_auth_provider.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccAgentIdentityAuthProvider_agentIdentityAuthProviderXaaGoogleAccountUpdateExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_agent_identity_auth_provider.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_agent_identity_auth_provider.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auth_provider_id", "auth_provider_type_params.0.api_key", "auth_provider_type_params.0.three_legged_oauth.0.client_secret", "auth_provider_type_params.0.three_legged_oauth.0.client_secret_wo", "auth_provider_type_params.0.three_legged_oauth.0.client_secret_wo_version", "auth_provider_type_params.0.two_legged_oauth.0.client_secret", "auth_provider_type_params.0.two_legged_oauth.0.client_secret_wo", "auth_provider_type_params.0.two_legged_oauth.0.client_secret_wo_version", "auth_provider_type_params.0.xaa_auth_provider.0.client_secret_auth.0.client_secret", "labels", "location", "terraform_labels", "workload_ids"},
+			},
+			{
+				ResourceName:       "google_agent_identity_auth_provider.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccAgentIdentityAuthProvider_agentIdentityAuthProviderXaaWorkforceIdentityFederationExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_agent_identity_auth_provider.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_agent_identity_auth_provider.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auth_provider_id", "auth_provider_type_params.0.api_key", "auth_provider_type_params.0.three_legged_oauth.0.client_secret", "auth_provider_type_params.0.three_legged_oauth.0.client_secret_wo", "auth_provider_type_params.0.three_legged_oauth.0.client_secret_wo_version", "auth_provider_type_params.0.two_legged_oauth.0.client_secret", "auth_provider_type_params.0.two_legged_oauth.0.client_secret_wo", "auth_provider_type_params.0.two_legged_oauth.0.client_secret_wo_version", "auth_provider_type_params.0.xaa_auth_provider.0.client_secret_auth.0.client_secret", "labels", "location", "terraform_labels", "workload_ids"},
+			},
+			{
+				ResourceName:       "google_agent_identity_auth_provider.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccAgentIdentityAuthProvider_agentIdentityAuthProviderXaaGoogleAccountRestoreExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_agent_identity_auth_provider.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_agent_identity_auth_provider.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auth_provider_id", "auth_provider_type_params.0.api_key", "auth_provider_type_params.0.three_legged_oauth.0.client_secret", "auth_provider_type_params.0.three_legged_oauth.0.client_secret_wo", "auth_provider_type_params.0.three_legged_oauth.0.client_secret_wo_version", "auth_provider_type_params.0.two_legged_oauth.0.client_secret", "auth_provider_type_params.0.two_legged_oauth.0.client_secret_wo", "auth_provider_type_params.0.two_legged_oauth.0.client_secret_wo_version", "auth_provider_type_params.0.xaa_auth_provider.0.client_secret_auth.0.client_secret", "labels", "location", "terraform_labels", "workload_ids"},
+			},
+			{
+				ResourceName:       "google_agent_identity_auth_provider.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccAgentIdentityAuthProvider_agentIdentityAuthProviderXaaGoogleAccountExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_agent_identity_auth_provider" "default" {
+  location         = "us-central1"
+  auth_provider_id = "%{auth_provider_id}"
+  description      = "Cross-App Access auth provider with Google Account issuer"
+
+  auth_provider_type_params {
+    xaa_auth_provider {
+      google_account {}
+      id_token_input {
+        agent_identity_pool {}
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccAgentIdentityAuthProvider_agentIdentityAuthProviderXaaGoogleAccountIdJagAuthProviderExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_agent_identity_auth_provider" "default" {
+  location         = "us-central1"
+  auth_provider_id = "%{auth_provider_id}"
+  description      = "Cross-App Access auth provider with Google Account issuer and ID-JAG auth provider"
+
+  auth_provider_type_params {
+    xaa_auth_provider {
+      google_account {}
+      id_token_input {
+        id_jag_auth_provider = "projects/%{project}/locations/us-central1/authProviders/idp-provider"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccAgentIdentityAuthProvider_agentIdentityAuthProviderXaaGoogleAccountUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_agent_identity_auth_provider" "default" {
+  location         = "us-central1"
+  auth_provider_id = "%{auth_provider_id}"
+  description      = "Updated Cross-App Access auth provider with Google Account issuer"
+
+  auth_provider_type_params {
+    xaa_auth_provider {
+      google_account {}
+      id_token_input {
+        agent_identity_pool {}
+        id_jag_additional_claims = jsonencode({
+          env = "prod"
+        })
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccAgentIdentityAuthProvider_agentIdentityAuthProviderXaaWorkforceIdentityFederationExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_agent_identity_auth_provider" "default" {
+  location         = "us-central1"
+  auth_provider_id = "%{auth_provider_id}"
+  description      = "Cross-App Access auth provider with Workforce Identity Federation and direct ID-JAG input"
+
+  auth_provider_type_params {
+    xaa_auth_provider {
+      workforce_identity_federation {}
+      id_jag_input {}
+    }
+  }
+}
+`, context)
+}
+
+func testAccAgentIdentityAuthProvider_agentIdentityAuthProviderXaaGoogleAccountRestoreExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_agent_identity_auth_provider" "default" {
+  location         = "us-central1"
+  auth_provider_id = "%{auth_provider_id}"
+  description      = "Cross-App Access auth provider with Google Account issuer"
+
+  auth_provider_type_params {
+    xaa_auth_provider {
+      google_account {}
+      id_token_input {
+        agent_identity_pool {}
+      }
+    }
+  }
+}
+`, context)
+}
+
 func testAccCheckAgentIdentityAuthProviderDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {

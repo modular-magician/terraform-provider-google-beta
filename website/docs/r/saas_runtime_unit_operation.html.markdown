@@ -116,10 +116,10 @@ resource "google_project_iam_member" "producer_config_agent" {
 }
 
 resource "google_saas_runtime_unit_operation" "provision_unit_operation" {
-  depends_on        = [google_project_iam_member.tenant_config_admin, google_project_iam_member.tenant_storage_admin, google_project_iam_member.tenant_compute_admin, google_service_account_iam_member.actuation_token_creator, google_project_service.saas_services, google_project_iam_member.producer_config_agent]
-  location          = local.location
-  unit_operation_id = "provision-unit-operation"
-  unit              = google_saas_runtime_unit.example_unit.id
+  depends_on          = [google_project_iam_member.tenant_config_admin, google_project_iam_member.tenant_storage_admin, google_project_iam_member.tenant_compute_admin, google_service_account_iam_member.actuation_token_creator, google_project_service.saas_services, google_project_iam_member.producer_config_agent]
+  location            = local.location
+  unit_operation_id   = "provision-unit-operation"
+  unit                = google_saas_runtime_unit.example_unit.id
   wait_for_completion = true
 
   provision {
@@ -159,10 +159,10 @@ resource "google_saas_runtime_unit_operation" "provision_unit_operation" {
 }
 
 resource "google_saas_runtime_unit_operation" "noop_upgrade_unit_operation" {
-  depends_on        = [google_saas_runtime_unit_operation.provision_unit_operation]
-  location          = local.location
-  unit_operation_id = "upgrade-unit-operation"
-  unit              = google_saas_runtime_unit.example_unit.id
+  depends_on          = [google_saas_runtime_unit_operation.provision_unit_operation]
+  location            = local.location
+  unit_operation_id   = "upgrade-unit-operation"
+  unit                = google_saas_runtime_unit.example_unit.id
   wait_for_completion = true
 
   upgrade {
@@ -196,12 +196,27 @@ resource "google_saas_runtime_unit_operation" "noop_upgrade_unit_operation" {
 }
 
 resource "google_saas_runtime_unit_operation" "deprovision_operation" {
-  depends_on        = [google_saas_runtime_unit_operation.noop_upgrade_unit_operation]
-  location          = local.location
-  unit_operation_id = "deprovision-unit-operation"
-  unit              = google_saas_runtime_unit.example_unit.id
-  wait_for_completion = true
+  depends_on            = [google_saas_runtime_unit_operation.noop_upgrade_unit_operation]
+  location              = local.location
+  unit_operation_id     = "deprovision-unit-operation"
+  unit                  = google_saas_runtime_unit.example_unit.id
+  parent_unit_operation = google_saas_runtime_unit_operation.provision_unit_operation.id
+  wait_for_completion   = true
   deprovision {}
+  duration_limits {
+    unit_operation_timeout = "3600s"
+  }
+  cancel = false
+  schedule {
+    start_time = "2026-01-01T00:00:00Z"
+  }
+  rollout = "projects/my-project-name/locations/${local.location}/rollouts/test-rollout"
+  labels = {
+    "label-one" : "foo"
+  }
+  annotations = {
+    "annotation-one" : "bar"
+  }
 }
 ```
 
@@ -232,11 +247,22 @@ The following arguments are supported:
   **Note**: This field is non-authoritative, and will only manage the annotations present in your configuration.
   Please refer to the field `effective_annotations` for all of the annotations present on the resource.
 
+* `cancel` -
+  (Optional)
+  When true, attempt to cancel the operation. Cancellation may fail if the
+  operation is already executing.
+
 * `deprovision` -
   (Optional)
   Deprovision is the unit operation that deprovision the underlying
   resources represented by a Unit. Can only execute if the Unit is currently
   provisioned.
+
+* `duration_limits` -
+  (Optional)
+  Defines the duration limits for this specific UnitOperation instance.
+  These settings override any default duration limits set on the UnitKind.
+  Structure is [documented below](#nested_duration_limits).
 
 * `labels` -
   (Optional)
@@ -245,12 +271,31 @@ The following arguments are supported:
   **Note**: This field is non-authoritative, and will only manage the labels present in your configuration.
   Please refer to the field `effective_labels` for all of the labels present on the resource.
 
+* `parent_unit_operation` -
+  (Optional)
+  Reference to parent resource: UnitOperation. If an operation needs to
+  create other operations as part of its workflow, each of the child
+  operations should have this field set to the parent. This can be used for
+  tracing.
+
 * `provision` -
   (Optional)
   Provision is the unit operation that provision the underlying resources
   represented by a Unit. Can only execute if the Unit is not currently
   provisioned.
   Structure is [documented below](#nested_provision).
+
+* `rollout` -
+  (Optional)
+  Specifies which rollout created this Unit Operation. This cannot be
+  modified and is used for filtering purposes only. If a dependent unit and
+  unit operation are created as part of another unit operation, they will use
+  the same rolloutId.
+
+* `schedule` -
+  (Optional)
+  When to schedule this operation.
+  Structure is [documented below](#nested_schedule).
 
 * `upgrade` -
   (Optional)
@@ -273,16 +318,28 @@ before completing the apply.
 
 
 
+<a name="nested_duration_limits"></a>The `duration_limits` block supports:
+
+* `unit_operation_timeout` -
+  (Optional)
+  The maximum duration a UnitOperation is allowed to execute in the
+  RUNNING state.
+  - Minimum value: 60 seconds (1 minute)
+  - Maximum value: 604800 seconds (7 days)
+  If this field is not set, or if the provided value falls outside the
+  allowed range, the system will use a default timeout of 10800 seconds (3 hours).
+  In duration format, e.g. "180s".
+
 <a name="nested_provision"></a>The `provision` block supports:
 
 * `input_variables` -
   (Optional)
-  Set of input variables. Maximum 100. (optional)
+  Set of input variables. Maximum 100.
   Structure is [documented below](#nested_provision_input_variables).
 
 * `release` -
   (Optional)
-  Reference to the Release object to use for the Unit. (optional).
+  Reference to the Release object to use for the Unit.
 
 
 <a name="nested_provision_input_variables"></a>The `input_variables` block supports:
@@ -303,16 +360,23 @@ before completing the apply.
   (Required)
   Name of the variable from actuation configs.
 
+<a name="nested_schedule"></a>The `schedule` block supports:
+
+* `start_time` -
+  (Optional)
+  Start of operation. If not set, will be set to the start of the next
+  window.
+
 <a name="nested_upgrade"></a>The `upgrade` block supports:
 
 * `input_variables` -
   (Optional)
-  Set of input variables. Maximum 100. (optional)
+  Set of input variables. Maximum 100.
   Structure is [documented below](#nested_upgrade_input_variables).
 
 * `release` -
   (Optional)
-  Reference to the Release object to use for the Unit. (optional).
+  Reference to the Release object to use for the Unit.
 
 
 <a name="nested_upgrade_input_variables"></a>The `input_variables` block supports:
