@@ -1,0 +1,61 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_integrations_test_case
+generation_type: mmv1
+source_file: products/integrations/TestCase.yaml
+api_service_name: integrations.googleapis.com
+api_version: v1
+api_resource_type_kind: TestCase
+fields:
+    - api_field: createTime
+    - api_field: creatorEmail
+    - api_field: databasePersistencePolicy
+    - api_field: description
+    - api_field: displayName
+    - field: integration
+      provider_only: true
+    - api_field: lastModifierEmail
+    - field: location
+      provider_only: true
+    - api_field: lockHolderEmail
+    - api_field: name
+    - api_field: name
+      field: test_case_id
+    - api_field: triggerConfig.alertConfig.aggregationPeriod
+    - api_field: triggerConfig.alertConfig.alertThreshold
+    - api_field: triggerConfig.alertConfig.disableAlert
+    - api_field: triggerConfig.alertConfig.displayName
+    - api_field: triggerConfig.alertConfig.durationThreshold
+    - api_field: triggerConfig.alertConfig.metricType
+    - api_field: triggerConfig.alertConfig.onlyFinalAttempt
+    - api_field: triggerConfig.alertConfig.thresholdType
+    - api_field: triggerConfig.alertConfig.thresholdValue.absolute
+    - api_field: triggerConfig.alertConfig.thresholdValue.percentage
+    - api_field: triggerConfig.cloudSchedulerConfig.cronTab
+    - api_field: triggerConfig.cloudSchedulerConfig.errorMessage
+    - api_field: triggerConfig.cloudSchedulerConfig.location
+    - api_field: triggerConfig.cloudSchedulerConfig.serviceAccountEmail
+    - api_field: triggerConfig.description
+    - api_field: triggerConfig.errorCatcherId
+    - api_field: triggerConfig.inputVariables.names
+    - api_field: triggerConfig.label
+    - api_field: triggerConfig.nextTasksExecutionPolicy
+    - api_field: triggerConfig.outputVariables.names
+    - api_field: triggerConfig.position.x
+    - api_field: triggerConfig.position.y
+    - api_field: triggerConfig.properties
+    - api_field: triggerConfig.startTasks.condition
+    - api_field: triggerConfig.startTasks.description
+    - api_field: triggerConfig.startTasks.displayName
+    - api_field: triggerConfig.startTasks.taskConfigId
+    - api_field: triggerConfig.startTasks.taskId
+    - api_field: triggerConfig.trigger
+    - api_field: triggerConfig.triggerId
+    - api_field: triggerConfig.triggerNumber
+    - api_field: triggerConfig.triggerType
+    - api_field: triggerId
+    - api_field: updateTime
+    - field: version
+      provider_only: true
+    - field: deletion_policy
+      provider_only: true
