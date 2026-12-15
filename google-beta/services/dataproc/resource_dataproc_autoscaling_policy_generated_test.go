@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -76,7 +77,7 @@ func TestAccDataprocAutoscalingPolicy_dataprocAutoscalingPolicyBasicExample(t *t
 				ResourceName:            "google_dataproc_autoscaling_policy.basic",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"location"},
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_dataproc_autoscaling_policy.basic",
@@ -110,6 +111,202 @@ resource "google_dataproc_autoscaling_policy" "basic" {
 `, context)
 }
 
+func TestAccDataprocAutoscalingPolicy_dataprocAutoscalingPolicySparkStandaloneExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"graceful_decommission_timeout":  "30s",
+		"label_env":                      "test",
+		"name":                           "tf-test-dataproc-policy" + randomSuffix,
+		"remove_only_idle_workers":       true,
+		"scale_down_factor":              "0.5",
+		"scale_down_min_worker_fraction": "0.1",
+		"scale_up_factor":                "0.5",
+		"scale_up_min_worker_fraction":   "0.1",
+		"random_suffix":                  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"graceful_decommission_timeout":  "60s",
+		"label_env":                      "prod",
+		"name":                           "tf-test-dataproc-policy" + randomSuffix,
+		"remove_only_idle_workers":       false,
+		"scale_down_factor":              "0.2",
+		"scale_down_min_worker_fraction": "0.2",
+		"scale_up_factor":                "0.8",
+		"scale_up_min_worker_fraction":   "0.2",
+		"random_suffix":                  randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"name":          "tf-test-dataproc-policy" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"name":          "tf-test-dataproc-policy" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataprocAutoscalingPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataprocAutoscalingPolicy_dataprocAutoscalingPolicySparkStandaloneExample(context),
+			},
+			{
+				ResourceName:            "google_dataproc_autoscaling_policy.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataproc_autoscaling_policy.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataprocAutoscalingPolicy_dataprocAutoscalingPolicySparkStandaloneExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataproc_autoscaling_policy.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataproc_autoscaling_policy.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataproc_autoscaling_policy.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataprocAutoscalingPolicy_dataprocAutoscalingPolicySparkStandaloneUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataproc_autoscaling_policy.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataproc_autoscaling_policy.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataproc_autoscaling_policy.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataprocAutoscalingPolicy_dataprocAutoscalingPolicySparkStandaloneUnsetConfigExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataproc_autoscaling_policy.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataproc_autoscaling_policy.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataproc_autoscaling_policy.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataprocAutoscalingPolicy_dataprocAutoscalingPolicySparkStandaloneExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataproc_autoscaling_policy" "basic" {
+  policy_id    = "%{name}"
+  location     = "us-east1"
+  cluster_type = "STANDARD"
+
+  labels = {
+    env = "%{label_env}"
+  }
+
+  worker_config {
+    max_instances = 3
+  }
+
+  basic_algorithm {
+    spark_standalone_config {
+      graceful_decommission_timeout  = "%{graceful_decommission_timeout}"
+      scale_up_factor                = %{scale_up_factor}
+      scale_down_factor              = %{scale_down_factor}
+      scale_up_min_worker_fraction   = %{scale_up_min_worker_fraction}
+      scale_down_min_worker_fraction = %{scale_down_min_worker_fraction}
+      remove_only_idle_workers       = %{remove_only_idle_workers}
+    }
+  }
+}
+`, context)
+}
+
+func testAccDataprocAutoscalingPolicy_dataprocAutoscalingPolicySparkStandaloneUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataproc_autoscaling_policy" "basic" {
+  policy_id    = "%{name}"
+  location     = "us-east1"
+  cluster_type = "STANDARD"
+
+  worker_config {
+    max_instances = 3
+  }
+
+  basic_algorithm {
+    spark_standalone_config {
+      graceful_decommission_timeout = "30s"
+      scale_up_factor               = 0.5
+      scale_down_factor             = 0.5
+    }
+  }
+}
+`, context)
+}
+
+func testAccDataprocAutoscalingPolicy_dataprocAutoscalingPolicySparkStandaloneUnsetConfigExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataproc_autoscaling_policy" "basic" {
+  policy_id    = "%{name}"
+  location     = "us-east1"
+  cluster_type = "STANDARD"
+
+  worker_config {
+    max_instances = 3
+  }
+
+  basic_algorithm {
+    yarn_config {
+      graceful_decommission_timeout = "30s"
+      scale_up_factor               = 0.5
+      scale_down_factor             = 0.5
+    }
+  }
+}
+`, context)
+}
+
 func TestAccDataprocAutoscalingPolicy_dataprocAutoscalingPolicyExample(t *testing.T) {
 	t.Parallel()
 
@@ -132,7 +329,7 @@ func TestAccDataprocAutoscalingPolicy_dataprocAutoscalingPolicyExample(t *testin
 				ResourceName:            "google_dataproc_autoscaling_policy.asp",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"location"},
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_dataproc_autoscaling_policy.asp",
