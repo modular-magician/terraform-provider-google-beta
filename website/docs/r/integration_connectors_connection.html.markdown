@@ -30,6 +30,11 @@ To get more information about Connection, see:
 * How-to Guides
     * [Official Documentation](https://cloud.google.com/integration-connectors/docs/createconnection)
 
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=integration_connectors_connection_basic&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
 
 ## Example Usage - Integration Connectors Connection Basic
 
@@ -41,6 +46,7 @@ data "google_project" "test_project" {
 resource "google_integration_connectors_connection" "pubsubconnection" {
   name     = "test-pubsub"
   location = "us-central1"
+  service_account = "${data.google_project.test_project.number}-compute@developer.gserviceaccount.com"
   connector_version = "projects/${data.google_project.test_project.project_id}/locations/global/providers/gcp/connectors/pubsub/versions/1"
   description = "tf created description"
   config_variable {
@@ -53,6 +59,11 @@ resource "google_integration_connectors_connection" "pubsubconnection" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=integration_connectors_connection_advanced&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
 
 ## Example Usage - Integration Connectors Connection Advanced
 
@@ -165,6 +176,7 @@ resource "google_integration_connectors_connection" "zendeskconnection" {
   }
   log_config {
     enabled = true
+    level   = "DEBUG"
   }
   node_config {
     min_node_count = 2
@@ -869,6 +881,11 @@ The following arguments are supported:
   authConfig for Eventing Configuration.
   Structure is [documented below](#nested_eventing_config_auth_config).
 
+* `listener_auth_config` -
+  (Optional)
+  Auth details for the event listener.
+  Structure is [documented below](#nested_eventing_config_listener_auth_config).
+
 * `additional_variable` -
   (Optional)
   List containing additional auth configs.
@@ -1011,6 +1028,136 @@ The following arguments are supported:
   (Required)
   The resource name of the secret version in the format,
   format as: projects/*/secrets/*/versions/*.
+
+<a name="nested_eventing_config_listener_auth_config"></a>The `listener_auth_config` block supports:
+
+* `auth_type` -
+  (Optional)
+  The type of authentication configured.
+  Possible values include: `USER_PASSWORD`, `OAUTH2_JWT_BEARER`, `OAUTH2_CLIENT_CREDENTIALS`, `SSH_PUBLIC_KEY`, `OAUTH2_AUTH_CODE_FLOW`, `GOOGLE_AUTHENTICATION`, `OAUTH2_AUTH_CODE_FLOW_GOOGLE_MANAGED`.
+
+* `additional_variables` -
+  (Optional)
+  List containing additional auth configs.
+  Structure is [documented below](#nested_eventing_config_listener_auth_config_additional_variables).
+
+* `auth_key` -
+  (Optional)
+  Identifier key for auth config.
+
+* `user_password` -
+  (Optional)
+  User password for authentication.
+  Structure is [documented below](#nested_eventing_config_listener_auth_config_user_password).
+
+* `ssh_public_key` -
+  (Optional)
+  SSH Public Key for authentication.
+  Structure is [documented below](#nested_eventing_config_listener_auth_config_ssh_public_key).
+
+
+<a name="nested_eventing_config_listener_auth_config_additional_variables"></a>The `additional_variables` block supports:
+
+* `key` -
+  (Required)
+  Key for the config variable.
+
+* `int_value` -
+  (Optional)
+  Integer value of the config variable.
+
+* `string_value` -
+  (Optional)
+  String value of the config variable.
+
+* `bool_value` -
+  (Optional)
+  Boolean value of the config variable.
+
+* `secret_value` -
+  (Optional)
+  Secret value of the config variable.
+  Structure is [documented below](#nested_eventing_config_listener_auth_config_additional_variables_secret_value).
+
+* `encryption_key_value` -
+  (Optional)
+  Encryption key value of the config variable.
+  Structure is [documented below](#nested_eventing_config_listener_auth_config_additional_variables_encryption_key_value).
+
+
+<a name="nested_eventing_config_listener_auth_config_additional_variables_secret_value"></a>The `secret_value` block supports:
+
+* `secret_version` -
+  (Required)
+  The resource name of the secret version in the format
+  `projects/*/secrets/*/versions/*`.
+
+<a name="nested_eventing_config_listener_auth_config_additional_variables_encryption_key_value"></a>The `encryption_key_value` block supports:
+
+* `type` -
+  (Optional)
+  Type of encryption key.
+  Possible values are: `GOOGLE_MANAGED`, `CUSTOMER_MANAGED`.
+
+* `kms_key_name` -
+  (Optional)
+  The KMS key name with which the content of the operation is encrypted.
+  The expected format is `projects/*/locations/*/keyRings/*/cryptoKeys/*`.
+  Will be empty string if Google-managed.
+
+<a name="nested_eventing_config_listener_auth_config_user_password"></a>The `user_password` block supports:
+
+* `username` -
+  (Optional)
+  Username for authentication.
+
+* `password` -
+  (Optional)
+  Secret version reference containing the password.
+  Structure is [documented below](#nested_eventing_config_listener_auth_config_user_password_password).
+
+
+<a name="nested_eventing_config_listener_auth_config_user_password_password"></a>The `password` block supports:
+
+* `secret_version` -
+  (Required)
+  The resource name of the secret version in the format
+  `projects/*/secrets/*/versions/*`.
+
+<a name="nested_eventing_config_listener_auth_config_ssh_public_key"></a>The `ssh_public_key` block supports:
+
+* `username` -
+  (Optional)
+  The user account used to authenticate.
+
+* `ssh_client_cert` -
+  (Optional)
+  SSH client cert. It should contain both public and private key.
+  Structure is [documented below](#nested_eventing_config_listener_auth_config_ssh_public_key_ssh_client_cert).
+
+* `cert_type` -
+  (Optional)
+  Format of SSH client cert.
+
+* `ssh_client_cert_pass` -
+  (Optional)
+  Password (passphrase) for SSH client certificate if it has one.
+  Structure is [documented below](#nested_eventing_config_listener_auth_config_ssh_public_key_ssh_client_cert_pass).
+
+
+<a name="nested_eventing_config_listener_auth_config_ssh_public_key_ssh_client_cert"></a>The `ssh_client_cert` block supports:
+
+* `secret_version` -
+  (Required)
+  The resource name of the secret version in the format
+  `projects/*/secrets/*/versions/*`.
+
+<a name="nested_eventing_config_listener_auth_config_ssh_public_key_ssh_client_cert_pass"></a>The `ssh_client_cert_pass` block supports:
+
+* `secret_version` -
+  (Required)
+  The resource name of the secret version in the format
+  `projects/*/secrets/*/versions/*`.
 
 <a name="nested_eventing_config_additional_variable"></a>The `additional_variable` block supports:
 

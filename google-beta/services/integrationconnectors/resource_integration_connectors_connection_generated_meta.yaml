@@ -110,6 +110,21 @@ fields:
     - api_field: eventingConfig.enrichmentConfig.appendAcl
     - api_field: eventingConfig.enrichmentEnabled
     - api_field: eventingConfig.globalEventFilter
+    - api_field: eventingConfig.listenerAuthConfig.additionalVariables.boolValue
+    - api_field: eventingConfig.listenerAuthConfig.additionalVariables.encryptionKeyValue.kmsKeyName
+    - api_field: eventingConfig.listenerAuthConfig.additionalVariables.encryptionKeyValue.type
+    - api_field: eventingConfig.listenerAuthConfig.additionalVariables.intValue
+    - api_field: eventingConfig.listenerAuthConfig.additionalVariables.key
+    - api_field: eventingConfig.listenerAuthConfig.additionalVariables.secretValue.secretVersion
+    - api_field: eventingConfig.listenerAuthConfig.additionalVariables.stringValue
+    - api_field: eventingConfig.listenerAuthConfig.authKey
+    - api_field: eventingConfig.listenerAuthConfig.authType
+    - api_field: eventingConfig.listenerAuthConfig.sshPublicKey.certType
+    - api_field: eventingConfig.listenerAuthConfig.sshPublicKey.sshClientCert.secretVersion
+    - api_field: eventingConfig.listenerAuthConfig.sshPublicKey.sshClientCertPass.secretVersion
+    - api_field: eventingConfig.listenerAuthConfig.sshPublicKey.username
+    - api_field: eventingConfig.listenerAuthConfig.userPassword.password.secretVersion
+    - api_field: eventingConfig.listenerAuthConfig.userPassword.username
     - api_field: eventingConfig.registrationDestinationConfig.destinations.host
       field: eventing_config.registration_destination_config.destination.host
     - api_field: eventingConfig.registrationDestinationConfig.destinations.port
