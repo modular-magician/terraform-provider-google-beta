@@ -20,6 +20,8 @@ fields:
     - api_field: labels
     - field: location
       provider_only: true
+    - api_field: loggingConfig.enabled
+    - api_field: loggingConfig.verbosity
     - field: server_id
       provider_only: true
     - api_field: serviceAgent
