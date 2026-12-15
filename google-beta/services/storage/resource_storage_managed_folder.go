@@ -156,9 +156,25 @@ trailing '/'. For example, 'example_dir/example_dir2/'.`,
 							Type:     schema.TypeSet,
 							Required: true,
 							Description: `A map of rapid cache IDs to the corresponding RapidCachePolicy
-configurations for a managed folder.`,
-							Elem: storageManagedFolderRapidCacheConfigPoliciesSchema(),
-							// Default schema.HashSchema is used.
+configurations for a managed folder. Each entry is keyed by the
+unique identifier of the rapid cache ('rapid_cache_id').`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"rapid_cache_id": {
+										Type:     schema.TypeString,
+										Required: true,
+									},
+									"ingest_on_write": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Description: `The ingest-on-write policy for objects in the managed folder. When
+set to 'enabled', objects are automatically ingested into the cache
+when they are written to the managed folder.
+Possible values: ["enabled", "unspecified"]`,
+										Default: "unspecified",
+									},
+								},
+							},
 						},
 					},
 				},
@@ -206,27 +222,6 @@ When set to "DELETE", deleting the resource is allowed.
 			},
 		},
 		UseJSONNumber: true,
-	}
-}
-
-func storageManagedFolderRapidCacheConfigPoliciesSchema() *schema.Resource {
-	return &schema.Resource{
-		Schema: map[string]*schema.Schema{
-			"rapid_cache_id": {
-				Type:        schema.TypeString,
-				Required:    true,
-				Description: `The unique identifier of the rapid cache.`,
-			},
-			"ingest_on_write": {
-				Type:     schema.TypeString,
-				Optional: true,
-				Description: `The ingest-on-write policy for objects in the managed folder. When
-set to 'enabled', objects are automatically ingested into the cache
-when they are written to the managed folder.
-Possible values: ["enabled", "unspecified"]`,
-				Default: "unspecified",
-			},
-		},
 	}
 }
 
