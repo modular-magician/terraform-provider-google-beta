@@ -753,6 +753,122 @@ resource "google_privateca_certificate" "default" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=privateca_certificate_rdn_sequence&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Privateca Certificate Rdn Sequence
+
+
+```hcl
+resource "google_privateca_ca_pool" "default" {
+  location = "us-central1"
+  name     = "my-pool"
+  tier     = "ENTERPRISE"
+}
+
+resource "google_privateca_certificate_authority" "default" {
+  location                 = "us-central1"
+  pool                     = google_privateca_ca_pool.default.name
+  certificate_authority_id = "my-authority"
+  config {
+    subject_config {
+      subject {
+        organization = "HashiCorp"
+        common_name  = "my-certificate-authority"
+      }
+      subject_alt_name {
+        dns_names = ["hashicorp.com"]
+      }
+    }
+    x509_config {
+      ca_options {
+        is_ca = true
+      }
+      key_usage {
+        base_key_usage {
+          cert_sign = true
+          crl_sign  = true
+        }
+        extended_key_usage {
+          server_auth = true
+        }
+      }
+    }
+  }
+  key_spec {
+    algorithm = "RSA_PKCS1_4096_SHA256"
+  }
+
+  // Disable CA deletion related safe checks for easier cleanup.
+  deletion_protection                    = false
+  skip_grace_period                      = true
+  ignore_active_certificates_on_deletion = true
+}
+
+resource "google_privateca_certificate" "default" {
+  location              = "us-central1"
+  pool                  = google_privateca_ca_pool.default.name
+  certificate_authority = google_privateca_certificate_authority.default.certificate_authority_id
+  lifetime              = "86000s"
+  name                  = "my-certificate"
+  subject_mode          = "RDN_SEQUENCE"
+  config {
+    subject_config {
+      subject {
+        rdn_sequence {
+          attributes {
+            type  = "COMMON_NAME"
+            value = "san1.example.com"
+          }
+        }
+        rdn_sequence {
+          attributes {
+            type  = "ORGANIZATION"
+            value = "Google"
+          }
+        }
+      }
+      subject_alt_name {
+        custom_sans {
+          object_id {
+            object_id_path = [1, 7]
+          }
+          critical = false
+          value    = "DAp0ZXN0LXZhbHVl"
+        }
+        custom_sans {
+          object_id {
+            object_id_path = [1, 9]
+          }
+          critical = true
+          value    = "DAp0ZXN0LXZhbHVl"
+        }
+      }
+    }
+    x509_config {
+      ca_options {
+        is_ca = false
+      }
+      key_usage {
+        base_key_usage {
+          crl_sign      = false
+          decipher_only = false
+        }
+        extended_key_usage {
+          server_auth = false
+        }
+      }
+    }
+    public_key {
+      format = "PEM"
+      key    = filebase64("test-fixtures/rsa_public.pem")
+    }
+  }
+}
+```
 
 ## Argument Reference
 
@@ -792,6 +908,12 @@ The following arguments are supported:
   the caller must have the necessary permission to use this template. If this is
   omitted, no template will be used. This template must be in the same location
   as the Certificate.
+
+* `subject_mode` -
+  (Optional)
+  Specifies how the Certificate's identity fields are to be decided.
+  If this is omitted, the `DEFAULT` subject mode will be used.
+  Possible values are: `DEFAULT`, `RDN_SEQUENCE`, `REFLECTED_SPIFFE`.
 
 * `labels` -
   (Optional)
@@ -1128,8 +1250,49 @@ The following arguments are supported:
   The postal code of the subject.
 
 * `common_name` -
-  (Required)
+  (Optional)
   The common name of the distinguished name.
+
+* `rdn_sequence` -
+  (Optional)
+  This field can be used in place of the named subject fields.
+  Note: `rdn_sequence` is not supported with CEL expressions in
+  `CertificateIdentityConstraints` or conditional IAM policies that
+  inspect the certificate subject; requests that combine them will be
+  rejected.
+  Structure is [documented below](#nested_config_subject_config_subject_rdn_sequence).
+
+
+<a name="nested_config_subject_config_subject_rdn_sequence"></a>The `rdn_sequence` block supports:
+
+* `attributes` -
+  (Required)
+  Attributes describes the attribute value assertions in the RDN.
+  Structure is [documented below](#nested_config_subject_config_subject_rdn_sequence_attributes).
+
+
+<a name="nested_config_subject_config_subject_rdn_sequence_attributes"></a>The `attributes` block supports:
+
+* `type` -
+  (Optional)
+  The attribute type of the attribute and value pair.
+  Possible values are: `COMMON_NAME`, `COUNTRY_CODE`, `ORGANIZATION`, `ORGANIZATIONAL_UNIT`, `LOCALITY`, `PROVINCE`, `STREET_ADDRESS`, `POSTAL_CODE`.
+
+* `object_id` -
+  (Optional)
+  Object ID for an attribute type of an attribute and value pair.
+  Structure is [documented below](#nested_config_subject_config_subject_rdn_sequence_attributes_object_id).
+
+* `value` -
+  (Required)
+  The value for the attribute type.
+
+
+<a name="nested_config_subject_config_subject_rdn_sequence_attributes_object_id"></a>The `object_id` block supports:
+
+* `object_id_path` -
+  (Required)
+  An ObjectId specifies an object identifier (OID). These provide context and describe types in ASN.1 messages.
 
 <a name="nested_config_subject_config_subject_alt_name"></a>The `subject_alt_name` block supports:
 
@@ -1148,6 +1311,36 @@ The following arguments are supported:
 * `ip_addresses` -
   (Optional)
   Contains only valid 32-bit IPv4 addresses or RFC 4291 IPv6 addresses.
+
+* `custom_sans` -
+  (Optional)
+  Contains additional subject alternative name values.
+  For each custom_san, the `value` field must contain an ASN.1 encoded UTF8String.
+  Structure is [documented below](#nested_config_subject_config_subject_alt_name_custom_sans).
+
+
+<a name="nested_config_subject_config_subject_alt_name_custom_sans"></a>The `custom_sans` block supports:
+
+* `object_id` -
+  (Required)
+  The OID for this X.509 extension.
+  Structure is [documented below](#nested_config_subject_config_subject_alt_name_custom_sans_object_id).
+
+* `critical` -
+  (Optional)
+  Indicates whether or not this extension is critical (i.e., if the client does not know how to
+  handle this extension, the client should consider this to be an error).
+
+* `value` -
+  (Required)
+  The value of this X.509 extension. A base64-encoded string.
+
+
+<a name="nested_config_subject_config_subject_alt_name_custom_sans_object_id"></a>The `object_id` block supports:
+
+* `object_id_path` -
+  (Required)
+  An ObjectId specifies an object identifier (OID). These provide context and describe types in ASN.1 messages.
 
 <a name="nested_config_subject_key_id"></a>The `subject_key_id` block supports:
 
@@ -1256,6 +1449,12 @@ In addition to the arguments listed above, the following computed attributes are
   The hash of the x.509 certificate.
   Structure is [documented below](#nested_certificate_description_cert_fingerprint).
 
+* `tbs_certificate_digest` -
+  (Output)
+  The hash of the pre-signed certificate, which will be signed by the CA.
+  Corresponds to the TBS Certificate in https://tools.ietf.org/html/rfc5280#section-4.1.2.
+  The field will always be populated.
+
 
 <a name="nested_certificate_description_subject_description"></a>The `subject_description` block contains:
 
@@ -1320,6 +1519,42 @@ In addition to the arguments listed above, the following computed attributes are
   (Output)
   The "common name" of the distinguished name.
 
+* `rdn_sequence` -
+  (Output)
+  The subject distinguished name fields in RDN sequence order.
+  Structure is [documented below](#nested_certificate_description_subject_description_subject_rdn_sequence).
+
+
+<a name="nested_certificate_description_subject_description_subject_rdn_sequence"></a>The `rdn_sequence` block contains:
+
+* `attributes` -
+  (Output)
+  Attributes describes the attribute value assertions in the RDN.
+  Structure is [documented below](#nested_certificate_description_subject_description_subject_rdn_sequence_attributes).
+
+
+<a name="nested_certificate_description_subject_description_subject_rdn_sequence_attributes"></a>The `attributes` block contains:
+
+* `type` -
+  (Output)
+  The attribute type of the attribute and value pair.
+
+* `object_id` -
+  (Output)
+  Object ID for an attribute type of an attribute and value pair.
+  Structure is [documented below](#nested_certificate_description_subject_description_subject_rdn_sequence_attributes_object_id).
+
+* `value` -
+  (Output)
+  The value for the attribute type.
+
+
+<a name="nested_certificate_description_subject_description_subject_rdn_sequence_attributes_object_id"></a>The `object_id` block contains:
+
+* `object_id_path` -
+  (Output)
+  An ObjectId specifies an object identifier (OID). These provide context and describe types in ASN.1 messages.
+
 <a name="nested_certificate_description_subject_description_subject_alt_name"></a>The `subject_alt_name` block contains:
 
 * `dns_names` -
@@ -1347,9 +1582,16 @@ In addition to the arguments listed above, the following computed attributes are
 <a name="nested_certificate_description_subject_description_subject_alt_name_custom_sans"></a>The `custom_sans` block contains:
 
 * `obect_id` -
-  (Output)
+  (Output, Deprecated)
   Describes how some of the technical fields in a certificate should be populated.
   Structure is [documented below](#nested_certificate_description_subject_description_subject_alt_name_custom_sans_obect_id).
+
+  ~> **Warning:** `obect_id` is deprecated and will be removed in a future major release. Use `object_id` instead.
+
+* `object_id` -
+  (Output)
+  The OID for this X.509 extension.
+  Structure is [documented below](#nested_certificate_description_subject_description_subject_alt_name_custom_sans_object_id).
 
 * `critical` -
   (Output)
@@ -1361,6 +1603,12 @@ In addition to the arguments listed above, the following computed attributes are
 
 
 <a name="nested_certificate_description_subject_description_subject_alt_name_custom_sans_obect_id"></a>The `obect_id` block contains:
+
+* `object_id_path` -
+  (Output)
+  An ObjectId specifies an object identifier (OID). These provide context and describe types in ASN.1 messages.
+
+<a name="nested_certificate_description_subject_description_subject_alt_name_custom_sans_object_id"></a>The `object_id` block contains:
 
 * `object_id_path` -
   (Output)
