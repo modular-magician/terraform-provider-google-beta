@@ -278,6 +278,13 @@ deployed for this to take effect.`,
 Format:
 projects/{project}/locations/{location}/conversationProfiles/{conversation_profile}`,
 									},
+									"generator": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Description: `The resource name of the existing created generator. Format:
+projects/{project}/locations/{location}/generators/{generator}`,
+										ConflictsWith: []string{"annotator_selector.0.summarization_config.0.conversation_profile", "annotator_selector.0.summarization_config.0.summarization_model"},
+									},
 									"summarization_model": {
 										Type:         schema.TypeString,
 										Optional:     true,
@@ -878,6 +885,8 @@ func flattenContactCenterInsightsAnalysisRuleAnnotatorSelectorSummarizationConfi
 		flattenContactCenterInsightsAnalysisRuleAnnotatorSelectorSummarizationConfigConversationProfile(original["conversationProfile"], d, config)
 	transformed["summarization_model"] =
 		flattenContactCenterInsightsAnalysisRuleAnnotatorSelectorSummarizationConfigSummarizationModel(original["summarizationModel"], d, config)
+	transformed["generator"] =
+		flattenContactCenterInsightsAnalysisRuleAnnotatorSelectorSummarizationConfigGenerator(original["generator"], d, config)
 	return []interface{}{transformed}
 }
 func flattenContactCenterInsightsAnalysisRuleAnnotatorSelectorSummarizationConfigConversationProfile(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -885,6 +894,10 @@ func flattenContactCenterInsightsAnalysisRuleAnnotatorSelectorSummarizationConfi
 }
 
 func flattenContactCenterInsightsAnalysisRuleAnnotatorSelectorSummarizationConfigSummarizationModel(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContactCenterInsightsAnalysisRuleAnnotatorSelectorSummarizationConfigGenerator(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1110,6 +1123,13 @@ func expandContactCenterInsightsAnalysisRuleAnnotatorSelectorSummarizationConfig
 		transformed["summarizationModel"] = transformedSummarizationModel
 	}
 
+	transformedGenerator, err := expandContactCenterInsightsAnalysisRuleAnnotatorSelectorSummarizationConfigGenerator(original["generator"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGenerator); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["generator"] = transformedGenerator
+	}
+
 	return transformed, nil
 }
 
@@ -1118,6 +1138,10 @@ func expandContactCenterInsightsAnalysisRuleAnnotatorSelectorSummarizationConfig
 }
 
 func expandContactCenterInsightsAnalysisRuleAnnotatorSelectorSummarizationConfigSummarizationModel(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContactCenterInsightsAnalysisRuleAnnotatorSelectorSummarizationConfigGenerator(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
