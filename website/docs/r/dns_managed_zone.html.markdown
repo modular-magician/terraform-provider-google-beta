@@ -29,7 +29,7 @@ hosted by the Cloud DNS service.
 
 To get more information about ManagedZone, see:
 
-* [API documentation](https://cloud.google.com/dns/api/v1/managedZones)
+* [API documentation](https://docs.cloud.google.com/dns/api/v1/managedZones)
 * How-to Guides
     * [Managing Zones](https://cloud.google.com/dns/zones/)
 
