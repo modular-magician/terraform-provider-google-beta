@@ -1233,18 +1233,6 @@ func resourceOSConfigPatchDeploymentRead(d *schema.ResourceData, meta interface{
 
 	log.Printf("[DEBUG] Finished reading OSConfigPatchDeployment %q: %#v", d.Id(), res)
 
-	res, err = resourceOSConfigPatchDeploymentDecoder(d, meta, res)
-	if err != nil {
-		return err
-	}
-
-	if res == nil {
-		// Decoding the object has resulted in it being gone. It may be marked deleted
-		log.Printf("[DEBUG] Removing OSConfigPatchDeployment because it no longer exists.")
-		d.SetId("")
-		return nil
-	}
-
 	// Explicitly set virtual fields to default values if unset
 	if _, ok := d.GetOkExists("deletion_policy"); !ok {
 		//prioritize config's value if present
@@ -1504,9 +1492,6 @@ func flattenOSConfigPatchDeploymentPatchConfigYum(v interface{}, d *schema.Resou
 		return nil
 	}
 	original := v.(map[string]interface{})
-	if len(original) == 0 {
-		return nil
-	}
 	transformed := make(map[string]interface{})
 	transformed["security"] =
 		flattenOSConfigPatchDeploymentPatchConfigYumSecurity(original["security"], d, config)
@@ -1538,17 +1523,9 @@ func flattenOSConfigPatchDeploymentPatchConfigGoo(v interface{}, d *schema.Resou
 	if v == nil {
 		return nil
 	}
-	original := v.(map[string]interface{})
-	if len(original) == 0 {
-		return nil
-	}
 	transformed := make(map[string]interface{})
-	transformed["enabled"] =
-		flattenOSConfigPatchDeploymentPatchConfigGooEnabled(original["enabled"], d, config)
+	transformed["enabled"] = true
 	return []interface{}{transformed}
-}
-func flattenOSConfigPatchDeploymentPatchConfigGooEnabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return v
 }
 
 func flattenOSConfigPatchDeploymentPatchConfigZypper(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2409,7 +2386,7 @@ func expandOSConfigPatchDeploymentPatchConfig(v interface{}, d tpgresource.Terra
 	transformedGoo, err := expandOSConfigPatchDeploymentPatchConfigGoo(original["goo"], d, config)
 	if err != nil {
 		return nil, err
-	} else if val := reflect.ValueOf(transformedGoo); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+	} else {
 		transformed["goo"] = transformedGoo
 	}
 
@@ -2509,8 +2486,13 @@ func expandOSConfigPatchDeploymentPatchConfigYum(v interface{}, d tpgresource.Te
 		return nil, nil
 	}
 	l := v.([]interface{})
-	if len(l) == 0 || l[0] == nil {
+	if len(l) == 0 {
 		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
 	}
 	raw := l[0]
 	original := raw.(map[string]interface{})
@@ -2573,20 +2555,10 @@ func expandOSConfigPatchDeploymentPatchConfigGoo(v interface{}, d tpgresource.Te
 	}
 	raw := l[0]
 	original := raw.(map[string]interface{})
-	transformed := make(map[string]interface{})
-
-	transformedEnabled, err := expandOSConfigPatchDeploymentPatchConfigGooEnabled(original["enabled"], d, config)
-	if err != nil {
-		return nil, err
-	} else if val := reflect.ValueOf(transformedEnabled); val.IsValid() && !tpgresource.IsEmptyValue(val) {
-		transformed["enabled"] = transformedEnabled
+	if isEnabled, ok := original["enabled"]; ok && !isEnabled.(bool) {
+		return nil, nil
 	}
-
-	return transformed, nil
-}
-
-func expandOSConfigPatchDeploymentPatchConfigGooEnabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
-	return v, nil
+	return make(map[string]interface{}), nil
 }
 
 func expandOSConfigPatchDeploymentPatchConfigZypper(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -3590,53 +3562,11 @@ func resourceOSConfigPatchDeploymentEncoder(d *schema.ResourceData, meta interfa
 		}
 	}
 
-	if obj["patchConfig"] != nil {
-		patchConfig := obj["patchConfig"].(map[string]interface{})
-		if patchConfig["goo"] != nil {
-			goo := patchConfig["goo"].(map[string]interface{})
-
-			if goo["enabled"] == true {
-				delete(goo, "enabled")
-				patchConfig["goo"] = goo
-			} else {
-				delete(patchConfig, "goo")
-			}
-
-			obj["patchConfig"] = patchConfig
-		}
-	}
-
 	return obj, nil
 }
 
-func resourceOSConfigPatchDeploymentDecoder(d *schema.ResourceData, meta interface{}, res map[string]interface{}) (map[string]interface{}, error) {
-	if res["patchConfig"] != nil {
-		patchConfig := res["patchConfig"].(map[string]interface{})
-		if patchConfig["goo"] != nil {
-			patchConfig["goo"].(map[string]interface{})["enabled"] = true
-			res["patchConfig"] = patchConfig
-		}
-
-		if patchConfig["yum"] != nil {
-			patchConfigYum := patchConfig["yum"].(map[string]interface{})
-			if _, ok := patchConfigYum["minimal"]; !ok {
-				patchConfigYum["minimal"] = false
-			}
-			patchConfig["yum"] = patchConfigYum
-		}
-	}
-
-	return res, nil
-}
 func resourceOSConfigPatchDeploymentPostCreateSetComputedFields(d *schema.ResourceData, meta interface{}, res map[string]interface{}) error {
 	config := meta.(*transport_tpg.Config)
-	res, err := resourceOSConfigPatchDeploymentDecoder(d, meta, res)
-	if err != nil {
-		return fmt.Errorf("decoding response: %w", err)
-	}
-	if res == nil {
-		return fmt.Errorf("decoding response, could not find object")
-	}
 	if err := d.Set("name", flattenOSConfigPatchDeploymentName(res["name"], d, config)); err != nil {
 		return fmt.Errorf(`Error setting computed identity field "name": %s`, err)
 	}
