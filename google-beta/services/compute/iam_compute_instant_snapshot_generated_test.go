@@ -25,12 +25,13 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
-	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 )
 
@@ -58,6 +59,8 @@ func TestAccComputeInstantSnapshotIamBindingGenerated(t *testing.T) {
 		"condition_expr_no_desc":  `request.time < timestamp(\"2020-01-01T00:00:00Z\")`,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/zones/{{zone}}/instantSnapshots", compute.ComputeInstantSnapshotApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -74,6 +77,11 @@ func TestAccComputeInstantSnapshotIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccComputeInstantSnapshotIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_instant_snapshot_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_compute_instant_snapshot_iam_binding.foo",
@@ -101,6 +109,8 @@ func TestAccComputeInstantSnapshotIamMemberGenerated(t *testing.T) {
 		"condition_title_no_desc": "expires_after_2019_12_31-no-description",
 		"condition_expr_no_desc":  `request.time < timestamp(\"2020-01-01T00:00:00Z\")`,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/zones/{{zone}}/instantSnapshots", compute.ComputeInstantSnapshotApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		TerraformVersionChecks: []tfversion.TerraformVersionCheck{
@@ -144,6 +154,8 @@ func TestAccComputeInstantSnapshotIamPolicyGenerated(t *testing.T) {
 		"condition_expr_no_desc":  `request.time < timestamp(\"2020-01-01T00:00:00Z\")`,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/zones/{{zone}}/instantSnapshots", compute.ComputeInstantSnapshotApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -160,6 +172,11 @@ func TestAccComputeInstantSnapshotIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccComputeInstantSnapshotIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_instant_snapshot_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_compute_instant_snapshot_iam_policy.foo",
@@ -187,6 +204,8 @@ func TestAccComputeInstantSnapshotIamBindingGenerated_withCondition(t *testing.T
 		"condition_title_no_desc": "expires_after_2019_12_31-no-description",
 		"condition_expr_no_desc":  `request.time < timestamp(\"2020-01-01T00:00:00Z\")`,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/zones/{{zone}}/instantSnapshots", compute.ComputeInstantSnapshotApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -223,6 +242,8 @@ func TestAccComputeInstantSnapshotIamBindingGenerated_withAndWithoutCondition(t 
 		"condition_title_no_desc": "expires_after_2019_12_31-no-description",
 		"condition_expr_no_desc":  `request.time < timestamp(\"2020-01-01T00:00:00Z\")`,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/zones/{{zone}}/instantSnapshots", compute.ComputeInstantSnapshotApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -270,6 +291,8 @@ func TestAccComputeInstantSnapshotIamMemberGenerated_withCondition(t *testing.T)
 		"condition_expr_no_desc":  `request.time < timestamp(\"2020-01-01T00:00:00Z\")`,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/zones/{{zone}}/instantSnapshots", compute.ComputeInstantSnapshotApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -305,6 +328,8 @@ func TestAccComputeInstantSnapshotIamMemberGenerated_withAndWithoutCondition(t *
 		"condition_title_no_desc": "expires_after_2019_12_31-no-description",
 		"condition_expr_no_desc":  `request.time < timestamp(\"2020-01-01T00:00:00Z\")`,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/zones/{{zone}}/instantSnapshots", compute.ComputeInstantSnapshotApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -351,6 +376,8 @@ func TestAccComputeInstantSnapshotIamPolicyGenerated_withCondition(t *testing.T)
 		"condition_title_no_desc": "expires_after_2019_12_31-no-description",
 		"condition_expr_no_desc":  `request.time < timestamp(\"2020-01-01T00:00:00Z\")`,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/zones/{{zone}}/instantSnapshots", compute.ComputeInstantSnapshotApiVersion)
 
 	// Test should have 2 bindings: one with a description and one without. Any < chars are converted to a unicode character by the API.
 	expectedPolicyData := acctest.Nprintf(`{"bindings":[{"condition":{"description":"%{condition_desc}","expression":"%{condition_expr}","title":"%{condition_title}"},"members":["user:admin@hashicorptest.com"],"role":"%{role}"},{"condition":{"expression":"%{condition_expr}","title":"%{condition_title}-no-description"},"members":["user:admin@hashicorptest.com"],"role":"%{role}"}]}`, context)

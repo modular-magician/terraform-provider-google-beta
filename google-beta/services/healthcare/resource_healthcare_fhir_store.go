@@ -366,19 +366,21 @@ resource as a separate operation.`,
 				Description: `A list of streaming configs that configure the destinations of streaming export for every resource mutation in
 this FHIR store. Each store is allowed to have up to 10 streaming configs. After a new config is added, the next
 resource mutation is streamed to the new location in addition to the existing ones. When a location is removed
-from the list, the server stops streaming to that location. Before adding a new config, you must add the required
-bigquery.dataEditor role to your project's Cloud Healthcare Service Agent service account. Some lag (typically on
-the order of dozens of seconds) is expected before the results show up in the streaming destination.`,
+from the list, the server stops streaming to that location. Before adding a new BigQuery streaming config, you
+must add the required bigquery.dataEditor role to your project's Cloud Healthcare Service Agent service account.
+Some lag (typically on the order of dozens of seconds) is expected before the results show up in the streaming
+destination.`,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
 						"bigquery_destination": {
 							Type:     schema.TypeList,
-							Required: true,
+							Optional: true,
 							Description: `The destination BigQuery structure that contains both the dataset location and corresponding schema config.
 The output is organized in one table per resource type. The server reuses the existing tables (if any) that
 are named after the resource types, e.g. "Patient", "Observation". When there is no existing table for a given
 resource type, the server attempts to create one.
-See the [streaming config reference](https://cloud.google.com/healthcare/docs/reference/rest/v1beta1/projects.locations.datasets.fhirStores#streamconfig) for more details.`,
+Mutually exclusive with 'deidentified_store_destination'.
+See the [streaming config reference](https://cloud.google.com/healthcare/docs/reference/rest/v1/projects.locations.datasets.fhirStores#streamconfig) for more details.`,
 							MaxItems: 1,
 							Elem: &schema.Resource{
 								Schema: map[string]*schema.Schema{
@@ -433,6 +435,84 @@ value 2. The maximum depth allowed is 5.`,
  * ANALYTICS_V2: Analytics V2, similar to schema defined by the FHIR community, with added support for extensions with one or more occurrences and contained resources in stringified JSON.
  * LOSSLESS: A data-driven schema generated from the fields present in the FHIR data being exported, with no additional simplification. Default value: "ANALYTICS" Possible values: ["ANALYTICS", "ANALYTICS_V2", "LOSSLESS"]`,
 													Default: "ANALYTICS",
+												},
+											},
+										},
+									},
+								},
+							},
+						},
+						"deidentified_store_destination": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Description: `The destination FHIR store for de-identified resources. Not supported for R5 stores.
+After this field is added, all subsequent creates, updates, and patches to the source store will be
+de-identified using the provided configuration and applied to the destination store. Resources deleted
+from the source store will be deleted from the destination store. Importing resources to the source store
+will not trigger streaming.
+Before adding this config, you must grant the 'healthcare.fhirResources.update' and
+'healthcare.fhirResources.delete' permissions on the destination store to your project's Cloud Healthcare
+Service Agent service account. The destination store must have 'enable_update_create' and
+'disable_referential_integrity' set to true.
+Mutually exclusive with 'bigquery_destination'.`,
+							MaxItems: 1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"store": {
+										Type:     schema.TypeString,
+										Required: true,
+										Description: `The full resource name of a Cloud Healthcare FHIR store, for example,
+'projects/{project_id}/locations/{location_id}/datasets/{dataset_id}/fhirStores/{fhir_store_id}'.`,
+									},
+									"config": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `The configuration to use when de-identifying resources that are added to this store.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"fhir": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													Description: `Configures de-id of application/FHIR content.`,
+													MaxItems:    1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"default_keep_extensions": {
+																Type:     schema.TypeBool,
+																Optional: true,
+																Description: `The behaviour for handling FHIR extensions that aren't otherwise specified for
+de-identification. If true, all extensions are preserved during de-identification by default.
+If false or unspecified, all extensions are removed during de-identification by default.`,
+															},
+															"field_metadata_list": {
+																Type:     schema.TypeList,
+																Optional: true,
+																Description: `Specifies FHIR paths to match and how to transform them. Any field that is not matched by a
+FieldMetadata is passed through to the output dataset unmodified. All extensions will be
+processed according to 'default_keep_extensions'.`,
+																Elem: &schema.Resource{
+																	Schema: map[string]*schema.Schema{
+																		"action": {
+																			Type:         schema.TypeString,
+																			Optional:     true,
+																			ValidateFunc: verify.ValidateEnum([]string{"TRANSFORM", "INSPECT_AND_TRANSFORM", "DO_NOT_TRANSFORM", ""}),
+																			Description:  `Deidentify action for one field. Possible values: ["TRANSFORM", "INSPECT_AND_TRANSFORM", "DO_NOT_TRANSFORM"]`,
+																		},
+																		"paths": {
+																			Type:     schema.TypeList,
+																			Optional: true,
+																			Description: `List of paths to FHIR fields to be redacted. Each path is a period-separated list where
+each component is either a field name or FHIR type name, for example: Patient, HumanName.`,
+																			Elem: &schema.Schema{
+																				Type: schema.TypeString,
+																			},
+																		},
+																	},
+																},
+															},
+														},
+													},
 												},
 											},
 										},
@@ -1238,8 +1318,9 @@ func flattenHealthcareFhirStoreStreamConfigs(v interface{}, d *schema.ResourceDa
 			continue
 		}
 		transformed = append(transformed, map[string]interface{}{
-			"resource_types":       flattenHealthcareFhirStoreStreamConfigsResourceTypes(original["resourceTypes"], d, config),
-			"bigquery_destination": flattenHealthcareFhirStoreStreamConfigsBigqueryDestination(original["bigqueryDestination"], d, config),
+			"resource_types":                 flattenHealthcareFhirStoreStreamConfigsResourceTypes(original["resourceTypes"], d, config),
+			"bigquery_destination":           flattenHealthcareFhirStoreStreamConfigsBigqueryDestination(original["bigqueryDestination"], d, config),
+			"deidentified_store_destination": flattenHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestination(original["deidentifiedStoreDestination"], d, config),
 		})
 	}
 	return transformed
@@ -1325,6 +1406,82 @@ func flattenHealthcareFhirStoreStreamConfigsBigqueryDestinationSchemaConfigLastU
 }
 
 func flattenHealthcareFhirStoreStreamConfigsBigqueryDestinationSchemaConfigLastUpdatedPartitionConfigExpirationMs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestination(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["store"] =
+		flattenHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationStore(original["store"], d, config)
+	transformed["config"] =
+		flattenHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationConfig(original["config"], d, config)
+	return []interface{}{transformed}
+}
+func flattenHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationStore(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["fhir"] =
+		flattenHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationConfigFhir(original["fhir"], d, config)
+	return []interface{}{transformed}
+}
+func flattenHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationConfigFhir(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	transformed := make(map[string]interface{})
+	transformed["default_keep_extensions"] =
+		flattenHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationConfigFhirDefaultKeepExtensions(original["defaultKeepExtensions"], d, config)
+	transformed["field_metadata_list"] =
+		flattenHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationConfigFhirFieldMetadataList(original["fieldMetadataList"], d, config)
+	return []interface{}{transformed}
+}
+func flattenHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationConfigFhirDefaultKeepExtensions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationConfigFhirFieldMetadataList(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"paths":  flattenHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationConfigFhirFieldMetadataListPaths(original["paths"], d, config),
+			"action": flattenHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationConfigFhirFieldMetadataListAction(original["action"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationConfigFhirFieldMetadataListPaths(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationConfigFhirFieldMetadataListAction(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1653,6 +1810,13 @@ func expandHealthcareFhirStoreStreamConfigs(v interface{}, d tpgresource.Terrafo
 			transformed["bigqueryDestination"] = transformedBigqueryDestination
 		}
 
+		transformedDeidentifiedStoreDestination, err := expandHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestination(original["deidentified_store_destination"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedDeidentifiedStoreDestination); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["deidentifiedStoreDestination"] = transformedDeidentifiedStoreDestination
+		}
+
 		req = append(req, transformed)
 	}
 	return req, nil
@@ -1773,6 +1937,139 @@ func expandHealthcareFhirStoreStreamConfigsBigqueryDestinationSchemaConfigLastUp
 }
 
 func expandHealthcareFhirStoreStreamConfigsBigqueryDestinationSchemaConfigLastUpdatedPartitionConfigExpirationMs(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestination(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedStore, err := expandHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationStore(original["store"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedStore); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["store"] = transformedStore
+	}
+
+	transformedConfig, err := expandHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationConfig(original["config"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedConfig); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["config"] = transformedConfig
+	}
+
+	return transformed, nil
+}
+
+func expandHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationStore(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedFhir, err := expandHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationConfigFhir(original["fhir"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["fhir"] = transformedFhir
+	}
+
+	return transformed, nil
+}
+
+func expandHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationConfigFhir(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedDefaultKeepExtensions, err := expandHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationConfigFhirDefaultKeepExtensions(original["default_keep_extensions"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["defaultKeepExtensions"] = transformedDefaultKeepExtensions
+	}
+
+	transformedFieldMetadataList, err := expandHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationConfigFhirFieldMetadataList(original["field_metadata_list"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedFieldMetadataList); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["fieldMetadataList"] = transformedFieldMetadataList
+	}
+
+	return transformed, nil
+}
+
+func expandHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationConfigFhirDefaultKeepExtensions(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationConfigFhirFieldMetadataList(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedPaths, err := expandHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationConfigFhirFieldMetadataListPaths(original["paths"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedPaths); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["paths"] = transformedPaths
+		}
+
+		transformedAction, err := expandHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationConfigFhirFieldMetadataListAction(original["action"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedAction); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["action"] = transformedAction
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationConfigFhirFieldMetadataListPaths(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandHealthcareFhirStoreStreamConfigsDeidentifiedStoreDestinationConfigFhirFieldMetadataListAction(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
