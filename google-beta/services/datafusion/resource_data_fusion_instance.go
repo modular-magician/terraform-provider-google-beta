@@ -246,8 +246,9 @@ Users will need to either manually update their state file to include these diff
 			},
 			"enable_rbac": {
 				Type:        schema.TypeBool,
+				Computed:    true,
 				Optional:    true,
-				Description: `Option to enable granular role-based access control.`,
+				Description: `Option to enable granular role-based access control. Enabled by default on Cloud Data Fusion 6.11.2 and later.`,
 			},
 			"enable_stackdriver_logging": {
 				Type:        schema.TypeBool,
