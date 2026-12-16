@@ -1250,6 +1250,677 @@ resource "google_network_security_authz_policy" "default" {
 `, context)
 }
 
+func TestAccNetworkSecurityAuthzPolicy_networkSecurityAuthzPolicyHttpRulesMcpSnisExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project":            envvar.GetTestProjectFromEnv(),
+		"agent_gateway_name": "tf-test-my-agent-gateway" + randomSuffix,
+		"policy_name":        "tf-test-my-http-mcp-snis-policy" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project":            envvar.GetTestProjectFromEnv(),
+		"agent_gateway_name": "tf-test-my-agent-gateway" + randomSuffix,
+		"policy_name":        "tf-test-my-http-mcp-snis-policy" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"project":            envvar.GetTestProjectFromEnv(),
+		"agent_gateway_name": "tf-test-my-agent-gateway" + randomSuffix,
+		"policy_name":        "tf-test-my-http-mcp-snis-policy" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"project":            envvar.GetTestProjectFromEnv(),
+		"agent_gateway_name": "tf-test-my-agent-gateway" + randomSuffix,
+		"policy_name":        "tf-test-my-http-mcp-snis-policy" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"project":            envvar.GetTestProjectFromEnv(),
+		"agent_gateway_name": "tf-test-my-agent-gateway" + randomSuffix,
+		"policy_name":        "tf-test-my-http-mcp-snis-policy" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_5 := map[string]interface{}{
+		"project":            envvar.GetTestProjectFromEnv(),
+		"agent_gateway_name": "tf-test-my-agent-gateway" + randomSuffix,
+		"policy_name":        "tf-test-my-http-mcp-snis-policy" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_6 := map[string]interface{}{
+		"project":            envvar.GetTestProjectFromEnv(),
+		"agent_gateway_name": "tf-test-my-agent-gateway" + randomSuffix,
+		"policy_name":        "tf-test-my-http-mcp-snis-policy" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkSecurityAuthzPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkSecurityAuthzPolicy_networkSecurityAuthzPolicyHttpRulesMcpSnisExample(context),
+			},
+			{
+				ResourceName:            "google_network_security_authz_policy.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_security_authz_policy.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkSecurityAuthzPolicy_networkSecurityAuthzPolicyHttpRulesMcpSnisUpdate1Example(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_security_authz_policy.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_security_authz_policy.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_security_authz_policy.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkSecurityAuthzPolicy_networkSecurityAuthzPolicyHttpRulesMcpSnisUpdate2Example(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_security_authz_policy.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_security_authz_policy.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_security_authz_policy.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkSecurityAuthzPolicy_networkSecurityAuthzPolicyHttpRulesMcpSnisUpdate3Example(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_security_authz_policy.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_security_authz_policy.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_security_authz_policy.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkSecurityAuthzPolicy_networkSecurityAuthzPolicyHttpRulesMcpSnisUpdate4Example(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_security_authz_policy.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_security_authz_policy.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_security_authz_policy.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkSecurityAuthzPolicy_networkSecurityAuthzPolicyHttpRulesMcpSnisUpdate5Example(context_5),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_security_authz_policy.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_security_authz_policy.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_security_authz_policy.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkSecurityAuthzPolicy_networkSecurityAuthzPolicyHttpRulesMcpSnisUpdate6Example(context_6),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_security_authz_policy.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_security_authz_policy.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_security_authz_policy.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkSecurityAuthzPolicy_networkSecurityAuthzPolicyHttpRulesMcpSnisExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_services_agent_gateway" "agent_gateway" {
+  name     = "%{agent_gateway_name}"
+  location = "us-central1"
+
+  google_managed {
+    governed_access_path = "CLIENT_TO_AGENT"
+  }
+
+  registries = [
+    "//agentregistry.googleapis.com/projects/%{project}/locations/us-central1"
+  ]
+}
+
+resource "google_network_security_authz_policy" "default" {
+  name     = "%{policy_name}"
+  location = "us-central1"
+
+  target {
+    resources = [google_network_services_agent_gateway.agent_gateway.id]
+  }
+
+  policy_profile = "REQUEST_AUTHZ"
+  action         = "ALLOW"
+
+  http_rules {
+    to {
+      operations {
+        methods = ["GET"]
+
+        snis {
+          exact       = "exact.example.com"
+          ignore_case = true
+        }
+
+        snis {
+          prefix      = "prefix."
+          ignore_case = false
+        }
+
+        snis {
+          suffix      = ".example.com"
+          ignore_case = true
+        }
+
+        snis {
+          contains    = "mid.example"
+          ignore_case = false
+        }
+      }
+
+      not_operations {
+        methods = ["POST"]
+
+        snis {
+          exact       = "not-exact.example.com"
+          ignore_case = true
+        }
+
+        snis {
+          prefix      = "not-prefix."
+          ignore_case = false
+        }
+
+        snis {
+          suffix      = ".not-example.com"
+          ignore_case = true
+        }
+
+        snis {
+          contains    = "not-mid.example"
+          ignore_case = false
+        }
+
+        mcp {
+          base_protocol_methods_option = "SKIP_BASE_PROTOCOL_METHODS"
+
+          methods {
+            name = "tools/call"
+
+            params {
+              exact       = "exact_param"
+              ignore_case = true
+            }
+
+            params {
+              prefix      = "prefix_"
+              ignore_case = false
+            }
+
+            params {
+              suffix      = "_suffix"
+              ignore_case = true
+            }
+
+            params {
+              contains    = "mid_param"
+              ignore_case = false
+            }
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccNetworkSecurityAuthzPolicy_networkSecurityAuthzPolicyHttpRulesMcpSnisUpdate1Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_services_agent_gateway" "agent_gateway" {
+  name     = "%{agent_gateway_name}"
+  location = "us-central1"
+
+  google_managed {
+    governed_access_path = "CLIENT_TO_AGENT"
+  }
+
+  registries = [
+    "//agentregistry.googleapis.com/projects/%{project}/locations/us-central1"
+  ]
+}
+
+resource "google_network_security_authz_policy" "default" {
+  name     = "%{policy_name}"
+  location = "us-central1"
+
+  target {
+    resources = [google_network_services_agent_gateway.agent_gateway.id]
+  }
+
+  policy_profile = "REQUEST_AUTHZ"
+  action         = "ALLOW"
+
+  http_rules {
+    to {
+      operations {
+        methods = ["GET"]
+
+        snis {
+          exact       = "exact2.example.com"
+          ignore_case = false
+        }
+
+        snis {
+          prefix      = "prefix2."
+          ignore_case = true
+        }
+
+        snis {
+          suffix      = ".example2.com"
+          ignore_case = false
+        }
+
+        snis {
+          contains    = "mid2.example"
+          ignore_case = true
+        }
+      }
+
+      not_operations {
+        methods = ["POST"]
+
+        snis {
+          exact       = "not-exact2.example.com"
+          ignore_case = false
+        }
+
+        snis {
+          prefix      = "not-prefix2."
+          ignore_case = true
+        }
+
+        snis {
+          suffix      = ".not-example2.com"
+          ignore_case = false
+        }
+
+        snis {
+          contains    = "not-mid2.example"
+          ignore_case = true
+        }
+
+        mcp {
+          base_protocol_methods_option = "MATCH_BASE_PROTOCOL_METHODS"
+
+          methods {
+            name = "prompts/get"
+
+            params {
+              exact       = "exact_param_2"
+              ignore_case = false
+            }
+
+            params {
+              prefix      = "prefix2_"
+              ignore_case = true
+            }
+
+            params {
+              suffix      = "_suffix2"
+              ignore_case = false
+            }
+
+            params {
+              contains    = "mid_param_2"
+              ignore_case = true
+            }
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccNetworkSecurityAuthzPolicy_networkSecurityAuthzPolicyHttpRulesMcpSnisUpdate2Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_services_agent_gateway" "agent_gateway" {
+  name     = "%{agent_gateway_name}"
+  location = "us-central1"
+
+  google_managed {
+    governed_access_path = "CLIENT_TO_AGENT"
+  }
+
+  registries = [
+    "//agentregistry.googleapis.com/projects/%{project}/locations/us-central1"
+  ]
+}
+
+resource "google_network_security_authz_policy" "default" {
+  name     = "%{policy_name}"
+  location = "us-central1"
+
+  target {
+    resources = [google_network_services_agent_gateway.agent_gateway.id]
+  }
+
+  policy_profile = "REQUEST_AUTHZ"
+  action         = "ALLOW"
+
+  http_rules {
+    to {
+      operations {
+        methods = ["GET"]
+
+        snis {
+          exact = "exact2.example.com"
+        }
+      }
+
+      not_operations {
+        methods = ["POST"]
+
+        snis {
+          exact = "not-exact2.example.com"
+        }
+
+        mcp {
+          methods {
+            name = "prompts/get"
+
+            params {
+              exact = "exact_param_2"
+            }
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccNetworkSecurityAuthzPolicy_networkSecurityAuthzPolicyHttpRulesMcpSnisUpdate3Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_services_agent_gateway" "agent_gateway" {
+  name     = "%{agent_gateway_name}"
+  location = "us-central1"
+
+  google_managed {
+    governed_access_path = "CLIENT_TO_AGENT"
+  }
+
+  registries = [
+    "//agentregistry.googleapis.com/projects/%{project}/locations/us-central1"
+  ]
+}
+
+resource "google_network_security_authz_policy" "default" {
+  name     = "%{policy_name}"
+  location = "us-central1"
+
+  target {
+    resources = [google_network_services_agent_gateway.agent_gateway.id]
+  }
+
+  policy_profile = "REQUEST_AUTHZ"
+  action         = "ALLOW"
+
+  http_rules {
+    to {
+      operations {
+        methods = ["GET"]
+
+        snis {
+          prefix = "prefix3."
+        }
+      }
+
+      not_operations {
+        methods = ["POST"]
+
+        snis {
+          prefix = "not-prefix3."
+        }
+
+        mcp {
+          base_protocol_methods_option = "MATCH_BASE_PROTOCOL_METHODS"
+
+          methods {
+            name = "tools/call"
+
+            params {
+              prefix = "prefix3_"
+            }
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccNetworkSecurityAuthzPolicy_networkSecurityAuthzPolicyHttpRulesMcpSnisUpdate4Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_services_agent_gateway" "agent_gateway" {
+  name     = "%{agent_gateway_name}"
+  location = "us-central1"
+
+  google_managed {
+    governed_access_path = "CLIENT_TO_AGENT"
+  }
+
+  registries = [
+    "//agentregistry.googleapis.com/projects/%{project}/locations/us-central1"
+  ]
+}
+
+resource "google_network_security_authz_policy" "default" {
+  name     = "%{policy_name}"
+  location = "us-central1"
+
+  target {
+    resources = [google_network_services_agent_gateway.agent_gateway.id]
+  }
+
+  policy_profile = "REQUEST_AUTHZ"
+  action         = "ALLOW"
+
+  http_rules {
+    to {
+      operations {
+        methods = ["GET"]
+      }
+
+      not_operations {
+        methods = ["POST"]
+
+        mcp {
+          base_protocol_methods_option = "MATCH_BASE_PROTOCOL_METHODS"
+
+          methods {
+            name = "tools"
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccNetworkSecurityAuthzPolicy_networkSecurityAuthzPolicyHttpRulesMcpSnisUpdate5Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_services_agent_gateway" "agent_gateway" {
+  name     = "%{agent_gateway_name}"
+  location = "us-central1"
+
+  google_managed {
+    governed_access_path = "CLIENT_TO_AGENT"
+  }
+
+  registries = [
+    "//agentregistry.googleapis.com/projects/%{project}/locations/us-central1"
+  ]
+}
+
+resource "google_network_security_authz_policy" "default" {
+  name     = "%{policy_name}"
+  location = "us-central1"
+
+  target {
+    resources = [google_network_services_agent_gateway.agent_gateway.id]
+  }
+
+  policy_profile = "REQUEST_AUTHZ"
+  action         = "ALLOW"
+
+  http_rules {
+    to {
+      operations {
+        methods = ["GET"]
+      }
+
+      not_operations {
+        methods = ["POST"]
+
+        mcp {
+          base_protocol_methods_option = "MATCH_BASE_PROTOCOL_METHODS"
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccNetworkSecurityAuthzPolicy_networkSecurityAuthzPolicyHttpRulesMcpSnisUpdate6Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_services_agent_gateway" "agent_gateway" {
+  name     = "%{agent_gateway_name}"
+  location = "us-central1"
+
+  google_managed {
+    governed_access_path = "CLIENT_TO_AGENT"
+  }
+
+  registries = [
+    "//agentregistry.googleapis.com/projects/%{project}/locations/us-central1"
+  ]
+}
+
+resource "google_network_security_authz_policy" "default" {
+  name     = "%{policy_name}"
+  location = "us-central1"
+
+  target {
+    resources = [google_network_services_agent_gateway.agent_gateway.id]
+  }
+
+  policy_profile = "REQUEST_AUTHZ"
+  action         = "ALLOW"
+
+  http_rules {
+    to {
+      operations {
+        methods = ["GET"]
+      }
+
+      not_operations {
+        methods = ["POST"]
+      }
+    }
+  }
+}
+`, context)
+}
+
 func testAccCheckNetworkSecurityAuthzPolicyDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
