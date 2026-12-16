@@ -59,6 +59,39 @@ resource "google_discovery_engine_data_store" "basic" {
   skip_default_schema_creation = true
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=discoveryengine_schema_struct&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Discoveryengine Schema Struct
+
+
+```hcl
+resource "google_discovery_engine_schema" "struct" {
+  location      = google_discovery_engine_data_store.struct.location
+  data_store_id = google_discovery_engine_data_store.struct.data_store_id
+  schema_id     = "schema-id"
+  struct_schema = jsonencode({
+    "$schema"             = "https://json-schema.org/draft/2020-12/schema"
+    type                  = "object"
+    datetime_detection    = true
+    geolocation_detection = true
+  })
+}
+
+resource "google_discovery_engine_data_store" "struct" {
+  location                     = "global"
+  data_store_id                = "data-store-id"
+  display_name                 = "tf-test-structured-datastore"
+  industry_vertical            = "GENERIC"
+  content_config               = "NO_CONTENT"
+  solution_types               = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search  = false
+  skip_default_schema_creation = true
+}
+```
 
 ## Argument Reference
 
@@ -82,6 +115,16 @@ The following arguments are supported:
 * `json_schema` -
   (Optional)
   The JSON representation of the schema.
+  Changes are applied in place and must be backward compatible: existing fields
+  can't be removed or have their type changed. Updating the schema triggers
+  reindexing of all documents in the data store, which can take hours for large
+  data stores and may incur costs. See
+  [Update a schema for structured data](https://cloud.google.com/generative-ai-app-builder/docs/update-schemas)
+  for details.
+
+* `struct_schema` -
+  (Optional)
+  The structured representation of the schema.
   Changes are applied in place and must be backward compatible: existing fields
   can't be removed or have their type changed. Updating the schema triggers
   reindexing of all documents in the data store, which can take hours for large
