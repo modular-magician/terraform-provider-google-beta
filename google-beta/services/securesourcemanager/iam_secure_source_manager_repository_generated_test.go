@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -75,6 +76,11 @@ func TestAccSecureSourceManagerRepositoryIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccSecureSourceManagerRepositoryIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secure_source_manager_repository_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_secure_source_manager_repository_iam_binding.foo",
@@ -159,6 +165,11 @@ func TestAccSecureSourceManagerRepositoryIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccSecureSourceManagerRepositoryIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secure_source_manager_repository_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_secure_source_manager_repository_iam_policy.foo",
