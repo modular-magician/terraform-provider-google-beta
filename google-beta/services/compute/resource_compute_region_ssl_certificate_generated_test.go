@@ -64,6 +64,8 @@ func TestAccComputeRegionSslCertificate_regionSslCertificateBasicExample(t *test
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/sslCertificates", compute.ComputeRegionSslCertificateApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -113,6 +115,8 @@ func TestAccComputeRegionSslCertificate_regionSslCertificateBasicWriteonlyExampl
 	context := map[string]interface{}{
 		"random_suffix": randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/sslCertificates", compute.ComputeRegionSslCertificateApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -164,6 +168,8 @@ func TestAccComputeRegionSslCertificate_regionSslCertificateRandomProviderExampl
 	context := map[string]interface{}{
 		"random_suffix": randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/sslCertificates", compute.ComputeRegionSslCertificateApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -236,6 +242,8 @@ func TestAccComputeRegionSslCertificate_regionSslCertificateTargetHttpsProxiesEx
 		"region_url_map_name":            "tf-test-url-map" + randomSuffix,
 		"random_suffix":                  randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/sslCertificates", compute.ComputeRegionSslCertificateApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -345,7 +353,7 @@ func testAccCheckComputeRegionSslCertificateDestroyProducer(t *testing.T) func(s
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/sslCertificates/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/sslCertificates/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -357,11 +365,12 @@ func testAccCheckComputeRegionSslCertificateDestroyProducer(t *testing.T) func(s
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeRegionSslCertificateApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeRegionSslCertificate still exists at %s", url)
