@@ -258,6 +258,59 @@ resource "google_discovery_engine_data_connector" "jira-with-json-action-params"
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=discoveryengine_dataconnector_msft_google_managed&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Discoveryengine Dataconnector Msft Google Managed
+
+
+```hcl
+resource "google_discovery_engine_data_connector" "msft_google_managed" {
+  location                = "global"
+  collection_id           = "msft-goog-managed"
+  collection_display_name = "msft-goog-managed"
+  data_source             = "msft"
+
+  json_params = jsonencode({
+    auth_token = "unused"
+    auth_type  = "API_TOKEN"
+    admin_filter = {
+      Site = []
+      Path = []
+    }
+  })
+
+  refresh_interval  = "86400s"
+  auto_run_disabled = true
+  static_ip_enabled = false
+
+  entities {
+    entity_name = "enterprise_search"
+  }
+
+  connector_modes = ["FEDERATED", "ACTIONS"]
+
+  action_config {
+    action_params = {
+      o365_environment_type = "com"
+      auth_type             = "OAUTH"
+      auth_key              = "GoogleManagedOAuth"
+      azure_host_url        = "https://graph.microsoft.com"
+    }
+    create_bap_connection = true
+  }
+
+  bap_config {
+    supported_connector_modes = ["ACTIONS"]
+    enabled_actions = [
+      "entra_add_group_member",
+    ]
+  }
+}
+```
 
 ## Argument Reference
 
@@ -283,6 +336,7 @@ The following arguments are supported:
   *   `outlook`
   *   `confluence`
   *   `jira`
+  *   `msft`
   *   `servicenow`
   *   `sharepoint`
   Preview connectors:
