@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -69,6 +70,11 @@ func TestAccBiglakeHiveHiveCatalogIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccBiglakeHiveHiveCatalogIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_biglake_hive_catalog_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_biglake_hive_catalog_iam_binding.foo",
@@ -143,6 +149,11 @@ func TestAccBiglakeHiveHiveCatalogIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccBiglakeHiveHiveCatalogIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_biglake_hive_catalog_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_biglake_hive_catalog_iam_policy.foo",
