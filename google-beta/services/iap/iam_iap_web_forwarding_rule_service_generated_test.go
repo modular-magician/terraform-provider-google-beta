@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -77,6 +78,11 @@ func TestAccIapWebForwardingRuleServiceIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccIapWebForwardingRuleServiceIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iap_web_forwarding_rule_service_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_iap_web_forwarding_rule_service_iam_binding.foo",
@@ -169,6 +175,11 @@ func TestAccIapWebForwardingRuleServiceIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccIapWebForwardingRuleServiceIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iap_web_forwarding_rule_service_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_iap_web_forwarding_rule_service_iam_policy.foo",
