@@ -80,7 +80,7 @@ func TestAccFirebaseAppHostingTraffic_firebaseAppHostingTrafficTargetExample(t *
 				ResourceName:            "google_firebase_app_hosting_traffic.example",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"backend", "location"},
+				ImportStateVerifyIgnore: []string{"annotations", "backend", "labels", "location", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_firebase_app_hosting_traffic.example",
@@ -185,7 +185,7 @@ func TestAccFirebaseAppHostingTraffic_firebaseAppHostingTrafficRolloutPolicyExam
 				ResourceName:            "google_firebase_app_hosting_traffic.example",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"backend", "location"},
+				ImportStateVerifyIgnore: []string{"annotations", "backend", "labels", "location", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_firebase_app_hosting_traffic.example",
@@ -287,7 +287,7 @@ func TestAccFirebaseAppHostingTraffic_firebaseAppHostingTrafficRolloutPolicyWith
 				ResourceName:            "google_firebase_app_hosting_traffic.example",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"backend", "location"},
+				ImportStateVerifyIgnore: []string{"annotations", "backend", "labels", "location", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_firebase_app_hosting_traffic.example",
@@ -307,7 +307,7 @@ func TestAccFirebaseAppHostingTraffic_firebaseAppHostingTrafficRolloutPolicyWith
 				ResourceName:            "google_firebase_app_hosting_traffic.example",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"backend", "location"},
+				ImportStateVerifyIgnore: []string{"annotations", "backend", "labels", "location", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_firebase_app_hosting_traffic.example",
@@ -327,7 +327,7 @@ func TestAccFirebaseAppHostingTraffic_firebaseAppHostingTrafficRolloutPolicyWith
 				ResourceName:            "google_firebase_app_hosting_traffic.example",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"backend", "location"},
+				ImportStateVerifyIgnore: []string{"annotations", "backend", "labels", "location", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_firebase_app_hosting_traffic.example",
@@ -345,6 +345,14 @@ resource "google_firebase_app_hosting_traffic" "example" {
   project  = google_firebase_app_hosting_backend.example.project
   location = google_firebase_app_hosting_backend.example.location
   backend  = google_firebase_app_hosting_backend.example.backend_id
+
+  annotations = {
+    "key" = "value"
+  }
+
+  labels = {
+    "key" = "value"
+  }
 
   rollout_policy {
     codebase_branch = "main"
@@ -409,6 +417,14 @@ resource "google_firebase_app_hosting_traffic" "example" {
   project  = google_firebase_app_hosting_backend.example.project
   location = google_firebase_app_hosting_backend.example.location
   backend  = google_firebase_app_hosting_backend.example.backend_id
+
+  annotations = {
+    "key" = "updated-value"
+  }
+
+  labels = {
+    "key" = "updated-value"
+  }
 
   rollout_policy {
     codebase_branch = "main"
@@ -551,7 +567,7 @@ func TestAccFirebaseAppHostingTraffic_firebaseAppHostingTrafficRolloutPolicyDisa
 				ResourceName:            "google_firebase_app_hosting_traffic.example",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"backend", "location"},
+				ImportStateVerifyIgnore: []string{"annotations", "backend", "labels", "location", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_firebase_app_hosting_traffic.example",
