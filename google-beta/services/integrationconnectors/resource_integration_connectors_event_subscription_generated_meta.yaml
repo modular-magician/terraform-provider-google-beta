@@ -1,0 +1,51 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_integration_connectors_event_subscription
+generation_type: mmv1
+source_file: products/integrationconnectors/EventSubscription.yaml
+api_service_name: connectors.googleapis.com
+api_version: v1
+api_resource_type_kind: EventSubscription
+api_variant_patterns:
+    - projects/{project}/locations/{location}/connections/{connection}/eventSubscriptions/{eventSubscription}
+fields:
+    - api_field: createTime
+    - api_field: destinations.endpoint.endpointUri
+    - api_field: destinations.endpoint.headers.key
+    - api_field: destinations.endpoint.headers.value
+    - api_field: destinations.pubsub.attributes
+    - api_field: destinations.pubsub.configVariables.boolValue
+    - api_field: destinations.pubsub.configVariables.encryptionKeyValue.kmsKeyName
+    - api_field: destinations.pubsub.configVariables.encryptionKeyValue.type
+    - api_field: destinations.pubsub.configVariables.intValue
+    - api_field: destinations.pubsub.configVariables.key
+    - api_field: destinations.pubsub.configVariables.secretValue.secretVersion
+    - api_field: destinations.pubsub.configVariables.stringValue
+    - api_field: destinations.pubsub.projectId
+    - api_field: destinations.pubsub.topicId
+    - api_field: destinations.serviceAccount
+    - api_field: destinations.type
+    - api_field: eventTypeId
+    - api_field: filter
+    - api_field: jms.name
+    - api_field: jms.type
+    - field: location
+      provider_only: true
+    - field: name
+      provider_only: true
+    - field: parent_connection
+      provider_only: true
+    - api_field: status.description
+    - api_field: status.state
+    - api_field: subscriber
+    - api_field: subscriberLink
+    - api_field: triggerConfigVariables.boolValue
+    - api_field: triggerConfigVariables.encryptionKeyValue.kmsKeyName
+    - api_field: triggerConfigVariables.encryptionKeyValue.type
+    - api_field: triggerConfigVariables.intValue
+    - api_field: triggerConfigVariables.key
+    - api_field: triggerConfigVariables.secretValue.secretVersion
+    - api_field: triggerConfigVariables.stringValue
+    - api_field: updateTime
+    - field: deletion_policy
+      provider_only: true

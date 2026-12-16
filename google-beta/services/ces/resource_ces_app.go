@@ -382,6 +382,25 @@ Should be left unset if the private key is not encrypted.`,
 					},
 				},
 			},
+			"dashboard_settings": {
+				Type:     schema.TypeList,
+				Optional: true,
+				Description: `App-specific dashboard settings for linking and configuring Contact Center
+Insights dashboards.`,
+				MaxItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"default_dashboard": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Description: `The resource name of the default Contact Center Insights dashboard
+associated with the app. This is the dashboard that will be displayed when
+users navigate to the Monitoring view for the app.
+Format: 'projects/{project}/locations/{location}/dashboards/{dashboard}'`,
+						},
+					},
+				},
+			},
 			"data_store_settings": {
 				Type:        schema.TypeList,
 				Optional:    true,
@@ -1428,6 +1447,12 @@ func resourceCESAppCreate(d *schema.ResourceData, meta interface{}) error {
 	} else if v, ok := d.GetOkExists("error_handling_settings"); !tpgresource.IsEmptyValue(reflect.ValueOf(errorHandlingSettingsProp)) && (ok || !reflect.DeepEqual(v, errorHandlingSettingsProp)) {
 		obj["errorHandlingSettings"] = errorHandlingSettingsProp
 	}
+	dashboardSettingsProp, err := expandCESAppDashboardSettings(d.Get("dashboard_settings"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("dashboard_settings"); !tpgresource.IsEmptyValue(reflect.ValueOf(dashboardSettingsProp)) && (ok || !reflect.DeepEqual(v, dashboardSettingsProp)) {
+		obj["dashboardSettings"] = dashboardSettingsProp
+	}
 
 	lockName, err := tpgresource.ReplaceVars(d, config, "projects/{{project}}/locations/{{location}}/apps/{{app_id}}")
 	if err != nil {
@@ -1791,6 +1816,12 @@ func resourceCESAppUpdate(d *schema.ResourceData, meta interface{}) error {
 	} else if v, ok := d.GetOkExists("error_handling_settings"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, errorHandlingSettingsProp)) {
 		obj["errorHandlingSettings"] = errorHandlingSettingsProp
 	}
+	dashboardSettingsProp, err := expandCESAppDashboardSettings(d.Get("dashboard_settings"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("dashboard_settings"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, dashboardSettingsProp)) {
+		obj["dashboardSettings"] = dashboardSettingsProp
+	}
 
 	lockName, err := tpgresource.ReplaceVars(d, config, "projects/{{project}}/locations/{{location}}/apps/{{app_id}}")
 	if err != nil {
@@ -1890,6 +1921,10 @@ func resourceCESAppUpdate(d *schema.ResourceData, meta interface{}) error {
 
 	if d.HasChange("error_handling_settings") {
 		updateMask = append(updateMask, "errorHandlingSettings")
+	}
+
+	if d.HasChange("dashboard_settings") {
+		updateMask = append(updateMask, "dashboardSettings")
 	}
 	// updateMask is a URL parameter but not present in the schema, so ReplaceVars
 	// won't set it
@@ -3109,6 +3144,23 @@ func flattenCESAppErrorHandlingSettingsEndSessionConfig(v interface{}, d *schema
 	return []interface{}{transformed}
 }
 func flattenCESAppErrorHandlingSettingsEndSessionConfigEscalateSession(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESAppDashboardSettings(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["default_dashboard"] =
+		flattenCESAppDashboardSettingsDefaultDashboard(original["defaultDashboard"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCESAppDashboardSettingsDefaultDashboard(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -4872,6 +4924,32 @@ func expandCESAppErrorHandlingSettingsEndSessionConfigEscalateSession(v interfac
 	return v, nil
 }
 
+func expandCESAppDashboardSettings(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedDefaultDashboard, err := expandCESAppDashboardSettingsDefaultDashboard(original["default_dashboard"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDefaultDashboard); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["defaultDashboard"] = transformedDefaultDashboard
+	}
+
+	return transformed, nil
+}
+
+func expandCESAppDashboardSettingsDefaultDashboard(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func ResourceCESAppFlatten(d *schema.ResourceData, meta interface{}, res map[string]interface{}, config *transport_tpg.Config, project string, userAgent string, billingProject string, url string, headers http.Header) error {
 	var err error
 
@@ -4951,6 +5029,9 @@ func ResourceCESAppFlatten(d *schema.ResourceData, meta interface{}, res map[str
 		return fmt.Errorf("Error reading App: %s", err)
 	}
 	if err = d.Set("error_handling_settings", flattenCESAppErrorHandlingSettings(res["errorHandlingSettings"], d, config)); err != nil {
+		return fmt.Errorf("Error reading App: %s", err)
+	}
+	if err = d.Set("dashboard_settings", flattenCESAppDashboardSettings(res["dashboardSettings"], d, config)); err != nil {
 		return fmt.Errorf("Error reading App: %s", err)
 	}
 
