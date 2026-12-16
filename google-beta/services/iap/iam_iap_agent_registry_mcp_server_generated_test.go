@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -78,6 +79,11 @@ func TestAccIapAgentRegistryMcpServerIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccIapAgentRegistryMcpServerIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iap_agent_registry_mcp_server_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_iap_agent_registry_mcp_server_iam_binding.foo",
@@ -170,6 +176,11 @@ func TestAccIapAgentRegistryMcpServerIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccIapAgentRegistryMcpServerIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iap_agent_registry_mcp_server_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_iap_agent_registry_mcp_server_iam_policy.foo",

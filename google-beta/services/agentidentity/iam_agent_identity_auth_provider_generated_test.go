@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -68,6 +69,11 @@ func TestAccAgentIdentityAuthProviderIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccAgentIdentityAuthProviderIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_agent_identity_auth_provider_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_agent_identity_auth_provider_iam_binding.foo",
@@ -142,6 +148,11 @@ func TestAccAgentIdentityAuthProviderIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccAgentIdentityAuthProviderIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_agent_identity_auth_provider_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_agent_identity_auth_provider_iam_policy.foo",
