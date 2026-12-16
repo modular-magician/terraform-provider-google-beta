@@ -90,6 +90,44 @@ resource "google_certificate_manager_trust_config" "default" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=certificate_manager_trust_config_tags&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Certificate Manager Trust Config Tags
+
+
+```hcl
+data "google_project" "project" {}
+
+data "google_tags_tag_key" "tag_key" {
+  parent     = data.google_project.project.id
+  short_name = "tag_key"
+}
+
+data "google_tags_tag_value" "tag_value" {
+  parent     = data.google_tags_tag_key.tag_key.id
+  short_name = "tag_value"
+}
+
+resource "google_certificate_manager_trust_config" "default" {
+  name        = "trust-config"
+  description = "sample description for the trust config with tags"
+  location    = "us-central1"
+
+  trust_stores {
+    trust_anchors {
+      pem_certificate = file("test-fixtures/cert.pem")
+    }
+  }
+
+  tags = {
+    (data.google_tags_tag_key.tag_key.namespaced_name) = data.google_tags_tag_value.tag_value.short_name
+  }
+}
+```
 
 ## Argument Reference
 
@@ -126,6 +164,15 @@ The following arguments are supported:
   Allowlisted PEM-encoded certificates. A certificate matching an allowlisted certificate is always considered valid as long as
   the certificate is parseable, proof of private key possession is established, and constraints on the certificate's SAN field are met.
   Structure is [documented below](#nested_allowlisted_certificates).
+
+* `tags` -
+  (Optional)
+  Tag keys/values directly bound to this resource, for example:
+  `"123/environment" = "production"`,
+  `"123/costCenter" = "marketing"`.
+  This field is only set at create time and modifying this field after creation
+  will trigger recreation. To apply tags to an existing resource, see the
+  `google_tags_tag_binding` resource.
 
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
