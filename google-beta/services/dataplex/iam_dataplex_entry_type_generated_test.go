@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -63,6 +64,11 @@ func TestAccDataplexEntryTypeIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccDataplexEntryTypeIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataplex_entry_type_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 		},
 	})
@@ -115,6 +121,11 @@ func TestAccDataplexEntryTypeIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccDataplexEntryTypeIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataplex_entry_type_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 		},
 	})
