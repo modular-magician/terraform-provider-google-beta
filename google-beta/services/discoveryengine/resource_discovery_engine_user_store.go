@@ -107,7 +107,7 @@ func ResourceDiscoveryEngineUserStore() *schema.Resource {
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(5 * time.Minute),
 			Update: schema.DefaultTimeout(5 * time.Minute),
-			Delete: schema.DefaultTimeout(0 * time.Minute),
+			Delete: schema.DefaultTimeout(5 * time.Minute),
 		},
 
 		CustomizeDiff: customdiff.All(
@@ -156,6 +156,12 @@ register under the default subscription.
 If the default license config doesn't have remaining license seats left,
 new users will not be assigned with license.`,
 			},
+			"display_name": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Optional:    true,
+				Description: `The display name of the user store.`,
+			},
 			"enable_expired_license_auto_update": {
 				Type:     schema.TypeBool,
 				Optional: true,
@@ -203,6 +209,12 @@ func resourceDiscoveryEngineUserStoreCreate(d *schema.ResourceData, meta interfa
 	}
 
 	obj := make(map[string]interface{})
+	displayNameProp, err := expandDiscoveryEngineUserStoreDisplayName(d.Get("display_name"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("display_name"); !tpgresource.IsEmptyValue(reflect.ValueOf(displayNameProp)) && (ok || !reflect.DeepEqual(v, displayNameProp)) {
+		obj["displayName"] = displayNameProp
+	}
 	defaultLicenseConfigProp, err := expandDiscoveryEngineUserStoreDefaultLicenseConfig(d.Get("default_license_config"), d, config)
 	if err != nil {
 		return err
@@ -222,7 +234,7 @@ func resourceDiscoveryEngineUserStoreCreate(d *schema.ResourceData, meta interfa
 		obj["enableExpiredLicenseAutoUpdate"] = enableExpiredLicenseAutoUpdateProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/userStores/{{user_store_id}}?updateMask=defaultLicenseConfig,enableLicenseAutoRegister,enableExpiredLicenseAutoUpdate")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/userStores/{{user_store_id}}")
 	if err != nil {
 		return err
 	}
@@ -245,6 +257,22 @@ func resourceDiscoveryEngineUserStoreCreate(d *schema.ResourceData, meta interfa
 	}
 
 	headers := make(http.Header)
+	updateMask := []string{
+		"defaultLicenseConfig",
+		"enableLicenseAutoRegister",
+		"enableExpiredLicenseAutoUpdate",
+	}
+
+	if !d.GetRawConfig().GetAttr("display_name").IsNull() {
+		updateMask = append(updateMask, "displayName")
+	}
+
+	// updateMask is a URL parameter but not present in the schema, so ReplaceVars
+	// won't set it.
+	url, err = transport_tpg.AddQueryParams(url, map[string]string{"updateMask": strings.Join(updateMask, ",")})
+	if err != nil {
+		return err
+	}
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
 		Config:    config,
 		Method:    "PATCH",
@@ -408,6 +436,12 @@ func resourceDiscoveryEngineUserStoreUpdate(d *schema.ResourceData, meta interfa
 	billingProject = project
 
 	obj := make(map[string]interface{})
+	displayNameProp, err := expandDiscoveryEngineUserStoreDisplayName(d.Get("display_name"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("display_name"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, displayNameProp)) {
+		obj["displayName"] = displayNameProp
+	}
 	defaultLicenseConfigProp, err := expandDiscoveryEngineUserStoreDefaultLicenseConfig(d.Get("default_license_config"), d, config)
 	if err != nil {
 		return err
@@ -438,6 +472,10 @@ func resourceDiscoveryEngineUserStoreUpdate(d *schema.ResourceData, meta interfa
 	log.Printf("[DEBUG] Updating UserStore %q: %#v", d.Id(), obj)
 	headers := make(http.Header)
 	updateMask := []string{}
+
+	if d.HasChange("display_name") {
+		updateMask = append(updateMask, "displayName")
+	}
 
 	if d.HasChange("default_license_config") {
 		updateMask = append(updateMask, "defaultLicenseConfig")
@@ -519,6 +557,10 @@ func flattenDiscoveryEngineUserStoreName(v interface{}, d *schema.ResourceData, 
 	return v
 }
 
+func flattenDiscoveryEngineUserStoreDisplayName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenDiscoveryEngineUserStoreDefaultLicenseConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -529,6 +571,10 @@ func flattenDiscoveryEngineUserStoreEnableLicenseAutoRegister(v interface{}, d *
 
 func flattenDiscoveryEngineUserStoreEnableExpiredLicenseAutoUpdate(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
+}
+
+func expandDiscoveryEngineUserStoreDisplayName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
 }
 
 func expandDiscoveryEngineUserStoreDefaultLicenseConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -547,6 +593,9 @@ func ResourceDiscoveryEngineUserStoreFlatten(d *schema.ResourceData, meta interf
 	var err error
 
 	if err = d.Set("name", flattenDiscoveryEngineUserStoreName(res["name"], d, config)); err != nil {
+		return fmt.Errorf("Error reading UserStore: %s", err)
+	}
+	if err = d.Set("display_name", flattenDiscoveryEngineUserStoreDisplayName(res["displayName"], d, config)); err != nil {
 		return fmt.Errorf("Error reading UserStore: %s", err)
 	}
 	if err = d.Set("default_license_config", flattenDiscoveryEngineUserStoreDefaultLicenseConfig(res["defaultLicenseConfig"], d, config)); err != nil {

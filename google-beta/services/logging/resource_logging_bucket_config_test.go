@@ -21,19 +21,17 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/kms"
-	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/logging"
+	logging_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/logging"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
+	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 )
 
 func TestAccLoggingBucketConfigFolder_basic(t *testing.T) {
-	// google_logging_organization_settings is a singleton, and multiple tests mutate it.
-	if !acctest.IsVcrReplaying() {
-		orgSettingsMu.Lock()
-		t.Cleanup(orgSettingsMu.Unlock)
-	}
+	t.Parallel()
 
 	context := map[string]interface{}{
 		"random_suffix": acctest.RandString(t, 10),
@@ -68,11 +66,7 @@ func TestAccLoggingBucketConfigFolder_basic(t *testing.T) {
 }
 
 func TestAccLoggingBucketConfigProject_basic(t *testing.T) {
-	// google_logging_organization_settings is a singleton, and multiple tests mutate it.
-	if !acctest.IsVcrReplaying() {
-		orgSettingsMu.Lock()
-		t.Cleanup(orgSettingsMu.Unlock)
-	}
+	t.Parallel()
 
 	context := map[string]interface{}{
 		"random_suffix":   acctest.RandString(t, 10),
@@ -118,11 +112,7 @@ func TestAccLoggingBucketConfigProject_basic(t *testing.T) {
 }
 
 func TestAccLoggingBucketConfigProject_analyticsEnabled(t *testing.T) {
-	// google_logging_organization_settings is a singleton, and multiple tests mutate it.
-	if !acctest.IsVcrReplaying() {
-		orgSettingsMu.Lock()
-		t.Cleanup(orgSettingsMu.Unlock)
-	}
+	t.Parallel()
 
 	context := map[string]interface{}{
 		"random_suffix":   acctest.RandString(t, 10),
@@ -171,11 +161,7 @@ func TestAccLoggingBucketConfigProject_analyticsEnabled(t *testing.T) {
 }
 
 func TestAccLoggingBucketConfigProject_cmekSettings(t *testing.T) {
-	// google_logging_organization_settings is a singleton, and multiple tests mutate it.
-	if !acctest.IsVcrReplaying() {
-		orgSettingsMu.Lock()
-		t.Cleanup(orgSettingsMu.Unlock)
-	}
+	t.Parallel()
 
 	context := map[string]interface{}{
 		"project_name":    "tf-test-" + acctest.RandString(t, 10),
@@ -215,16 +201,11 @@ func TestAccLoggingBucketConfigProject_cmekSettings(t *testing.T) {
 }
 
 func TestAccLoggingBucketConfigBillingAccount_basic(t *testing.T) {
-	// google_logging_organization_settings is a singleton, and multiple tests mutate it.
-	if !acctest.IsVcrReplaying() {
-		orgSettingsMu.Lock()
-		t.Cleanup(orgSettingsMu.Unlock)
-	}
+	t.Parallel()
 
 	context := map[string]interface{}{
 		"random_suffix":        acctest.RandString(t, 10),
 		"billing_account_name": "billingAccounts/" + envvar.GetTestMasterBillingAccountFromEnv(t),
-		"org_id":               envvar.GetTestOrgFromEnv(t),
 		"bucket_id":            "_Default",
 	}
 
@@ -233,7 +214,7 @@ func TestAccLoggingBucketConfigBillingAccount_basic(t *testing.T) {
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
 		Steps: []resource.TestStep{
 			{
-				Config: testAccLoggingBucketConfigBillingAccount_basic(context, 30),
+				Config: testAccLoggingBucketConfigBillingAccount_basic(context, 20, "retention test 20 days"),
 			},
 			{
 				ResourceName:            "google_logging_billing_account_bucket_config.basic",
@@ -242,7 +223,7 @@ func TestAccLoggingBucketConfigBillingAccount_basic(t *testing.T) {
 				ImportStateVerifyIgnore: []string{"billing_account"},
 			},
 			{
-				Config: testAccLoggingBucketConfigBillingAccount_basic(context, 20),
+				Config: testAccLoggingBucketConfigBillingAccount_basic(context, 30, "Default bucket"),
 			},
 			{
 				ResourceName:            "google_logging_billing_account_bucket_config.basic",
@@ -255,7 +236,7 @@ func TestAccLoggingBucketConfigBillingAccount_basic(t *testing.T) {
 }
 
 func TestAccLoggingBucketConfigOrganization_basic(t *testing.T) {
-	// google_logging_organization_settings is a singleton, and multiple tests mutate it.
+	// _Default bucket on ORG_TARGET is a singleton mutated by multiple org bucket tests.
 	if !acctest.IsVcrReplaying() {
 		orgSettingsMu.Lock()
 		t.Cleanup(orgSettingsMu.Unlock)
@@ -263,7 +244,7 @@ func TestAccLoggingBucketConfigOrganization_basic(t *testing.T) {
 
 	context := map[string]interface{}{
 		"random_suffix": acctest.RandString(t, 10),
-		"org_id":        envvar.GetTestOrgFromEnv(t),
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
 		"bucket_id":     "_Default",
 	}
 
@@ -272,7 +253,7 @@ func TestAccLoggingBucketConfigOrganization_basic(t *testing.T) {
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
 		Steps: []resource.TestStep{
 			{
-				Config: testAccLoggingBucketConfigOrganization_basic(context, 30),
+				Config: testAccLoggingBucketConfigOrganization_basic(context, 20, "retention test 20 days"),
 			},
 			{
 				ResourceName:            "google_logging_organization_bucket_config.basic",
@@ -281,7 +262,7 @@ func TestAccLoggingBucketConfigOrganization_basic(t *testing.T) {
 				ImportStateVerifyIgnore: []string{"organization"},
 			},
 			{
-				Config: testAccLoggingBucketConfigOrganization_basic(context, 20),
+				Config: testAccLoggingBucketConfigOrganization_basic(context, 30, "Default bucket"),
 			},
 			{
 				ResourceName:            "google_logging_organization_bucket_config.basic",
@@ -295,16 +276,10 @@ func TestAccLoggingBucketConfigOrganization_basic(t *testing.T) {
 
 func testAccLoggingBucketConfigFolder_basic(context map[string]interface{}, retention int) string {
 	return fmt.Sprintf(acctest.Nprintf(`
-// Reset the default bucket and location settings, which may have been changed by other tests.
-resource "google_logging_organization_settings" "default" {
-  organization = "%{org_id}"
-}
-
 resource "google_folder" "default" {
 	display_name = "%{folder_name}"
 	parent       = "organizations/%{org_id}"
 	deletion_protection = false
-	depends_on = [google_logging_organization_settings.default]
 }
 
 resource "google_logging_folder_bucket_config" "basic" {
@@ -319,11 +294,6 @@ resource "google_logging_folder_bucket_config" "basic" {
 
 func testAccLoggingBucketConfigProject_basic(context map[string]interface{}, retention int) string {
 	return fmt.Sprintf(acctest.Nprintf(`
-// Reset the default bucket and location settings, which may have been changed by other tests.
-resource "google_logging_organization_settings" "default" {
-  organization = "%{org_id}"
-}
-
 resource "google_project" "default" {
 	project_id = "%{project_name}"
 	name       = "%{project_name}"
@@ -490,11 +460,7 @@ resource "google_logging_project_bucket_config" "basic" {
 }
 
 func TestAccLoggingBucketConfig_CreateBuckets_withCustomId(t *testing.T) {
-	// google_logging_organization_settings is a singleton, and multiple tests mutate it.
-	if !acctest.IsVcrReplaying() {
-		orgSettingsMu.Lock()
-		t.Cleanup(orgSettingsMu.Unlock)
-	}
+	t.Parallel()
 
 	context := map[string]interface{}{
 		"random_suffix":        acctest.RandString(t, 10),
@@ -525,7 +491,7 @@ func TestAccLoggingBucketConfig_CreateBuckets_withCustomId(t *testing.T) {
 	}
 }
 
-func testAccLoggingBucketConfigBillingAccount_basic(context map[string]interface{}, retention int) string {
+func testAccLoggingBucketConfigBillingAccount_basic(context map[string]interface{}, retention int, description string) string {
 	return fmt.Sprintf(acctest.Nprintf(`
 data "google_billing_account" "default" {
 	billing_account = "%{billing_account_name}"
@@ -535,19 +501,14 @@ resource "google_logging_billing_account_bucket_config" "basic" {
 	billing_account    = data.google_billing_account.default.billing_account
 	location  = "global"
 	retention_days = %d
-	description = "retention test %d days"
+	description = "%s"
 	bucket_id = "_Default"
 }
-`, context), retention, retention)
+`, context), retention, description)
 }
 
-func testAccLoggingBucketConfigOrganization_basic(context map[string]interface{}, retention int) string {
+func testAccLoggingBucketConfigOrganization_basic(context map[string]interface{}, retention int, description string) string {
 	return fmt.Sprintf(acctest.Nprintf(`
-// Reset the default bucket and location settings, which may have been changed by other tests.
-resource "google_logging_organization_settings" "default" {
-  organization = "%{org_id}"
-}
-
 data "google_organization" "default" {
 	organization = "%{org_id}"
 }
@@ -556,10 +517,10 @@ resource "google_logging_organization_bucket_config" "basic" {
 	organization    = data.google_organization.default.organization
 	location  = "global"
 	retention_days = %d
-	description = "retention test %d days"
+	description = "%s"
 	bucket_id = "_Default"
 }
-`, context), retention, retention)
+`, context), retention, description)
 }
 
 func getLoggingBucketConfigs(context map[string]interface{}) map[string]string {
@@ -584,20 +545,26 @@ func getLoggingBucketConfigs(context map[string]interface{}) map[string]string {
 }
 
 func TestAccLoggingBucketConfigOrganization_indexConfigs(t *testing.T) {
-	t.Parallel()
+	// _Default bucket on ORG_TARGET is a singleton mutated by multiple org bucket tests.
+	if !acctest.IsVcrReplaying() {
+		orgSettingsMu.Lock()
+		t.Cleanup(orgSettingsMu.Unlock)
+	}
 
+	orgId := envvar.GetTestOrgTargetFromEnv(t)
 	context := map[string]interface{}{
 		"random_suffix": acctest.RandString(t, 10),
-		"org_id":        envvar.GetTestOrgFromEnv(t),
+		"org_id":        orgId,
 		"bucket_id":     "_Default",
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccLoggingBucketConfigOrganizationClearIndexConfigs(t, orgId),
 		Steps: []resource.TestStep{
 			{
-				Config: testAccLoggingBucketConfigOrganization_indexConfigs(context, "INDEX_TYPE_STRING", "INDEX_TYPE_STRING"),
+				Config: testAccLoggingBucketConfigOrganization_indexConfigs(context, "retention test 30 days", "INDEX_TYPE_STRING", "INDEX_TYPE_STRING"),
 			},
 			{
 				ResourceName:            "google_logging_organization_bucket_config.basic",
@@ -606,7 +573,7 @@ func TestAccLoggingBucketConfigOrganization_indexConfigs(t *testing.T) {
 				ImportStateVerifyIgnore: []string{"organization"},
 			},
 			{
-				Config: testAccLoggingBucketConfigOrganization_indexConfigs(context, "INDEX_TYPE_STRING", "INDEX_TYPE_INTEGER"),
+				Config: testAccLoggingBucketConfigOrganization_indexConfigs(context, "Default bucket", "INDEX_TYPE_STRING", "INDEX_TYPE_INTEGER"),
 			},
 			{
 				ResourceName:            "google_logging_organization_bucket_config.basic",
@@ -618,7 +585,39 @@ func TestAccLoggingBucketConfigOrganization_indexConfigs(t *testing.T) {
 	})
 }
 
-func testAccLoggingBucketConfigOrganization_indexConfigs(context map[string]interface{}, urlIndexType, statusIndexType string) string {
+func testAccLoggingBucketConfigOrganizationClearIndexConfigs(t *testing.T, orgId string) func(s *terraform.State) error {
+	return func(s *terraform.State) error {
+		hasBucket := false
+		for _, rs := range s.RootModule().Resources {
+			if rs.Type == "google_logging_organization_bucket_config" {
+				hasBucket = true
+				break
+			}
+		}
+		if !hasBucket {
+			return nil
+		}
+
+		config := acctest.GoogleProviderConfig(t)
+		url := fmt.Sprintf("%sorganizations/%s/locations/global/buckets/_Default?updateMask=indexConfigs,description", transport_tpg.BaseUrl(logging_tpg.Product, config), orgId)
+		_, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+			Config:    config,
+			Method:    "PATCH",
+			RawURL:    url,
+			UserAgent: config.UserAgent,
+			Body: map[string]interface{}{
+				"indexConfigs": []interface{}{},
+				"description":  "Default bucket",
+			},
+		})
+		if err != nil {
+			return fmt.Errorf("error resetting organizations/%s _Default bucket: %s", orgId, err)
+		}
+		return nil
+	}
+}
+
+func testAccLoggingBucketConfigOrganization_indexConfigs(context map[string]interface{}, description, urlIndexType, statusIndexType string) string {
 	return fmt.Sprintf(acctest.Nprintf(`
 data "google_organization" "default" {
 	organization = "%{org_id}"
@@ -628,7 +627,7 @@ resource "google_logging_organization_bucket_config" "basic" {
 	organization    = data.google_organization.default.organization
 	location  = "global"
 	retention_days = 30
-	description = "retention test 30 days"
+	description = "%s"
 	bucket_id = "_Default"
 
 	index_configs {
@@ -641,15 +640,11 @@ resource "google_logging_organization_bucket_config" "basic" {
 		type		= "%s"
 	}
 }
-`, context), urlIndexType, statusIndexType)
+`, context), description, urlIndexType, statusIndexType)
 }
 
 func TestAccLoggingBucketConfigProject_indexConfigs(t *testing.T) {
-	// google_logging_organization_settings is a singleton, and multiple tests mutate it.
-	if !acctest.IsVcrReplaying() {
-		orgSettingsMu.Lock()
-		t.Cleanup(orgSettingsMu.Unlock)
-	}
+	t.Parallel()
 
 	context := map[string]interface{}{
 		"project_name":    "tf-test-" + acctest.RandString(t, 10),
@@ -686,11 +681,6 @@ func TestAccLoggingBucketConfigProject_indexConfigs(t *testing.T) {
 
 func testAccLoggingBucketConfigProject_indexConfigs(context map[string]interface{}, urlIndexType, statusIndexType string) string {
 	return fmt.Sprintf(acctest.Nprintf(`
-// Reset the default bucket and location settings, which may have been changed by other tests.
-resource "google_logging_organization_settings" "default" {
-  organization = "%{org_id}"
-}
-
 resource "google_project" "default" {
 	project_id      = "%{project_name}"
 	name            = "%{project_name}"
@@ -717,4 +707,80 @@ resource "google_logging_project_bucket_config" "basic" {
 	}
 }
 `, context), urlIndexType, statusIndexType)
+}
+
+func TestAccLoggingBucketConfigProject_default(t *testing.T) {
+	t.Parallel()
+
+	context := map[string]interface{}{
+		"project_name":    "tf-test-" + acctest.RandString(t, 10),
+		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":          envvar.GetTestOrgFromEnv(t),
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		Steps: []resource.TestStep{
+			{
+				Config: testAccLoggingBucketConfigProject_default(context, 30),
+			},
+			{
+				ResourceName:      "google_logging_project_bucket_config.default",
+				ImportState:       true,
+				ImportStateVerify: true,
+				// Import normalizes project to "projects/<id>" while config supplies "<id>".
+				ImportStateVerifyIgnore: []string{"project"},
+			},
+			{
+				Config: testAccLoggingBucketConfigProject_default(context, 20),
+			},
+			{
+				ResourceName:      "google_logging_project_bucket_config.default",
+				ImportState:       true,
+				ImportStateVerify: true,
+				// Import normalizes project to "projects/<id>" while config supplies "<id>".
+				ImportStateVerifyIgnore: []string{"project"},
+			},
+		},
+	})
+}
+
+func testAccLoggingBucketConfigProject_default(context map[string]interface{}, retention int) string {
+	return fmt.Sprintf(acctest.Nprintf(`
+resource "google_project" "default" {
+	project_id      = "%{project_name}"
+	name            = "%{project_name}"
+	org_id          = "%{org_id}"
+	billing_account = "%{billing_account}"
+	deletion_policy = "DELETE"
+}
+
+resource "google_project_service" "logging_service" {
+	project = google_project.default.project_id
+	service = "logging.googleapis.com"
+}
+
+// Wait for project/API propagation so GET on _Default succeeds instead of falling through to create.
+resource "time_sleep" "wait_1_minute" {
+	create_duration = "1m"
+
+	depends_on = [
+		google_project_service.logging_service,
+	]
+}
+
+resource "google_logging_project_bucket_config" "default" {
+	project        = google_project_service.logging_service.project
+	location       = "global"
+	retention_days = %d
+	description    = "retention test %d days"
+	bucket_id      = "_Default"
+
+	depends_on = [time_sleep.wait_1_minute]
+}
+`, context), retention, retention)
 }
