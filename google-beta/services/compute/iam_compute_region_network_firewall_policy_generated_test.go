@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -70,6 +71,11 @@ func TestAccComputeRegionNetworkFirewallPolicyIamBindingGenerated(t *testing.T) 
 			{
 				// Test Iam Binding update
 				Config: testAccComputeRegionNetworkFirewallPolicyIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_network_firewall_policy_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_compute_region_network_firewall_policy_iam_binding.foo",
@@ -148,6 +154,11 @@ func TestAccComputeRegionNetworkFirewallPolicyIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccComputeRegionNetworkFirewallPolicyIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_network_firewall_policy_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_compute_region_network_firewall_policy_iam_policy.foo",
