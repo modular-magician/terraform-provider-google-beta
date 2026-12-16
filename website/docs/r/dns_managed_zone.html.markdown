@@ -272,7 +272,7 @@ resource "google_dns_managed_zone" "peering-zone" {
 
   private_visibility_config {
     networks {
-      network_url = google_compute_network.network-source.id
+      network_url = google_compute_network.network-source.self_link
     }
   }
 
@@ -304,8 +304,6 @@ resource "google_compute_network" "network-target" {
 
 ```hcl
 resource "google_dns_managed_zone" "sd-zone" {
-  provider = google-beta
-
   name        = "peering-zone"
   dns_name    = "services.example.com."
   description = "Example private DNS Service Directory zone"
@@ -320,15 +318,11 @@ resource "google_dns_managed_zone" "sd-zone" {
 }
 
 resource "google_service_directory_namespace" "example" {
-  provider = google-beta
-
-  namespace_id = "example"
+  namespace_id = "example-namespace"
   location     = "us-central1"
 }
 
 resource "google_compute_network" "network" {
-  provider = google-beta
-
   name                    = "network"
   auto_create_subnetworks = false
 }
@@ -445,13 +439,13 @@ The following arguments are supported:
   Structure is [documented below](#nested_peering_config).
 
 * `reverse_lookup` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   Specifies if this is a managed reverse lookup zone. If true, Cloud DNS will resolve reverse
   lookup queries using automatically configured records for VPC resources. This only applies
   to networks listed under `private_visibility_config`.
 
 * `service_directory_config` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   The presence of this field indicates that this zone is backed by Service Directory. The value of this field contains information related to the namespace associated with the zone.
   Structure is [documented below](#nested_service_directory_config).
 
@@ -620,6 +614,14 @@ The following arguments are supported:
   This should be formatted like `projects/{project}/global/networks/{network}` or
   `https://www.googleapis.com/compute/v1/projects/{project}/global/networks/{network}`
 
+* `deactivate_time` -
+  (Output)
+  The time at which the zone was deactivated, in RFC 3339 date-time
+  format. An empty string indicates that the peering connection is
+  active. The producer network can deactivate a zone. The zone is
+  automatically deactivated if the producer network that the zone
+  targeted is deleted.
+
 <a name="nested_service_directory_config"></a>The `service_directory_config` block supports:
 
 * `namespace` -
@@ -637,6 +639,11 @@ The following arguments are supported:
   `https://servicedirectory.googleapis.com/v1/projects/{project}/locations/{location}/namespaces/{namespace_id}`
   or simply `projects/{project}/locations/{location}/namespaces/{namespace_id}`
   Ignored for `public` visibility zones.
+
+* `deletion_time` -
+  (Output)
+  The time that the namespace backing this zone was deleted; an empty
+  string if it still exists. This is in RFC3339 text format.
 
 <a name="nested_cloud_logging_config"></a>The `cloud_logging_config` block supports:
 

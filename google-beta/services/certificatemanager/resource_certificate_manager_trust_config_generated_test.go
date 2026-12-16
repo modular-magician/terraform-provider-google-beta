@@ -32,6 +32,8 @@ import (
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/certificatemanager"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/tags"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -76,7 +78,7 @@ func TestAccCertificateManagerTrustConfig_certificateManagerTrustConfigExample(t
 				ResourceName:            "google_certificate_manager_trust_config.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "tags", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_certificate_manager_trust_config.default",
@@ -133,7 +135,7 @@ func TestAccCertificateManagerTrustConfig_certificateManagerTrustConfigAllowlist
 				ResourceName:            "google_certificate_manager_trust_config.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "tags", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_certificate_manager_trust_config.default",
@@ -161,6 +163,74 @@ resource "google_certificate_manager_trust_config" "default" {
   
   labels = {
     foo = "bar"
+  }
+}
+`, context)
+}
+
+func TestAccCertificateManagerTrustConfig_certificateManagerTrustConfigTagsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"tag_key":           tags.BootstrapSharedTestProjectTagKey(t, "cert-manager-trust-config-tagkey", nil),
+		"tag_value":         tags.BootstrapSharedTestProjectTagValue(t, "cert-manager-trust-config-tagvalue", tags.BootstrapSharedTestProjectTagKey(t, "cert-manager-trust-config-tagkey", nil)),
+		"trust_config_name": "tf-test-trust-config" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCertificateManagerTrustConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCertificateManagerTrustConfig_certificateManagerTrustConfigTagsExample(context),
+			},
+			{
+				ResourceName:            "google_certificate_manager_trust_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_certificate_manager_trust_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCertificateManagerTrustConfig_certificateManagerTrustConfigTagsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+data "google_tags_tag_key" "tag_key" {
+  parent     = data.google_project.project.id
+  short_name = "%{tag_key}"
+}
+
+data "google_tags_tag_value" "tag_value" {
+  parent     = data.google_tags_tag_key.tag_key.id
+  short_name = "%{tag_value}"
+}
+
+resource "google_certificate_manager_trust_config" "default" {
+  name        = "%{trust_config_name}"
+  description = "sample description for the trust config with tags"
+  location    = "us-central1"
+
+  trust_stores {
+    trust_anchors {
+      pem_certificate = file("test-fixtures/cert.pem")
+    }
+  }
+
+  tags = {
+    (data.google_tags_tag_key.tag_key.namespaced_name) = data.google_tags_tag_value.tag_value.short_name
   }
 }
 `, context)
