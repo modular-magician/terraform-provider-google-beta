@@ -32,6 +32,7 @@ import (
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/storage"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/vertexai"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
@@ -61,21 +62,31 @@ func TestAccVertexAIDataset_vertexAiDatasetExample(t *testing.T) {
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"description":   nil,
-		"display_name":  "tf-test-terraform" + randomSuffix,
-		"random_suffix": randomSuffix,
+		"description":     nil,
+		"display_name":    "tf-test-terraform" + randomSuffix,
+		"model_reference": nil,
+		"random_suffix":   randomSuffix,
 	}
 
 	context_1 := map[string]interface{}{
-		"description":   "A test description",
-		"display_name":  "tf-test-terraform" + randomSuffix,
-		"random_suffix": randomSuffix,
+		"description":     "A test description",
+		"display_name":    "tf-test-terraform" + randomSuffix,
+		"model_reference": "publishers/google/models/gemini-3.5-flash",
+		"random_suffix":   randomSuffix,
 	}
 
 	context_2 := map[string]interface{}{
-		"description":   "An updated test description",
-		"display_name":  "tf-test-terraform" + randomSuffix,
-		"random_suffix": randomSuffix,
+		"description":     "An updated test description",
+		"display_name":    "tf-test-terraform" + randomSuffix,
+		"model_reference": "publishers/google/models/gemini-3.5-flash-lite",
+		"random_suffix":   randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"description":     "An updated test description",
+		"display_name":    "tf-test-terraform" + randomSuffix,
+		"model_reference": nil,
+		"random_suffix":   randomSuffix,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -102,6 +113,14 @@ func TestAccVertexAIDataset_vertexAiDatasetExample(t *testing.T) {
 					},
 				},
 			},
+			{
+				Config: testAccVertexAIDataset_vertexAiDatasetUnsetExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vertex_ai_dataset.dataset", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
 		},
 	})
 }
@@ -111,6 +130,7 @@ func testAccVertexAIDataset_vertexAiDatasetExample(context map[string]interface{
 resource "google_vertex_ai_dataset" "dataset" {
   display_name          = "%{display_name}"
   description           = "%{description}"
+  model_reference       = "%{model_reference}"
   metadata_schema_uri   = "gs://google-cloud-aiplatform/schema/dataset/metadata/image_1.0.0.yaml"
   region                = "us-central1"
 
@@ -126,6 +146,7 @@ func testAccVertexAIDataset_vertexAiDatasetUpdateExample(context map[string]inte
 resource "google_vertex_ai_dataset" "dataset" {
   display_name          = "%{display_name}"
   description           = "%{description}"
+  model_reference       = "%{model_reference}"
   metadata_schema_uri   = "gs://google-cloud-aiplatform/schema/dataset/metadata/image_1.0.0.yaml"
   region                = "us-central1"
 
@@ -141,11 +162,211 @@ func testAccVertexAIDataset_vertexAiDatasetUpdateAgainExample(context map[string
 resource "google_vertex_ai_dataset" "dataset" {
   display_name          = "%{display_name}"
   description           = "%{description}"
+  model_reference       = "%{model_reference}"
   metadata_schema_uri   = "gs://google-cloud-aiplatform/schema/dataset/metadata/image_1.0.0.yaml"
   region                = "us-central1"
 
   labels = {
     env = "test"
+  }
+}
+`, context)
+}
+
+func testAccVertexAIDataset_vertexAiDatasetUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_dataset" "dataset" {
+  display_name          = "%{display_name}"
+  description           = "%{description}"
+  model_reference       = "%{model_reference}"
+  metadata_schema_uri   = "gs://google-cloud-aiplatform/schema/dataset/metadata/image_1.0.0.yaml"
+  region                = "us-central1"
+
+  labels = {
+    env = "test"
+  }
+}
+`, context)
+}
+
+func TestAccVertexAIDataset_vertexAiDatasetTabularExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":   "tf-test-vertex-ds-tab" + randomSuffix,
+		"display_name":  "tf-test-terraform-tabular" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"bucket_name":   "tf-test-vertex-ds-tab" + randomSuffix,
+		"display_name":  "tf-test-terraform-tabular" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"bucket_name":   "tf-test-vertex-ds-tab" + randomSuffix,
+		"display_name":  "tf-test-terraform-tabular" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAIDatasetDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAIDataset_vertexAiDatasetTabularExample(context),
+			},
+			{
+				Config: testAccVertexAIDataset_vertexAiDatasetTabularUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vertex_ai_dataset.dataset", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				Config: testAccVertexAIDataset_vertexAiDatasetTabularUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vertex_ai_dataset.dataset", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+		},
+	})
+}
+
+func testAccVertexAIDataset_vertexAiDatasetTabularExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "US-CENTRAL1"
+  uniform_bucket_level_access = true
+  force_destroy               = true
+}
+
+resource "google_storage_bucket_object" "data_1" {
+  name    = "data1.csv"
+  bucket  = google_storage_bucket.bucket.name
+  content = "col1,col2\n1,2\n"
+}
+
+resource "google_vertex_ai_dataset" "dataset" {
+  display_name        = "%{display_name}"
+  metadata_schema_uri = "gs://google-cloud-aiplatform/schema/dataset/metadata/tabular_1.0.0.yaml"
+  region              = "us-central1"
+  metadata = jsonencode({
+    inputConfig = {
+      gcsSource = {
+        uri = ["gs://${google_storage_bucket.bucket.name}/${google_storage_bucket_object.data_1.name}"]
+      }
+    }
+  })
+}
+`, context)
+}
+
+func testAccVertexAIDataset_vertexAiDatasetTabularUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "US-CENTRAL1"
+  uniform_bucket_level_access = true
+  force_destroy               = true
+}
+
+resource "google_storage_bucket_object" "data_1" {
+  name    = "data1.csv"
+  bucket  = google_storage_bucket.bucket.name
+  content = "col1,col2\n1,2\n"
+}
+
+resource "google_storage_bucket_object" "data_2" {
+  name    = "data2.csv"
+  bucket  = google_storage_bucket.bucket.name
+  content = "col1,col2\n3,4\n"
+}
+
+resource "google_vertex_ai_dataset" "dataset" {
+  display_name        = "%{display_name}"
+  metadata_schema_uri = "gs://google-cloud-aiplatform/schema/dataset/metadata/tabular_1.0.0.yaml"
+  region              = "us-central1"
+  metadata = jsonencode({
+    inputConfig = {
+      gcsSource = {
+        uri = ["gs://${google_storage_bucket.bucket.name}/${google_storage_bucket_object.data_2.name}"]
+      }
+    }
+  })
+}
+`, context)
+}
+
+func testAccVertexAIDataset_vertexAiDatasetTabularUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "US-CENTRAL1"
+  uniform_bucket_level_access = true
+  force_destroy               = true
+}
+
+resource "google_storage_bucket_object" "data_1" {
+  name    = "data1.csv"
+  bucket  = google_storage_bucket.bucket.name
+  content = "col1,col2\n1,2\n"
+}
+
+resource "google_storage_bucket_object" "data_2" {
+  name    = "data2.csv"
+  bucket  = google_storage_bucket.bucket.name
+  content = "col1,col2\n3,4\n"
+}
+
+resource "google_vertex_ai_dataset" "dataset" {
+  display_name        = "%{display_name}"
+  metadata_schema_uri = "gs://google-cloud-aiplatform/schema/dataset/metadata/tabular_1.0.0.yaml"
+  region              = "us-central1"
+}
+`, context)
+}
+
+func TestAccVertexAIDataset_vertexAiDatasetSavedQueriesExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"display_name":  "tf-test-terraform-saved-queries" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAIDatasetDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAIDataset_vertexAiDatasetSavedQueriesExample(context),
+			},
+		},
+	})
+}
+
+func testAccVertexAIDataset_vertexAiDatasetSavedQueriesExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_dataset" "dataset" {
+  display_name        = "%{display_name}"
+  metadata_schema_uri = "gs://google-cloud-aiplatform/schema/dataset/metadata/image_1.0.0.yaml"
+  region              = "us-central1"
+
+  saved_queries {
+    display_name = "classification-query"
+    problem_type = "IMAGE_CLASSIFICATION_SINGLE_LABEL"
   }
 }
 `, context)
