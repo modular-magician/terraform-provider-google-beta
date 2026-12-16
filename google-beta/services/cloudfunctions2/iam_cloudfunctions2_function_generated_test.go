@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -73,6 +74,11 @@ func TestAccCloudfunctions2functionIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccCloudfunctions2functionIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudfunctions2_function_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_cloudfunctions2_function_iam_binding.foo",
@@ -155,6 +161,11 @@ func TestAccCloudfunctions2functionIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccCloudfunctions2functionIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudfunctions2_function_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_cloudfunctions2_function_iam_policy.foo",

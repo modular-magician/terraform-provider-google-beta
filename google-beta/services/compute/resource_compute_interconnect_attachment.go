@@ -73,6 +73,60 @@ func waitForAttachmentToBeProvisioned(d *schema.ResourceData, config *transport_
 }
 
 var (
+	// Matches the project and the name or numeric ID in a full or partial
+	// Interconnect URL, e.g. projects/my-project/global/interconnects/my-interconnect.
+	computeInterconnectAttachmentInterconnectRegex = regexp.MustCompile(`projects/([^/]+)/global/interconnects/([^/]+)$`)
+	// Interconnect names must start with a letter, so a numeric value is an ID.
+	computeInterconnectAttachmentInterconnectIdRegex = regexp.MustCompile(`^[0-9]+$`)
+)
+
+// computeInterconnectAttachmentIsNameIdSwitch reports whether two values of
+// `interconnect` reference an Interconnect in the same project, one by name and
+// the other by numeric ID. Values without a project use defaultProject.
+func computeInterconnectAttachmentIsNameIdSwitch(oldV, newV, defaultProject string) bool {
+	if oldV == "" || newV == "" {
+		return false
+	}
+	parse := func(v string) (string, string) {
+		if m := computeInterconnectAttachmentInterconnectRegex.FindStringSubmatch(v); m != nil {
+			return m[1], m[2]
+		}
+		return defaultProject, tpgresource.GetResourceNameFromSelfLink(v)
+	}
+	oldProject, oldNameOrId := parse(oldV)
+	newProject, newNameOrId := parse(newV)
+	return oldProject == newProject &&
+		computeInterconnectAttachmentInterconnectIdRegex.MatchString(oldNameOrId) != computeInterconnectAttachmentInterconnectIdRegex.MatchString(newNameOrId)
+}
+
+// computeInterconnectAttachmentInterconnectForceNew forces replacement when
+// `interconnect` changes, unless a DEDICATED attachment switches between
+// referencing an Interconnect by name and by ID. The API allows that switch as
+// an in-place update for the same Interconnect, and rejects it otherwise.
+func computeInterconnectAttachmentInterconnectForceNew(_ context.Context, d *schema.ResourceDiff, meta interface{}) error {
+	if d.Id() == "" || !d.HasChange("interconnect") {
+		return nil
+	}
+	o, n := d.GetChange("interconnect")
+	known := d.NewValueKnown("interconnect")
+	// HasChange ignores DiffSuppressFunc, so skip values that only differ in URL
+	// format. Forcing replacement would also bypass the suppression.
+	if known && tpgresource.CompareSelfLinkOrResourceName("interconnect", o.(string), n.(string), nil) {
+		return nil
+	}
+	if t, _ := d.Get("type").(string); t == "DEDICATED" && known {
+		project, err := tpgresource.GetProjectFromDiff(d, meta.(*transport_tpg.Config))
+		if err != nil {
+			return err
+		}
+		if computeInterconnectAttachmentIsNameIdSwitch(o.(string), n.(string), project) {
+			return nil
+		}
+	}
+	return d.ForceNew("interconnect")
+}
+
+var (
 	_ = bytes.Clone
 	_ = context.WithCancel
 	_ = base64.NewDecoder
@@ -130,6 +184,7 @@ func ResourceComputeInterconnectAttachment() *schema.Resource {
 		},
 
 		CustomizeDiff: customdiff.All(
+			computeInterconnectAttachmentInterconnectForceNew,
 			tpgresource.SetLabelsDiff,
 			tpgresource.DefaultProviderProject,
 			tpgresource.DefaultProviderDeletionPolicy("DELETE"),
@@ -270,11 +325,15 @@ attachment must be created with this option. Default value: "NONE" Possible valu
 			"interconnect": {
 				Type:             schema.TypeString,
 				Optional:         true,
-				ForceNew:         true,
 				DiffSuppressFunc: tpgresource.CompareSelfLinkOrResourceName,
 				Description: `URL of the underlying Interconnect object that this attachment's
 traffic will traverse through. Required if type is DEDICATED, must not
-be set if type is PARTNER.`,
+be set if type is PARTNER.
+
+For DEDICATED attachments, switching between the name-based URL
+('selfLink') and the ID-based URL ('selfLinkWithId') of the Interconnect
+updates the attachment in place; the API rejects the update if the two
+URLs reference different Interconnects. Other changes force replacement.`,
 			},
 			"ipsec_internal_addresses": {
 				Type:     schema.TypeList,
@@ -1148,6 +1207,51 @@ func resourceComputeInterconnectAttachmentUpdate(d *schema.ResourceData, meta in
 		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
 			Config:    config,
 			Method:    "POST",
+			Project:   billingProject,
+			RawURL:    url,
+			UserAgent: userAgent,
+			Body:      obj,
+			Timeout:   d.Timeout(schema.TimeoutUpdate),
+			Headers:   headers,
+		})
+		if err != nil {
+			return fmt.Errorf("Error updating InterconnectAttachment %q: %s", d.Id(), err)
+		} else {
+			log.Printf("[DEBUG] Finished updating InterconnectAttachment %q: %#v", d.Id(), res)
+		}
+
+		err = ComputeOperationWaitTime(
+			config, res, project, "Updating InterconnectAttachment", userAgent,
+			d.Timeout(schema.TimeoutUpdate))
+		if err != nil {
+			return err
+		}
+	}
+	if d.HasChange("interconnect") {
+		obj := make(map[string]interface{})
+
+		interconnectProp, err := expandComputeInterconnectAttachmentInterconnect(d.Get("interconnect"), d, config)
+		if err != nil {
+			return err
+		} else if v, ok := d.GetOkExists("interconnect"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, interconnectProp)) {
+			obj["interconnect"] = interconnectProp
+		}
+
+		url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/interconnectAttachments/{{name}}")
+		if err != nil {
+			return err
+		}
+
+		headers := make(http.Header)
+
+		// err == nil indicates that the billing_project value was found
+		if bp, err := tpgresource.GetBillingProject(d, config); err == nil {
+			billingProject = bp
+		}
+
+		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+			Config:    config,
+			Method:    "PATCH",
 			Project:   billingProject,
 			RawURL:    url,
 			UserAgent: userAgent,
