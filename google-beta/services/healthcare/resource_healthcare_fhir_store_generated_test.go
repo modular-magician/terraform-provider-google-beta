@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -219,6 +220,603 @@ resource "google_bigquery_dataset" "bq_dataset" {
   friendly_name = "test"
   description   = "This is a test description"
   location      = "US"
+  delete_contents_on_destroy = true
+}
+`, context)
+}
+
+func TestAccHealthcareFhirStore_healthcareFhirStoreDeidentifiedStreamConfigExample(t *testing.T) {
+	t.Parallel()
+	resourcemanager.BootstrapIamMembers(t, []resourcemanager.IamMember{
+		{
+			Member: "serviceAccount:service-{project_number}@gcp-sa-healthcare.iam.gserviceaccount.com",
+			Role:   "roles/healthcare.fhirResourceEditor",
+		},
+		{
+			Member: "serviceAccount:service-{project_number}@gcp-sa-healthcare.iam.gserviceaccount.com",
+			Role:   "roles/bigquery.dataEditor",
+		},
+		{
+			Member: "serviceAccount:service-{project_number}@gcp-sa-healthcare.iam.gserviceaccount.com",
+			Role:   "roles/bigquery.jobUser",
+		},
+	})
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"dataset_name":         "tf-test-example-dataset" + randomSuffix,
+		"dest_fhir_store_name": "tf-test-example-dest-fhir-store" + randomSuffix,
+		"fhir_store_name":      "tf-test-example-fhir-store" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"dataset_name":                   "tf-test-example-dataset" + randomSuffix,
+		"dest_fhir_store_name":           "tf-test-example-dest-fhir-store" + randomSuffix,
+		"fhir_store_name":                "tf-test-example-fhir-store" + randomSuffix,
+		"secondary_dest_fhir_store_name": "tf-test-example-dest-fhir-store-b" + randomSuffix,
+		"random_suffix":                  randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"dataset_name":                   "tf-test-example-dataset" + randomSuffix,
+		"dest_fhir_store_name":           "tf-test-example-dest-fhir-store" + randomSuffix,
+		"fhir_store_name":                "tf-test-example-fhir-store" + randomSuffix,
+		"secondary_dest_fhir_store_name": "tf-test-example-dest-fhir-store-b" + randomSuffix,
+		"random_suffix":                  randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"dataset_name":                   "tf-test-example-dataset" + randomSuffix,
+		"dest_fhir_store_name":           "tf-test-example-dest-fhir-store" + randomSuffix,
+		"fhir_store_name":                "tf-test-example-fhir-store" + randomSuffix,
+		"secondary_dest_fhir_store_name": "tf-test-example-dest-fhir-store-b" + randomSuffix,
+		"random_suffix":                  randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"dataset_name":                   "tf-test-example-dataset" + randomSuffix,
+		"dest_fhir_store_name":           "tf-test-example-dest-fhir-store" + randomSuffix,
+		"fhir_store_name":                "tf-test-example-fhir-store" + randomSuffix,
+		"secondary_dest_fhir_store_name": "tf-test-example-dest-fhir-store-b" + randomSuffix,
+		"random_suffix":                  randomSuffix,
+	}
+
+	context_5 := map[string]interface{}{
+		"dataset_name":                   "tf-test-example-dataset" + randomSuffix,
+		"dest_fhir_store_name":           "tf-test-example-dest-fhir-store" + randomSuffix,
+		"fhir_store_name":                "tf-test-example-fhir-store" + randomSuffix,
+		"secondary_dest_fhir_store_name": "tf-test-example-dest-fhir-store-b" + randomSuffix,
+		"random_suffix":                  randomSuffix,
+	}
+
+	context_6 := map[string]interface{}{
+		"dataset_name":                   "tf-test-example-dataset" + randomSuffix,
+		"dest_fhir_store_name":           "tf-test-example-dest-fhir-store" + randomSuffix,
+		"fhir_store_name":                "tf-test-example-fhir-store" + randomSuffix,
+		"secondary_dest_fhir_store_name": "tf-test-example-dest-fhir-store-b" + randomSuffix,
+		"random_suffix":                  randomSuffix,
+	}
+
+	context_7 := map[string]interface{}{
+		"bq_dataset_name":                "tf_test_bq_example_dataset" + randomSuffix,
+		"dataset_name":                   "tf-test-example-dataset" + randomSuffix,
+		"dest_fhir_store_name":           "tf-test-example-dest-fhir-store" + randomSuffix,
+		"fhir_store_name":                "tf-test-example-fhir-store" + randomSuffix,
+		"secondary_dest_fhir_store_name": "tf-test-example-dest-fhir-store-b" + randomSuffix,
+		"random_suffix":                  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckHealthcareFhirStoreDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccHealthcareFhirStore_healthcareFhirStoreDeidentifiedStreamConfigExample(context),
+			},
+			{
+				ResourceName:            "google_healthcare_fhir_store.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dataset", "labels", "self_link", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_healthcare_fhir_store.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccHealthcareFhirStore_healthcareFhirStoreDeidentifiedStreamConfigUpdate1Example(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_healthcare_fhir_store.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_healthcare_fhir_store.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dataset", "labels", "self_link", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_healthcare_fhir_store.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccHealthcareFhirStore_healthcareFhirStoreDeidentifiedStreamConfigUpdate2Example(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_healthcare_fhir_store.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_healthcare_fhir_store.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dataset", "labels", "self_link", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_healthcare_fhir_store.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccHealthcareFhirStore_healthcareFhirStoreDeidentifiedStreamConfigUpdate3Example(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_healthcare_fhir_store.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_healthcare_fhir_store.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dataset", "labels", "self_link", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_healthcare_fhir_store.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccHealthcareFhirStore_healthcareFhirStoreDeidentifiedStreamConfigUpdate4Example(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_healthcare_fhir_store.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_healthcare_fhir_store.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dataset", "labels", "self_link", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_healthcare_fhir_store.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccHealthcareFhirStore_healthcareFhirStoreDeidentifiedStreamConfigUpdate5Example(context_5),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_healthcare_fhir_store.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_healthcare_fhir_store.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dataset", "labels", "self_link", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_healthcare_fhir_store.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccHealthcareFhirStore_healthcareFhirStoreDeidentifiedStreamConfigUpdate6Example(context_6),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_healthcare_fhir_store.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_healthcare_fhir_store.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dataset", "labels", "self_link", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_healthcare_fhir_store.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccHealthcareFhirStore_healthcareFhirStoreDeidentifiedStreamConfigUpdate7Example(context_7),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_healthcare_fhir_store.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_healthcare_fhir_store.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dataset", "labels", "self_link", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_healthcare_fhir_store.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccHealthcareFhirStore_healthcareFhirStoreDeidentifiedStreamConfigExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+# Before adding a deidentified_store_destination, grant roles/healthcare.fhirResourceEditor
+# on the destination store to your project's Cloud Healthcare Service Agent
+# (service-PROJECT_NUMBER@gcp-sa-healthcare.iam.gserviceaccount.com).
+resource "google_healthcare_fhir_store" "default" {
+  name    = "%{fhir_store_name}"
+  dataset = google_healthcare_dataset.dataset.id
+  version = "R4"
+
+  stream_configs {
+    resource_types = ["Patient"]
+    deidentified_store_destination {
+      store = google_healthcare_fhir_store.destination.id
+      config {
+        fhir {
+          default_keep_extensions = true
+          field_metadata_list {
+            paths  = ["Patient.name"]
+            action = "TRANSFORM"
+          }
+        }
+      }
+    }
+  }
+}
+
+resource "google_healthcare_fhir_store" "destination" {
+  name                          = "%{dest_fhir_store_name}"
+  dataset                       = google_healthcare_dataset.dataset.id
+  version                       = "R4"
+  enable_update_create          = true
+  disable_referential_integrity = true
+}
+
+resource "google_healthcare_dataset" "dataset" {
+  name     = "%{dataset_name}"
+  location = "us-central1"
+}
+`, context)
+}
+
+func testAccHealthcareFhirStore_healthcareFhirStoreDeidentifiedStreamConfigUpdate1Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_healthcare_fhir_store" "default" {
+  name    = "%{fhir_store_name}"
+  dataset = google_healthcare_dataset.dataset.id
+  version = "R4"
+
+  stream_configs {
+    resource_types = ["Observation"]
+    deidentified_store_destination {
+      store = google_healthcare_fhir_store.secondary_destination.id
+      config {
+        fhir {
+          default_keep_extensions = false
+          field_metadata_list {
+            paths  = ["Patient.address", "Patient.telecom"]
+            action = "INSPECT_AND_TRANSFORM"
+          }
+        }
+      }
+    }
+  }
+}
+
+resource "google_healthcare_fhir_store" "destination" {
+  name                          = "%{dest_fhir_store_name}"
+  dataset                       = google_healthcare_dataset.dataset.id
+  version                       = "R4"
+  enable_update_create          = true
+  disable_referential_integrity = true
+}
+
+resource "google_healthcare_fhir_store" "secondary_destination" {
+  name                          = "%{secondary_dest_fhir_store_name}"
+  dataset                       = google_healthcare_dataset.dataset.id
+  version                       = "R4"
+  enable_update_create          = true
+  disable_referential_integrity = true
+}
+
+resource "google_healthcare_dataset" "dataset" {
+  name     = "%{dataset_name}"
+  location = "us-central1"
+}
+`, context)
+}
+
+func testAccHealthcareFhirStore_healthcareFhirStoreDeidentifiedStreamConfigUpdate2Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_healthcare_fhir_store" "default" {
+  name    = "%{fhir_store_name}"
+  dataset = google_healthcare_dataset.dataset.id
+  version = "R4"
+
+  stream_configs {
+    resource_types = ["Observation"]
+    deidentified_store_destination {
+      store = google_healthcare_fhir_store.secondary_destination.id
+      config {
+        fhir {
+          field_metadata_list {
+            paths = ["Patient.name"]
+          }
+        }
+      }
+    }
+  }
+}
+
+resource "google_healthcare_fhir_store" "destination" {
+  name                          = "%{dest_fhir_store_name}"
+  dataset                       = google_healthcare_dataset.dataset.id
+  version                       = "R4"
+  enable_update_create          = true
+  disable_referential_integrity = true
+}
+
+resource "google_healthcare_fhir_store" "secondary_destination" {
+  name                          = "%{secondary_dest_fhir_store_name}"
+  dataset                       = google_healthcare_dataset.dataset.id
+  version                       = "R4"
+  enable_update_create          = true
+  disable_referential_integrity = true
+}
+
+resource "google_healthcare_dataset" "dataset" {
+  name     = "%{dataset_name}"
+  location = "us-central1"
+}
+`, context)
+}
+
+func testAccHealthcareFhirStore_healthcareFhirStoreDeidentifiedStreamConfigUpdate3Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_healthcare_fhir_store" "default" {
+  name    = "%{fhir_store_name}"
+  dataset = google_healthcare_dataset.dataset.id
+  version = "R4"
+
+  stream_configs {
+    resource_types = ["Observation"]
+    deidentified_store_destination {
+      store = google_healthcare_fhir_store.secondary_destination.id
+      config {
+        fhir {
+          field_metadata_list {
+            action = "DO_NOT_TRANSFORM"
+          }
+        }
+      }
+    }
+  }
+}
+
+resource "google_healthcare_fhir_store" "destination" {
+  name                          = "%{dest_fhir_store_name}"
+  dataset                       = google_healthcare_dataset.dataset.id
+  version                       = "R4"
+  enable_update_create          = true
+  disable_referential_integrity = true
+}
+
+resource "google_healthcare_fhir_store" "secondary_destination" {
+  name                          = "%{secondary_dest_fhir_store_name}"
+  dataset                       = google_healthcare_dataset.dataset.id
+  version                       = "R4"
+  enable_update_create          = true
+  disable_referential_integrity = true
+}
+
+resource "google_healthcare_dataset" "dataset" {
+  name     = "%{dataset_name}"
+  location = "us-central1"
+}
+`, context)
+}
+
+func testAccHealthcareFhirStore_healthcareFhirStoreDeidentifiedStreamConfigUpdate4Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_healthcare_fhir_store" "default" {
+  name    = "%{fhir_store_name}"
+  dataset = google_healthcare_dataset.dataset.id
+  version = "R4"
+
+  stream_configs {
+    resource_types = ["Observation"]
+    deidentified_store_destination {
+      store = google_healthcare_fhir_store.secondary_destination.id
+      config {
+        fhir {}
+      }
+    }
+  }
+}
+
+resource "google_healthcare_fhir_store" "destination" {
+  name                          = "%{dest_fhir_store_name}"
+  dataset                       = google_healthcare_dataset.dataset.id
+  version                       = "R4"
+  enable_update_create          = true
+  disable_referential_integrity = true
+}
+
+resource "google_healthcare_fhir_store" "secondary_destination" {
+  name                          = "%{secondary_dest_fhir_store_name}"
+  dataset                       = google_healthcare_dataset.dataset.id
+  version                       = "R4"
+  enable_update_create          = true
+  disable_referential_integrity = true
+}
+
+resource "google_healthcare_dataset" "dataset" {
+  name     = "%{dataset_name}"
+  location = "us-central1"
+}
+`, context)
+}
+
+func testAccHealthcareFhirStore_healthcareFhirStoreDeidentifiedStreamConfigUpdate5Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_healthcare_fhir_store" "default" {
+  name    = "%{fhir_store_name}"
+  dataset = google_healthcare_dataset.dataset.id
+  version = "R4"
+
+  stream_configs {
+    resource_types = ["Observation"]
+    deidentified_store_destination {
+      store = google_healthcare_fhir_store.secondary_destination.id
+    }
+  }
+}
+
+resource "google_healthcare_fhir_store" "destination" {
+  name                          = "%{dest_fhir_store_name}"
+  dataset                       = google_healthcare_dataset.dataset.id
+  version                       = "R4"
+  enable_update_create          = true
+  disable_referential_integrity = true
+}
+
+resource "google_healthcare_fhir_store" "secondary_destination" {
+  name                          = "%{secondary_dest_fhir_store_name}"
+  dataset                       = google_healthcare_dataset.dataset.id
+  version                       = "R4"
+  enable_update_create          = true
+  disable_referential_integrity = true
+}
+
+resource "google_healthcare_dataset" "dataset" {
+  name     = "%{dataset_name}"
+  location = "us-central1"
+}
+`, context)
+}
+
+func testAccHealthcareFhirStore_healthcareFhirStoreDeidentifiedStreamConfigUpdate6Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_healthcare_fhir_store" "default" {
+  name    = "%{fhir_store_name}"
+  dataset = google_healthcare_dataset.dataset.id
+  version = "R4"
+
+  stream_configs {
+    resource_types = ["Observation"]
+    deidentified_store_destination {
+      store = google_healthcare_fhir_store.secondary_destination.id
+      config {
+        fhir {
+          default_keep_extensions = false
+        }
+      }
+    }
+  }
+}
+
+resource "google_healthcare_fhir_store" "destination" {
+  name                          = "%{dest_fhir_store_name}"
+  dataset                       = google_healthcare_dataset.dataset.id
+  version                       = "R4"
+  enable_update_create          = true
+  disable_referential_integrity = true
+}
+
+resource "google_healthcare_fhir_store" "secondary_destination" {
+  name                          = "%{secondary_dest_fhir_store_name}"
+  dataset                       = google_healthcare_dataset.dataset.id
+  version                       = "R4"
+  enable_update_create          = true
+  disable_referential_integrity = true
+}
+
+resource "google_healthcare_dataset" "dataset" {
+  name     = "%{dataset_name}"
+  location = "us-central1"
+}
+`, context)
+}
+
+func testAccHealthcareFhirStore_healthcareFhirStoreDeidentifiedStreamConfigUpdate7Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_healthcare_fhir_store" "default" {
+  name    = "%{fhir_store_name}"
+  dataset = google_healthcare_dataset.dataset.id
+  version = "R4"
+
+  stream_configs {
+    resource_types = ["Observation"]
+    bigquery_destination {
+      dataset_uri = "bq://${google_bigquery_dataset.bq_dataset.project}.${google_bigquery_dataset.bq_dataset.dataset_id}"
+      schema_config {
+        recursive_structure_depth = 3
+      }
+    }
+  }
+}
+
+resource "google_healthcare_fhir_store" "destination" {
+  name                          = "%{dest_fhir_store_name}"
+  dataset                       = google_healthcare_dataset.dataset.id
+  version                       = "R4"
+  enable_update_create          = true
+  disable_referential_integrity = true
+}
+
+resource "google_healthcare_fhir_store" "secondary_destination" {
+  name                          = "%{secondary_dest_fhir_store_name}"
+  dataset                       = google_healthcare_dataset.dataset.id
+  version                       = "R4"
+  enable_update_create          = true
+  disable_referential_integrity = true
+}
+
+resource "google_healthcare_dataset" "dataset" {
+  name     = "%{dataset_name}"
+  location = "us-central1"
+}
+
+resource "google_bigquery_dataset" "bq_dataset" {
+  dataset_id                 = "%{bq_dataset_name}"
+  friendly_name              = "test"
+  description                = "This is a test description"
+  location                   = "US"
   delete_contents_on_destroy = true
 }
 `, context)
