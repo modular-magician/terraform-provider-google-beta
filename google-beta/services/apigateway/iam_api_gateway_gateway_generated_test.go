@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -63,6 +64,11 @@ func TestAccApiGatewayGatewayIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccApiGatewayGatewayIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_api_gateway_gateway_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 		},
 	})
@@ -115,6 +121,11 @@ func TestAccApiGatewayGatewayIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccApiGatewayGatewayIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_api_gateway_gateway_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 		},
 	})
