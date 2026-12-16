@@ -1279,8 +1279,14 @@ The following arguments are supported:
 * `source` -
   (Optional)
   The location of the source files to build.
-  One of `storageSource` or `repoSource` must be provided.
+  One of `storage_source`, `repo_source`, `git_source`, `storage_source_manifest`,
+  `connected_repository`, or `developer_connect_config` must be provided.
   Structure is [documented below](#nested_build_source).
+
+* `dependencies` -
+  (Optional)
+  Dependencies that the Cloud Build worker will fetch before executing user steps.
+  Structure is [documented below](#nested_build_dependencies).
 
 * `tags` -
   (Optional)
@@ -1355,6 +1361,26 @@ The following arguments are supported:
   Location of the source in a Google Cloud Source Repository.
   Structure is [documented below](#nested_build_source_repo_source).
 
+* `git_source` -
+  (Optional)
+  Location of the source in any accessible Git repository.
+  Structure is [documented below](#nested_build_source_git_source).
+
+* `storage_source_manifest` -
+  (Optional)
+  Location of the source manifest in Cloud Storage.
+  Structure is [documented below](#nested_build_source_storage_source_manifest).
+
+* `connected_repository` -
+  (Optional)
+  Location of the source in a 2nd-gen Google Cloud Build repository resource.
+  Structure is [documented below](#nested_build_source_connected_repository).
+
+* `developer_connect_config` -
+  (Optional)
+  This config defines the location of a source through Developer Connect.
+  Structure is [documented below](#nested_build_source_developer_connect_config).
+
 
 <a name="nested_build_source_storage_source"></a>The `storage_source` block supports:
 
@@ -1371,6 +1397,11 @@ The following arguments are supported:
   (Optional)
   Google Cloud Storage generation for the object.
   If the generation is omitted, the latest generation will be used
+
+* `source_fetcher` -
+  (Optional)
+  Option to specify the tool to fetch the source file for the build.
+  Possible values are: `GSUTIL`, `GCS_FETCHER`.
 
 <a name="nested_build_source_repo_source"></a>The `repo_source` block supports:
 
@@ -1412,6 +1443,144 @@ The following arguments are supported:
 * `commit_sha` -
   (Optional)
   Explicit commit SHA to build. Exactly one a of branch name, tag, or commit SHA must be provided.
+
+<a name="nested_build_source_git_source"></a>The `git_source` block supports:
+
+* `url` -
+  (Required)
+  Location of the Git repo to build.
+  This will be used as a `git remote`.
+
+* `dir` -
+  (Optional)
+  Directory, relative to the source root, in which to run the build.
+  This must be a relative path. If a step's `dir` is specified and is an absolute path,
+  this value is ignored for that step's execution.
+
+* `revision` -
+  (Optional)
+  The revision to fetch from the Git repository such as a branch, a tag, a commit SHA,
+  or any Git ref. Cloud Build uses `git fetch` to fetch the revision from the Git
+  repository; therefore make sure that the string you provide for `revision` is parsable
+  by the command.
+
+<a name="nested_build_source_storage_source_manifest"></a>The `storage_source_manifest` block supports:
+
+* `bucket` -
+  (Required)
+  Cloud Storage bucket containing the source manifest.
+
+* `object` -
+  (Required)
+  Cloud Storage object containing the source manifest.
+  This object must be a JSON file.
+
+* `generation` -
+  (Optional)
+  Cloud Storage generation for the object.
+  If the generation is omitted, the latest generation will be used.
+
+<a name="nested_build_source_connected_repository"></a>The `connected_repository` block supports:
+
+* `repository` -
+  (Required)
+  Name of the Google Cloud Build repository, formatted as
+  `projects/*/locations/*/connections/*/repositories/*`.
+
+* `dir` -
+  (Optional)
+  Directory, relative to the source root, in which to run the build.
+
+* `revision` -
+  (Required)
+  The revision to fetch from the Git repository such as a branch, a tag, a commit SHA,
+  or any Git ref.
+
+<a name="nested_build_source_developer_connect_config"></a>The `developer_connect_config` block supports:
+
+* `git_repository_link` -
+  (Required)
+  The Developer Connect Git repository link, formatted as
+  `projects/*/locations/*/connections/*/gitRepositoryLinks/*`.
+
+* `dir` -
+  (Required)
+  Directory, relative to the source root, in which to run the build.
+
+* `revision` -
+  (Required)
+  The revision to fetch from the Git repository such as a branch, a tag, a commit SHA,
+  or any Git ref.
+
+<a name="nested_build_dependencies"></a>The `dependencies` block supports:
+
+* `empty` -
+  (Optional)
+  If set to true disable all dependency fetching (ignoring the default source as well).
+
+* `git_source` -
+  (Optional)
+  Represents a git repository as a build dependency.
+  Structure is [documented below](#nested_build_dependencies_git_source).
+
+* `generic_artifact` -
+  (Optional)
+  Represents a generic artifact as a build dependency.
+  Structure is [documented below](#nested_build_dependencies_generic_artifact).
+
+
+<a name="nested_build_dependencies_git_source"></a>The `git_source` block supports:
+
+* `repository` -
+  (Required)
+  The kind of repo (url or dev connect).
+  Structure is [documented below](#nested_build_dependencies_git_source_repository).
+
+* `revision` -
+  (Required)
+  The revision that we will fetch the repo at.
+
+* `recurse_submodules` -
+  (Optional)
+  True if submodules should be fetched too (default false).
+
+* `depth` -
+  (Optional)
+  How much history should be fetched for the build (default 1, -1 for all history).
+
+* `dest_path` -
+  (Required)
+  Where should the files be placed on the worker.
+
+* `fetch_tags` -
+  (Optional)
+  True if remote tags should be fetched too (default false).
+  Note: when depth is 1 (default), git fetch only retrieves tags pointing
+  to commits within the shallow boundary. Set depth to -1 to fetch all
+  historical tags.
+
+
+<a name="nested_build_dependencies_git_source_repository"></a>The `repository` block supports:
+
+* `url` -
+  (Optional)
+  Location of the Git repository.
+
+* `developer_connect` -
+  (Optional)
+  The Developer Connect Git repository link formatted as
+  `projects/*/locations/*/connections/*/gitRepositoryLinks/*`.
+
+<a name="nested_build_dependencies_generic_artifact"></a>The `generic_artifact` block supports:
+
+* `resource` -
+  (Required)
+  The location to download the artifact files from.
+  Ex: `projects/p1/locations/us/repositories/r1/packages/p1/versions/v1`.
+
+* `dest_path` -
+  (Required)
+  Where the artifact files should be placed on the worker.
 
 <a name="nested_build_secret"></a>The `secret` block supports:
 
