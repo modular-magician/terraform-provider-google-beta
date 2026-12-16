@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -68,6 +69,11 @@ func TestAccCloudRunV2WorkerPoolIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccCloudRunV2WorkerPoolIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_run_v2_worker_pool_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_cloud_run_v2_worker_pool_iam_binding.foo",
@@ -142,6 +148,11 @@ func TestAccCloudRunV2WorkerPoolIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccCloudRunV2WorkerPoolIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_run_v2_worker_pool_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_cloud_run_v2_worker_pool_iam_policy.foo",

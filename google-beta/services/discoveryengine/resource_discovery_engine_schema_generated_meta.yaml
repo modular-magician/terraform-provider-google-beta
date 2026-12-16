@@ -17,5 +17,7 @@ fields:
     - api_field: name
     - field: schema_id
       provider_only: true
+    - api_field: structSchema
+      json: true
     - field: deletion_policy
       provider_only: true
