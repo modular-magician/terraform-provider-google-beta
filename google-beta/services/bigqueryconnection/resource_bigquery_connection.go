@@ -475,6 +475,54 @@ For AlloyDB, this is in the format of
 								},
 							},
 						},
+						"tls": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `TLS configuration options for the connector.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"mode": {
+										Type:         schema.TypeString,
+										Required:     true,
+										ValidateFunc: verify.ValidateEnum([]string{"DISABLE", "ENCRYPT_VERIFY_NONE", "ENCRYPT_VERIFY_CA", "ENCRYPT_VERIFY_CA_AND_HOST"}),
+										Description: `The mode of TLS configuration.
+'DISABLE' disables TLS; 'ENCRYPT_VERIFY_NONE' encrypts traffic without verifying
+the server certificate; 'ENCRYPT_VERIFY_CA' verifies the server certificate;
+'ENCRYPT_VERIFY_CA_AND_HOST' verifies both the server certificate and hostname. Possible values: ["DISABLE", "ENCRYPT_VERIFY_NONE", "ENCRYPT_VERIFY_CA", "ENCRYPT_VERIFY_CA_AND_HOST"]`,
+									},
+									"private_pki": {
+										Type:     schema.TypeList,
+										Optional: true,
+										Description: `Uses a Private PKI with custom trusted certificates to verify the server certificate.
+Only allowed when 'mode' is 'ENCRYPT_VERIFY_CA' or 'ENCRYPT_VERIFY_CA_AND_HOST'.
+Cannot be specified together with 'web_pki'.`,
+										MaxItems: 1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"trusted_certificates_pem": {
+													Type:        schema.TypeString,
+													Optional:    true,
+													Description: `A PEM-encoded list of certificates to trust when verifying the server certificate.`,
+												},
+											},
+										},
+										ConflictsWith: []string{"configuration.0.tls.0.web_pki"},
+									},
+									"web_pki": {
+										Type:     schema.TypeList,
+										Optional: true,
+										Description: `Uses the Web PKI (publicly trusted certificate authorities) to verify the server certificate.
+Cannot be specified together with 'private_pki'.`,
+										MaxItems: 1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{},
+										},
+										ConflictsWith: []string{"configuration.0.tls.0.private_pki"},
+									},
+								},
+							},
+						},
 					},
 				},
 				ExactlyOneOf: []string{"aws", "azure", "cloud_resource", "cloud_spanner", "cloud_sql", "configuration", "salesforce_data_cloud", "spark"},
@@ -1533,6 +1581,8 @@ func flattenBigqueryConnectionConnectionConfiguration(v interface{}, d *schema.R
 		flattenBigqueryConnectionConnectionConfigurationNetwork(original["network"], d, config)
 	transformed["asset"] =
 		flattenBigqueryConnectionConnectionConfigurationAsset(original["asset"], d, config)
+	transformed["tls"] =
+		flattenBigqueryConnectionConnectionConfigurationTls(original["tls"], d, config)
 	return []interface{}{transformed}
 }
 func flattenBigqueryConnectionConnectionConfigurationConnectorId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1653,6 +1703,52 @@ func flattenBigqueryConnectionConnectionConfigurationAssetDatabase(v interface{}
 }
 
 func flattenBigqueryConnectionConnectionConfigurationAssetGoogleCloudResource(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigqueryConnectionConnectionConfigurationTls(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["mode"] =
+		flattenBigqueryConnectionConnectionConfigurationTlsMode(original["mode"], d, config)
+	transformed["web_pki"] =
+		flattenBigqueryConnectionConnectionConfigurationTlsWebPki(original["webPki"], d, config)
+	transformed["private_pki"] =
+		flattenBigqueryConnectionConnectionConfigurationTlsPrivatePki(original["privatePki"], d, config)
+	return []interface{}{transformed}
+}
+func flattenBigqueryConnectionConnectionConfigurationTlsMode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigqueryConnectionConnectionConfigurationTlsWebPki(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	return []interface{}{transformed}
+}
+
+func flattenBigqueryConnectionConnectionConfigurationTlsPrivatePki(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["trusted_certificates_pem"] =
+		flattenBigqueryConnectionConnectionConfigurationTlsPrivatePkiTrustedCertificatesPem(original["trustedCertificatesPem"], d, config)
+	return []interface{}{transformed}
+}
+func flattenBigqueryConnectionConnectionConfigurationTlsPrivatePkiTrustedCertificatesPem(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2268,6 +2364,13 @@ func expandBigqueryConnectionConnectionConfiguration(v interface{}, d tpgresourc
 		transformed["asset"] = transformedAsset
 	}
 
+	transformedTls, err := expandBigqueryConnectionConnectionConfigurationTls(original["tls"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTls); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["tls"] = transformedTls
+	}
+
 	return transformed, nil
 }
 
@@ -2486,6 +2589,90 @@ func expandBigqueryConnectionConnectionConfigurationAssetDatabase(v interface{},
 }
 
 func expandBigqueryConnectionConnectionConfigurationAssetGoogleCloudResource(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigqueryConnectionConnectionConfigurationTls(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedMode, err := expandBigqueryConnectionConnectionConfigurationTlsMode(original["mode"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMode); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["mode"] = transformedMode
+	}
+
+	transformedWebPki, err := expandBigqueryConnectionConnectionConfigurationTlsWebPki(original["web_pki"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["webPki"] = transformedWebPki
+	}
+
+	transformedPrivatePki, err := expandBigqueryConnectionConnectionConfigurationTlsPrivatePki(original["private_pki"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPrivatePki); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["privatePki"] = transformedPrivatePki
+	}
+
+	return transformed, nil
+}
+
+func expandBigqueryConnectionConnectionConfigurationTlsMode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigqueryConnectionConnectionConfigurationTlsWebPki(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	transformed := make(map[string]interface{})
+
+	return transformed, nil
+}
+
+func expandBigqueryConnectionConnectionConfigurationTlsPrivatePki(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedTrustedCertificatesPem, err := expandBigqueryConnectionConnectionConfigurationTlsPrivatePkiTrustedCertificatesPem(original["trusted_certificates_pem"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTrustedCertificatesPem); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["trustedCertificatesPem"] = transformedTrustedCertificatesPem
+	}
+
+	return transformed, nil
+}
+
+func expandBigqueryConnectionConnectionConfigurationTlsPrivatePkiTrustedCertificatesPem(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
