@@ -8,14 +8,27 @@ api_version: v2beta1
 api_resource_type_kind: SipTrunk
 fields:
     - api_field: connections.connectionId
+    - api_field: connections.errorDetails.certificateState
     - api_field: connections.errorDetails.code
+    - api_field: connections.errorDetails.errorMessage
     - api_field: connections.errorDetails.message
     - api_field: connections.state
     - api_field: connections.updateTime
     - api_field: displayName
     - api_field: expectedHostname
+    - api_field: googleRootCertFile
     - field: location
       provider_only: true
     - api_field: name
+    - api_field: peerHostnames.connectionState
+    - api_field: peerHostnames.enabledSipPing
+    - api_field: peerHostnames.errorDetails.certificateState
+    - api_field: peerHostnames.errorDetails.errorMessage
+    - api_field: peerHostnames.peerHostname
+    - api_field: peerHostnames.peerSocketAddress
+    - api_field: peerHostnames.pingInterval
+    - api_field: peerHostnames.probeDetails.initTime
+    - api_field: peerHostnames.probeDetails.optionsLatency
+    - api_field: peerHostnames.probeDetails.probeStatus
     - field: deletion_policy
       provider_only: true

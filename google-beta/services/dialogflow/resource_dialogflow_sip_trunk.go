@@ -150,6 +150,12 @@ func ResourceDialogflowSipTrunk() *schema.Resource {
 				Optional:    true,
 				Description: `Optional. Human-readable alias for this trunk.`,
 			},
+			"google_root_cert_file": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ValidateFunc: verify.ValidateEnum([]string{"EXTERNAL_PRIVATE_CA", ""}),
+				Description:  `The root certificate file to use for this SIP trunk. Possible values: ["EXTERNAL_PRIVATE_CA"]`,
+			},
 			"connections": {
 				Type:        schema.TypeList,
 				Computed:    true,
@@ -167,10 +173,22 @@ func ResourceDialogflowSipTrunk() *schema.Resource {
 							Description: `Output only. The error details of the connection.`,
 							Elem: &schema.Resource{
 								Schema: map[string]*schema.Schema{
+									"certificate_state": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `The status of the certificate authentication.
+Possible values are: 'CERTIFICATE_STATE_UNSPECIFIED', 'CERTIFICATE_VALID', 'CERTIFICATE_INVALID', 'CERTIFICATE_EXPIRED', 'CERTIFICATE_HOSTNAME_NOT_FOUND', 'CERTIFICATE_UNAUTHENTICATED', 'CERTIFICATE_TRUST_STORE_NOT_FOUND', 'CERTIFICATE_HOSTNAME_INVALID_FORMAT', 'CERTIFICATE_QUOTA_EXCEEDED'.
+See the [API documentation](https://cloud.google.com/dialogflow/es/docs/reference/rest/v2/projects.locations.sipTrunks#CertificateState) for details.`,
+									},
 									"code": {
 										Type:        schema.TypeString,
 										Computed:    true,
 										Description: `Output only. The error code.`,
+									},
+									"error_message": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `The error message provided from SIP trunking auth service.`,
 									},
 									"message": {
 										Type:        schema.TypeString,
@@ -197,6 +215,89 @@ func ResourceDialogflowSipTrunk() *schema.Resource {
 				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `Identifier. The unique identifier of the SIP trunk.`,
+			},
+			"peer_hostnames": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `Peer hostnames of the SIP trunk.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"connection_state": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `State of the connection.
+Possible values are: 'CONNECTION_STATE_UNSPECIFIED', 'CONNECTED', 'DISCONNECTED', 'AUTHENTICATION_FAILED', 'KEEPALIVE'.
+See the [API documentation](https://cloud.google.com/dialogflow/es/docs/reference/rest/v2/projects.locations.sipTrunks#ConnectionState) for details.`,
+						},
+						"enabled_sip_ping": {
+							Type:        schema.TypeBool,
+							Computed:    true,
+							Description: `Peer hostname enabled for SIP ping.`,
+						},
+						"error_details": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `The error details for the connection. Only populated when authentication errors occur.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"certificate_state": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `The status of the certificate authentication.
+Possible values are: 'HOSTNAME_CERTIFICATE_STATE_UNSPECIFIED', 'VALID', 'INVALID', 'EXPIRED', 'HOSTNAME_NOT_FOUND', 'UNAUTHENTICATED', 'TRUST_STORE_NOT_FOUND', 'HOSTNAME_INVALID_FORMAT', 'QUOTA_EXCEEDED'.
+See the [API documentation](https://cloud.google.com/dialogflow/es/docs/reference/rest/v2/projects.locations.sipTrunks#HostnameCertificateState) for details.`,
+									},
+									"error_message": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `The error message provided from SIP trunking auth service.`,
+									},
+								},
+							},
+						},
+						"peer_hostname": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Peer hostname name.`,
+						},
+						"peer_socket_address": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The peer socket address of the partner SBC pinged.`,
+						},
+						"ping_interval": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `How often the SIP ping should occur.`,
+						},
+						"probe_details": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `The details from the options probe.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"init_time": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `When the options probe was started.`,
+									},
+									"options_latency": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `Duration between OPTIONS send and OPTIONS 200 received.`,
+									},
+									"probe_status": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `Result of the probe.
+Possible values are: 'PROBE_STATUS_UNSPECIFIED', 'PROBE_STATUS_SUCCESS', 'PROBE_STATUS_FAILED'.
+See the [API documentation](https://cloud.google.com/dialogflow/es/docs/reference/rest/v2/projects.locations.sipTrunks#ProbeStatus) for details.`,
+									},
+								},
+							},
+						},
+					},
+				},
 			},
 			"project": {
 				Type:     schema.TypeString,
@@ -240,6 +341,12 @@ func resourceDialogflowSipTrunkCreate(d *schema.ResourceData, meta interface{}) 
 		return err
 	} else if v, ok := d.GetOkExists("display_name"); !tpgresource.IsEmptyValue(reflect.ValueOf(displayNameProp)) && (ok || !reflect.DeepEqual(v, displayNameProp)) {
 		obj["displayName"] = displayNameProp
+	}
+	googleRootCertFileProp, err := expandDialogflowSipTrunkGoogleRootCertFile(d.Get("google_root_cert_file"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("google_root_cert_file"); !tpgresource.IsEmptyValue(reflect.ValueOf(googleRootCertFileProp)) && (ok || !reflect.DeepEqual(v, googleRootCertFileProp)) {
+		obj["googleRootCertFile"] = googleRootCertFileProp
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/sipTrunks")
@@ -457,6 +564,12 @@ func resourceDialogflowSipTrunkUpdate(d *schema.ResourceData, meta interface{}) 
 	} else if v, ok := d.GetOkExists("display_name"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, displayNameProp)) {
 		obj["displayName"] = displayNameProp
 	}
+	googleRootCertFileProp, err := expandDialogflowSipTrunkGoogleRootCertFile(d.Get("google_root_cert_file"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("google_root_cert_file"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, googleRootCertFileProp)) {
+		obj["googleRootCertFile"] = googleRootCertFileProp
+	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"{{name}}")
 	if err != nil {
@@ -473,6 +586,10 @@ func resourceDialogflowSipTrunkUpdate(d *schema.ResourceData, meta interface{}) 
 
 	if d.HasChange("display_name") {
 		updateMask = append(updateMask, "displayName")
+	}
+
+	if d.HasChange("google_root_cert_file") {
+		updateMask = append(updateMask, "googleRootCertFile")
 	}
 	// updateMask is a URL parameter but not present in the schema, so ReplaceVars
 	// won't set it
@@ -686,6 +803,10 @@ func flattenDialogflowSipTrunkConnectionsErrorDetails(v interface{}, d *schema.R
 		flattenDialogflowSipTrunkConnectionsErrorDetailsCode(original["code"], d, config)
 	transformed["message"] =
 		flattenDialogflowSipTrunkConnectionsErrorDetailsMessage(original["message"], d, config)
+	transformed["certificate_state"] =
+		flattenDialogflowSipTrunkConnectionsErrorDetailsCertificateState(original["certificateState"], d, config)
+	transformed["error_message"] =
+		flattenDialogflowSipTrunkConnectionsErrorDetailsErrorMessage(original["errorMessage"], d, config)
 	return []interface{}{transformed}
 }
 func flattenDialogflowSipTrunkConnectionsErrorDetailsCode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -696,11 +817,124 @@ func flattenDialogflowSipTrunkConnectionsErrorDetailsMessage(v interface{}, d *s
 	return v
 }
 
+func flattenDialogflowSipTrunkConnectionsErrorDetailsCertificateState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowSipTrunkConnectionsErrorDetailsErrorMessage(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowSipTrunkGoogleRootCertFile(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowSipTrunkPeerHostnames(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"peer_hostname":       flattenDialogflowSipTrunkPeerHostnamesPeerHostname(original["peerHostname"], d, config),
+			"enabled_sip_ping":    flattenDialogflowSipTrunkPeerHostnamesEnabledSipPing(original["enabledSipPing"], d, config),
+			"ping_interval":       flattenDialogflowSipTrunkPeerHostnamesPingInterval(original["pingInterval"], d, config),
+			"peer_socket_address": flattenDialogflowSipTrunkPeerHostnamesPeerSocketAddress(original["peerSocketAddress"], d, config),
+			"probe_details":       flattenDialogflowSipTrunkPeerHostnamesProbeDetails(original["probeDetails"], d, config),
+			"connection_state":    flattenDialogflowSipTrunkPeerHostnamesConnectionState(original["connectionState"], d, config),
+			"error_details":       flattenDialogflowSipTrunkPeerHostnamesErrorDetails(original["errorDetails"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenDialogflowSipTrunkPeerHostnamesPeerHostname(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowSipTrunkPeerHostnamesEnabledSipPing(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowSipTrunkPeerHostnamesPingInterval(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowSipTrunkPeerHostnamesPeerSocketAddress(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowSipTrunkPeerHostnamesProbeDetails(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["options_latency"] =
+		flattenDialogflowSipTrunkPeerHostnamesProbeDetailsOptionsLatency(original["optionsLatency"], d, config)
+	transformed["probe_status"] =
+		flattenDialogflowSipTrunkPeerHostnamesProbeDetailsProbeStatus(original["probeStatus"], d, config)
+	transformed["init_time"] =
+		flattenDialogflowSipTrunkPeerHostnamesProbeDetailsInitTime(original["initTime"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowSipTrunkPeerHostnamesProbeDetailsOptionsLatency(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowSipTrunkPeerHostnamesProbeDetailsProbeStatus(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowSipTrunkPeerHostnamesProbeDetailsInitTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowSipTrunkPeerHostnamesConnectionState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowSipTrunkPeerHostnamesErrorDetails(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["certificate_state"] =
+		flattenDialogflowSipTrunkPeerHostnamesErrorDetailsCertificateState(original["certificateState"], d, config)
+	transformed["error_message"] =
+		flattenDialogflowSipTrunkPeerHostnamesErrorDetailsErrorMessage(original["errorMessage"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowSipTrunkPeerHostnamesErrorDetailsCertificateState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowSipTrunkPeerHostnamesErrorDetailsErrorMessage(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandDialogflowSipTrunkExpectedHostname(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
 func expandDialogflowSipTrunkDisplayName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowSipTrunkGoogleRootCertFile(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -725,6 +959,12 @@ func ResourceDialogflowSipTrunkFlatten(d *schema.ResourceData, meta interface{},
 		return fmt.Errorf("Error reading SipTrunk: %s", err)
 	}
 	if err = d.Set("connections", flattenDialogflowSipTrunkConnections(res["connections"], d, config)); err != nil {
+		return fmt.Errorf("Error reading SipTrunk: %s", err)
+	}
+	if err = d.Set("google_root_cert_file", flattenDialogflowSipTrunkGoogleRootCertFile(res["googleRootCertFile"], d, config)); err != nil {
+		return fmt.Errorf("Error reading SipTrunk: %s", err)
+	}
+	if err = d.Set("peer_hostnames", flattenDialogflowSipTrunkPeerHostnames(res["peerHostnames"], d, config)); err != nil {
 		return fmt.Errorf("Error reading SipTrunk: %s", err)
 	}
 

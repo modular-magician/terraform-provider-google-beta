@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -60,8 +61,21 @@ func TestAccDialogflowSipTrunk_dialogflowSipTrunkBasicExample(t *testing.T) {
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"trunk_name":    "tf-test-basic-trunk" + randomSuffix,
-		"random_suffix": randomSuffix,
+		"google_root_cert_file": "EXTERNAL_PRIVATE_CA",
+		"trunk_name":            "tf-test-basic-trunk" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"google_root_cert_file": nil,
+		"trunk_name":            "tf-test-basic-trunk" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"google_root_cert_file": "EXTERNAL_PRIVATE_CA",
+		"trunk_name":            "tf-test-basic-trunk" + randomSuffix,
+		"random_suffix":         randomSuffix,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -84,6 +98,46 @@ func TestAccDialogflowSipTrunk_dialogflowSipTrunkBasicExample(t *testing.T) {
 				ExpectNonEmptyPlan: true,
 				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
 			},
+			{
+				Config: testAccDialogflowSipTrunk_dialogflowSipTrunkBasicExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_sip_trunk.basic_trunk", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_sip_trunk.basic_trunk",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_dialogflow_sip_trunk.basic_trunk",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowSipTrunk_dialogflowSipTrunkBasicExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_sip_trunk.basic_trunk", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_sip_trunk.basic_trunk",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_dialogflow_sip_trunk.basic_trunk",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
 		},
 	})
 }
@@ -91,8 +145,9 @@ func TestAccDialogflowSipTrunk_dialogflowSipTrunkBasicExample(t *testing.T) {
 func testAccDialogflowSipTrunk_dialogflowSipTrunkBasicExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_dialogflow_sip_trunk" "basic_trunk" {
-  display_name = "%{trunk_name}"
-  location     = "europe-west3"
+  display_name          = "%{trunk_name}"
+  location              = "europe-west3"
+  google_root_cert_file = "%{google_root_cert_file}"
   expected_hostname = [
     "%{trunk_name}.example.com"
   ]

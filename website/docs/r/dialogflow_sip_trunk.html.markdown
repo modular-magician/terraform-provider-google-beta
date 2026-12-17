@@ -39,8 +39,9 @@ To get more information about SipTrunk, see:
 
 ```hcl
 resource "google_dialogflow_sip_trunk" "basic_trunk" {
-  display_name = "basic-trunk"
-  location     = "europe-west3"
+  display_name          = "basic-trunk"
+  location              = "europe-west3"
+  google_root_cert_file = "EXTERNAL_PRIVATE_CA"
   expected_hostname = [
     "basic-trunk.example.com"
   ]
@@ -65,6 +66,11 @@ The following arguments are supported:
   (Optional)
   Optional. Human-readable alias for this trunk.
 
+* `google_root_cert_file` -
+  (Optional)
+  The root certificate file to use for this SIP trunk.
+  Possible values are: `EXTERNAL_PRIVATE_CA`.
+
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
 
@@ -88,6 +94,10 @@ In addition to the arguments listed above, the following computed attributes are
 * `connections` -
   Output only. The connections of the SIP trunk.
   Structure is [documented below](#nested_connections).
+
+* `peer_hostnames` -
+  Peer hostnames of the SIP trunk.
+  Structure is [documented below](#nested_peer_hostnames).
 
 
 <a name="nested_connections"></a>The `connections` block contains:
@@ -119,6 +129,79 @@ In addition to the arguments listed above, the following computed attributes are
 * `message` -
   (Output)
   Output only. The error message.
+
+* `certificate_state` -
+  (Output)
+  The status of the certificate authentication.
+  Possible values are: `CERTIFICATE_STATE_UNSPECIFIED`, `CERTIFICATE_VALID`, `CERTIFICATE_INVALID`, `CERTIFICATE_EXPIRED`, `CERTIFICATE_HOSTNAME_NOT_FOUND`, `CERTIFICATE_UNAUTHENTICATED`, `CERTIFICATE_TRUST_STORE_NOT_FOUND`, `CERTIFICATE_HOSTNAME_INVALID_FORMAT`, `CERTIFICATE_QUOTA_EXCEEDED`.
+  See the [API documentation](https://cloud.google.com/dialogflow/es/docs/reference/rest/v2/projects.locations.sipTrunks#CertificateState) for details.
+
+* `error_message` -
+  (Output)
+  The error message provided from SIP trunking auth service.
+
+<a name="nested_peer_hostnames"></a>The `peer_hostnames` block contains:
+
+* `peer_hostname` -
+  (Output)
+  Peer hostname name.
+
+* `enabled_sip_ping` -
+  (Output)
+  Peer hostname enabled for SIP ping.
+
+* `ping_interval` -
+  (Output)
+  How often the SIP ping should occur.
+
+* `peer_socket_address` -
+  (Output)
+  The peer socket address of the partner SBC pinged.
+
+* `probe_details` -
+  (Output)
+  The details from the options probe.
+  Structure is [documented below](#nested_peer_hostnames_probe_details).
+
+* `connection_state` -
+  (Output)
+  State of the connection.
+  Possible values are: `CONNECTION_STATE_UNSPECIFIED`, `CONNECTED`, `DISCONNECTED`, `AUTHENTICATION_FAILED`, `KEEPALIVE`.
+  See the [API documentation](https://cloud.google.com/dialogflow/es/docs/reference/rest/v2/projects.locations.sipTrunks#ConnectionState) for details.
+
+* `error_details` -
+  (Output)
+  The error details for the connection. Only populated when authentication errors occur.
+  Structure is [documented below](#nested_peer_hostnames_error_details).
+
+
+<a name="nested_peer_hostnames_probe_details"></a>The `probe_details` block contains:
+
+* `options_latency` -
+  (Output)
+  Duration between OPTIONS send and OPTIONS 200 received.
+
+* `probe_status` -
+  (Output)
+  Result of the probe.
+  Possible values are: `PROBE_STATUS_UNSPECIFIED`, `PROBE_STATUS_SUCCESS`, `PROBE_STATUS_FAILED`.
+  See the [API documentation](https://cloud.google.com/dialogflow/es/docs/reference/rest/v2/projects.locations.sipTrunks#ProbeStatus) for details.
+
+* `init_time` -
+  (Output)
+  When the options probe was started.
+
+<a name="nested_peer_hostnames_error_details"></a>The `error_details` block contains:
+
+* `certificate_state` -
+  (Output)
+  The status of the certificate authentication.
+  Possible values are: `HOSTNAME_CERTIFICATE_STATE_UNSPECIFIED`, `VALID`, `INVALID`, `EXPIRED`, `HOSTNAME_NOT_FOUND`, `UNAUTHENTICATED`, `TRUST_STORE_NOT_FOUND`, `HOSTNAME_INVALID_FORMAT`, `QUOTA_EXCEEDED`.
+  See the [API documentation](https://cloud.google.com/dialogflow/es/docs/reference/rest/v2/projects.locations.sipTrunks#HostnameCertificateState) for details.
+
+* `error_message` -
+  (Output)
+  The error message provided from SIP trunking auth service.
 
 ## Timeouts
 
