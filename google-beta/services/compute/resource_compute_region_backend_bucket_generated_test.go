@@ -67,6 +67,8 @@ func TestAccComputeRegionBackendBucket_regionBackendBucketBasicExample(t *testin
 		"random_suffix":       randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendBuckets", compute.ComputeRegionBackendBucketApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -120,6 +122,8 @@ func TestAccComputeRegionBackendBucket_regionBackendBucketInternalLbExample(t *t
 		"bucket_name":         "tf-test-regional-internal-bucket" + randomSuffix,
 		"random_suffix":       randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendBuckets", compute.ComputeRegionBackendBucketApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -185,6 +189,8 @@ func TestAccComputeRegionBackendBucket_regionBackendBucketExternalLbExample(t *t
 		"bucket_name":         "tf-test-regional-external-bucket" + randomSuffix,
 		"random_suffix":       randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendBuckets", compute.ComputeRegionBackendBucketApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -265,6 +271,8 @@ func TestAccComputeRegionBackendBucket_regionBackendBucketUpdateExample(t *testi
 		"random_suffix":       randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendBuckets", compute.ComputeRegionBackendBucketApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -339,7 +347,7 @@ func testAccCheckComputeRegionBackendBucketDestroyProducer(t *testing.T) func(s 
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/backendBuckets/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/backendBuckets/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -351,11 +359,12 @@ func testAccCheckComputeRegionBackendBucketDestroyProducer(t *testing.T) func(s 
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeRegionBackendBucketApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeRegionBackendBucket still exists at %s", url)

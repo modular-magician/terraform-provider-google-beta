@@ -341,6 +341,43 @@ func dataConnectorEntityConfigsEqual(oldEntity, newEntity dataConnectorEntityCon
 	return reflect.DeepEqual(oldEntity.keyPropertyMappings, newEntity.keyPropertyMappings)
 }
 
+// isDataConnectorImportRead reports whether Read is running immediately after
+// ImportState rather than during Create, Update, or Refresh of an already-managed
+// resource. It inspects RawConfig and RawState instead of collection_display_name
+// so it remains accurate even if collection_display_name is populated on import.
+func isDataConnectorImportRead(d *schema.ResourceData) bool {
+	// ApplyResourceChange (Create and Update) populates RawConfig with the HCL
+	// configuration before calling Create/Update and any trailing Read.
+	if rawCfg := d.GetRawConfig(); !rawCfg.IsNull() {
+		return false
+	}
+
+	// ReadResource populates RawState with the immutable prior state before
+	// flattening runs any d.Set calls. On Refresh/Plan of an existing resource,
+	// required attribute data_source is already set in RawState; immediately after
+	// ImportState, only id and import-URL parameters (project, location,
+	// collection_id) are populated, so data_source is null.
+	rawState := d.GetRawState()
+	if !rawState.IsNull() {
+		rawState, _ = rawState.UnmarkDeep()
+		if !rawState.IsKnown() {
+			return false
+		}
+		if rawState.Type().IsObjectType() && rawState.Type().HasAttribute("data_source") {
+			ds := rawState.GetAttr("data_source")
+			if ds.IsNull() {
+				return true
+			}
+			return ds.IsKnown() && ds.Type() == cty.String && ds.AsString() == ""
+		}
+		return false
+	}
+
+	// Direct unit tests that construct ResourceData via Resource.Data(nil) have
+	// neither RawConfig nor RawState; treat them as an import read.
+	return true
+}
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -481,6 +518,7 @@ Generally available (GA) connectors:
 *   'outlook'
 *   'confluence'
 *   'jira'
+*   'msft'
 *   'servicenow'
 *   'sharepoint'
 
@@ -1608,6 +1646,159 @@ func flattenDiscoveryEngineDataConnectorDataSourceVersion(v interface{}, d *sche
 	return v // let terraform core handle it otherwise
 }
 
+func flattenDiscoveryEngineDataConnectorParams(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	var stateMap map[string]interface{}
+	if raw, ok := d.Get("params").(map[string]interface{}); ok {
+		stateMap = raw
+	}
+	stateJSON, _ := d.Get("json_params").(string)
+
+	// Keep the map attribute unset when the JSON-string sibling is configured in state.
+	if stateJSON != "" {
+		return nil
+	}
+
+	var apiMap map[string]interface{}
+	switch val := v.(type) {
+	case map[string]interface{}:
+		apiMap = val
+	case string:
+		if val != "" {
+			_ = json.Unmarshal([]byte(val), &apiMap)
+		}
+	}
+
+	// Read / Refresh when already configured in state: update keys returned by GET
+	// for drift detection while preserving write-only credential keys omitted by GET.
+	if len(stateMap) > 0 {
+		merged := make(map[string]interface{}, len(stateMap))
+		for k, priorVal := range stateMap {
+			if apiVal, ok := apiMap[k]; ok && apiVal != nil {
+				if strVal, ok := apiVal.(string); ok {
+					merged[k] = strVal
+				} else if b, err := json.Marshal(apiVal); err == nil {
+					merged[k] = string(b)
+				} else {
+					merged[k] = priorVal
+				}
+			} else {
+				merged[k] = priorVal
+			}
+		}
+		return merged
+	}
+
+	// Do not populate server-defaulted or server-mirrored keys into an already-managed
+	// resource that intentionally left this attribute unset/empty.
+	if !isDataConnectorImportRead(d) {
+		return nil
+	}
+
+	// Import path (neither map nor JSON string is set in prior state):
+	// populate the map when all non-nil API values are strings; otherwise defer to
+	// the JSON-string sibling so non-string JSON types are preserved accurately.
+	if len(apiMap) == 0 {
+		return nil
+	}
+	imported := make(map[string]interface{}, len(apiMap))
+	for k, apiVal := range apiMap {
+		if apiVal == nil {
+			continue
+		}
+		strVal, ok := apiVal.(string)
+		if !ok {
+			return nil
+		}
+		imported[k] = strVal
+	}
+	if len(imported) == 0 {
+		return nil
+	}
+	return imported
+}
+
+func flattenDiscoveryEngineDataConnectorJsonParams(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	var stateMap map[string]interface{}
+	if raw, ok := d.Get("params").(map[string]interface{}); ok {
+		stateMap = raw
+	}
+	stateJSON, _ := d.Get("json_params").(string)
+
+	// Keep the JSON-string attribute unset when the map sibling is configured in state.
+	if len(stateMap) > 0 {
+		return nil
+	}
+
+	var apiMap map[string]interface{}
+	switch val := v.(type) {
+	case map[string]interface{}:
+		apiMap = val
+	case string:
+		if val != "" {
+			_ = json.Unmarshal([]byte(val), &apiMap)
+		}
+	}
+
+	// Read / Refresh when already configured in state: update keys returned by GET
+	// for drift detection while preserving write-only credential keys omitted by GET.
+	if stateJSON != "" {
+		if len(apiMap) == 0 {
+			return stateJSON
+		}
+		var stateObj map[string]interface{}
+		if err := json.Unmarshal([]byte(stateJSON), &stateObj); err != nil {
+			return stateJSON
+		}
+		mergedObj := make(map[string]interface{}, len(stateObj))
+		for k, priorVal := range stateObj {
+			if apiVal, ok := apiMap[k]; ok && apiVal != nil {
+				mergedObj[k] = apiVal
+			} else {
+				mergedObj[k] = priorVal
+			}
+		}
+		if reflect.DeepEqual(stateObj, mergedObj) {
+			return stateJSON
+		}
+		b, err := json.Marshal(mergedObj)
+		if err != nil {
+			return stateJSON
+		}
+		return string(b)
+	}
+
+	// Do not populate server-defaulted or server-mirrored keys into an already-managed
+	// resource that intentionally left this attribute unset/empty.
+	if !isDataConnectorImportRead(d) {
+		return nil
+	}
+
+	// Import path (neither map nor JSON string is set in prior state):
+	// populate the JSON-string attribute only when the API response contains
+	// non-string JSON values that cannot be represented in the string TypeMap sibling.
+	if len(apiMap) == 0 {
+		return nil
+	}
+	hasNonString := false
+	for _, apiVal := range apiMap {
+		if apiVal == nil {
+			continue
+		}
+		if _, ok := apiVal.(string); !ok {
+			hasNonString = true
+			break
+		}
+	}
+	if !hasNonString {
+		return nil
+	}
+	b, err := json.Marshal(apiMap)
+	if err != nil {
+		return nil
+	}
+	return string(b)
+}
+
 func flattenDiscoveryEngineDataConnectorRefreshInterval(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -1738,11 +1929,167 @@ func flattenDiscoveryEngineDataConnectorActionConfig(v interface{}, d *schema.Re
 	return []interface{}{transformed}
 }
 func flattenDiscoveryEngineDataConnectorActionConfigActionParams(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return d.Get("action_config.0.action_params")
+	var stateMap map[string]interface{}
+	if raw, ok := d.Get("action_config.0.action_params").(map[string]interface{}); ok {
+		stateMap = raw
+	}
+	stateJSON, _ := d.Get("action_config.0.json_action_params").(string)
+
+	// Keep the map attribute unset when the JSON-string sibling is configured in state.
+	if stateJSON != "" {
+		return nil
+	}
+
+	var apiMap map[string]interface{}
+	switch val := v.(type) {
+	case map[string]interface{}:
+		apiMap = val
+	case string:
+		if val != "" {
+			_ = json.Unmarshal([]byte(val), &apiMap)
+		}
+	}
+
+	// Read / Refresh when already configured in state: update keys returned by GET
+	// for drift detection while preserving write-only credential keys omitted by GET.
+	if len(stateMap) > 0 {
+		merged := make(map[string]interface{}, len(stateMap))
+		for k, priorVal := range stateMap {
+			if apiVal, ok := apiMap[k]; ok && apiVal != nil {
+				if strVal, ok := apiVal.(string); ok {
+					merged[k] = strVal
+				} else if b, err := json.Marshal(apiVal); err == nil {
+					merged[k] = string(b)
+				} else {
+					merged[k] = priorVal
+				}
+			} else {
+				merged[k] = priorVal
+			}
+		}
+		return merged
+	}
+
+	// Do not populate server-defaulted or server-mirrored keys into an already-managed
+	// resource that intentionally left this attribute unset/empty.
+	if !isDataConnectorImportRead(d) {
+		return nil
+	}
+
+	// If action_config is already present in state with neither action_params nor
+	// json_action_params set (e.g. only create_bap_connection = true on an imported
+	// resource), do not populate server-mirrored keys such as instance_uri into action_params.
+	if actionConfigList, ok := d.Get("action_config").([]interface{}); ok && len(actionConfigList) > 0 && actionConfigList[0] != nil {
+		return nil
+	}
+
+	// Import path (neither map nor JSON string is set in prior state):
+	// populate the map when all non-nil API values are strings; otherwise defer to
+	// the JSON-string sibling so non-string JSON types are preserved accurately.
+	if len(apiMap) == 0 {
+		return nil
+	}
+	imported := make(map[string]interface{}, len(apiMap))
+	for k, apiVal := range apiMap {
+		if apiVal == nil {
+			continue
+		}
+		strVal, ok := apiVal.(string)
+		if !ok {
+			return nil
+		}
+		imported[k] = strVal
+	}
+	if len(imported) == 0 {
+		return nil
+	}
+	return imported
 }
 
 func flattenDiscoveryEngineDataConnectorActionConfigJsonActionParams(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return d.Get("action_config.0.json_action_params")
+	var stateMap map[string]interface{}
+	if raw, ok := d.Get("action_config.0.action_params").(map[string]interface{}); ok {
+		stateMap = raw
+	}
+	stateJSON, _ := d.Get("action_config.0.json_action_params").(string)
+
+	// Keep the JSON-string attribute unset when the map sibling is configured in state.
+	if len(stateMap) > 0 {
+		return nil
+	}
+
+	var apiMap map[string]interface{}
+	switch val := v.(type) {
+	case map[string]interface{}:
+		apiMap = val
+	case string:
+		if val != "" {
+			_ = json.Unmarshal([]byte(val), &apiMap)
+		}
+	}
+
+	// Read / Refresh when already configured in state: update keys returned by GET
+	// for drift detection while preserving write-only credential keys omitted by GET.
+	if stateJSON != "" {
+		if len(apiMap) == 0 {
+			return stateJSON
+		}
+		var stateObj map[string]interface{}
+		if err := json.Unmarshal([]byte(stateJSON), &stateObj); err != nil {
+			return stateJSON
+		}
+		mergedObj := make(map[string]interface{}, len(stateObj))
+		for k, priorVal := range stateObj {
+			if apiVal, ok := apiMap[k]; ok && apiVal != nil {
+				mergedObj[k] = apiVal
+			} else {
+				mergedObj[k] = priorVal
+			}
+		}
+		if reflect.DeepEqual(stateObj, mergedObj) {
+			return stateJSON
+		}
+		b, err := json.Marshal(mergedObj)
+		if err != nil {
+			return stateJSON
+		}
+		return string(b)
+	}
+
+	// Do not populate server-defaulted or server-mirrored keys into an already-managed
+	// resource that intentionally left this attribute unset/empty.
+	if !isDataConnectorImportRead(d) {
+		return nil
+	}
+
+	if actionConfigList, ok := d.Get("action_config").([]interface{}); ok && len(actionConfigList) > 0 && actionConfigList[0] != nil {
+		return nil
+	}
+
+	// Import path (neither map nor JSON string is set in prior state):
+	// populate the JSON-string attribute only when the API response contains
+	// non-string JSON values that cannot be represented in the string TypeMap sibling.
+	if len(apiMap) == 0 {
+		return nil
+	}
+	hasNonString := false
+	for _, apiVal := range apiMap {
+		if apiVal == nil {
+			continue
+		}
+		if _, ok := apiVal.(string); !ok {
+			hasNonString = true
+			break
+		}
+	}
+	if !hasNonString {
+		return nil
+	}
+	b, err := json.Marshal(apiMap)
+	if err != nil {
+		return nil
+	}
+	return string(b)
 }
 
 func flattenDiscoveryEngineDataConnectorActionConfigIsActionConfigured(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1750,7 +2097,7 @@ func flattenDiscoveryEngineDataConnectorActionConfigIsActionConfigured(v interfa
 }
 
 func flattenDiscoveryEngineDataConnectorActionConfigCreateBapConnection(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return d.Get("action_config.0.create_bap_connection")
+	return v
 }
 
 func flattenDiscoveryEngineDataConnectorBapConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2339,6 +2686,22 @@ func expandDiscoveryEngineDataConnectorMetadataNote(v interface{}, d tpgresource
 }
 
 func resourceDiscoveryEngineDataConnectorDecoder(d *schema.ResourceData, meta interface{}, res map[string]interface{}) (map[string]interface{}, error) {
+	if res == nil {
+		return nil, nil
+	}
+
+	// GET returns connector and action parameters under "params" and "actionConfig.actionParams",
+	// even when configured via "json_params" or "action_config.json_action_params".
+	// Mirror them when nil so the JSON-string custom flatteners receive the API parameter maps.
+	if res["jsonParams"] == nil && res["params"] != nil {
+		res["jsonParams"] = res["params"]
+	}
+	if actionConfig, ok := res["actionConfig"].(map[string]interface{}); ok {
+		if actionConfig["jsonActionParams"] == nil && actionConfig["actionParams"] != nil {
+			actionConfig["jsonActionParams"] = actionConfig["actionParams"]
+		}
+	}
+
 	entitiesRaw, ok := res["entities"].([]interface{})
 	if !ok || len(entitiesRaw) == 0 {
 		return res, nil
@@ -2754,6 +3117,12 @@ func ResourceDiscoveryEngineDataConnectorFlatten(d *schema.ResourceData, meta in
 		return fmt.Errorf("Error reading DataConnector: %s", err)
 	}
 	if err = d.Set("data_source_version", flattenDiscoveryEngineDataConnectorDataSourceVersion(res["dataSourceVersion"], d, config)); err != nil {
+		return fmt.Errorf("Error reading DataConnector: %s", err)
+	}
+	if err = d.Set("params", flattenDiscoveryEngineDataConnectorParams(res["params"], d, config)); err != nil {
+		return fmt.Errorf("Error reading DataConnector: %s", err)
+	}
+	if err = d.Set("json_params", flattenDiscoveryEngineDataConnectorJsonParams(res["jsonParams"], d, config)); err != nil {
 		return fmt.Errorf("Error reading DataConnector: %s", err)
 	}
 	if err = d.Set("refresh_interval", flattenDiscoveryEngineDataConnectorRefreshInterval(res["refreshInterval"], d, config)); err != nil {
