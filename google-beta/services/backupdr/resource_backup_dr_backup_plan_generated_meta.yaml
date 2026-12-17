@@ -25,6 +25,9 @@ fields:
     - api_field: backupRules.standardSchedule.weekDayOfMonth.weekOfMonth
     - api_field: backupVault
     - api_field: backupVaultServiceAccount
+    - api_field: computeInstanceBackupPlanProperties.bootDiskOnly
+    - api_field: computeInstanceBackupPlanProperties.diskExclusionLabels.labels.key
+    - api_field: computeInstanceBackupPlanProperties.diskExclusionLabels.labels.value
     - api_field: computeInstanceBackupPlanProperties.guestFlush
     - api_field: createTime
     - api_field: description
@@ -38,6 +41,9 @@ fields:
     - api_field: maxCustomOnDemandRetentionDays
     - api_field: name
     - api_field: resourceType
+    - api_field: revisionId
+    - api_field: revisionName
+    - api_field: state
     - api_field: supportedResourceTypes
     - field: terraform_labels
       provider_only: true

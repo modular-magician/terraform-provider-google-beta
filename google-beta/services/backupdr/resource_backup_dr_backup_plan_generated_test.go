@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -394,6 +395,402 @@ resource "google_backup_dr_backup_plan" "my-netapp-backup-plan-1" {
       backup_window {
         start_hour_of_day = 0
         end_hour_of_day = 6
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccBackupDRBackupPlan_backupDrBackupPlanComputeInstanceSelectiveDiskExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"backup_plan_id":  "tf-test-backup-plan-sdb-test" + randomSuffix,
+		"backup_vault_id": "tf-test-backup-vault-sdb-test" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"backup_plan_id":  "tf-test-backup-plan-sdb-test" + randomSuffix,
+		"backup_vault_id": "tf-test-backup-vault-sdb-test" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"backup_plan_id":  "tf-test-backup-plan-sdb-test" + randomSuffix,
+		"backup_vault_id": "tf-test-backup-vault-sdb-test" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"backup_plan_id":  "tf-test-backup-plan-sdb-test" + randomSuffix,
+		"backup_vault_id": "tf-test-backup-vault-sdb-test" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"backup_plan_id":  "tf-test-backup-plan-sdb-test" + randomSuffix,
+		"backup_vault_id": "tf-test-backup-vault-sdb-test" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_5 := map[string]interface{}{
+		"backup_plan_id":  "tf-test-backup-plan-sdb-test" + randomSuffix,
+		"backup_vault_id": "tf-test-backup-vault-sdb-test" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBackupDRBackupPlanDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBackupDRBackupPlan_backupDrBackupPlanComputeInstanceSelectiveDiskExample(context),
+			},
+			{
+				ResourceName:            "google_backup_dr_backup_plan.my-compute-backup-plan-1",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"backup_plan_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_backup_dr_backup_plan.my-compute-backup-plan-1",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBackupDRBackupPlan_backupDrBackupPlanComputeInstanceSelectiveDiskBootDiskFalseExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_backup_dr_backup_plan.my-compute-backup-plan-1", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_backup_dr_backup_plan.my-compute-backup-plan-1",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"backup_plan_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_backup_dr_backup_plan.my-compute-backup-plan-1",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBackupDRBackupPlan_backupDrBackupPlanComputeInstanceSelectiveDiskExclusionLabelsExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_backup_dr_backup_plan.my-compute-backup-plan-1", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_backup_dr_backup_plan.my-compute-backup-plan-1",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"backup_plan_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_backup_dr_backup_plan.my-compute-backup-plan-1",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBackupDRBackupPlan_backupDrBackupPlanComputeInstanceSelectiveDiskExclusionLabelsUpdateExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_backup_dr_backup_plan.my-compute-backup-plan-1", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_backup_dr_backup_plan.my-compute-backup-plan-1",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"backup_plan_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_backup_dr_backup_plan.my-compute-backup-plan-1",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBackupDRBackupPlan_backupDrBackupPlanComputeInstanceSelectiveDiskUnsetSelectiveExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_backup_dr_backup_plan.my-compute-backup-plan-1", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_backup_dr_backup_plan.my-compute-backup-plan-1",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"backup_plan_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_backup_dr_backup_plan.my-compute-backup-plan-1",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBackupDRBackupPlan_backupDrBackupPlanComputeInstanceSelectiveDiskUnsetPropertiesExample(context_5),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_backup_dr_backup_plan.my-compute-backup-plan-1", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_backup_dr_backup_plan.my-compute-backup-plan-1",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"backup_plan_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_backup_dr_backup_plan.my-compute-backup-plan-1",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBackupDRBackupPlan_backupDrBackupPlanComputeInstanceSelectiveDiskExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_backup_dr_backup_vault" "my_backup_vault" {
+  location                                   = "us-central1"
+  backup_vault_id                            = "%{backup_vault_id}"
+  backup_minimum_enforced_retention_duration = "100000s"
+}
+
+resource "google_backup_dr_backup_plan" "my-compute-backup-plan-1" {
+  location       = "us-central1"
+  backup_plan_id = "%{backup_plan_id}"
+  resource_type  = "compute.googleapis.com/Instance"
+  backup_vault   = google_backup_dr_backup_vault.my_backup_vault.id
+
+  compute_instance_backup_plan_properties {
+    guest_flush    = true
+    boot_disk_only = true
+  }
+
+  backup_rules {
+    rule_id               = "rule-1"
+    backup_retention_days = 5
+
+    standard_schedule {
+      recurrence_type  = "HOURLY"
+      hourly_frequency = 6
+      time_zone        = "UTC"
+
+      backup_window {
+        start_hour_of_day = 0
+        end_hour_of_day   = 24
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccBackupDRBackupPlan_backupDrBackupPlanComputeInstanceSelectiveDiskBootDiskFalseExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_backup_dr_backup_vault" "my_backup_vault" {
+  location                                   = "us-central1"
+  backup_vault_id                            = "%{backup_vault_id}"
+  backup_minimum_enforced_retention_duration = "100000s"
+}
+
+resource "google_backup_dr_backup_plan" "my-compute-backup-plan-1" {
+  location       = "us-central1"
+  backup_plan_id = "%{backup_plan_id}"
+  resource_type  = "compute.googleapis.com/Instance"
+  backup_vault   = google_backup_dr_backup_vault.my_backup_vault.id
+
+  compute_instance_backup_plan_properties {
+    guest_flush    = true
+    boot_disk_only = false
+  }
+
+  backup_rules {
+    rule_id               = "rule-1"
+    backup_retention_days = 5
+
+    standard_schedule {
+      recurrence_type  = "HOURLY"
+      hourly_frequency = 6
+      time_zone        = "UTC"
+
+      backup_window {
+        start_hour_of_day = 0
+        end_hour_of_day   = 24
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccBackupDRBackupPlan_backupDrBackupPlanComputeInstanceSelectiveDiskExclusionLabelsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_backup_dr_backup_vault" "my_backup_vault" {
+  location                                   = "us-central1"
+  backup_vault_id                            = "%{backup_vault_id}"
+  backup_minimum_enforced_retention_duration = "100000s"
+}
+
+resource "google_backup_dr_backup_plan" "my-compute-backup-plan-1" {
+  location       = "us-central1"
+  backup_plan_id = "%{backup_plan_id}"
+  resource_type  = "compute.googleapis.com/Instance"
+  backup_vault   = google_backup_dr_backup_vault.my_backup_vault.id
+
+  compute_instance_backup_plan_properties {
+    guest_flush = true
+    disk_exclusion_labels {
+      labels {
+        key   = "env"
+        value = "dev"
+      }
+    }
+  }
+
+  backup_rules {
+    rule_id               = "rule-1"
+    backup_retention_days = 5
+
+    standard_schedule {
+      recurrence_type  = "HOURLY"
+      hourly_frequency = 6
+      time_zone        = "UTC"
+
+      backup_window {
+        start_hour_of_day = 0
+        end_hour_of_day   = 24
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccBackupDRBackupPlan_backupDrBackupPlanComputeInstanceSelectiveDiskExclusionLabelsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_backup_dr_backup_vault" "my_backup_vault" {
+  location                                   = "us-central1"
+  backup_vault_id                            = "%{backup_vault_id}"
+  backup_minimum_enforced_retention_duration = "100000s"
+}
+
+resource "google_backup_dr_backup_plan" "my-compute-backup-plan-1" {
+  location       = "us-central1"
+  backup_plan_id = "%{backup_plan_id}"
+  resource_type  = "compute.googleapis.com/Instance"
+  backup_vault   = google_backup_dr_backup_vault.my_backup_vault.id
+
+  compute_instance_backup_plan_properties {
+    disk_exclusion_labels {
+      labels {
+        key   = "tier"
+        value = "cache"
+      }
+    }
+  }
+
+  backup_rules {
+    rule_id               = "rule-1"
+    backup_retention_days = 5
+
+    standard_schedule {
+      recurrence_type  = "HOURLY"
+      hourly_frequency = 6
+      time_zone        = "UTC"
+
+      backup_window {
+        start_hour_of_day = 0
+        end_hour_of_day   = 24
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccBackupDRBackupPlan_backupDrBackupPlanComputeInstanceSelectiveDiskUnsetSelectiveExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_backup_dr_backup_vault" "my_backup_vault" {
+  location                                   = "us-central1"
+  backup_vault_id                            = "%{backup_vault_id}"
+  backup_minimum_enforced_retention_duration = "100000s"
+}
+
+resource "google_backup_dr_backup_plan" "my-compute-backup-plan-1" {
+  location       = "us-central1"
+  backup_plan_id = "%{backup_plan_id}"
+  resource_type  = "compute.googleapis.com/Instance"
+  backup_vault   = google_backup_dr_backup_vault.my_backup_vault.id
+
+  compute_instance_backup_plan_properties {
+    guest_flush = true
+  }
+
+  backup_rules {
+    rule_id               = "rule-1"
+    backup_retention_days = 5
+
+    standard_schedule {
+      recurrence_type  = "HOURLY"
+      hourly_frequency = 6
+      time_zone        = "UTC"
+
+      backup_window {
+        start_hour_of_day = 0
+        end_hour_of_day   = 24
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccBackupDRBackupPlan_backupDrBackupPlanComputeInstanceSelectiveDiskUnsetPropertiesExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_backup_dr_backup_vault" "my_backup_vault" {
+  location                                   = "us-central1"
+  backup_vault_id                            = "%{backup_vault_id}"
+  backup_minimum_enforced_retention_duration = "100000s"
+}
+
+resource "google_backup_dr_backup_plan" "my-compute-backup-plan-1" {
+  location       = "us-central1"
+  backup_plan_id = "%{backup_plan_id}"
+  resource_type  = "compute.googleapis.com/Instance"
+  backup_vault   = google_backup_dr_backup_vault.my_backup_vault.id
+
+  backup_rules {
+    rule_id               = "rule-1"
+    backup_retention_days = 5
+
+    standard_schedule {
+      recurrence_type  = "HOURLY"
+      hourly_frequency = 6
+      time_zone        = "UTC"
+
+      backup_window {
+        start_hour_of_day = 0
+        end_hour_of_day   = 24
       }
     }
   }

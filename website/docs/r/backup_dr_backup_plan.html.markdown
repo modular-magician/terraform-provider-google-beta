@@ -232,6 +232,50 @@ resource "google_backup_dr_backup_plan" "my-netapp-backup-plan-1" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=backup_dr_backup_plan_compute_instance_selective_disk&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Backup Dr Backup Plan Compute Instance Selective Disk
+
+
+```hcl
+resource "google_backup_dr_backup_vault" "my_backup_vault" {
+  location                                   = "us-central1"
+  backup_vault_id                            = "backup-vault-sdb-test"
+  backup_minimum_enforced_retention_duration = "100000s"
+}
+
+resource "google_backup_dr_backup_plan" "my-compute-backup-plan-1" {
+  location       = "us-central1"
+  backup_plan_id = "backup-plan-sdb-test"
+  resource_type  = "compute.googleapis.com/Instance"
+  backup_vault   = google_backup_dr_backup_vault.my_backup_vault.id
+
+  compute_instance_backup_plan_properties {
+    guest_flush    = true
+    boot_disk_only = true
+  }
+
+  backup_rules {
+    rule_id               = "rule-1"
+    backup_retention_days = 5
+
+    standard_schedule {
+      recurrence_type  = "HOURLY"
+      hourly_frequency = 6
+      time_zone        = "UTC"
+
+      backup_window {
+        start_hour_of_day = 0
+        end_hour_of_day   = 24
+      }
+    }
+  }
+}
+```
 
 ## Argument Reference
 
@@ -407,10 +451,41 @@ The following arguments are supported:
 <a name="nested_compute_instance_backup_plan_properties"></a>The `compute_instance_backup_plan_properties` block supports:
 
 * `guest_flush` -
-  (Required)
+  (Optional)
   Indicates whether to perform a guest flush operation before taking a
   compute instance backup. When set to true, the system will attempt
-  to ensure application-consistent backups.
+  to ensure application-consistent backups. When set to false, the
+  system will create crash-consistent backups.
+
+* `boot_disk_only` -
+  (Optional)
+  If true, only the boot disk will be backed up.
+
+* `disk_exclusion_labels` -
+  (Optional)
+  Labels used to identify disks for exclusion from the backup.
+  If a disk carries any of these labels, it will be excluded (OR logic).
+  Structure is [documented below](#nested_compute_instance_backup_plan_properties_disk_exclusion_labels).
+
+
+<a name="nested_compute_instance_backup_plan_properties_disk_exclusion_labels"></a>The `disk_exclusion_labels` block supports:
+
+* `labels` -
+  (Required)
+  Labels used to identify disks for exclusion from the backup.
+  If a disk carries any of these labels, it will be excluded (OR logic).
+  Structure is [documented below](#nested_compute_instance_backup_plan_properties_disk_exclusion_labels_labels).
+
+
+<a name="nested_compute_instance_backup_plan_properties_disk_exclusion_labels_labels"></a>The `labels` block supports:
+
+* `key` -
+  (Required)
+  Key of the label.
+
+* `value` -
+  (Required)
+  Value of the label.
 
 ## Attributes Reference
 
@@ -432,6 +507,18 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `update_time` -
   When the `BackupPlan` was last updated.
+
+* `state` -
+  The `State` for the `BackupPlan`.
+  Possible values are `STATE_UNSPECIFIED`, `CREATING`, `ACTIVE`, `DELETING`, `INACTIVE`, and `UPDATING`.
+
+* `revision_id` -
+  The user friendly revision ID of the `BackupPlanRevision`.
+  Example: v0, v1, v2, etc.
+
+* `revision_name` -
+  The resource id of the `BackupPlanRevision`.
+  Format: `projects/{project}/locations/{location}/backupPlans/{backup_plan}/revisions/{revision_id}`
 
 * `terraform_labels` -
   The combination of labels configured directly on the resource

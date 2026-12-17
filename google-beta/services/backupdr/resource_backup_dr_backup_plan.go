@@ -305,12 +305,54 @@ Only populated when a rule-level 'backup_vault' is specified.`,
 				MaxItems:    1,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
+						"boot_disk_only": {
+							Type:          schema.TypeBool,
+							Optional:      true,
+							Description:   `If true, only the boot disk will be backed up.`,
+							ConflictsWith: []string{"compute_instance_backup_plan_properties.0.disk_exclusion_labels"},
+							AtLeastOneOf:  []string{"compute_instance_backup_plan_properties.0.boot_disk_only", "compute_instance_backup_plan_properties.0.disk_exclusion_labels", "compute_instance_backup_plan_properties.0.guest_flush"},
+						},
+						"disk_exclusion_labels": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Description: `Labels used to identify disks for exclusion from the backup.
+If a disk carries any of these labels, it will be excluded (OR logic).`,
+							MaxItems: 1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"labels": {
+										Type:     schema.TypeList,
+										Required: true,
+										Description: `Labels used to identify disks for exclusion from the backup.
+If a disk carries any of these labels, it will be excluded (OR logic).`,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"key": {
+													Type:        schema.TypeString,
+													Required:    true,
+													Description: `Key of the label.`,
+												},
+												"value": {
+													Type:        schema.TypeString,
+													Required:    true,
+													Description: `Value of the label.`,
+												},
+											},
+										},
+									},
+								},
+							},
+							ConflictsWith: []string{"compute_instance_backup_plan_properties.0.boot_disk_only"},
+							AtLeastOneOf:  []string{"compute_instance_backup_plan_properties.0.boot_disk_only", "compute_instance_backup_plan_properties.0.disk_exclusion_labels", "compute_instance_backup_plan_properties.0.guest_flush"},
+						},
 						"guest_flush": {
 							Type:     schema.TypeBool,
-							Required: true,
+							Optional: true,
 							Description: `Indicates whether to perform a guest flush operation before taking a
 compute instance backup. When set to true, the system will attempt
-to ensure application-consistent backups.`,
+to ensure application-consistent backups. When set to false, the
+system will create crash-consistent backups.`,
+							AtLeastOneOf: []string{"compute_instance_backup_plan_properties.0.boot_disk_only", "compute_instance_backup_plan_properties.0.disk_exclusion_labels", "compute_instance_backup_plan_properties.0.guest_flush"},
 						},
 					},
 				},
@@ -381,6 +423,24 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `The name of backup plan resource created`,
+			},
+			"revision_id": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The user friendly revision ID of the 'BackupPlanRevision'.
+Example: v0, v1, v2, etc.`,
+			},
+			"revision_name": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The resource id of the 'BackupPlanRevision'.
+Format: 'projects/{project}/locations/{location}/backupPlans/{backup_plan}/revisions/{revision_id}'`,
+			},
+			"state": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The 'State' for the 'BackupPlan'.
+Possible values are 'STATE_UNSPECIFIED', 'CREATING', 'ACTIVE', 'DELETING', 'INACTIVE', and 'UPDATING'.`,
 			},
 			"supported_resource_types": {
 				Type:        schema.TypeList,
@@ -740,6 +800,11 @@ func resourceBackupDRBackupPlanUpdate(d *schema.ResourceData, meta interface{}) 
 		obj["computeInstanceBackupPlanProperties"] = computeInstanceBackupPlanPropertiesProp
 	}
 
+	obj, err = resourceBackupDRBackupPlanUpdateEncoder(d, meta, obj)
+	if err != nil {
+		return err
+	}
+
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/backupPlans/{{backup_plan_id}}")
 	if err != nil {
 		return err
@@ -770,7 +835,7 @@ func resourceBackupDRBackupPlanUpdate(d *schema.ResourceData, meta interface{}) 
 	}
 
 	if d.HasChange("compute_instance_backup_plan_properties") {
-		updateMask = append(updateMask, "compute_instance_backup_plan_properties.guest_flush")
+		updateMask = append(updateMask, "compute_instance_backup_plan_properties")
 	}
 	// updateMask is a URL parameter but not present in the schema, so ReplaceVars
 	// won't set it
@@ -941,6 +1006,18 @@ func flattenBackupDRBackupPlanCreateTime(v interface{}, d *schema.ResourceData, 
 }
 
 func flattenBackupDRBackupPlanUpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBackupDRBackupPlanState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBackupDRBackupPlanRevisionId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBackupDRBackupPlanRevisionName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1194,9 +1271,58 @@ func flattenBackupDRBackupPlanComputeInstanceBackupPlanProperties(v interface{},
 	transformed := make(map[string]interface{})
 	transformed["guest_flush"] =
 		flattenBackupDRBackupPlanComputeInstanceBackupPlanPropertiesGuestFlush(original["guestFlush"], d, config)
+	transformed["boot_disk_only"] =
+		flattenBackupDRBackupPlanComputeInstanceBackupPlanPropertiesBootDiskOnly(original["bootDiskOnly"], d, config)
+	transformed["disk_exclusion_labels"] =
+		flattenBackupDRBackupPlanComputeInstanceBackupPlanPropertiesDiskExclusionLabels(original["diskExclusionLabels"], d, config)
 	return []interface{}{transformed}
 }
 func flattenBackupDRBackupPlanComputeInstanceBackupPlanPropertiesGuestFlush(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBackupDRBackupPlanComputeInstanceBackupPlanPropertiesBootDiskOnly(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBackupDRBackupPlanComputeInstanceBackupPlanPropertiesDiskExclusionLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["labels"] =
+		flattenBackupDRBackupPlanComputeInstanceBackupPlanPropertiesDiskExclusionLabelsLabels(original["labels"], d, config)
+	return []interface{}{transformed}
+}
+func flattenBackupDRBackupPlanComputeInstanceBackupPlanPropertiesDiskExclusionLabelsLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"key":   flattenBackupDRBackupPlanComputeInstanceBackupPlanPropertiesDiskExclusionLabelsLabelsKey(original["key"], d, config),
+			"value": flattenBackupDRBackupPlanComputeInstanceBackupPlanPropertiesDiskExclusionLabelsLabelsValue(original["value"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenBackupDRBackupPlanComputeInstanceBackupPlanPropertiesDiskExclusionLabelsLabelsKey(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBackupDRBackupPlanComputeInstanceBackupPlanPropertiesDiskExclusionLabelsLabelsValue(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1522,10 +1648,90 @@ func expandBackupDRBackupPlanComputeInstanceBackupPlanProperties(v interface{}, 
 		transformed["guestFlush"] = transformedGuestFlush
 	}
 
+	transformedBootDiskOnly, err := expandBackupDRBackupPlanComputeInstanceBackupPlanPropertiesBootDiskOnly(original["boot_disk_only"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedBootDiskOnly); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["bootDiskOnly"] = transformedBootDiskOnly
+	}
+
+	transformedDiskExclusionLabels, err := expandBackupDRBackupPlanComputeInstanceBackupPlanPropertiesDiskExclusionLabels(original["disk_exclusion_labels"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDiskExclusionLabels); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["diskExclusionLabels"] = transformedDiskExclusionLabels
+	}
+
 	return transformed, nil
 }
 
 func expandBackupDRBackupPlanComputeInstanceBackupPlanPropertiesGuestFlush(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBackupDRBackupPlanComputeInstanceBackupPlanPropertiesBootDiskOnly(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBackupDRBackupPlanComputeInstanceBackupPlanPropertiesDiskExclusionLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedLabels, err := expandBackupDRBackupPlanComputeInstanceBackupPlanPropertiesDiskExclusionLabelsLabels(original["labels"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedLabels); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["labels"] = transformedLabels
+	}
+
+	return transformed, nil
+}
+
+func expandBackupDRBackupPlanComputeInstanceBackupPlanPropertiesDiskExclusionLabelsLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedKey, err := expandBackupDRBackupPlanComputeInstanceBackupPlanPropertiesDiskExclusionLabelsLabelsKey(original["key"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedKey); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["key"] = transformedKey
+		}
+
+		transformedValue, err := expandBackupDRBackupPlanComputeInstanceBackupPlanPropertiesDiskExclusionLabelsLabelsValue(original["value"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedValue); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["value"] = transformedValue
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandBackupDRBackupPlanComputeInstanceBackupPlanPropertiesDiskExclusionLabelsLabelsKey(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBackupDRBackupPlanComputeInstanceBackupPlanPropertiesDiskExclusionLabelsLabelsValue(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1538,6 +1744,15 @@ func expandBackupDRBackupPlanEffectiveLabels(v interface{}, d tpgresource.Terraf
 		m[k] = val.(string)
 	}
 	return m, nil
+}
+
+func resourceBackupDRBackupPlanUpdateEncoder(d *schema.ResourceData, meta interface{}, obj map[string]interface{}) (map[string]interface{}, error) {
+	if d.HasChange("compute_instance_backup_plan_properties") {
+		if _, ok := obj["computeInstanceBackupPlanProperties"]; !ok {
+			obj["computeInstanceBackupPlanProperties"] = map[string]interface{}{}
+		}
+	}
+	return obj, nil
 }
 
 func ResourceBackupDRBackupPlanFlatten(d *schema.ResourceData, meta interface{}, res map[string]interface{}, config *transport_tpg.Config, project string, userAgent string, billingProject string, url string, headers http.Header) error {
@@ -1568,6 +1783,15 @@ func ResourceBackupDRBackupPlanFlatten(d *schema.ResourceData, meta interface{},
 		return fmt.Errorf("Error reading BackupPlan: %s", err)
 	}
 	if err = d.Set("update_time", flattenBackupDRBackupPlanUpdateTime(res["updateTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading BackupPlan: %s", err)
+	}
+	if err = d.Set("state", flattenBackupDRBackupPlanState(res["state"], d, config)); err != nil {
+		return fmt.Errorf("Error reading BackupPlan: %s", err)
+	}
+	if err = d.Set("revision_id", flattenBackupDRBackupPlanRevisionId(res["revisionId"], d, config)); err != nil {
+		return fmt.Errorf("Error reading BackupPlan: %s", err)
+	}
+	if err = d.Set("revision_name", flattenBackupDRBackupPlanRevisionName(res["revisionName"], d, config)); err != nil {
 		return fmt.Errorf("Error reading BackupPlan: %s", err)
 	}
 	if err = d.Set("max_custom_on_demand_retention_days", flattenBackupDRBackupPlanMaxCustomOnDemandRetentionDays(res["maxCustomOnDemandRetentionDays"], d, config)); err != nil {
