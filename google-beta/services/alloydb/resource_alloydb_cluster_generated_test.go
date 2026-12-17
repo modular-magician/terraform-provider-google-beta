@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -35,6 +36,7 @@ import (
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/servicenetworking"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/tags"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -79,7 +81,7 @@ func TestAccAlloydbCluster_alloydbClusterBasicExample(t *testing.T) {
 				ResourceName:            "google_alloydb_cluster.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"annotations", "cluster_id", "deletion_protection", "initial_user", "labels", "location", "restore_backup_source", "restore_backupdr_backup_source", "restore_backupdr_pitr_source", "restore_continuous_backup_source", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"annotations", "cluster_id", "deletion_protection", "initial_user", "labels", "location", "restore_backup_source", "restore_backupdr_backup_source", "restore_backupdr_pitr_source", "restore_continuous_backup_source", "tags", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_alloydb_cluster.default",
@@ -135,7 +137,7 @@ func TestAccAlloydbCluster_alloydbClusterBeforeUpgradeExample(t *testing.T) {
 				ResourceName:            "google_alloydb_cluster.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"annotations", "cluster_id", "deletion_protection", "initial_user", "labels", "location", "restore_backup_source", "restore_backupdr_backup_source", "restore_backupdr_pitr_source", "restore_continuous_backup_source", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"annotations", "cluster_id", "deletion_protection", "initial_user", "labels", "location", "restore_backup_source", "restore_backupdr_backup_source", "restore_backupdr_pitr_source", "restore_continuous_backup_source", "tags", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_alloydb_cluster.default",
@@ -205,7 +207,7 @@ func TestAccAlloydbCluster_alloydbClusterAfterUpgradeExample(t *testing.T) {
 				ResourceName:            "google_alloydb_cluster.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"annotations", "cluster_id", "deletion_protection", "initial_user", "labels", "location", "restore_backup_source", "restore_backupdr_backup_source", "restore_backupdr_pitr_source", "restore_continuous_backup_source", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"annotations", "cluster_id", "deletion_protection", "initial_user", "labels", "location", "restore_backup_source", "restore_backupdr_backup_source", "restore_backupdr_pitr_source", "restore_continuous_backup_source", "tags", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_alloydb_cluster.default",
@@ -273,7 +275,7 @@ func TestAccAlloydbCluster_alloydbClusterFullExample(t *testing.T) {
 				ResourceName:            "google_alloydb_cluster.full",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"annotations", "cluster_id", "deletion_protection", "initial_user", "labels", "location", "restore_backup_source", "restore_backupdr_backup_source", "restore_backupdr_pitr_source", "restore_continuous_backup_source", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"annotations", "cluster_id", "deletion_protection", "initial_user", "labels", "location", "restore_backup_source", "restore_backupdr_backup_source", "restore_backupdr_pitr_source", "restore_continuous_backup_source", "tags", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_alloydb_cluster.full",
@@ -370,7 +372,7 @@ func TestAccAlloydbCluster_alloydbSecondaryClusterBasicTestExample(t *testing.T)
 				ResourceName:            "google_alloydb_cluster.secondary",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"annotations", "cluster_id", "deletion_protection", "initial_user", "labels", "location", "restore_backup_source", "restore_backupdr_backup_source", "restore_backupdr_pitr_source", "restore_continuous_backup_source", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"annotations", "cluster_id", "deletion_protection", "initial_user", "labels", "location", "restore_backup_source", "restore_backupdr_backup_source", "restore_backupdr_pitr_source", "restore_continuous_backup_source", "tags", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_alloydb_cluster.secondary",
@@ -428,6 +430,352 @@ data "google_project" "project" {}
 
 data "google_compute_network" "default" {
   name = "%{network_name}"
+}
+`, context)
+}
+
+func TestAccAlloydbCluster_alloydbClusterTagsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"alloydb_cluster_name": "tf-test-alloydb-cluster-tags" + randomSuffix,
+		"tag_key":              "tf_test_alloydb_tag_key" + randomSuffix,
+		"tag_value":            "tf_test_alloydb_tag_value" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAlloydbClusterDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAlloydbCluster_alloydbClusterTagsExample(context),
+			},
+			{
+				ResourceName:            "google_alloydb_cluster.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "cluster_id", "deletion_protection", "initial_user", "labels", "location", "restore_backup_source", "restore_backupdr_backup_source", "restore_backupdr_pitr_source", "restore_continuous_backup_source", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_alloydb_cluster.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccAlloydbCluster_alloydbClusterTagsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_compute_network" "default" {
+  name = "%{alloydb_cluster_name}"
+}
+
+resource "google_tags_tag_key" "tag_key" {
+  parent     = "projects/${data.google_project.project.number}"
+  short_name = "%{tag_key}"
+}
+
+resource "google_tags_tag_value" "tag_value" {
+  parent     = "tagKeys/${google_tags_tag_key.tag_key.name}"
+  short_name = "%{tag_value}"
+}
+
+resource "google_alloydb_cluster" "default" {
+  cluster_id = "%{alloydb_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = google_compute_network.default.id
+  }
+
+  tags = {
+    "${data.google_project.project.project_id}/${google_tags_tag_key.tag_key.short_name}" = google_tags_tag_value.tag_value.short_name
+  }
+
+  deletion_protection = false
+}
+`, context)
+}
+
+func TestAccAlloydbCluster_alloydbClusterMaintenanceUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"alloydb_cluster_name": "tf-test-alloydb-cluster-maint" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"alloydb_cluster_name": "tf-test-alloydb-cluster-maint" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"alloydb_cluster_name": "tf-test-alloydb-cluster-maint" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"alloydb_cluster_name": "tf-test-alloydb-cluster-maint" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAlloydbClusterDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAlloydbCluster_alloydbClusterMaintenanceUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_alloydb_cluster.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "cluster_id", "deletion_protection", "initial_user", "labels", "location", "restore_backup_source", "restore_backupdr_backup_source", "restore_backupdr_pitr_source", "restore_continuous_backup_source", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_alloydb_cluster.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccAlloydbCluster_alloydbClusterMaintenanceUpdateModifyExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_alloydb_cluster.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_alloydb_cluster.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "cluster_id", "deletion_protection", "initial_user", "labels", "location", "restore_backup_source", "restore_backupdr_backup_source", "restore_backupdr_pitr_source", "restore_continuous_backup_source", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_alloydb_cluster.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccAlloydbCluster_alloydbClusterMaintenanceUpdateUnsetSubfieldsExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_alloydb_cluster.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_alloydb_cluster.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "cluster_id", "deletion_protection", "initial_user", "labels", "location", "restore_backup_source", "restore_backupdr_backup_source", "restore_backupdr_pitr_source", "restore_continuous_backup_source", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_alloydb_cluster.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccAlloydbCluster_alloydbClusterMaintenanceUpdateUnsetExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_alloydb_cluster.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_alloydb_cluster.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "cluster_id", "deletion_protection", "initial_user", "labels", "location", "restore_backup_source", "restore_backupdr_backup_source", "restore_backupdr_pitr_source", "restore_continuous_backup_source", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_alloydb_cluster.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccAlloydbCluster_alloydbClusterMaintenanceUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_cluster" "default" {
+  cluster_id = "%{alloydb_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = google_compute_network.default.id
+  }
+
+  maintenance_update_policy {
+    maintenance_windows {
+      day = "WEDNESDAY"
+      start_time {
+        hours   = 12
+        minutes = 0
+        seconds = 0
+        nanos   = 0
+      }
+    }
+    deny_maintenance_periods {
+      start_date {
+        year  = 2027
+        month = 1
+        day   = 1
+      }
+      end_date {
+        year  = 2027
+        month = 1
+        day   = 15
+      }
+      time {
+        hours   = 1
+        minutes = 30
+        seconds = 15
+        nanos   = 500
+      }
+    }
+  }
+
+  deletion_protection = false
+}
+
+resource "google_compute_network" "default" {
+  name = "%{alloydb_cluster_name}"
+}
+`, context)
+}
+
+func testAccAlloydbCluster_alloydbClusterMaintenanceUpdateModifyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_cluster" "default" {
+  cluster_id = "%{alloydb_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = google_compute_network.default.id
+  }
+
+  maintenance_update_policy {
+    maintenance_windows {
+      day = "WEDNESDAY"
+      start_time {
+        hours   = 12
+        minutes = 0
+        seconds = 0
+        nanos   = 0
+      }
+    }
+    deny_maintenance_periods {
+      start_date {
+        year  = 2028
+        month = 2
+        day   = 5
+      }
+      end_date {
+        year  = 2028
+        month = 2
+        day   = 20
+      }
+      time {
+        hours   = 2
+        minutes = 45
+        seconds = 30
+        nanos   = 100
+      }
+    }
+  }
+
+  deletion_protection = false
+}
+
+resource "google_compute_network" "default" {
+  name = "%{alloydb_cluster_name}"
+}
+`, context)
+}
+
+func testAccAlloydbCluster_alloydbClusterMaintenanceUpdateUnsetSubfieldsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_cluster" "default" {
+  cluster_id = "%{alloydb_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = google_compute_network.default.id
+  }
+
+  maintenance_update_policy {
+    maintenance_windows {
+      day = "WEDNESDAY"
+      start_time {
+        hours   = 12
+        minutes = 0
+        seconds = 0
+        nanos   = 0
+      }
+    }
+    deny_maintenance_periods {
+      start_date {
+        month = 11
+        day   = 15
+      }
+      end_date {
+        month = 12
+        day   = 10
+      }
+      time {}
+    }
+  }
+
+  deletion_protection = false
+}
+
+resource "google_compute_network" "default" {
+  name = "%{alloydb_cluster_name}"
+}
+`, context)
+}
+
+func testAccAlloydbCluster_alloydbClusterMaintenanceUpdateUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_cluster" "default" {
+  cluster_id = "%{alloydb_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = google_compute_network.default.id
+  }
+
+  maintenance_update_policy {
+    maintenance_windows {
+      day = "WEDNESDAY"
+      start_time {
+        hours   = 12
+        minutes = 0
+        seconds = 0
+        nanos   = 0
+      }
+    }
+  }
+
+  deletion_protection = false
+}
+
+resource "google_compute_network" "default" {
+  name = "%{alloydb_cluster_name}"
 }
 `, context)
 }
