@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -68,6 +69,11 @@ func TestAccColabRuntimeTemplateIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccColabRuntimeTemplateIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_colab_runtime_template_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_colab_runtime_template_iam_binding.foo",
@@ -142,6 +148,11 @@ func TestAccColabRuntimeTemplateIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccColabRuntimeTemplateIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_colab_runtime_template_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_colab_runtime_template_iam_policy.foo",
@@ -236,14 +247,14 @@ resource "google_colab_runtime_template" "runtime-template" {
   }
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_colab_runtime_template_iam_policy" "foo" {
   project = google_colab_runtime_template.runtime-template.project
   location = google_colab_runtime_template.runtime-template.location
   runtime_template = google_colab_runtime_template.runtime-template.name
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }
