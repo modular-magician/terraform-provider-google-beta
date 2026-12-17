@@ -114,6 +114,18 @@ func TestAccIdentityPlatformTenant_identityPlatformTenantAnonymousExample(t *tes
 		"random_suffix":         randomSuffix,
 	}
 
+	context_2 := map[string]interface{}{
+		"display_name":          "tf-test-anon-tenant",
+		"enable_anonymous_user": true,
+		"random_suffix":         randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"display_name":          "tf-test-anon-tenant",
+		"enable_anonymous_user": nil,
+		"random_suffix":         randomSuffix,
+	}
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -135,6 +147,44 @@ func TestAccIdentityPlatformTenant_identityPlatformTenantAnonymousExample(t *tes
 			},
 			{
 				Config: testAccIdentityPlatformTenant_identityPlatformTenantAnonymousExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_identity_platform_tenant.tenant", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_identity_platform_tenant.tenant",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_identity_platform_tenant.tenant",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIdentityPlatformTenant_identityPlatformTenantAnonymousExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_identity_platform_tenant.tenant", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_identity_platform_tenant.tenant",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_identity_platform_tenant.tenant",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIdentityPlatformTenant_identityPlatformTenantAnonymousExample(context_3),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction("google_identity_platform_tenant.tenant", plancheck.ResourceActionUpdate),
