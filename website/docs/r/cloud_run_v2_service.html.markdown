@@ -740,35 +740,32 @@ resource "google_cloud_run_v2_service" "default" {
 
 ```hcl
 resource "google_storage_bucket" "sourcebucket" {
-  provider = google-beta
-  name     = "tf-test-gcf-source%{random_suffix}-${data.google_project.project.project_id}"  # Every bucket name must be globally unique
-  location = "US"
+  name                        = "cr-src-${data.google_project.project.project_id}" # Every bucket name must be globally unique
+  location                    = "US"
   uniform_bucket_level_access = true
 }
 
 resource "google_storage_bucket_object" "source_tar" {
-  provider = google-beta
   name   = "function-source.zip"
   bucket = google_storage_bucket.sourcebucket.name
   source = "./test-fixtures/cr-zip-nodejs-hello.tar.gz"
 }
 
 resource "google_cloud_run_v2_service" "default" {
-  provider = google-beta
-  name     = "cloudrun-zip-service"
-  location = "us-central1"
+  name                = "cloudrun-zip-service"
+  location            = "us-central1"
   deletion_protection = false
 
   template {
     containers {
-      image = "scratch"
+      image          = "scratch"
       base_image_uri = "us-central1-docker.pkg.dev/serverless-runtimes/google-24-full/runtimes/nodejs24"
-      command = ["node"]
-      args = ["index.js"]
+      command        = ["node"]
+      args           = ["index.js"]
       source_code {
         cloud_storage_source {
-          bucket = google_storage_bucket.sourcebucket.name
-          object = google_storage_bucket_object.source_tar.name
+          bucket     = google_storage_bucket.sourcebucket.name
+          object     = google_storage_bucket_object.source_tar.name
           generation = google_storage_bucket_object.source_tar.generation
         }
       }
@@ -776,9 +773,7 @@ resource "google_cloud_run_v2_service" "default" {
   }
 }
 
-data "google_project" "project" {
-  provider = google-beta
-}
+data "google_project" "project" {}
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
   <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=cloudrunv2_service_emptydir_disk&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
@@ -1339,7 +1334,7 @@ When the field is set to false, deleting the service is allowed.
   Structure is [documented below](#nested_template_containers_build_info).
 
 * `source_code` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   Location of the source.
   Structure is [documented below](#nested_template_containers_source_code).
 
@@ -1667,7 +1662,7 @@ When the field is set to false, deleting the service is allowed.
 
 * `generation` -
   (Optional)
-  The Cloud Storage object generation. The is an int64 value. As with most Google APIs, its JSON representation will be a string instead of an integer.
+  The Cloud Storage object generation. This is an int64 value. As with most Google APIs, its JSON representation will be a string instead of an integer.
 
 <a name="nested_template_volumes"></a>The `volumes` block supports:
 

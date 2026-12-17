@@ -1287,16 +1287,96 @@ func TestAccCloudRunV2Service_cloudrunv2ServiceZipDeployExample(t *testing.T) {
 
 	context := map[string]interface{}{
 		"cloud_run_service_name": "tf-test-cloudrun-zip-service" + randomSuffix,
+		"source_bucket_name":     "tf-test-cr-src" + randomSuffix,
+		"random_suffix":          randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"cloud_run_service_name":    "tf-test-cloudrun-zip-service" + randomSuffix,
+		"generation":                "google_storage_bucket_object.source_tar_update.generation",
+		"source_bucket_update_name": "tf-test-cr-src-upd" + randomSuffix,
+		"random_suffix":             randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"cloud_run_service_name":    "tf-test-cloudrun-zip-service" + randomSuffix,
+		"generation":                nil,
+		"source_bucket_update_name": "tf-test-cr-src-upd" + randomSuffix,
+		"random_suffix":             randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"cloud_run_service_name": "tf-test-cloudrun-zip-service" + randomSuffix,
 		"random_suffix":          randomSuffix,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
-		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
 		CheckDestroy:             testAccCheckCloudRunV2ServiceDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudRunV2Service_cloudrunv2ServiceZipDeployExample(context),
+			},
+			{
+				ResourceName:            "google_cloud_run_v2_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "deletion_protection", "labels", "location", "name", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_cloud_run_v2_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudRunV2Service_cloudrunv2ServiceZipDeployUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_run_v2_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloud_run_v2_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "deletion_protection", "labels", "location", "name", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_cloud_run_v2_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudRunV2Service_cloudrunv2ServiceZipDeployUpdateExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_run_v2_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloud_run_v2_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "deletion_protection", "labels", "location", "name", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_cloud_run_v2_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudRunV2Service_cloudrunv2ServiceBasicExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_run_v2_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_cloud_run_v2_service.default",
@@ -1317,35 +1397,32 @@ func TestAccCloudRunV2Service_cloudrunv2ServiceZipDeployExample(t *testing.T) {
 func testAccCloudRunV2Service_cloudrunv2ServiceZipDeployExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_storage_bucket" "sourcebucket" {
-  provider = google-beta
-  name     = "tf-test-gcf-source%{random_suffix}-${data.google_project.project.project_id}"  # Every bucket name must be globally unique
-  location = "US"
+  name                        = "%{source_bucket_name}-${data.google_project.project.project_id}" # Every bucket name must be globally unique
+  location                    = "US"
   uniform_bucket_level_access = true
 }
 
 resource "google_storage_bucket_object" "source_tar" {
-  provider = google-beta
   name   = "function-source.zip"
   bucket = google_storage_bucket.sourcebucket.name
   source = "./test-fixtures/cr-zip-nodejs-hello.tar.gz"
 }
 
 resource "google_cloud_run_v2_service" "default" {
-  provider = google-beta
-  name     = "%{cloud_run_service_name}"
-  location = "us-central1"
+  name                = "%{cloud_run_service_name}"
+  location            = "us-central1"
   deletion_protection = false
 
   template {
     containers {
-      image = "scratch"
+      image          = "scratch"
       base_image_uri = "us-central1-docker.pkg.dev/serverless-runtimes/google-24-full/runtimes/nodejs24"
-      command = ["node"]
-      args = ["index.js"]
+      command        = ["node"]
+      args           = ["index.js"]
       source_code {
         cloud_storage_source {
-          bucket = google_storage_bucket.sourcebucket.name
-          object = google_storage_bucket_object.source_tar.name
+          bucket     = google_storage_bucket.sourcebucket.name
+          object     = google_storage_bucket_object.source_tar.name
           generation = google_storage_bucket_object.source_tar.generation
         }
       }
@@ -1353,9 +1430,47 @@ resource "google_cloud_run_v2_service" "default" {
   }
 }
 
-data "google_project" "project" {
-  provider = google-beta
+data "google_project" "project" {}
+`, context)
 }
+
+func testAccCloudRunV2Service_cloudrunv2ServiceZipDeployUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "sourcebucket_update" {
+  name                        = "%{source_bucket_update_name}-${data.google_project.project.project_id}"
+  location                    = "US"
+  uniform_bucket_level_access = true
+}
+
+resource "google_storage_bucket_object" "source_tar_update" {
+  name   = "function-source-update.zip"
+  bucket = google_storage_bucket.sourcebucket_update.name
+  source = "./test-fixtures/cr-zip-py-hello.tar.gz"
+}
+
+resource "google_cloud_run_v2_service" "default" {
+  name                = "%{cloud_run_service_name}"
+  location            = "us-central1"
+  deletion_protection = false
+
+  template {
+    containers {
+      image          = "scratch"
+      base_image_uri = "us-central1-docker.pkg.dev/serverless-runtimes/google-22-full/runtimes/python313"
+      command        = ["python"]
+      args           = ["main.py"]
+      source_code {
+        cloud_storage_source {
+          bucket     = google_storage_bucket.sourcebucket_update.name
+          object     = google_storage_bucket_object.source_tar_update.name
+          generation = %{generation}
+        }
+      }
+    }
+  }
+}
+
+data "google_project" "project" {}
 `, context)
 }
 

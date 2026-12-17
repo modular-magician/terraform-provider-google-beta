@@ -513,7 +513,7 @@ Defaults to 1 second. Must be smaller than period_seconds.`,
 															"generation": {
 																Type:        schema.TypeString,
 																Optional:    true,
-																Description: `The Cloud Storage object generation. The is an int64 value. As with most Google APIs, its JSON representation will be a string instead of an integer.`,
+																Description: `The Cloud Storage object generation. This is an int64 value. As with most Google APIs, its JSON representation will be a string instead of an integer.`,
 															},
 														},
 													},
