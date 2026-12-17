@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -61,6 +62,11 @@ func TestAccDataCatalogTaxonomyIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccDataCatalogTaxonomyIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_data_catalog_taxonomy_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 		},
 	})
@@ -109,6 +115,11 @@ func TestAccDataCatalogTaxonomyIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccDataCatalogTaxonomyIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_data_catalog_taxonomy_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 		},
 	})
@@ -167,12 +178,12 @@ resource "google_data_catalog_taxonomy" "basic_taxonomy" {
   activated_policy_types = ["FINE_GRAINED_ACCESS_CONTROL"]
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_data_catalog_taxonomy_iam_policy" "foo" {
   taxonomy = google_data_catalog_taxonomy.basic_taxonomy.name
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }
