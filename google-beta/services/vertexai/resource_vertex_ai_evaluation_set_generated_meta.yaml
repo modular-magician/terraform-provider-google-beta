@@ -1,0 +1,41 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_vertex_ai_evaluation_set
+generation_type: mmv1
+source_file: products/vertexai/EvaluationSet.yaml
+api_service_name: aiplatform.googleapis.com
+api_version: v1beta1
+api_resource_type_kind: EvaluationSet
+fields:
+    - api_field: agentConfigs.key
+      field: agent_configs.name
+    - api_field: agentConfigs.value.agentId
+      field: agent_configs.agent_id
+    - api_field: agentConfigs.value.agentType
+      field: agent_configs.agent_type
+    - api_field: agentConfigs.value.description
+      field: agent_configs.description
+    - api_field: agentConfigs.value.instruction
+      field: agent_configs.instruction
+    - api_field: agentConfigs.value.subAgents
+      field: agent_configs.sub_agents
+    - api_field: agentConfigs.value.tools
+      field: agent_configs.tools
+      json: true
+    - api_field: createTime
+    - api_field: displayName
+    - field: effective_labels
+      provider_only: true
+    - api_field: encryptionSpec.kmsKeyName
+    - api_field: evaluationItems
+    - api_field: labels
+    - api_field: metadata
+      json: true
+    - api_field: name
+    - field: region
+      provider_only: true
+    - field: terraform_labels
+      provider_only: true
+    - api_field: updateTime
+    - field: deletion_policy
+      provider_only: true
