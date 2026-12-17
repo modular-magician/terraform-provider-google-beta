@@ -626,6 +626,13 @@ func TestAccWorkstationsWorkstationConfig_workstationConfigBoostExample(t *testi
 	}
 
 	context_3 := map[string]interface{}{
+		"enable_automatic_failover": true,
+		"workstation_cluster_name":  "tf-test-workstation-cluster" + randomSuffix,
+		"workstation_config_name":   "tf-test-workstation-config" + randomSuffix,
+		"random_suffix":             randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
 		"workstation_cluster_name": "tf-test-workstation-cluster" + randomSuffix,
 		"workstation_config_name":  "tf-test-workstation-config" + randomSuffix,
 		"random_suffix":            randomSuffix,
@@ -692,7 +699,27 @@ func TestAccWorkstationsWorkstationConfig_workstationConfigBoostExample(t *testi
 				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
 			},
 			{
-				Config: testAccWorkstationsWorkstationConfig_workstationConfigAcceleratorsExample(context_3),
+				Config: testAccWorkstationsWorkstationConfig_workstationConfigBoostUpdateExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_workstations_workstation_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_workstations_workstation_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "enable_audit_agent", "labels", "location", "terraform_labels", "workstation_cluster_id", "workstation_config_id"},
+			},
+			{
+				ResourceName:       "google_workstations_workstation_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccWorkstationsWorkstationConfig_workstationConfigAcceleratorsExample(context_4),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction("google_workstations_workstation_config.default", plancheck.ResourceActionUpdate),
@@ -891,12 +918,24 @@ func TestAccWorkstationsWorkstationConfig_workstationConfigPersistentDirectories
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
+		"archive_timeout":          "3600s",
+		"max_size_gb":              500,
 		"workstation_cluster_name": "tf-test-workstation-cluster" + randomSuffix,
 		"workstation_config_name":  "tf-test-workstation-config" + randomSuffix,
 		"random_suffix":            randomSuffix,
 	}
 
 	context_1 := map[string]interface{}{
+		"archive_timeout":          "7200s",
+		"max_size_gb":              1000,
+		"workstation_cluster_name": "tf-test-workstation-cluster" + randomSuffix,
+		"workstation_config_name":  "tf-test-workstation-config" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"archive_timeout":          nil,
+		"max_size_gb":              nil,
 		"workstation_cluster_name": "tf-test-workstation-cluster" + randomSuffix,
 		"workstation_config_name":  "tf-test-workstation-config" + randomSuffix,
 		"random_suffix":            randomSuffix,
@@ -924,6 +963,26 @@ func TestAccWorkstationsWorkstationConfig_workstationConfigPersistentDirectories
 			},
 			{
 				Config: testAccWorkstationsWorkstationConfig_workstationConfigSourceSnapshotExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_workstations_workstation_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_workstations_workstation_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "enable_audit_agent", "labels", "location", "terraform_labels", "workstation_cluster_id", "workstation_config_id"},
+			},
+			{
+				ResourceName:       "google_workstations_workstation_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccWorkstationsWorkstationConfig_workstationConfigSourceSnapshotExample(context_2),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction("google_workstations_workstation_config.default", plancheck.ResourceActionUpdate),
@@ -1004,6 +1063,8 @@ resource "google_workstations_workstation_config" "default" {
     gce_pd {
       source_snapshot = google_compute_snapshot.my_source_snapshot.id
       reclaim_policy  = "DELETE"
+      archive_timeout = "%{archive_timeout}"
+      max_size_gb     = %{max_size_gb}
     }
   }
 }
@@ -1130,6 +1191,8 @@ resource "google_workstations_workstation_config" "default" {
     gce_pd {
       source_snapshot = google_compute_snapshot.my_source_snapshot2.id
       reclaim_policy  = "RETAIN"
+      archive_timeout = "%{archive_timeout}"
+      max_size_gb     = %{max_size_gb}
     }
   }
 }
@@ -1199,7 +1262,34 @@ func TestAccWorkstationsWorkstationConfig_workstationConfigHyperdiskExample(t *t
 
 	context := map[string]interface{}{
 		"key_short_name":           "tf-test-keyname" + randomSuffix,
+		"max_size_gb":              500,
 		"org_id":                   envvar.GetTestOrgFromEnv(t),
+		"provisioned_iops":         3000,
+		"provisioned_throughput":   140,
+		"value_short_name":         "tf-test-valuename" + randomSuffix,
+		"workstation_cluster_name": "tf-test-workstation-cluster" + randomSuffix,
+		"workstation_config_name":  "tf-test-workstation-config" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"key_short_name":           "tf-test-keyname" + randomSuffix,
+		"max_size_gb":              1000,
+		"org_id":                   envvar.GetTestOrgFromEnv(t),
+		"provisioned_iops":         4000,
+		"provisioned_throughput":   200,
+		"value_short_name":         "tf-test-valuename" + randomSuffix,
+		"workstation_cluster_name": "tf-test-workstation-cluster" + randomSuffix,
+		"workstation_config_name":  "tf-test-workstation-config" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"key_short_name":           "tf-test-keyname" + randomSuffix,
+		"max_size_gb":              nil,
+		"org_id":                   envvar.GetTestOrgFromEnv(t),
+		"provisioned_iops":         nil,
+		"provisioned_throughput":   nil,
 		"value_short_name":         "tf-test-valuename" + randomSuffix,
 		"workstation_cluster_name": "tf-test-workstation-cluster" + randomSuffix,
 		"workstation_config_name":  "tf-test-workstation-config" + randomSuffix,
@@ -1213,6 +1303,46 @@ func TestAccWorkstationsWorkstationConfig_workstationConfigHyperdiskExample(t *t
 		Steps: []resource.TestStep{
 			{
 				Config: testAccWorkstationsWorkstationConfig_workstationConfigHyperdiskExample(context),
+			},
+			{
+				ResourceName:            "google_workstations_workstation_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "enable_audit_agent", "labels", "location", "terraform_labels", "workstation_cluster_id", "workstation_config_id"},
+			},
+			{
+				ResourceName:       "google_workstations_workstation_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccWorkstationsWorkstationConfig_workstationConfigHyperdiskExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_workstations_workstation_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_workstations_workstation_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "enable_audit_agent", "labels", "location", "terraform_labels", "workstation_cluster_id", "workstation_config_id"},
+			},
+			{
+				ResourceName:       "google_workstations_workstation_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccWorkstationsWorkstationConfig_workstationConfigHyperdiskExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_workstations_workstation_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_workstations_workstation_config.default",
@@ -1289,9 +1419,12 @@ resource "google_workstations_workstation_config" "default" {
   persistent_directories {
     mount_path = "/home"
     gce_hd {
-      size_gb         = 200
-      reclaim_policy  = "DELETE"
-      archive_timeout = "3600s"
+      size_gb                = 200
+      reclaim_policy         = "DELETE"
+      archive_timeout        = "3600s"
+      max_size_gb            = %{max_size_gb}
+      provisioned_iops       = %{provisioned_iops}
+      provisioned_throughput = %{provisioned_throughput}
     }
   }
 }
@@ -1442,22 +1575,44 @@ func TestAccWorkstationsWorkstationConfig_workstationConfigIdleActionExample(t *
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"idle_action":              "SUSPEND",
-		"workstation_cluster_name": "tf-test-workstation-cluster" + randomSuffix,
-		"workstation_config_name":  "tf-test-workstation-config" + randomSuffix,
-		"random_suffix":            randomSuffix,
+		"grant_workstation_admin_role_on_create": nil,
+		"idle_action":                            "SUSPEND",
+		"startup_script_uri":                     nil,
+		"workstation_cluster_name":               "tf-test-workstation-cluster" + randomSuffix,
+		"workstation_config_name":                "tf-test-workstation-config" + randomSuffix,
+		"random_suffix":                          randomSuffix,
 	}
 
 	context_1 := map[string]interface{}{
-		"idle_action":              "STOP",
-		"workstation_cluster_name": "tf-test-workstation-cluster" + randomSuffix,
-		"workstation_config_name":  "tf-test-workstation-config" + randomSuffix,
-		"random_suffix":            randomSuffix,
+		"grant_workstation_admin_role_on_create": true,
+		"idle_action":                            "STOP",
+		"startup_script_uri":                     "gs://my-bucket/startup-script-1.sh",
+		"workstation_cluster_name":               "tf-test-workstation-cluster" + randomSuffix,
+		"workstation_config_name":                "tf-test-workstation-config" + randomSuffix,
+		"random_suffix":                          randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"grant_workstation_admin_role_on_create": false,
+		"idle_action":                            "SUSPEND",
+		"startup_script_uri":                     "gs://my-bucket/startup-script-2.sh",
+		"workstation_cluster_name":               "tf-test-workstation-cluster" + randomSuffix,
+		"workstation_config_name":                "tf-test-workstation-config" + randomSuffix,
+		"random_suffix":                          randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"grant_workstation_admin_role_on_create": nil,
+		"idle_action":                            nil,
+		"startup_script_uri":                     nil,
+		"workstation_cluster_name":               "tf-test-workstation-cluster" + randomSuffix,
+		"workstation_config_name":                "tf-test-workstation-config" + randomSuffix,
+		"random_suffix":                          randomSuffix,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
-		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
 		CheckDestroy:             testAccCheckWorkstationsWorkstationConfigDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
@@ -1495,6 +1650,46 @@ func TestAccWorkstationsWorkstationConfig_workstationConfigIdleActionExample(t *
 				ExpectNonEmptyPlan: true,
 				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
 			},
+			{
+				Config: testAccWorkstationsWorkstationConfig_workstationConfigIdleActionExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_workstations_workstation_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_workstations_workstation_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "enable_audit_agent", "labels", "location", "terraform_labels", "workstation_cluster_id", "workstation_config_id"},
+			},
+			{
+				ResourceName:       "google_workstations_workstation_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccWorkstationsWorkstationConfig_workstationConfigIdleActionExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_workstations_workstation_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_workstations_workstation_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "enable_audit_agent", "labels", "location", "terraform_labels", "workstation_cluster_id", "workstation_config_id"},
+			},
+			{
+				ResourceName:       "google_workstations_workstation_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
 		},
 	})
 }
@@ -1502,13 +1697,11 @@ func TestAccWorkstationsWorkstationConfig_workstationConfigIdleActionExample(t *
 func testAccWorkstationsWorkstationConfig_workstationConfigIdleActionExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_compute_network" "default" {
-  provider                = google-beta
   name                    = "%{workstation_cluster_name}"
   auto_create_subnetworks = false
 }
 
 resource "google_compute_subnetwork" "default" {
-  provider      = google-beta
   name          = "%{workstation_cluster_name}"
   ip_cidr_range = "10.0.0.0/24"
   region        = "us-west4"
@@ -1516,7 +1709,6 @@ resource "google_compute_subnetwork" "default" {
 }
 
 resource "google_workstations_workstation_cluster" "default" {
-  provider               = google-beta
   workstation_cluster_id = "%{workstation_cluster_name}"
   network                = google_compute_network.default.id
   subnetwork             = google_compute_subnetwork.default.id
@@ -1524,19 +1716,20 @@ resource "google_workstations_workstation_cluster" "default" {
 }
 
 resource "google_workstations_workstation_config" "default" {
-  provider               = google-beta
   workstation_config_id  = "%{workstation_config_name}"
   workstation_cluster_id = google_workstations_workstation_cluster.default.workstation_cluster_id
   location               = "us-west4"
 
-  idle_timeout = "600s"
-  idle_action  = "%{idle_action}"
+  idle_timeout                           = "600s"
+  idle_action                            = "%{idle_action}"
+  grant_workstation_admin_role_on_create = %{grant_workstation_admin_role_on_create}
 
   host {
     gce_instance {
       machine_type                = "e2-standard-4"
       boot_disk_size_gb           = 35
       disable_public_ip_addresses = true
+      startup_script_uri          = "%{startup_script_uri}"
     }
   }
 }
