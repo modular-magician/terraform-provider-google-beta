@@ -32,11 +32,13 @@ fields:
       field: managed_zone_id
     - api_field: name
     - api_field: nameServers
+    - api_field: peeringConfig.targetNetwork.deactivateTime
     - api_field: peeringConfig.targetNetwork.networkUrl
     - api_field: privateVisibilityConfig.gkeClusters.gkeClusterName
     - api_field: privateVisibilityConfig.networks.networkUrl
     - api_field: reverseLookupConfig
       field: reverse_lookup
+    - api_field: serviceDirectoryConfig.namespace.deletionTime
     - api_field: serviceDirectoryConfig.namespace.namespaceUrl
     - field: terraform_labels
       provider_only: true
