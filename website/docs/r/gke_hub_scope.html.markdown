@@ -26,7 +26,7 @@ Scope represents a Scope in a Fleet.
 
 To get more information about Scope, see:
 
-* [API documentation](https://cloud.google.com/anthos/fleet-management/docs/reference/rest/v1/projects.locations.scopes)
+* [API documentation](https://docs.cloud.google.com/anthos/fleet-management/docs/reference/rest/v1/projects.locations.scopes)
 * How-to Guides
     * [Registering a Cluster](https://cloud.google.com/anthos/multicluster-management/connect/registering-a-cluster#register_cluster)
 
