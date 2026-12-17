@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -181,9 +182,25 @@ func TestAccGkeonpremBareMetalNodePool_gkeonpremBareMetalNodePoolFullExample(t *
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"cluster":       "tf-test-my-cluster" + randomSuffix,
-		"name":          "tf-test-my-nodepool" + randomSuffix,
-		"random_suffix": randomSuffix,
+		"cluster":                        "tf-test-my-cluster" + randomSuffix,
+		"concurrent_nodes":               2,
+		"minimum_available_nodes":        1,
+		"name":                           "tf-test-my-nodepool" + randomSuffix,
+		"registry_burst":                 12,
+		"registry_pull_qps":              10,
+		"serialize_image_pulls_disabled": true,
+		"random_suffix":                  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"cluster":                        "tf-test-my-cluster" + randomSuffix,
+		"concurrent_nodes":               3,
+		"minimum_available_nodes":        0,
+		"name":                           "tf-test-my-nodepool" + randomSuffix,
+		"registry_burst":                 15,
+		"registry_pull_qps":              0,
+		"serialize_image_pulls_disabled": false,
+		"random_suffix":                  randomSuffix,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -193,6 +210,26 @@ func TestAccGkeonpremBareMetalNodePool_gkeonpremBareMetalNodePoolFullExample(t *
 		Steps: []resource.TestStep{
 			{
 				Config: testAccGkeonpremBareMetalNodePool_gkeonpremBareMetalNodePoolFullExample(context),
+			},
+			{
+				ResourceName:            "google_gkeonprem_bare_metal_node_pool.nodepool-full",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "bare_metal_cluster", "location", "name"},
+			},
+			{
+				ResourceName:       "google_gkeonprem_bare_metal_node_pool.nodepool-full",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGkeonpremBareMetalNodePool_gkeonpremBareMetalNodePoolFullExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gkeonprem_bare_metal_node_pool.nodepool-full", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_gkeonprem_bare_metal_node_pool.nodepool-full",
@@ -299,6 +336,17 @@ resource "google_gkeonprem_bare_metal_node_pool" "nodepool-full" {
       key = "test-key"
       value = "test-value"
       effect = "NO_EXECUTE"
+    }
+    kubelet_config {
+      registry_pull_qps = %{registry_pull_qps}
+      registry_burst = %{registry_burst}
+      serialize_image_pulls_disabled = %{serialize_image_pulls_disabled}
+    }
+  }
+  upgrade_policy {
+    parallel_upgrade_config {
+      concurrent_nodes = %{concurrent_nodes}
+      minimum_available_nodes = %{minimum_available_nodes}
     }
   }
 }
