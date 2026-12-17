@@ -78,7 +78,7 @@ func TestAccVertexAIFeatureOnlineStoreFeatureview_vertexAiFeatureonlinestoreFeat
 				ResourceName:            "google_vertex_ai_feature_online_store_featureview.featureview",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"feature_online_store", "labels", "name", "region", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"feature_online_store", "labels", "name", "region", "service_agent_type", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_vertex_ai_feature_online_store_featureview.featureview",
@@ -186,7 +186,7 @@ func TestAccVertexAIFeatureOnlineStoreFeatureview_vertexAiFeatureonlinestoreFeat
 				ResourceName:            "google_vertex_ai_feature_online_store_featureview.featureview_featureregistry",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"feature_online_store", "labels", "name", "region", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"feature_online_store", "labels", "name", "region", "service_agent_type", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_vertex_ai_feature_online_store_featureview.featureview_featureregistry",
@@ -322,7 +322,7 @@ func TestAccVertexAIFeatureOnlineStoreFeatureview_vertexAiFeatureonlinestoreFeat
 				ResourceName:            "google_vertex_ai_feature_online_store_featureview.cross_project_featureview",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"feature_online_store", "feature_registry_source.0.project_number", "labels", "name", "region", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"feature_online_store", "feature_registry_source.0.project_number", "labels", "name", "region", "service_agent_type", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_vertex_ai_feature_online_store_featureview.cross_project_featureview",
@@ -502,7 +502,7 @@ func TestAccVertexAIFeatureOnlineStoreFeatureview_vertexAiFeatureonlinestoreFeat
 				ResourceName:            "google_vertex_ai_feature_online_store_featureview.featureview_vector_search",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"feature_online_store", "labels", "name", "region", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"feature_online_store", "labels", "name", "region", "service_agent_type", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_vertex_ai_feature_online_store_featureview.featureview_vector_search",
