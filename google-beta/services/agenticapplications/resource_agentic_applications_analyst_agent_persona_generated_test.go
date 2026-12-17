@@ -376,17 +376,35 @@ resource "google_agentic_applications_analyst_agent_persona" "example" {
 
   mcp_data_sources {
     server_url        = "https://mcp.example.com"
-    display_name      = "Sample MCP Source"
-    description       = "Sample MCP data source description"
+    display_name      = "Sample MCP API Key Header Source"
+    description       = "Sample MCP data source with API key header"
     enabled           = true
     prompt            = "Use this server for queries"
-    api_key_name      = "x-api-key"
-    api_key_header    = "x-api-key-header"
-    client_id         = "sample-client-id"
-    client_secret     = "sample-client-secret"
-    oauth_token_url   = "https://example.com/oauth/token"
+    api_key           = "sample-api-key"
+    api_key_header    = "x-api-key"
     session_id_header = "X-Session-Id"
     task_id_header    = "X-Task-Id"
+  }
+
+  mcp_data_sources {
+    server_url   = "https://mcp-param.example.com"
+    display_name = "Sample MCP API Key Param Source"
+    description  = "Sample MCP data source with API key parameter"
+    enabled      = true
+    prompt       = "Use this server for parameter queries"
+    api_key      = "sample-param-api-key"
+    api_key_name = "api_key"
+  }
+
+  mcp_data_sources {
+    server_url      = "https://mcp-oauth.example.com"
+    display_name    = "Sample MCP OAuth Source"
+    description     = "Sample MCP data source with OAuth"
+    enabled         = true
+    prompt          = "Use this server for OAuth queries"
+    client_id       = "sample-client-id"
+    client_secret   = "sample-client-secret"
+    oauth_token_url = "https://example.com/oauth/token"
   }
 
   resources {
@@ -586,17 +604,35 @@ resource "google_agentic_applications_analyst_agent_persona" "example" {
 
   mcp_data_sources {
     server_url        = "https://mcp.example.com"
-    display_name      = "Updated MCP Source"
-    description       = "Updated MCP data source description"
+    display_name      = "Updated MCP API Key Header Source"
+    description       = "Updated MCP data source with API key header"
     enabled           = true
     prompt            = "Use this server for updated queries"
-    api_key_name      = "x-api-key"
-    api_key_header    = "x-api-key-header-updated"
-    client_id         = "sample-client-id"
-    client_secret     = "sample-client-secret"
-    oauth_token_url   = "https://example.com/oauth/token"
+    api_key           = "updated-api-key"
+    api_key_header    = "api-key"
     session_id_header = "X-Session-Id-Updated"
     task_id_header    = "X-Task-Id-Updated"
+  }
+
+  mcp_data_sources {
+    server_url   = "https://mcp-param.example.com"
+    display_name = "Updated MCP API Key Param Source"
+    description  = "Updated MCP data source with API key parameter"
+    enabled      = true
+    prompt       = "Use this server for updated parameter queries"
+    api_key      = "updated-param-api-key"
+    api_key_name = "key"
+  }
+
+  mcp_data_sources {
+    server_url      = "https://mcp-oauth.example.com"
+    display_name    = "Updated MCP OAuth Source"
+    description     = "Updated MCP data source with OAuth"
+    enabled         = true
+    prompt          = "Use this server for updated OAuth queries"
+    client_id       = "updated-client-id"
+    client_secret   = "updated-client-secret"
+    oauth_token_url = "https://example.com/oauth/token"
   }
 
   resources {
