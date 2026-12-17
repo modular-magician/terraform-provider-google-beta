@@ -115,6 +115,8 @@ func ResourceHealthcarePipelineJob() *schema.Resource {
 			tpgresource.DefaultProviderDeletionPolicy("DELETE"),
 		),
 
+		DeprecationMessage: "`google_healthcare_pipeline_job` is deprecated and will be removed in a future major release. Healthcare Data Engine (including Pipeline Jobs) has been deprecated and discontinued.",
+
 		Identity: &schema.ResourceIdentity{
 			Version: 1,
 			SchemaFunc: func() map[string]*schema.Schema {

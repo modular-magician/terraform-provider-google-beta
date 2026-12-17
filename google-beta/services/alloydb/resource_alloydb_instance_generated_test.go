@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -267,6 +268,234 @@ resource "google_alloydb_cluster" "default" {
   }
 
   deletion_protection = false
+}
+`, context)
+}
+
+func TestAccAlloydbInstance_alloydbInstanceConnectivityTestExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"alloydb_cluster_name":          "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_instance_name":         "tf-test-alloydb-instance" + randomSuffix,
+		"authproxy_pooler_scaling_type": "POOLER_MACHINE_SIZED",
+		"ca_source":                     "CA_SOURCE_MANAGED",
+		"data_api_access":               "ENABLED",
+		"network_name":                  servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"pool_enabled":                  true,
+		"pooler_scaling_type":           "POOLER_MACHINE_SIZED",
+		"ssl_mode":                      "ENCRYPTED_ONLY",
+		"random_suffix":                 randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"alloydb_cluster_name":          "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_instance_name":         "tf-test-alloydb-instance" + randomSuffix,
+		"authproxy_pooler_scaling_type": "POOLER_NONE",
+		"ca_source":                     nil,
+		"data_api_access":               "DISABLED",
+		"network_name":                  servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"pool_enabled":                  true,
+		"pooler_scaling_type":           "POOLER_MACHINE_SIZED",
+		"ssl_mode":                      "ALLOW_UNENCRYPTED_AND_ENCRYPTED",
+		"random_suffix":                 randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"alloydb_cluster_name":          "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_instance_name":         "tf-test-alloydb-instance" + randomSuffix,
+		"authproxy_pooler_scaling_type": "POOLER_NONE",
+		"ca_source":                     nil,
+		"data_api_access":               nil,
+		"network_name":                  servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"pool_enabled":                  false,
+		"pooler_scaling_type":           "POOLER_NONE",
+		"ssl_mode":                      "ENCRYPTED_ONLY",
+		"random_suffix":                 randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAlloydbInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAlloydbInstance_alloydbInstanceConnectivityTestExample(context),
+			},
+			{
+				ResourceName:            "google_alloydb_instance.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "cluster", "display_name", "instance_id", "labels", "reconciling", "terraform_labels", "update_time"},
+			},
+			{
+				Config: testAccAlloydbInstance_alloydbInstanceConnectivityTestUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_alloydb_instance.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_alloydb_instance.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "cluster", "display_name", "instance_id", "labels", "reconciling", "terraform_labels", "update_time"},
+			},
+			{
+				Config: testAccAlloydbInstance_alloydbInstanceConnectivityTestUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_alloydb_instance.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_alloydb_instance.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "cluster", "display_name", "instance_id", "labels", "reconciling", "terraform_labels", "update_time"},
+			},
+		},
+	})
+}
+
+func testAccAlloydbInstance_alloydbInstanceConnectivityTestExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_instance" "default" {
+  cluster       = google_alloydb_cluster.default.name
+  instance_id   = "%{alloydb_instance_name}"
+  instance_type = "PRIMARY"
+
+  machine_config {
+    cpu_count = 2
+  }
+
+  client_connection_config {
+    ssl_config {
+      ssl_mode  = "%{ssl_mode}"
+      ca_source = "%{ca_source}"
+    }
+  }
+
+  connection_pool_config {
+    enabled                       = %{pool_enabled}
+    pooler_scaling_type           = "%{pooler_scaling_type}"
+    authproxy_pooler_scaling_type = "%{authproxy_pooler_scaling_type}"
+  }
+
+  data_api_access = "%{data_api_access}"
+}
+
+resource "google_alloydb_cluster" "default" {
+  cluster_id = "%{alloydb_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = data.google_compute_network.default.id
+  }
+  initial_user {
+    password = "%{alloydb_cluster_name}"
+  }
+
+  deletion_protection = false
+}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func testAccAlloydbInstance_alloydbInstanceConnectivityTestUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_instance" "default" {
+  cluster       = google_alloydb_cluster.default.name
+  instance_id   = "%{alloydb_instance_name}"
+  instance_type = "PRIMARY"
+
+  machine_config {
+    cpu_count = 2
+  }
+
+  client_connection_config {
+    ssl_config {
+      ssl_mode  = "%{ssl_mode}"
+      ca_source = "%{ca_source}"
+    }
+  }
+
+  connection_pool_config {
+    enabled                       = %{pool_enabled}
+    pooler_scaling_type           = "%{pooler_scaling_type}"
+    authproxy_pooler_scaling_type = "%{authproxy_pooler_scaling_type}"
+  }
+
+  data_api_access = "%{data_api_access}"
+}
+
+resource "google_alloydb_cluster" "default" {
+  cluster_id = "%{alloydb_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = data.google_compute_network.default.id
+  }
+  initial_user {
+    password = "%{alloydb_cluster_name}"
+  }
+
+  deletion_protection = false
+}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func testAccAlloydbInstance_alloydbInstanceConnectivityTestUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_instance" "default" {
+  cluster       = google_alloydb_cluster.default.name
+  instance_id   = "%{alloydb_instance_name}"
+  instance_type = "PRIMARY"
+
+  machine_config {
+    cpu_count = 2
+  }
+
+  client_connection_config {
+    ssl_config {
+      ssl_mode  = "%{ssl_mode}"
+      ca_source = "%{ca_source}"
+    }
+  }
+
+  connection_pool_config {
+    enabled                       = %{pool_enabled}
+    pooler_scaling_type           = "%{pooler_scaling_type}"
+    authproxy_pooler_scaling_type = "%{authproxy_pooler_scaling_type}"
+  }
+
+  data_api_access = "%{data_api_access}"
+}
+
+resource "google_alloydb_cluster" "default" {
+  cluster_id = "%{alloydb_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = data.google_compute_network.default.id
+  }
+  initial_user {
+    password = "%{alloydb_cluster_name}"
+  }
+
+  deletion_protection = false
+}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
 }
 `, context)
 }
