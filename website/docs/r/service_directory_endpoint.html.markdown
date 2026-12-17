@@ -130,7 +130,7 @@ The following arguments are supported:
   range of [0, 65535]. If unspecified, the default is 0.
 
 * `metadata` -
-  (Optional)
+  (Optional, [Beta](../guides/provider_versions.html.markdown))
   Metadata for the endpoint. This data can be consumed
   by service clients. The entire metadata dictionary may contain
   up to 512 characters, spread across all key-value pairs.
