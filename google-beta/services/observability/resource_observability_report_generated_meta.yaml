@@ -1,0 +1,31 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_observability_report
+generation_type: mmv1
+source_file: products/observability/Report.yaml
+api_service_name: observability.googleapis.com
+api_version: v1
+api_resource_type_kind: Report
+fields:
+    - api_field: createTime
+    - api_field: creatorUsername
+    - api_field: dashboard
+    - api_field: description
+    - api_field: displayName
+    - api_field: etag
+    - api_field: latestRunTime
+    - field: location
+      provider_only: true
+    - api_field: name
+    - api_field: recipientEmails
+    - api_field: renderingOptions.collapsibleGroupsExpanded
+    - api_field: renderingOptions.legendsIncluded
+    - field: report_id
+      provider_only: true
+    - api_field: reportType
+    - api_field: schedulingJob
+    - api_field: timeWindow
+    - api_field: updateTime
+    - api_field: updaterUsername
+    - field: deletion_policy
+      provider_only: true
