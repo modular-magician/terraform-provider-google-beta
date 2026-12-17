@@ -176,6 +176,11 @@ func ResourceVertexAIFeatureGroupFeature() *schema.Resource {
 Please refer to the field 'effective_labels' for all of the labels present on the resource.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
 			},
+			"point_of_contact": {
+				Type:        schema.TypeString,
+				Optional:    true,
+				Description: `Entity responsible for maintaining this feature. Can be comma separated list of email addresses or URIs.`,
+			},
 			"version_column_name": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -247,6 +252,12 @@ func resourceVertexAIFeatureGroupFeatureCreate(d *schema.ResourceData, meta inte
 		return err
 	} else if v, ok := d.GetOkExists("version_column_name"); !tpgresource.IsEmptyValue(reflect.ValueOf(versionColumnNameProp)) && (ok || !reflect.DeepEqual(v, versionColumnNameProp)) {
 		obj["versionColumnName"] = versionColumnNameProp
+	}
+	pointOfContactProp, err := expandVertexAIFeatureGroupFeaturePointOfContact(d.Get("point_of_contact"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("point_of_contact"); !tpgresource.IsEmptyValue(reflect.ValueOf(pointOfContactProp)) && (ok || !reflect.DeepEqual(v, pointOfContactProp)) {
+		obj["pointOfContact"] = pointOfContactProp
 	}
 	effectiveLabelsProp, err := expandVertexAIFeatureGroupFeatureEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
@@ -385,6 +396,18 @@ func resourceVertexAIFeatureGroupFeatureRead(d *schema.ResourceData, meta interf
 
 	log.Printf("[DEBUG] Finished reading VertexAIFeatureGroupFeature %q: %#v", d.Id(), res)
 
+	res, err = resourceVertexAIFeatureGroupFeatureDecoder(d, meta, res)
+	if err != nil {
+		return err
+	}
+
+	if res == nil {
+		// Decoding the object has resulted in it being gone. It may be marked deleted
+		log.Printf("[DEBUG] Removing VertexAIFeatureGroupFeature because it no longer exists.")
+		d.SetId("")
+		return nil
+	}
+
 	// Explicitly set virtual fields to default values if unset
 	if _, ok := d.GetOkExists("deletion_policy"); !ok {
 		//prioritize config's value if present
@@ -506,6 +529,12 @@ func resourceVertexAIFeatureGroupFeatureUpdate(d *schema.ResourceData, meta inte
 	} else if v, ok := d.GetOkExists("version_column_name"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, versionColumnNameProp)) {
 		obj["versionColumnName"] = versionColumnNameProp
 	}
+	pointOfContactProp, err := expandVertexAIFeatureGroupFeaturePointOfContact(d.Get("point_of_contact"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("point_of_contact"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, pointOfContactProp)) {
+		obj["pointOfContact"] = pointOfContactProp
+	}
 	effectiveLabelsProp, err := expandVertexAIFeatureGroupFeatureEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
 		return err
@@ -531,6 +560,10 @@ func resourceVertexAIFeatureGroupFeatureUpdate(d *schema.ResourceData, meta inte
 
 	if d.HasChange("version_column_name") {
 		updateMask = append(updateMask, "versionColumnName")
+	}
+
+	if d.HasChange("point_of_contact") {
+		updateMask = append(updateMask, "pointOfContact")
 	}
 
 	if d.HasChange("effective_labels") {
@@ -700,6 +733,10 @@ func flattenVertexAIFeatureGroupFeatureVersionColumnName(v interface{}, d *schem
 	return v
 }
 
+func flattenVertexAIFeatureGroupFeaturePointOfContact(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenVertexAIFeatureGroupFeatureTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -727,6 +764,10 @@ func expandVertexAIFeatureGroupFeatureVersionColumnName(v interface{}, d tpgreso
 	return v, nil
 }
 
+func expandVertexAIFeatureGroupFeaturePointOfContact(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandVertexAIFeatureGroupFeatureEffectiveLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
 	if v == nil {
 		return map[string]string{}, nil
@@ -736,6 +777,80 @@ func expandVertexAIFeatureGroupFeatureEffectiveLabels(v interface{}, d tpgresour
 		m[k] = val.(string)
 	}
 	return m, nil
+}
+
+func resourceVertexAIFeatureGroupFeatureDecoder(d *schema.ResourceData, meta interface{}, res map[string]interface{}) (map[string]interface{}, error) {
+	// GetFeature does not currently return pointOfContact due to an upstream API issue (b/592736737),
+	// whereas ListFeatures does. Fall back to ListFeatures when pointOfContact is absent.
+	if _, ok := res["pointOfContact"]; !ok {
+		config := meta.(*transport_tpg.Config)
+		userAgent, err := tpgresource.GenerateUserAgentString(d, config.UserAgent)
+		if err != nil {
+			return nil, err
+		}
+
+		baseListURL, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{region}}/featureGroups/{{feature_group}}/features")
+		if err != nil {
+			return nil, err
+		}
+
+		billingProject := ""
+		project, err := tpgresource.GetProject(d, config)
+		if err != nil {
+			return nil, fmt.Errorf("Error fetching project for FeatureGroupFeature: %s", err)
+		}
+		billingProject = project
+		if bp, err := tpgresource.GetBillingProject(d, config); err == nil {
+			billingProject = bp
+		}
+
+		targetName, _ := res["name"].(string)
+		pageToken := ""
+		for {
+			listURL := baseListURL
+			if pageToken != "" {
+				listURL, err = transport_tpg.AddQueryParams(listURL, map[string]string{"pageToken": pageToken})
+				if err != nil {
+					return nil, err
+				}
+			}
+
+			listRes, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+				Config:    config,
+				Method:    "GET",
+				Project:   billingProject,
+				RawURL:    listURL,
+				UserAgent: userAgent,
+			})
+			if err != nil {
+				return nil, fmt.Errorf("Error listing FeatureGroupFeatures for pointOfContact: %s", err)
+			}
+
+			found := false
+			if features, ok := listRes["features"].([]interface{}); ok {
+				for _, raw := range features {
+					if feat, ok := raw.(map[string]interface{}); ok {
+						if name, _ := feat["name"].(string); name == targetName {
+							if poc, ok := feat["pointOfContact"].(string); ok {
+								res["pointOfContact"] = poc
+							}
+							found = true
+							break
+						}
+					}
+				}
+			}
+			if found {
+				break
+			}
+			nextPageToken, _ := listRes["nextPageToken"].(string)
+			if nextPageToken == "" {
+				break
+			}
+			pageToken = nextPageToken
+		}
+	}
+	return res, nil
 }
 
 func ResourceVertexAIFeatureGroupFeatureFlatten(d *schema.ResourceData, meta interface{}, res map[string]interface{}, config *transport_tpg.Config, project string, userAgent string, billingProject string, url string, headers http.Header) error {
@@ -754,6 +869,9 @@ func ResourceVertexAIFeatureGroupFeatureFlatten(d *schema.ResourceData, meta int
 		return fmt.Errorf("Error reading FeatureGroupFeature: %s", err)
 	}
 	if err = d.Set("version_column_name", flattenVertexAIFeatureGroupFeatureVersionColumnName(res["versionColumnName"], d, config)); err != nil {
+		return fmt.Errorf("Error reading FeatureGroupFeature: %s", err)
+	}
+	if err = d.Set("point_of_contact", flattenVertexAIFeatureGroupFeaturePointOfContact(res["pointOfContact"], d, config)); err != nil {
 		return fmt.Errorf("Error reading FeatureGroupFeature: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenVertexAIFeatureGroupFeatureTerraformLabels(res["labels"], d, config)); err != nil {

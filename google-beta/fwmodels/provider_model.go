@@ -137,6 +137,7 @@ type ProviderModel struct {
 	DeveloperConnectCustomEndpoint         types.String `tfsdk:"developer_connect_custom_endpoint"`
 	DialogflowCustomEndpoint               types.String `tfsdk:"dialogflow_custom_endpoint"`
 	DialogflowCXCustomEndpoint             types.String `tfsdk:"dialogflow_cx_custom_endpoint"`
+	Dialogflowv2CustomEndpoint             types.String `tfsdk:"dialogflowv2_custom_endpoint"`
 	DiscoveryEngineCustomEndpoint          types.String `tfsdk:"discovery_engine_custom_endpoint"`
 	DNSCustomEndpoint                      types.String `tfsdk:"dns_custom_endpoint"`
 	DocumentAICustomEndpoint               types.String `tfsdk:"document_ai_custom_endpoint"`
@@ -242,6 +243,7 @@ type ProviderModel struct {
 	TagsLocationCustomEndpoint             types.String `tfsdk:"tags_location_custom_endpoint"`
 	TpuV2CustomEndpoint                    types.String `tfsdk:"tpu_v2_custom_endpoint"`
 	TranscoderCustomEndpoint               types.String `tfsdk:"transcoder_custom_endpoint"`
+	TranslateCustomEndpoint                types.String `tfsdk:"translate_custom_endpoint"`
 	VectorSearchCustomEndpoint             types.String `tfsdk:"vector_search_custom_endpoint"`
 	VertexAICustomEndpoint                 types.String `tfsdk:"vertex_ai_custom_endpoint"`
 	VertexAiAadCustomEndpoint              types.String `tfsdk:"vertex_ai_aad_custom_endpoint"`
