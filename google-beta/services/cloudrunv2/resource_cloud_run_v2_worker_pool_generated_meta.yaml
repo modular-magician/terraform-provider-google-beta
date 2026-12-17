@@ -50,6 +50,7 @@ fields:
     - api_field: name
     - api_field: observedGeneration
     - api_field: reconciling
+    - api_field: scaling.cpuScaling.cpuUtilization
     - api_field: scaling.manualInstanceCount
     - api_field: scaling.maxInstanceCount
     - api_field: scaling.minInstanceCount

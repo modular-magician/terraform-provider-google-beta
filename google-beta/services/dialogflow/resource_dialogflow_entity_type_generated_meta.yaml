@@ -7,6 +7,7 @@ api_service_name: dialogflow.googleapis.com
 api_version: v2beta1
 api_resource_type_kind: EntityType
 fields:
+    - api_field: autoExpansionMode
     - api_field: displayName
     - api_field: enableFuzzyExtraction
     - api_field: entities.synonyms
