@@ -616,6 +616,24 @@ resource "google_vertex_ai_reasoning_engine" "reasoning_engine" {
                     }
                   }
                 }
+                parts {
+                  tool_call {
+                    id        = "tc-1"
+                    tool_type = "GOOGLE_SEARCH_WEB"
+                    args = jsonencode({
+                      query = "pepperoni pizza"
+                    })
+                  }
+                }
+                parts {
+                  tool_response {
+                    id        = "tc-1"
+                    tool_type = "GOOGLE_SEARCH_WEB"
+                    response = jsonencode({
+                      result = "found pizza"
+                    })
+                  }
+                }
               }
             }
           }
@@ -1208,8 +1226,11 @@ When set to "DELETE", deleting the resource is permitted.
   Structure is [documented below](#nested_spec_deployment_spec_agent_gateway_config).
 
 * `keep_alive_probe` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
-  Optional. Specifies the configuration for keep-alive probe.
+  (Optional)
+  Specifies the configuration for keep-alive probe.
+  Contains configuration on a specified endpoint that a deployment host should use to keep the container alive based on the probe settings.
+  Pass an empty block (`keep_alive_probe {}`) to use the default keep-alive probe (`max_seconds = 3600`), which is supported for managed `AdkApp` (`spec.agent_framework = "google-adk"`) deployments and `spec.source_code_spec.image_spec` deployments running `AdkApp` (other managed frameworks do not support the default probe).
+  Custom `http_get` and `max_seconds` settings are only supported when deploying via `spec.container_spec` or `spec.source_code_spec.image_spec`.
   Structure is [documented below](#nested_spec_deployment_spec_keep_alive_probe).
 
 * `dedicated_ingress_endpoint_enabled` -
@@ -1336,18 +1357,18 @@ When set to "DELETE", deleting the resource is permitted.
 
 * `max_seconds` -
   (Optional)
-  Optional. Specifies the maximum duration (in seconds) to keep the instance alive via this probe. Can be a maximum of 3600 seconds (1 hour).
+  Specifies the maximum duration (in seconds) to keep the instance alive via this probe after the last request completes. Can be between 900 and 3600 seconds (15 minutes to 1 hour). Defaults to 900 seconds when `http_get` is specified, or 3600 seconds when an empty `keep_alive_probe` is used.
 
 
 <a name="nested_spec_deployment_spec_keep_alive_probe_http_get"></a>The `http_get` block supports:
 
 * `path` -
   (Required)
-  Required. Specifies the path of the HTTP GET request (e.g., `"/is_busy"`).
+  Specifies the path of the HTTP GET request (e.g., `"/is_busy"`).
 
 * `port` -
   (Optional)
-  Optional. Specifies the port number on the container to which the request is sent.
+  Specifies the port number on the container to which the request is sent.
 
 <a name="nested_spec_package_spec"></a>The `package_spec` block supports:
 
@@ -1810,6 +1831,16 @@ When set to "DELETE", deleting the resource is permitted.
   Turn-level metadata for speech generation. May be set alongside `text` to attach speaker and style information to a text part.
   Structure is [documented below](#nested_context_spec_memory_bank_config_customization_configs_generate_memories_examples_conversation_source_events_content_parts_speech_metadata).
 
+* `tool_call` -
+  (Optional)
+  Server-side tool call. This field is populated when the model predicts a tool invocation that should be executed on the server. The client is expected to echo this message back to the API.
+  Structure is [documented below](#nested_context_spec_memory_bank_config_customization_configs_generate_memories_examples_conversation_source_events_content_parts_tool_call).
+
+* `tool_response` -
+  (Optional)
+  The output from a server-side `ToolCall` execution. This field is populated by the client with the results of executing the corresponding `ToolCall`.
+  Structure is [documented below](#nested_context_spec_memory_bank_config_customization_configs_generate_memories_examples_conversation_source_events_content_parts_tool_response).
+
 
 <a name="nested_context_spec_memory_bank_config_customization_configs_generate_memories_examples_conversation_source_events_content_parts_inline_data"></a>The `inline_data` block supports:
 
@@ -1936,6 +1967,34 @@ When set to "DELETE", deleting the resource is permitted.
 * `style` -
   (Optional)
   Natural language description of the vocal style (e.g., "cheerful").
+
+<a name="nested_context_spec_memory_bank_config_customization_configs_generate_memories_examples_conversation_source_events_content_parts_tool_call"></a>The `tool_call` block supports:
+
+* `id` -
+  (Optional)
+  Unique identifier of the tool call. The server returns the tool response with the matching `id`.
+
+* `tool_type` -
+  (Optional)
+  The type of tool that was called. Possible values: ["GOOGLE_SEARCH_WEB", "GOOGLE_SEARCH_IMAGE", "URL_CONTEXT", "GOOGLE_MAPS", "MEDIA_PROCESSING"]. See the [API documentation](https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/rest/v1/projects.locations.reasoningEngines#tooltype) for all supported values.
+
+* `args` -
+  (Optional)
+  The tool call arguments in JSON object format.
+
+<a name="nested_context_spec_memory_bank_config_customization_configs_generate_memories_examples_conversation_source_events_content_parts_tool_response"></a>The `tool_response` block supports:
+
+* `id` -
+  (Optional)
+  The identifier of the tool call this response is for.
+
+* `tool_type` -
+  (Optional)
+  The type of tool that was called, matching the `tool_type` in the corresponding `ToolCall`. Possible values: ["GOOGLE_SEARCH_WEB", "GOOGLE_SEARCH_IMAGE", "URL_CONTEXT", "GOOGLE_MAPS", "MEDIA_PROCESSING"]. See the [API documentation](https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/rest/v1/projects.locations.reasoningEngines#tooltype) for all supported values.
+
+* `response` -
+  (Optional)
+  The tool response in JSON object format.
 
 <a name="nested_context_spec_memory_bank_config_customization_configs_generate_memories_examples_generated_memories"></a>The `generated_memories` block supports:
 
