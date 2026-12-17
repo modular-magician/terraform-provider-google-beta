@@ -12,6 +12,7 @@ fields:
     - api_field: antiAffinityGroups.aagConfigDisabled
     - api_field: authorization.adminUsers.username
     - api_field: autoRepairConfig.enabled
+    - api_field: binaryAuthorization.evaluationMode
     - api_field: controlPlaneNode.autoResizeConfig.enabled
     - api_field: controlPlaneNode.cpus
     - api_field: controlPlaneNode.memory
@@ -21,6 +22,7 @@ fields:
     - api_field: createTime
     - api_field: dataplaneV2.advancedNetworking
     - api_field: dataplaneV2.dataplaneV2Enabled
+    - api_field: dataplaneV2.forwardMode
     - api_field: dataplaneV2.windowsDataplaneV2Enabled
     - api_field: deleteTime
     - api_field: description
