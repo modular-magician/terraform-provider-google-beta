@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -76,7 +77,7 @@ func TestAccIdentityPlatformTenantDefaultSupportedIdpConfig_identityPlatformTena
 				ResourceName:            "google_identity_platform_tenant_default_supported_idp_config.idp_config",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"idp_id", "tenant"},
+				ImportStateVerifyIgnore: []string{"apple_sign_in_config.0.code_flow_config.0.private_key", "apple_sign_in_config.0.code_flow_config.0.private_key_wo", "apple_sign_in_config.0.code_flow_config.0.private_key_wo_version", "idp_id", "tenant"},
 			},
 			{
 				ResourceName:       "google_identity_platform_tenant_default_supported_idp_config.idp_config",
@@ -98,6 +99,255 @@ resource "google_identity_platform_tenant_default_supported_idp_config" "idp_con
   enabled       = true
   tenant        = google_identity_platform_tenant.tenant.name
   idp_id        = "playgames.google.com"
+  client_id     = "my-client-id"
+  client_secret = "secret"
+}
+`, context)
+}
+
+func TestAccIdentityPlatformTenantDefaultSupportedIdpConfig_identityPlatformTenantDefaultSupportedIdpConfigAppleExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"display_name":  "tf-test-apple",
+		"private_key":   "-----BEGIN " + "PRIVATE KEY-----\\nexample-private-key\\n-----END " + "PRIVATE KEY-----",
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"display_name":  "tf-test-apple",
+		"private_key":   "-----BEGIN " + "PRIVATE KEY-----\\nupdated-private-key\\n-----END " + "PRIVATE KEY-----",
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"display_name":  "tf-test-apple",
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"display_name":  "tf-test-apple",
+		"private_key":   "-----BEGIN " + "PRIVATE KEY-----\\nupdated-private-key\\n-----END " + "PRIVATE KEY-----",
+		"random_suffix": randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"display_name":  "tf-test-apple",
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckIdentityPlatformTenantDefaultSupportedIdpConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccIdentityPlatformTenantDefaultSupportedIdpConfig_identityPlatformTenantDefaultSupportedIdpConfigAppleExample(context),
+			},
+			{
+				ResourceName:            "google_identity_platform_tenant_default_supported_idp_config.idp_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"apple_sign_in_config.0.code_flow_config.0.private_key", "apple_sign_in_config.0.code_flow_config.0.private_key_wo", "apple_sign_in_config.0.code_flow_config.0.private_key_wo_version", "idp_id", "tenant"},
+			},
+			{
+				ResourceName:       "google_identity_platform_tenant_default_supported_idp_config.idp_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIdentityPlatformTenantDefaultSupportedIdpConfig_identityPlatformTenantDefaultSupportedIdpConfigAppleUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_identity_platform_tenant_default_supported_idp_config.idp_config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_identity_platform_tenant_default_supported_idp_config.idp_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"apple_sign_in_config.0.code_flow_config.0.private_key", "apple_sign_in_config.0.code_flow_config.0.private_key_wo", "apple_sign_in_config.0.code_flow_config.0.private_key_wo_version", "idp_id", "tenant"},
+			},
+			{
+				ResourceName:       "google_identity_platform_tenant_default_supported_idp_config.idp_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIdentityPlatformTenantDefaultSupportedIdpConfig_identityPlatformTenantDefaultSupportedIdpConfigAppleUnsetCodeFlowConfigExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_identity_platform_tenant_default_supported_idp_config.idp_config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_identity_platform_tenant_default_supported_idp_config.idp_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"apple_sign_in_config.0.code_flow_config.0.private_key", "apple_sign_in_config.0.code_flow_config.0.private_key_wo", "apple_sign_in_config.0.code_flow_config.0.private_key_wo_version", "idp_id", "tenant"},
+			},
+			{
+				ResourceName:       "google_identity_platform_tenant_default_supported_idp_config.idp_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIdentityPlatformTenantDefaultSupportedIdpConfig_identityPlatformTenantDefaultSupportedIdpConfigAppleUnsetBundleIdsExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_identity_platform_tenant_default_supported_idp_config.idp_config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_identity_platform_tenant_default_supported_idp_config.idp_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"apple_sign_in_config.0.code_flow_config.0.private_key", "apple_sign_in_config.0.code_flow_config.0.private_key_wo", "apple_sign_in_config.0.code_flow_config.0.private_key_wo_version", "idp_id", "tenant"},
+			},
+			{
+				ResourceName:       "google_identity_platform_tenant_default_supported_idp_config.idp_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIdentityPlatformTenantDefaultSupportedIdpConfig_identityPlatformTenantDefaultSupportedIdpConfigAppleUnsetExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_identity_platform_tenant_default_supported_idp_config.idp_config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_identity_platform_tenant_default_supported_idp_config.idp_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"apple_sign_in_config.0.code_flow_config.0.private_key", "apple_sign_in_config.0.code_flow_config.0.private_key_wo", "apple_sign_in_config.0.code_flow_config.0.private_key_wo_version", "idp_id", "tenant"},
+			},
+			{
+				ResourceName:       "google_identity_platform_tenant_default_supported_idp_config.idp_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccIdentityPlatformTenantDefaultSupportedIdpConfig_identityPlatformTenantDefaultSupportedIdpConfigAppleExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_identity_platform_tenant" "tenant" {
+  display_name = "%{display_name}"
+}
+
+resource "google_identity_platform_tenant_default_supported_idp_config" "idp_config" {
+  enabled       = true
+  tenant        = google_identity_platform_tenant.tenant.name
+  idp_id        = "apple.com"
+  client_id     = "my-client-id"
+  client_secret = "secret"
+
+  apple_sign_in_config {
+    bundle_ids = ["com.example.app1", "com.example.app2"]
+
+    code_flow_config {
+      key_id      = "KEY1234567"
+      private_key = "%{private_key}"
+      team_id     = "TEAM123456"
+    }
+  }
+}
+`, context)
+}
+
+func testAccIdentityPlatformTenantDefaultSupportedIdpConfig_identityPlatformTenantDefaultSupportedIdpConfigAppleUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_identity_platform_tenant" "tenant" {
+  display_name = "%{display_name}"
+}
+
+resource "google_identity_platform_tenant_default_supported_idp_config" "idp_config" {
+  enabled       = true
+  tenant        = google_identity_platform_tenant.tenant.name
+  idp_id        = "apple.com"
+  client_id     = "my-client-id"
+  client_secret = "secret"
+
+  apple_sign_in_config {
+    bundle_ids = ["com.example.app3", "com.example.app2"]
+
+    code_flow_config {
+      key_id      = "KEY7654321"
+      private_key = "%{private_key}"
+      team_id     = "TEAM654321"
+    }
+  }
+}
+`, context)
+}
+
+func testAccIdentityPlatformTenantDefaultSupportedIdpConfig_identityPlatformTenantDefaultSupportedIdpConfigAppleUnsetCodeFlowConfigExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_identity_platform_tenant" "tenant" {
+  display_name = "%{display_name}"
+}
+
+resource "google_identity_platform_tenant_default_supported_idp_config" "idp_config" {
+  enabled       = true
+  tenant        = google_identity_platform_tenant.tenant.name
+  idp_id        = "apple.com"
+  client_id     = "my-client-id"
+  client_secret = "secret"
+
+  apple_sign_in_config {
+    bundle_ids = ["com.example.app3", "com.example.app2"]
+  }
+}
+`, context)
+}
+
+func testAccIdentityPlatformTenantDefaultSupportedIdpConfig_identityPlatformTenantDefaultSupportedIdpConfigAppleUnsetBundleIdsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_identity_platform_tenant" "tenant" {
+  display_name = "%{display_name}"
+}
+
+resource "google_identity_platform_tenant_default_supported_idp_config" "idp_config" {
+  enabled       = true
+  tenant        = google_identity_platform_tenant.tenant.name
+  idp_id        = "apple.com"
+  client_id     = "my-client-id"
+  client_secret = "secret"
+
+  apple_sign_in_config {
+    code_flow_config {
+      key_id      = "KEY7654321"
+      private_key = "%{private_key}"
+      team_id     = "TEAM654321"
+    }
+  }
+}
+`, context)
+}
+
+func testAccIdentityPlatformTenantDefaultSupportedIdpConfig_identityPlatformTenantDefaultSupportedIdpConfigAppleUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_identity_platform_tenant" "tenant" {
+  display_name = "%{display_name}"
+}
+
+resource "google_identity_platform_tenant_default_supported_idp_config" "idp_config" {
+  enabled       = true
+  tenant        = google_identity_platform_tenant.tenant.name
+  idp_id        = "apple.com"
   client_id     = "my-client-id"
   client_secret = "secret"
 }
