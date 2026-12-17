@@ -486,7 +486,7 @@ The following arguments are supported:
 
 * `labels` -
   (Optional)
-  Description: A set of custom labels supplied by the user.
+  A set of custom labels supplied by the user.
   A list of key->value pairs.
   Example: { "name": "wrench", "mass": "1.3kg", "count": "3" }.
 
@@ -704,7 +704,7 @@ The following arguments are supported:
 
 * `namespaces` -
   (Optional)
-  (Filtering parameter) Any resource subject to transformation must
+  Any resource subject to transformation must
   be contained within one of the listed Kubernetes Namespace in the
   Backup. If this field is not provided, no namespace filtering will
   be performed (all resources in all Namespaces, including all
@@ -714,7 +714,7 @@ The following arguments are supported:
 
 * `group_kinds` -
   (Optional)
-  (Filtering parameter) Any resource subject to transformation must
+  Any resource subject to transformation must
   belong to one of the listed "types". If this field is not provided,
   no type filtering will be performed
   (all resources of all types matching previous filtering parameters
