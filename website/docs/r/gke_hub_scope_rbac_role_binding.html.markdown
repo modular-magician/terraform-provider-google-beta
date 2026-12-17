@@ -26,7 +26,7 @@ RBACRoleBinding represents a rbacrolebinding across the Fleet.
 
 To get more information about ScopeRBACRoleBinding, see:
 
-* [API documentation](https://cloud.google.com/anthos/fleet-management/docs/reference/rest/v1/projects.locations.scopes.rbacrolebindings)
+* [API documentation](https://docs.cloud.google.com/anthos/fleet-management/docs/reference/rest/v1/projects.locations.scopes.rbacrolebindings)
 * How-to Guides
     * [Registering a Cluster](https://cloud.google.com/anthos/multicluster-management/connect/registering-a-cluster#register_cluster)
 
