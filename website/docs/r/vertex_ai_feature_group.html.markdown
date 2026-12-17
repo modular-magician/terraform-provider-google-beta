@@ -84,6 +84,70 @@ resource "google_bigquery_table" "sample_table" {
 EOF
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=vertex_ai_feature_group_full&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Vertex Ai Feature Group Full
+
+
+```hcl
+resource "google_vertex_ai_feature_group" "feature_group" {
+  name               = "example_feature_group_full"
+  description        = "A sample feature group with all fields"
+  region             = "us-central1"
+  service_agent_type = "SERVICE_AGENT_TYPE_PROJECT"
+  labels = {
+    label-one = "value-one"
+  }
+  big_query {
+    big_query_source {
+      input_uri = "bq://${google_bigquery_table.sample_table.project}.${google_bigquery_table.sample_table.dataset_id}.${google_bigquery_table.sample_table.table_id}"
+    }
+    entity_id_columns  = ["feature_id"]
+    dense              = true
+    static_data_source = false
+    time_series {
+      timestamp_column = "custom_timestamp"
+    }
+  }
+}
+
+resource "google_bigquery_dataset" "sample_dataset" {
+  dataset_id    = "job_load_full_dataset"
+  friendly_name = "test"
+  description   = "This is a test description"
+  location      = "US"
+}
+
+resource "google_bigquery_table" "sample_table" {
+  deletion_protection = false
+  dataset_id          = google_bigquery_dataset.sample_dataset.dataset_id
+  table_id            = "job_load_full_table"
+
+  schema = <<EOF
+[
+    {
+        "name": "feature_id",
+        "type": "STRING",
+        "mode": "NULLABLE"
+    },
+    {
+        "name": "feature_timestamp",
+        "type": "TIMESTAMP",
+        "mode": "NULLABLE"
+    },
+    {
+        "name": "custom_timestamp",
+        "type": "TIMESTAMP",
+        "mode": "NULLABLE"
+    }
+]
+EOF
+}
+```
 
 ## Argument Reference
 
@@ -109,6 +173,11 @@ The following arguments are supported:
   (Optional)
   Indicates that features for this group come from BigQuery Table/View. By default treats the source as a sparse time series source, which is required to have an entityId and a feature_timestamp column in the source.
   Structure is [documented below](#nested_big_query).
+
+* `service_agent_type` -
+  (Optional)
+  Service agent type used during jobs under a FeatureGroup. By default, the Vertex AI Service Agent is used. When using an IAM Policy to isolate this FeatureGroup within a project, a separate service account should be provisioned by setting this field to `SERVICE_AGENT_TYPE_FEATURE_GROUP`. This will generate a separate service account to access the BigQuery source table.
+  Possible values are: `SERVICE_AGENT_TYPE_PROJECT`, `SERVICE_AGENT_TYPE_FEATURE_GROUP`.
 
 * `region` -
   (Optional)
@@ -136,12 +205,31 @@ The following arguments are supported:
   (Optional)
   Columns to construct entityId / row keys. If not provided defaults to entityId.
 
+* `static_data_source` -
+  (Optional)
+  Set if the data source is not a time-series.
+
+* `time_series` -
+  (Optional)
+  If the source is a time-series source, this can be set to control how downstream sources (ex: FeatureView ) will treat time-series sources. If not set, will treat the source as a time-series source with `feature_timestamp` as timestamp column and no scan boundary.
+  Structure is [documented below](#nested_big_query_time_series).
+
+* `dense` -
+  (Optional)
+  If set, all feature values will be fetched from a single row per unique entityId including nulls. If not set, will collapse all rows for each unique entityId into a single row with any non-null values if present, if no non-null values are present will sync null.
+
 
 <a name="nested_big_query_big_query_source"></a>The `big_query_source` block supports:
 
 * `input_uri` -
   (Required)
   BigQuery URI to a table, up to 2000 characters long. For example: `bq://projectId.bqDatasetId.bqTableId.`
+
+<a name="nested_big_query_time_series"></a>The `time_series` block supports:
+
+* `timestamp_column` -
+  (Optional)
+  Column hosting timestamp values for a time-series source. Will be used to determine the latest `feature_values` for each entity. Optional. If not provided, column named `feature_timestamp` of type `TIMESTAMP` will be used.
 
 ## Attributes Reference
 
@@ -157,6 +245,9 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `etag` -
   Used to perform consistent read-modify-write updates.
+
+* `service_account_email` -
+  A Service Account unique to this FeatureGroup. The role bigquery.dataViewer should be granted to this service account to allow Vertex AI Feature Store to access source data while running jobs under this FeatureGroup.
 
 * `terraform_labels` -
   The combination of labels configured directly on the resource
