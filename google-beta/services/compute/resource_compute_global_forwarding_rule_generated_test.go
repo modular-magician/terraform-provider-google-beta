@@ -87,7 +87,7 @@ func TestAccComputeGlobalForwardingRule_externalTcpProxyLbMigBackendExample(t *t
 				ResourceName:            "google_compute_global_forwarding_rule.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"backend_service", "ip_address", "labels", "network", "no_automate_dns_zone", "port_range", "subnetwork", "target", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"allow_psc_global_access", "backend_service", "ip_address", "labels", "network", "no_automate_dns_zone", "port_range", "subnetwork", "target", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_compute_global_forwarding_rule.default",
@@ -281,7 +281,7 @@ func TestAccComputeGlobalForwardingRule_externalHttpLbMigBackendCustomHeaderExam
 				ResourceName:            "google_compute_global_forwarding_rule.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"backend_service", "ip_address", "labels", "network", "no_automate_dns_zone", "port_range", "subnetwork", "target", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"allow_psc_global_access", "backend_service", "ip_address", "labels", "network", "no_automate_dns_zone", "port_range", "subnetwork", "target", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_compute_global_forwarding_rule.default",
@@ -479,7 +479,7 @@ func TestAccComputeGlobalForwardingRule_globalForwardingRuleHttpExample(t *testi
 				ResourceName:            "google_compute_global_forwarding_rule.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"backend_service", "labels", "network", "no_automate_dns_zone", "port_range", "subnetwork", "target", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"allow_psc_global_access", "backend_service", "labels", "network", "no_automate_dns_zone", "port_range", "subnetwork", "target", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_compute_global_forwarding_rule.default",
@@ -574,7 +574,7 @@ func TestAccComputeGlobalForwardingRule_globalForwardingRuleInternalExample(t *t
 				ResourceName:            "google_compute_global_forwarding_rule.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"backend_service", "labels", "network", "no_automate_dns_zone", "port_range", "subnetwork", "target", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"allow_psc_global_access", "backend_service", "labels", "network", "no_automate_dns_zone", "port_range", "subnetwork", "target", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_compute_global_forwarding_rule.default",
@@ -724,7 +724,7 @@ func TestAccComputeGlobalForwardingRule_globalForwardingRuleExternalManagedExamp
 				ResourceName:            "google_compute_global_forwarding_rule.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"backend_service", "labels", "network", "no_automate_dns_zone", "port_range", "subnetwork", "target", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"allow_psc_global_access", "backend_service", "labels", "network", "no_automate_dns_zone", "port_range", "subnetwork", "target", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_compute_global_forwarding_rule.default",
@@ -817,7 +817,7 @@ func TestAccComputeGlobalForwardingRule_globalForwardingRuleHybridExample(t *tes
 				ResourceName:            "google_compute_global_forwarding_rule.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"backend_service", "labels", "network", "no_automate_dns_zone", "port_range", "subnetwork", "target", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"allow_psc_global_access", "backend_service", "labels", "network", "no_automate_dns_zone", "port_range", "subnetwork", "target", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_compute_global_forwarding_rule.default",
@@ -1000,7 +1000,7 @@ func TestAccComputeGlobalForwardingRule_globalInternalHttpLbWithMigBackendExampl
 				ResourceName:            "google_compute_global_forwarding_rule.google_compute_forwarding_rule",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"backend_service", "labels", "network", "no_automate_dns_zone", "port_range", "subnetwork", "target", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"allow_psc_global_access", "backend_service", "labels", "network", "no_automate_dns_zone", "port_range", "subnetwork", "target", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_compute_global_forwarding_rule.google_compute_forwarding_rule",
@@ -1228,7 +1228,7 @@ func TestAccComputeGlobalForwardingRule_privateServiceConnectGoogleApisExample(t
 				ResourceName:            "google_compute_global_forwarding_rule.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"backend_service", "ip_address", "labels", "network", "no_automate_dns_zone", "subnetwork", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"allow_psc_global_access", "backend_service", "ip_address", "labels", "network", "no_automate_dns_zone", "subnetwork", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_compute_global_forwarding_rule.default",
@@ -1313,7 +1313,7 @@ func TestAccComputeGlobalForwardingRule_privateServiceConnectGoogleApisNoAutomat
 				ResourceName:            "google_compute_global_forwarding_rule.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"backend_service", "ip_address", "labels", "network", "no_automate_dns_zone", "subnetwork", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"allow_psc_global_access", "backend_service", "ip_address", "labels", "network", "no_automate_dns_zone", "subnetwork", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_compute_global_forwarding_rule.default",
