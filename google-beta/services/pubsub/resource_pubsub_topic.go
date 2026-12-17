@@ -184,6 +184,14 @@ equals to this service account number.`,
 										Required:    true,
 										Description: `The Kinesis stream ARN to ingest data from.`,
 									},
+									"state": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `The state of the Kinesis ingestion source.
+Possible values include 'ACTIVE', 'KINESIS_PERMISSION_DENIED',
+'PUBLISH_PERMISSION_DENIED', 'STREAM_NOT_FOUND', 'CONSUMER_NOT_FOUND',
+and 'CONFLICTING_REGION_CONSTRAINTS'.`,
+									},
 								},
 							},
 						},
@@ -218,6 +226,14 @@ equals to this service account number.`,
 										Type:        schema.TypeString,
 										Required:    true,
 										Description: `The name of the MSK topic that Pub/Sub will import from.`,
+									},
+									"state": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `The state of the Amazon MSK ingestion source.
+Possible values include 'ACTIVE', 'MSK_PERMISSION_DENIED',
+'PUBLISH_PERMISSION_DENIED', 'CLUSTER_NOT_FOUND', 'TOPIC_NOT_FOUND',
+and 'CONFLICTING_REGION_CONSTRAINTS'.`,
 									},
 								},
 							},
@@ -265,6 +281,15 @@ role).`,
 										Type:        schema.TypeString,
 										Optional:    true,
 										Description: `The Azure event hub tenant ID to use for ingestion.`,
+									},
+									"state": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `The state of the Event Hubs ingestion source.
+Possible values include 'ACTIVE', 'EVENT_HUBS_PERMISSION_DENIED',
+'PUBLISH_PERMISSION_DENIED', 'NAMESPACE_NOT_FOUND', 'EVENT_HUB_NOT_FOUND',
+'SUBSCRIPTION_NOT_FOUND', 'RESOURCE_GROUP_NOT_FOUND',
+and 'CONFLICTING_REGION_CONSTRAINTS'.`,
 									},
 								},
 							},
@@ -339,6 +364,14 @@ message. When unset, '\n' is used.`,
 											},
 										},
 									},
+									"state": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `The state of the Cloud Storage ingestion source.
+Possible values include 'ACTIVE', 'CLOUD_STORAGE_PERMISSION_DENIED',
+'PUBLISH_PERMISSION_DENIED', 'BUCKET_NOT_FOUND', 'TOO_MANY_OBJECTS',
+and 'CONFLICTING_REGION_CONSTRAINTS'.`,
+									},
 								},
 							},
 						},
@@ -374,6 +407,14 @@ with Confluent Cloud.`,
 										Type:        schema.TypeString,
 										Optional:    true,
 										Description: `The Confluent Cloud cluster ID.`,
+									},
+									"state": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `The state of the Confluent Cloud ingestion source.
+Possible values include 'ACTIVE', 'CONFLUENT_CLOUD_PERMISSION_DENIED',
+'PUBLISH_PERMISSION_DENIED', 'UNREACHABLE_BOOTSTRAP_SERVER',
+'CLUSTER_NOT_FOUND', 'TOPIC_NOT_FOUND', and 'CONFLICTING_REGION_CONSTRAINTS'.`,
 									},
 								},
 							},
@@ -653,6 +694,17 @@ resource.`,
 				Computed:    true,
 				Description: `All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.`,
 				Elem:        &schema.Schema{Type: schema.TypeString},
+			},
+			"satisfies_pzs": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Reserved for future use.`,
+			},
+			"state": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The state of the topic.
+Possible values include 'ACTIVE' and 'INGESTION_RESOURCE_ERROR'.`,
 			},
 			"terraform_labels": {
 				Type:     schema.TypeMap,
@@ -1309,6 +1361,8 @@ func flattenPubsubTopicIngestionDataSourceSettingsAwsKinesis(v interface{}, d *s
 		return nil
 	}
 	transformed := make(map[string]interface{})
+	transformed["state"] =
+		flattenPubsubTopicIngestionDataSourceSettingsAwsKinesisState(original["state"], d, config)
 	transformed["stream_arn"] =
 		flattenPubsubTopicIngestionDataSourceSettingsAwsKinesisStreamArn(original["streamArn"], d, config)
 	transformed["consumer_arn"] =
@@ -1319,6 +1373,10 @@ func flattenPubsubTopicIngestionDataSourceSettingsAwsKinesis(v interface{}, d *s
 		flattenPubsubTopicIngestionDataSourceSettingsAwsKinesisGcpServiceAccount(original["gcpServiceAccount"], d, config)
 	return []interface{}{transformed}
 }
+func flattenPubsubTopicIngestionDataSourceSettingsAwsKinesisState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenPubsubTopicIngestionDataSourceSettingsAwsKinesisStreamArn(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -1344,6 +1402,8 @@ func flattenPubsubTopicIngestionDataSourceSettingsCloudStorage(v interface{}, d 
 		return nil
 	}
 	transformed := make(map[string]interface{})
+	transformed["state"] =
+		flattenPubsubTopicIngestionDataSourceSettingsCloudStorageState(original["state"], d, config)
 	transformed["bucket"] =
 		flattenPubsubTopicIngestionDataSourceSettingsCloudStorageBucket(original["bucket"], d, config)
 	transformed["text_format"] =
@@ -1358,6 +1418,10 @@ func flattenPubsubTopicIngestionDataSourceSettingsCloudStorage(v interface{}, d 
 		flattenPubsubTopicIngestionDataSourceSettingsCloudStorageMatchGlob(original["matchGlob"], d, config)
 	return []interface{}{transformed}
 }
+func flattenPubsubTopicIngestionDataSourceSettingsCloudStorageState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenPubsubTopicIngestionDataSourceSettingsCloudStorageBucket(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -1429,6 +1493,8 @@ func flattenPubsubTopicIngestionDataSourceSettingsAzureEventHubs(v interface{}, 
 		return nil
 	}
 	transformed := make(map[string]interface{})
+	transformed["state"] =
+		flattenPubsubTopicIngestionDataSourceSettingsAzureEventHubsState(original["state"], d, config)
 	transformed["resource_group"] =
 		flattenPubsubTopicIngestionDataSourceSettingsAzureEventHubsResourceGroup(original["resourceGroup"], d, config)
 	transformed["namespace"] =
@@ -1445,6 +1511,10 @@ func flattenPubsubTopicIngestionDataSourceSettingsAzureEventHubs(v interface{}, 
 		flattenPubsubTopicIngestionDataSourceSettingsAzureEventHubsGcpServiceAccount(original["gcpServiceAccount"], d, config)
 	return []interface{}{transformed}
 }
+func flattenPubsubTopicIngestionDataSourceSettingsAzureEventHubsState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenPubsubTopicIngestionDataSourceSettingsAzureEventHubsResourceGroup(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -1482,6 +1552,8 @@ func flattenPubsubTopicIngestionDataSourceSettingsAwsMsk(v interface{}, d *schem
 		return nil
 	}
 	transformed := make(map[string]interface{})
+	transformed["state"] =
+		flattenPubsubTopicIngestionDataSourceSettingsAwsMskState(original["state"], d, config)
 	transformed["cluster_arn"] =
 		flattenPubsubTopicIngestionDataSourceSettingsAwsMskClusterArn(original["clusterArn"], d, config)
 	transformed["topic"] =
@@ -1492,6 +1564,10 @@ func flattenPubsubTopicIngestionDataSourceSettingsAwsMsk(v interface{}, d *schem
 		flattenPubsubTopicIngestionDataSourceSettingsAwsMskGcpServiceAccount(original["gcpServiceAccount"], d, config)
 	return []interface{}{transformed}
 }
+func flattenPubsubTopicIngestionDataSourceSettingsAwsMskState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenPubsubTopicIngestionDataSourceSettingsAwsMskClusterArn(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -1517,6 +1593,8 @@ func flattenPubsubTopicIngestionDataSourceSettingsConfluentCloud(v interface{}, 
 		return nil
 	}
 	transformed := make(map[string]interface{})
+	transformed["state"] =
+		flattenPubsubTopicIngestionDataSourceSettingsConfluentCloudState(original["state"], d, config)
 	transformed["bootstrap_server"] =
 		flattenPubsubTopicIngestionDataSourceSettingsConfluentCloudBootstrapServer(original["bootstrapServer"], d, config)
 	transformed["cluster_id"] =
@@ -1529,6 +1607,10 @@ func flattenPubsubTopicIngestionDataSourceSettingsConfluentCloud(v interface{}, 
 		flattenPubsubTopicIngestionDataSourceSettingsConfluentCloudGcpServiceAccount(original["gcpServiceAccount"], d, config)
 	return []interface{}{transformed}
 }
+func flattenPubsubTopicIngestionDataSourceSettingsConfluentCloudState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenPubsubTopicIngestionDataSourceSettingsConfluentCloudBootstrapServer(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -1660,6 +1742,14 @@ func flattenPubsubTopicMessageTransformsJavascriptUdfCode(v interface{}, d *sche
 }
 
 func flattenPubsubTopicMessageTransformsDisabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenPubsubTopicSatisfiesPzs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenPubsubTopicState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1860,6 +1950,13 @@ func expandPubsubTopicIngestionDataSourceSettingsAwsKinesis(v interface{}, d tpg
 	original := raw.(map[string]interface{})
 	transformed := make(map[string]interface{})
 
+	transformedState, err := expandPubsubTopicIngestionDataSourceSettingsAwsKinesisState(original["state"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedState); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["state"] = transformedState
+	}
+
 	transformedStreamArn, err := expandPubsubTopicIngestionDataSourceSettingsAwsKinesisStreamArn(original["stream_arn"], d, config)
 	if err != nil {
 		return nil, err
@@ -1891,6 +1988,10 @@ func expandPubsubTopicIngestionDataSourceSettingsAwsKinesis(v interface{}, d tpg
 	return transformed, nil
 }
 
+func expandPubsubTopicIngestionDataSourceSettingsAwsKinesisState(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandPubsubTopicIngestionDataSourceSettingsAwsKinesisStreamArn(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -1918,6 +2019,13 @@ func expandPubsubTopicIngestionDataSourceSettingsCloudStorage(v interface{}, d t
 	raw := l[0]
 	original := raw.(map[string]interface{})
 	transformed := make(map[string]interface{})
+
+	transformedState, err := expandPubsubTopicIngestionDataSourceSettingsCloudStorageState(original["state"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedState); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["state"] = transformedState
+	}
 
 	transformedBucket, err := expandPubsubTopicIngestionDataSourceSettingsCloudStorageBucket(original["bucket"], d, config)
 	if err != nil {
@@ -1962,6 +2070,10 @@ func expandPubsubTopicIngestionDataSourceSettingsCloudStorage(v interface{}, d t
 	}
 
 	return transformed, nil
+}
+
+func expandPubsubTopicIngestionDataSourceSettingsCloudStorageState(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
 }
 
 func expandPubsubTopicIngestionDataSourceSettingsCloudStorageBucket(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -2076,6 +2188,13 @@ func expandPubsubTopicIngestionDataSourceSettingsAzureEventHubs(v interface{}, d
 	original := raw.(map[string]interface{})
 	transformed := make(map[string]interface{})
 
+	transformedState, err := expandPubsubTopicIngestionDataSourceSettingsAzureEventHubsState(original["state"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedState); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["state"] = transformedState
+	}
+
 	transformedResourceGroup, err := expandPubsubTopicIngestionDataSourceSettingsAzureEventHubsResourceGroup(original["resource_group"], d, config)
 	if err != nil {
 		return nil, err
@@ -2128,6 +2247,10 @@ func expandPubsubTopicIngestionDataSourceSettingsAzureEventHubs(v interface{}, d
 	return transformed, nil
 }
 
+func expandPubsubTopicIngestionDataSourceSettingsAzureEventHubsState(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandPubsubTopicIngestionDataSourceSettingsAzureEventHubsResourceGroup(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -2168,6 +2291,13 @@ func expandPubsubTopicIngestionDataSourceSettingsAwsMsk(v interface{}, d tpgreso
 	original := raw.(map[string]interface{})
 	transformed := make(map[string]interface{})
 
+	transformedState, err := expandPubsubTopicIngestionDataSourceSettingsAwsMskState(original["state"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedState); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["state"] = transformedState
+	}
+
 	transformedClusterArn, err := expandPubsubTopicIngestionDataSourceSettingsAwsMskClusterArn(original["cluster_arn"], d, config)
 	if err != nil {
 		return nil, err
@@ -2199,6 +2329,10 @@ func expandPubsubTopicIngestionDataSourceSettingsAwsMsk(v interface{}, d tpgreso
 	return transformed, nil
 }
 
+func expandPubsubTopicIngestionDataSourceSettingsAwsMskState(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandPubsubTopicIngestionDataSourceSettingsAwsMskClusterArn(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -2226,6 +2360,13 @@ func expandPubsubTopicIngestionDataSourceSettingsConfluentCloud(v interface{}, d
 	raw := l[0]
 	original := raw.(map[string]interface{})
 	transformed := make(map[string]interface{})
+
+	transformedState, err := expandPubsubTopicIngestionDataSourceSettingsConfluentCloudState(original["state"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedState); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["state"] = transformedState
+	}
 
 	transformedBootstrapServer, err := expandPubsubTopicIngestionDataSourceSettingsConfluentCloudBootstrapServer(original["bootstrap_server"], d, config)
 	if err != nil {
@@ -2263,6 +2404,10 @@ func expandPubsubTopicIngestionDataSourceSettingsConfluentCloud(v interface{}, d
 	}
 
 	return transformed, nil
+}
+
+func expandPubsubTopicIngestionDataSourceSettingsConfluentCloudState(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
 }
 
 func expandPubsubTopicIngestionDataSourceSettingsConfluentCloudBootstrapServer(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -2544,6 +2689,12 @@ func ResourcePubsubTopicFlatten(d *schema.ResourceData, meta interface{}, res ma
 		return fmt.Errorf("Error reading Topic: %s", err)
 	}
 	if err = d.Set("message_transforms", flattenPubsubTopicMessageTransforms(res["messageTransforms"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Topic: %s", err)
+	}
+	if err = d.Set("satisfies_pzs", flattenPubsubTopicSatisfiesPzs(res["satisfiesPzs"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Topic: %s", err)
+	}
+	if err = d.Set("state", flattenPubsubTopicState(res["state"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Topic: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenPubsubTopicTerraformLabels(res["labels"], d, config)); err != nil {
