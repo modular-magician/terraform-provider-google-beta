@@ -79,6 +79,14 @@ The following arguments are supported:
   (Optional)
   Enables fuzzy entity extraction during classification.
 
+* `auto_expansion_mode` -
+  (Optional)
+  Represents different entity type expansion modes. Automated expansion allows an agent to recognize values
+  that have not been explicitly listed in the entity (for example, new kinds of shopping list items).
+  If not specified, auto expansion is disabled.
+  * AUTO_EXPANSION_MODE_DEFAULT: Allows an agent to recognize values that have not been explicitly listed in the entity.
+  Possible values are: `AUTO_EXPANSION_MODE_DEFAULT`.
+
 * `entities` -
   (Optional)
   The collection of entity entries associated with the entity type.

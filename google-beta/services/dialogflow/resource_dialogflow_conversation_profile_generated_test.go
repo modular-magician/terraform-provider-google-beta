@@ -84,6 +84,28 @@ func TestAccDialogflowConversationProfile_dialogflowConversationProfileBasicExam
 		"random_suffix":               randomSuffix,
 	}
 
+	context_2 := map[string]interface{}{
+		"end_of_speech_sensitivity":   "END_SENSITIVITY_HIGH",
+		"prefix_padding_ms":           800,
+		"profanity_filter":            true,
+		"profile_name":                "tf-test-dialogflow-profile" + randomSuffix,
+		"silence_duration_ms":         2000,
+		"start_of_speech_sensitivity": "START_SENSITIVITY_HIGH",
+		"use_gemini_asr":              false,
+		"random_suffix":               randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"end_of_speech_sensitivity":   "END_SENSITIVITY_HIGH",
+		"prefix_padding_ms":           800,
+		"profanity_filter":            nil,
+		"profile_name":                "tf-test-dialogflow-profile" + randomSuffix,
+		"silence_duration_ms":         2000,
+		"start_of_speech_sensitivity": "START_SENSITIVITY_HIGH",
+		"use_gemini_asr":              false,
+		"random_suffix":               randomSuffix,
+	}
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -106,6 +128,46 @@ func TestAccDialogflowConversationProfile_dialogflowConversationProfileBasicExam
 			},
 			{
 				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileBasicExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_conversation_profile.basic_profile", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.basic_profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+			{
+				ResourceName:       "google_dialogflow_conversation_profile.basic_profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileBasicExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_conversation_profile.basic_profile", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.basic_profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+			{
+				ResourceName:       "google_dialogflow_conversation_profile.basic_profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileBasicExample(context_3),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction("google_dialogflow_conversation_profile.basic_profile", plancheck.ResourceActionUpdate),
