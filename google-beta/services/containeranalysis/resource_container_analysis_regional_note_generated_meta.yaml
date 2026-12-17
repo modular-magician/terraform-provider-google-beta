@@ -1,0 +1,54 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_container_analysis_regional_note
+generation_type: mmv1
+source_file: products/containeranalysis/RegionalNote.yaml
+api_service_name: containeranalysis.googleapis.com
+api_version: v1beta1
+api_resource_type_kind: Note
+api_variant_patterns:
+    - projects/{project}/locations/{location}/notes/{note}
+fields:
+    - api_field: attestation.hint.humanReadableName
+    - api_field: build.builderVersion
+    - api_field: createTime
+    - api_field: expirationTime
+    - api_field: kind
+    - field: location
+      provider_only: true
+    - api_field: longDescription
+    - api_field: name
+    - field: note_id
+      provider_only: true
+    - api_field: relatedNoteNames
+    - api_field: relatedUrl.label
+    - api_field: relatedUrl.url
+    - api_field: sbomReference.format
+    - api_field: sbomReference.version
+    - api_field: shortDescription
+    - api_field: updateTime
+    - api_field: vulnerabilityAssessment.assessment.impacts
+    - api_field: vulnerabilityAssessment.assessment.justification.details
+    - api_field: vulnerabilityAssessment.assessment.justification.justificationType
+    - api_field: vulnerabilityAssessment.assessment.longDescription
+    - api_field: vulnerabilityAssessment.assessment.relatedUris.label
+    - api_field: vulnerabilityAssessment.assessment.relatedUris.url
+    - api_field: vulnerabilityAssessment.assessment.remediations.details
+    - api_field: vulnerabilityAssessment.assessment.remediations.remediationType
+    - api_field: vulnerabilityAssessment.assessment.remediations.remediationUri.label
+    - api_field: vulnerabilityAssessment.assessment.remediations.remediationUri.url
+    - api_field: vulnerabilityAssessment.assessment.shortDescription
+    - api_field: vulnerabilityAssessment.assessment.state
+    - api_field: vulnerabilityAssessment.assessment.vulnerabilityId
+    - api_field: vulnerabilityAssessment.languageCode
+    - api_field: vulnerabilityAssessment.longDescription
+    - api_field: vulnerabilityAssessment.product.genericUri
+    - api_field: vulnerabilityAssessment.product.id
+    - api_field: vulnerabilityAssessment.product.name
+    - api_field: vulnerabilityAssessment.publisher.issuingAuthority
+    - api_field: vulnerabilityAssessment.publisher.name
+    - api_field: vulnerabilityAssessment.publisher.publisherNamespace
+    - api_field: vulnerabilityAssessment.shortDescription
+    - api_field: vulnerabilityAssessment.title
+    - field: deletion_policy
+      provider_only: true
