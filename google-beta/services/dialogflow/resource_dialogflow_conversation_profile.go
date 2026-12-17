@@ -1341,6 +1341,18 @@ func resourceDialogflowConversationProfileRead(d *schema.ResourceData, meta inte
 
 	log.Printf("[DEBUG] Finished reading DialogflowConversationProfile %q: %#v", d.Id(), res)
 
+	res, err = resourceDialogflowConversationProfileDecoder(d, meta, res)
+	if err != nil {
+		return err
+	}
+
+	if res == nil {
+		// Decoding the object has resulted in it being gone. It may be marked deleted
+		log.Printf("[DEBUG] Removing DialogflowConversationProfile because it no longer exists.")
+		d.SetId("")
+		return nil
+	}
+
 	// Explicitly set virtual fields to default values if unset
 	if _, ok := d.GetOkExists("deletion_policy"); !ok {
 		//prioritize config's value if present
@@ -4570,8 +4582,35 @@ func expandDialogflowConversationProfileNewRecognitionResultNotificationConfigMe
 	return v, nil
 }
 
+func resourceDialogflowConversationProfileDecoder(d *schema.ResourceData, meta interface{}, res map[string]interface{}) (map[string]interface{}, error) {
+	// When sttConfig is cleared via PATCH, the Dialogflow API returns a stub
+	// object containing only server-defaulted zero values (specifically
+	// {"disableInterimInputTranscripts": false}). Without dropping it, the
+	// generated flattener sees len(original) > 0 and writes an empty stt_config
+	// block into state, causing a permadiff.
+	if rawStt, ok := res["sttConfig"].(map[string]interface{}); ok {
+		hasNonEmpty := false
+		for _, v := range rawStt {
+			if !tpgresource.IsEmptyValue(reflect.ValueOf(v)) {
+				hasNonEmpty = true
+				break
+			}
+		}
+		if !hasNonEmpty {
+			delete(res, "sttConfig")
+		}
+	}
+	return res, nil
+}
 func resourceDialogflowConversationProfilePostCreateSetComputedFields(d *schema.ResourceData, meta interface{}, res map[string]interface{}) error {
 	config := meta.(*transport_tpg.Config)
+	res, err := resourceDialogflowConversationProfileDecoder(d, meta, res)
+	if err != nil {
+		return fmt.Errorf("decoding response: %w", err)
+	}
+	if res == nil {
+		return fmt.Errorf("decoding response, could not find object")
+	}
 	if err := d.Set("name", flattenDialogflowConversationProfileName(res["name"], d, config)); err != nil {
 		return fmt.Errorf(`Error setting computed identity field "name": %s`, err)
 	}

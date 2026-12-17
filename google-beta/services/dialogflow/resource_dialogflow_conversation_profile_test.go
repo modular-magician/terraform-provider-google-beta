@@ -560,6 +560,15 @@ func TestAccDialogflowConversationProfile_sttConfig(t *testing.T) {
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"location", "logging_config"},
 			},
+			{
+				Config: testAccDialogflowConversationProfile_sttConfigStep4(context),
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
 		},
 	})
 }
@@ -601,6 +610,16 @@ resource "google_dialogflow_conversation_profile" "profile" {
   stt_config {
     language_code = "en-US"
   }
+}
+`, context)
+}
+
+func testAccDialogflowConversationProfile_sttConfigStep4(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_conversation_profile" "profile" {
+  display_name  = "%{profile_name}"
+  location      = "global"
+  language_code = "en-US"
 }
 `, context)
 }
