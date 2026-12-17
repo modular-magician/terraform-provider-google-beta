@@ -156,6 +156,17 @@ func ListVertexAIDatasets(config *transport_tpg.Config,
 		Flattener: func(res map[string]interface{}, d *schema.ResourceData, config *transport_tpg.Config) error {
 			headers := make(http.Header)
 			var err error
+			// The GetDataset endpoint does not return savedQueries; fetch them via ListSavedQueries.
+			// Skip in ListVertexAIDatasets (where d.Id() is still empty) to avoid requiring
+			// aiplatform.datasets.get, issuing N+1 requests, or mishandling concurrent deletes.
+			if d.Id() != "" {
+				if err := vertexAIDatasetFetchSavedQueries(d, res, config, billingProject, userAgent, url, headers); err != nil {
+					return err
+				}
+				if d.Id() == "" {
+					return nil
+				}
+			}
 			if v, ok := res["name"]; ok && v != nil {
 				if err := d.Set("name", v); err != nil {
 					return fmt.Errorf("error setting name: %w", err)
