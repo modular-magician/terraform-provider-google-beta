@@ -30,7 +30,7 @@ To get more information about Occurrence, see:
 
 * [API documentation](https://cloud.google.com/container-analysis/api/reference/rest/)
 * How-to Guides
-    * [Official Documentation](https://cloud.google.com/container-analysis/)
+    * [Official Documentation](https://docs.cloud.google.com/container-analysis/)
 
 
 ## Example Usage - Container Analysis Occurrence Kms
