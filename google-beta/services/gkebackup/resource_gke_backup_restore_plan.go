@@ -489,7 +489,7 @@ specific resources are affected by transformation rule actions.`,
 												"group_kinds": {
 													Type:     schema.TypeList,
 													Optional: true,
-													Description: `(Filtering parameter) Any resource subject to transformation must
+													Description: `Any resource subject to transformation must
 belong to one of the listed "types". If this field is not provided,
 no type filtering will be performed
 (all resources of all types matching previous filtering parameters
@@ -523,7 +523,7 @@ be candidates for transformation).`,
 												"namespaces": {
 													Type:     schema.TypeList,
 													Optional: true,
-													Description: `(Filtering parameter) Any resource subject to transformation must
+													Description: `Any resource subject to transformation must
 be contained within one of the listed Kubernetes Namespace in the
 Backup. If this field is not provided, no namespace filtering will
 be performed (all resources in all Namespaces, including all
@@ -588,7 +588,7 @@ bound PV, to apply the policy to. Possible values: ["GCE_PERSISTENT_DISK"]`,
 			"labels": {
 				Type:     schema.TypeMap,
 				Optional: true,
-				Description: `Description: A set of custom labels supplied by the user.
+				Description: `A set of custom labels supplied by the user.
 A list of key->value pairs.
 Example: { "name": "wrench", "mass": "1.3kg", "count": "3" }.
 

@@ -170,6 +170,13 @@ Must be part of the subnetwork specified for this cluster.`,
 Please refer to the field 'effective_annotations' for all of the annotations present on the resource.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
 			},
+			"console_base_url": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Description: `Specifies a custom base URL for the Google Cloud Console.
+This field is intended to be user-configurable to support data residency for Cloud Workstations users. This will be used generally for user journeys where users need to go to the Cloud Console from Code OSS.
+When 'workstation_authorization_url' and 'workstation_launch_url' are unset, this will be used as the base URL for those endpoints if set.`,
+			},
 			"display_name": {
 				Type:        schema.TypeString,
 				Optional:    true,
@@ -409,6 +416,12 @@ func resourceWorkstationsWorkstationClusterCreate(d *schema.ResourceData, meta i
 		return err
 	} else if v, ok := d.GetOkExists("workstation_launch_url"); !tpgresource.IsEmptyValue(reflect.ValueOf(workstationLaunchUrlProp)) && (ok || !reflect.DeepEqual(v, workstationLaunchUrlProp)) {
 		obj["workstationLaunchUrl"] = workstationLaunchUrlProp
+	}
+	consoleBaseUrlProp, err := expandWorkstationsWorkstationClusterConsoleBaseUrl(d.Get("console_base_url"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("console_base_url"); !tpgresource.IsEmptyValue(reflect.ValueOf(consoleBaseUrlProp)) && (ok || !reflect.DeepEqual(v, consoleBaseUrlProp)) {
+		obj["consoleBaseUrl"] = consoleBaseUrlProp
 	}
 	etagProp, err := expandWorkstationsWorkstationClusterEtag(d.Get("etag"), d, config)
 	if err != nil {
@@ -688,6 +701,12 @@ func resourceWorkstationsWorkstationClusterUpdate(d *schema.ResourceData, meta i
 	} else if v, ok := d.GetOkExists("workstation_launch_url"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, workstationLaunchUrlProp)) {
 		obj["workstationLaunchUrl"] = workstationLaunchUrlProp
 	}
+	consoleBaseUrlProp, err := expandWorkstationsWorkstationClusterConsoleBaseUrl(d.Get("console_base_url"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("console_base_url"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, consoleBaseUrlProp)) {
+		obj["consoleBaseUrl"] = consoleBaseUrlProp
+	}
 	etagProp, err := expandWorkstationsWorkstationClusterEtag(d.Get("etag"), d, config)
 	if err != nil {
 		return err
@@ -741,6 +760,10 @@ func resourceWorkstationsWorkstationClusterUpdate(d *schema.ResourceData, meta i
 
 	if d.HasChange("workstation_launch_url") {
 		updateMask = append(updateMask, "workstationLaunchUrl")
+	}
+
+	if d.HasChange("console_base_url") {
+		updateMask = append(updateMask, "consoleBaseUrl")
 	}
 
 	if d.HasChange("etag") {
@@ -941,6 +964,10 @@ func flattenWorkstationsWorkstationClusterWorkstationLaunchUrl(v interface{}, d 
 	return v
 }
 
+func flattenWorkstationsWorkstationClusterConsoleBaseUrl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenWorkstationsWorkstationClusterDegraded(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -1108,6 +1135,10 @@ func expandWorkstationsWorkstationClusterWorkstationLaunchUrl(v interface{}, d t
 	return v, nil
 }
 
+func expandWorkstationsWorkstationClusterConsoleBaseUrl(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandWorkstationsWorkstationClusterEtag(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -1258,6 +1289,9 @@ func ResourceWorkstationsWorkstationClusterFlatten(d *schema.ResourceData, meta 
 		return fmt.Errorf("Error reading WorkstationCluster: %s", err)
 	}
 	if err = d.Set("workstation_launch_url", flattenWorkstationsWorkstationClusterWorkstationLaunchUrl(res["workstationLaunchUrl"], d, config)); err != nil {
+		return fmt.Errorf("Error reading WorkstationCluster: %s", err)
+	}
+	if err = d.Set("console_base_url", flattenWorkstationsWorkstationClusterConsoleBaseUrl(res["consoleBaseUrl"], d, config)); err != nil {
 		return fmt.Errorf("Error reading WorkstationCluster: %s", err)
 	}
 	if err = d.Set("degraded", flattenWorkstationsWorkstationClusterDegraded(res["degraded"], d, config)); err != nil {
