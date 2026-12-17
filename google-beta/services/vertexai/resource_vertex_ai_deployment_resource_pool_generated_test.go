@@ -31,6 +31,9 @@ import (
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/kms"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/vertexai"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
@@ -108,6 +111,215 @@ resource "google_vertex_ai_deployment_resource_pool" "deployment_resource_pool" 
             target = 60
         }
     }
+}
+`, context)
+}
+
+func TestAccVertexAIDeploymentResourcePool_vertexAiDeploymentResourcePoolFullExample(t *testing.T) {
+	t.Parallel()
+	resourcemanager.BootstrapIamMembers(t, []resourcemanager.IamMember{
+		{
+			Member: "serviceAccount:service-{project_number}@gcp-sa-aiplatform.iam.gserviceaccount.com",
+			Role:   "roles/cloudkms.cryptoKeyEncrypterDecrypter",
+		},
+	})
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"deployment_resource_pool_id": "tf-test-example-drp-full" + randomSuffix,
+		"kms_key_name":                kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "us-central1", "tf-bootstrap-re-key1").CryptoKey.Name,
+		"service_account_id":          "tf-test-drp-sa" + randomSuffix,
+		"random_suffix":               randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAIDeploymentResourcePoolDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAIDeploymentResourcePool_vertexAiDeploymentResourcePoolFullExample(context),
+			},
+			{
+				ResourceName:            "google_vertex_ai_deployment_resource_pool.deployment_resource_pool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_deployment_resource_pool.deployment_resource_pool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVertexAIDeploymentResourcePool_vertexAiDeploymentResourcePoolFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_service_account" "service_account" {
+  account_id   = "%{service_account_id}"
+  display_name = "Vertex AI Deployment Resource Pool Service Account"
+}
+
+resource "google_vertex_ai_deployment_resource_pool" "deployment_resource_pool" {
+  region = "us-central1"
+  name   = "%{deployment_resource_pool_id}"
+
+  dedicated_resources {
+    machine_spec {
+      machine_type       = "a2-highgpu-1g"
+      accelerator_type   = "NVIDIA_TESLA_A100"
+      accelerator_count  = 1
+      gpu_partition_size = "1g.5gb"
+
+      reservation_affinity {
+        reservation_affinity_type = "NO_RESERVATION"
+      }
+    }
+
+    min_replica_count      = 2
+    max_replica_count      = 2
+    required_replica_count = 1
+    spot                   = true
+  }
+
+  encryption_spec {
+    kms_key_name = "%{kms_key_name}"
+  }
+
+  service_account           = google_service_account.service_account.email
+  disable_container_logging = true
+}
+`, context)
+}
+
+func TestAccVertexAIDeploymentResourcePool_vertexAiDeploymentResourcePoolReservationExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"deployment_resource_pool_id": "tf-test-example-drp-res" + randomSuffix,
+		"reservation_name":            "tf-test-vertex-drp-reservation" + randomSuffix,
+		"random_suffix":               randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAIDeploymentResourcePoolDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAIDeploymentResourcePool_vertexAiDeploymentResourcePoolReservationExample(context),
+			},
+			{
+				ResourceName:            "google_vertex_ai_deployment_resource_pool.deployment_resource_pool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_deployment_resource_pool.deployment_resource_pool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVertexAIDeploymentResourcePool_vertexAiDeploymentResourcePoolReservationExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_reservation" "reservation" {
+  name                          = "%{reservation_name}"
+  zone                          = "us-central1-a"
+  specific_reservation_required = true
+
+  specific_reservation {
+    count = 1
+    instance_properties {
+      machine_type = "n1-standard-4"
+    }
+  }
+}
+
+resource "google_vertex_ai_deployment_resource_pool" "deployment_resource_pool" {
+  region = "us-central1"
+  name   = "%{deployment_resource_pool_id}"
+
+  dedicated_resources {
+    machine_spec {
+      machine_type = "n1-standard-4"
+
+      reservation_affinity {
+        reservation_affinity_type = "SPECIFIC_RESERVATION"
+        key                       = "compute.googleapis.com/reservation-name"
+        values                    = [google_compute_reservation.reservation.id]
+      }
+    }
+
+    min_replica_count = 1
+    max_replica_count = 1
+    spot              = false
+  }
+
+  disable_container_logging = false
+}
+`, context)
+}
+
+func TestAccVertexAIDeploymentResourcePool_vertexAiDeploymentResourcePoolTpuExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"deployment_resource_pool_id": "tf-test-example-drp-tpu" + randomSuffix,
+		"random_suffix":               randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAIDeploymentResourcePoolDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAIDeploymentResourcePool_vertexAiDeploymentResourcePoolTpuExample(context),
+			},
+			{
+				ResourceName:            "google_vertex_ai_deployment_resource_pool.deployment_resource_pool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_deployment_resource_pool.deployment_resource_pool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVertexAIDeploymentResourcePool_vertexAiDeploymentResourcePoolTpuExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_deployment_resource_pool" "deployment_resource_pool" {
+  region = "us-central1"
+  name   = "%{deployment_resource_pool_id}"
+
+  dedicated_resources {
+    machine_spec {
+      machine_type = "ct5lp-hightpu-4t"
+      tpu_topology = "2x2"
+    }
+
+    min_replica_count = 1
+    max_replica_count = 1
+  }
 }
 `, context)
 }
