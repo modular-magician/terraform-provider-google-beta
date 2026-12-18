@@ -213,6 +213,11 @@ func resourceGoogleComputeBackendServiceBackendHash(v interface{}) int {
 		buf.WriteString(fmt.Sprintf("%v-", v.(bool)))
 	}
 
+	// Omit empty preference so existing backends without preference keep the same hash.
+	if v, ok := m["preference"]; ok && v != nil && v.(string) != "" {
+		buf.WriteString(fmt.Sprintf("%v-", v))
+	}
+
 	log.Printf("[DEBUG] computed hash value of %v from %v", tpgresource.Hashcode(buf.String()), buf.String())
 	return tpgresource.Hashcode(buf.String())
 }
@@ -1218,6 +1223,7 @@ Must be from 0 to 999,999,999 inclusive.`,
 			"network_pass_through_lb_traffic_policy": {
 				Type:        schema.TypeList,
 				Optional:    true,
+				Deprecated:  "`network_pass_through_lb_traffic_policy` is deprecated and will be removed in a future major release. This field is only supported on regional internal passthrough Network Load Balancers; use `google_compute_region_backend_service` instead.",
 				Description: `Configures traffic steering properties of internal passthrough Network Load Balancers.`,
 				MaxItems:    1,
 				Elem: &schema.Resource{
