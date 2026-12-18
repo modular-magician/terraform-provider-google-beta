@@ -191,13 +191,23 @@ func ResourceMonitoringMetricDescriptor() *schema.Resource {
 							Type:         schema.TypeString,
 							Optional:     true,
 							Description:  `The delay of data points caused by ingestion. Data points older than this age are guaranteed to be ingested and available to be read, excluding data loss due to errors. In '[duration format](https://developers.google.com/protocol-buffers/docs/reference/google.protobuf?&_ga=2.264881487.1507873253.1593446723-935052455.1591817775#google.protobuf.Duration)'.`,
-							AtLeastOneOf: []string{"metadata.0.ingest_delay", "metadata.0.sample_period"},
+							AtLeastOneOf: []string{"metadata.0.ingest_delay", "metadata.0.sample_period", "metadata.0.time_series_resource_hierarchy_level"},
 						},
 						"sample_period": {
 							Type:         schema.TypeString,
 							Optional:     true,
 							Description:  `The sampling period of metric data points. For metrics which are written periodically, consecutive data points are stored at this time interval, excluding data loss due to errors. Metrics with a higher granularity have a smaller sampling period. In '[duration format](https://developers.google.com/protocol-buffers/docs/reference/google.protobuf?&_ga=2.264881487.1507873253.1593446723-935052455.1591817775#google.protobuf.Duration)'.`,
-							AtLeastOneOf: []string{"metadata.0.ingest_delay", "metadata.0.sample_period"},
+							AtLeastOneOf: []string{"metadata.0.ingest_delay", "metadata.0.sample_period", "metadata.0.time_series_resource_hierarchy_level"},
+						},
+						"time_series_resource_hierarchy_level": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `The scope of the timeseries data of the metric. Possible values: ["PROJECT", "ORGANIZATION", "FOLDER"]`,
+							Elem: &schema.Schema{
+								Type:         schema.TypeString,
+								ValidateFunc: verify.ValidateEnum([]string{"PROJECT", "ORGANIZATION", "FOLDER"}),
+							},
+							AtLeastOneOf: []string{"metadata.0.ingest_delay", "metadata.0.sample_period", "metadata.0.time_series_resource_hierarchy_level"},
 						},
 					},
 				},
@@ -934,6 +944,13 @@ func expandMonitoringMetricDescriptorMetadata(v interface{}, d tpgresource.Terra
 		transformed["ingestDelay"] = transformedIngestDelay
 	}
 
+	transformedTimeSeriesResourceHierarchyLevel, err := expandMonitoringMetricDescriptorMetadataTimeSeriesResourceHierarchyLevel(original["time_series_resource_hierarchy_level"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTimeSeriesResourceHierarchyLevel); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["timeSeriesResourceHierarchyLevel"] = transformedTimeSeriesResourceHierarchyLevel
+	}
+
 	return transformed, nil
 }
 
@@ -942,6 +959,10 @@ func expandMonitoringMetricDescriptorMetadataSamplePeriod(v interface{}, d tpgre
 }
 
 func expandMonitoringMetricDescriptorMetadataIngestDelay(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandMonitoringMetricDescriptorMetadataTimeSeriesResourceHierarchyLevel(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
