@@ -64,6 +64,8 @@ func TestAccComputeRegionSslCertificate_regionSslCertificateBasicExample(t *test
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/sslCertificates", compute.ComputeRegionSslCertificateApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -76,7 +78,7 @@ func TestAccComputeRegionSslCertificate_regionSslCertificateBasicExample(t *test
 				ResourceName:            "google_compute_region_ssl_certificate.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"name_prefix", "private_key", "private_key_wo", "private_key_wo_version", "region"},
+				ImportStateVerifyIgnore: []string{"name_prefix", "private_key", "private_key_wo", "private_key_wo_version", "region", "self_managed.0.private_key"},
 			},
 			{
 				ResourceName:       "google_compute_region_ssl_certificate.default",
@@ -114,6 +116,8 @@ func TestAccComputeRegionSslCertificate_regionSslCertificateBasicWriteonlyExampl
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/sslCertificates", compute.ComputeRegionSslCertificateApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -126,7 +130,7 @@ func TestAccComputeRegionSslCertificate_regionSslCertificateBasicWriteonlyExampl
 				ResourceName:            "google_compute_region_ssl_certificate.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"name_prefix", "private_key", "private_key_wo", "private_key_wo_version", "region"},
+				ImportStateVerifyIgnore: []string{"name_prefix", "private_key", "private_key_wo", "private_key_wo_version", "region", "self_managed.0.private_key"},
 			},
 			{
 				ResourceName:       "google_compute_region_ssl_certificate.default",
@@ -155,6 +159,169 @@ resource "google_compute_region_ssl_certificate" "default" {
 `, context)
 }
 
+func TestAccComputeRegionSslCertificate_regionSslCertificateSelfManagedExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cert_name":     "tf-test-my-certificate" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/sslCertificates", compute.ComputeRegionSslCertificateApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionSslCertificateDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionSslCertificate_regionSslCertificateSelfManagedExample(context),
+			},
+			{
+				ResourceName:            "google_compute_region_ssl_certificate.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"private_key", "private_key_wo", "private_key_wo_version", "region", "self_managed.0.private_key"},
+			},
+			{
+				ResourceName:       "google_compute_region_ssl_certificate.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeRegionSslCertificate_regionSslCertificateSelfManagedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_ssl_certificate" "default" {
+  region      = "us-central1"
+  name        = "%{cert_name}"
+  description = "a description"
+  type        = "SELF_MANAGED"
+  self_managed {
+    certificate = file("test-fixtures/test.crt")
+    private_key = file("test-fixtures/test.key")
+  }
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+`, context)
+}
+
+func TestAccComputeRegionSslCertificate_regionSslCertificateSelfManagedImplicitTypeExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cert_name":     "tf-test-my-certificate" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/sslCertificates", compute.ComputeRegionSslCertificateApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionSslCertificateDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionSslCertificate_regionSslCertificateSelfManagedImplicitTypeExample(context),
+			},
+			{
+				ResourceName:            "google_compute_region_ssl_certificate.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"private_key", "private_key_wo", "private_key_wo_version", "region", "self_managed.0.private_key"},
+			},
+			{
+				ResourceName:       "google_compute_region_ssl_certificate.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeRegionSslCertificate_regionSslCertificateSelfManagedImplicitTypeExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_ssl_certificate" "default" {
+  region      = "us-central1"
+  name        = "%{cert_name}"
+  description = "self managed cert without explicit type"
+
+  self_managed {
+    certificate = file("test-fixtures/test.crt")
+    private_key = file("test-fixtures/test.key")
+  }
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+`, context)
+}
+
+func TestAccComputeRegionSslCertificate_regionSslCertificateLegacyExplicitTypeExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cert_name":     "tf-test-my-certificate" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/sslCertificates", compute.ComputeRegionSslCertificateApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionSslCertificateDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionSslCertificate_regionSslCertificateLegacyExplicitTypeExample(context),
+			},
+			{
+				ResourceName:            "google_compute_region_ssl_certificate.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"private_key", "private_key_wo", "private_key_wo_version", "region", "self_managed.0.private_key"},
+			},
+			{
+				ResourceName:       "google_compute_region_ssl_certificate.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeRegionSslCertificate_regionSslCertificateLegacyExplicitTypeExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_ssl_certificate" "default" {
+  region      = "us-central1"
+  name        = "%{cert_name}"
+  description = "legacy cert with explicit type"
+  type        = "SELF_MANAGED"
+  certificate = file("test-fixtures/test.crt")
+  private_key = file("test-fixtures/test.key")
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+`, context)
+}
+
 func TestAccComputeRegionSslCertificate_regionSslCertificateRandomProviderExample(t *testing.T) {
 	acctest.SkipIfVcr(t)
 	t.Parallel()
@@ -164,6 +331,8 @@ func TestAccComputeRegionSslCertificate_regionSslCertificateRandomProviderExampl
 	context := map[string]interface{}{
 		"random_suffix": randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/sslCertificates", compute.ComputeRegionSslCertificateApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -181,7 +350,7 @@ func TestAccComputeRegionSslCertificate_regionSslCertificateRandomProviderExampl
 				ResourceName:            "google_compute_region_ssl_certificate.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"private_key", "private_key_wo", "private_key_wo_version", "region"},
+				ImportStateVerifyIgnore: []string{"private_key", "private_key_wo", "private_key_wo_version", "region", "self_managed.0.private_key"},
 			},
 			{
 				ResourceName:       "google_compute_region_ssl_certificate.default",
@@ -237,6 +406,8 @@ func TestAccComputeRegionSslCertificate_regionSslCertificateTargetHttpsProxiesEx
 		"random_suffix":                  randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/sslCertificates", compute.ComputeRegionSslCertificateApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -249,7 +420,7 @@ func TestAccComputeRegionSslCertificate_regionSslCertificateTargetHttpsProxiesEx
 				ResourceName:            "google_compute_region_ssl_certificate.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"name_prefix", "private_key", "private_key_wo", "private_key_wo_version", "region"},
+				ImportStateVerifyIgnore: []string{"name_prefix", "private_key", "private_key_wo", "private_key_wo_version", "region", "self_managed.0.private_key"},
 			},
 			{
 				ResourceName:       "google_compute_region_ssl_certificate.default",
@@ -345,7 +516,7 @@ func testAccCheckComputeRegionSslCertificateDestroyProducer(t *testing.T) func(s
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/sslCertificates/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/sslCertificates/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -357,11 +528,12 @@ func testAccCheckComputeRegionSslCertificateDestroyProducer(t *testing.T) func(s
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeRegionSslCertificateApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeRegionSslCertificate still exists at %s", url)

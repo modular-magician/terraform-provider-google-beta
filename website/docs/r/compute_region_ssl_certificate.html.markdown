@@ -33,7 +33,7 @@ To get more information about RegionSslCertificate, see:
     * [Official Documentation](https://cloud.google.com/load-balancing/docs/ssl-certificates)
 
 ~> **Warning:** All arguments including the following potentially sensitive
-values will be stored in the raw state as plain text: `certificate`, `private_key`.
+values will be stored in the raw state as plain text: `certificate`, `private_key`, `self_managed.certificate`, `self_managed.private_key`.
 [Read more about sensitive data in state](https://developer.hashicorp.com/terraform/language/manage-sensitive-data).
 
 ~> **Note:**  All arguments marked as write-only values will not be stored in the state: `private_key_wo`.
@@ -78,6 +78,31 @@ resource "google_compute_region_ssl_certificate" "default" {
   private_key_wo         = file("path/to/private.key")
   private_key_wo_version = parseint(filesha256("path/to/private.key"),16) % pow(2,32)
   certificate            = file("path/to/certificate.crt")
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=region_ssl_certificate_self_managed&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Region Ssl Certificate Self Managed
+
+
+```hcl
+resource "google_compute_region_ssl_certificate" "default" {
+  region      = "us-central1"
+  name        = "my-certificate"
+  description = "a description"
+  type        = "SELF_MANAGED"
+  self_managed {
+    certificate = file("path/to/certificate.crt")
+    private_key = file("path/to/private.key")
+  }
 
   lifecycle {
     create_before_destroy = true
@@ -205,13 +230,13 @@ resource "google_compute_region_health_check" "default" {
 The following arguments are supported:
 
 
+
 * `certificate` -
-  (Required)
+  (Optional)
   The certificate in PEM format.
   The certificate chain must be no greater than 5 certs long.
   The chain must include at least one intermediate cert.
   **Note**: This property is sensitive and will not be displayed in the plan.
-
 
 * `description` -
   (Optional)
@@ -232,6 +257,18 @@ The following arguments are supported:
   (Optional)
   The write-only private key in PEM format.
   **Note**: This property is sensitive and will not be displayed in the plan.
+
+* `self_managed` -
+  (Optional)
+  Configuration and status of a self-managed SSL certificate.
+  Structure is [documented below](#nested_self_managed).
+
+* `type` -
+  (Optional)
+  Specifies the type of SSL certificate. Only `SELF_MANAGED` is supported
+  for regional SSL certificates. If `self_managed` is specified and `type`
+  is omitted, `SELF_MANAGED` is sent automatically.
+  Possible values are: `SELF_MANAGED`.
 
 * `private_key_wo` -
   (Optional, Write-Only)
@@ -268,6 +305,21 @@ The following arguments are supported:
  `name_prefix` + 9 random lowercase alphanumeric characters
 
 
+<a name="nested_self_managed"></a>The `self_managed` block supports:
+
+* `certificate` -
+  (Required)
+  A local certificate file. The certificate must be in PEM format.
+  The certificate chain must be no greater than 5 certs long.
+  The chain must include at least one intermediate cert.
+  **Note**: This property is sensitive and will not be displayed in the plan.
+
+* `private_key` -
+  (Required)
+  A write-only private key in PEM format. Only insert requests will
+  include this field.
+  **Note**: This property is sensitive and will not be displayed in the plan.
+
 ## Attributes Reference
 
 In addition to the arguments listed above, the following computed attributes are exported:
@@ -282,6 +334,9 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `certificate_id` -
   The unique identifier for the resource.
+
+* `subject_alternative_names` -
+  Domains associated with the certificate via Subject Alternative Name.
 * `self_link` - The URI of the created resource.
 
 

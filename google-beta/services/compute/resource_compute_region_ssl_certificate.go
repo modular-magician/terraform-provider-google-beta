@@ -64,6 +64,8 @@ func sha256DiffSuppress(_, old, new string, _ *schema.ResourceData) bool {
 	return hex.EncodeToString(sha256.New().Sum([]byte(old))) == new
 }
 
+const ComputeRegionSslCertificateApiVersion = "2026-11-01"
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -151,12 +153,14 @@ func ResourceComputeRegionSslCertificate() *schema.Resource {
 		Schema: map[string]*schema.Schema{
 			"certificate": {
 				Type:     schema.TypeString,
-				Required: true,
+				Computed: true,
+				Optional: true,
 				ForceNew: true,
 				Description: `The certificate in PEM format.
 The certificate chain must be no greater than 5 certs long.
 The chain must include at least one intermediate cert.`,
-				Sensitive: true,
+				Sensitive:    true,
+				ExactlyOneOf: []string{"certificate", "self_managed"},
 			},
 			"description": {
 				Type:        schema.TypeString,
@@ -187,14 +191,14 @@ These are in the same namespace as the managed SSL certificates.`,
 				DiffSuppressFunc: sha256DiffSuppress,
 				Description:      `The write-only private key in PEM format.`,
 				Sensitive:        true,
-				ExactlyOneOf:     []string{"private_key", "private_key_wo"},
+				ExactlyOneOf:     []string{"private_key", "self_managed", "private_key_wo"},
 			},
 			"private_key_wo": {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Description:  `The write-only private key in PEM format.`,
 				WriteOnly:    true,
-				ExactlyOneOf: []string{"private_key", "private_key_wo"},
+				ExactlyOneOf: []string{"private_key", "self_managed", "private_key_wo"},
 				RequiredWith: []string{"private_key_wo_version"},
 			},
 			"private_key_wo_version": {
@@ -213,6 +217,46 @@ These are in the same namespace as the managed SSL certificates.`,
 				Description: `The Region in which the created regional ssl certificate should reside.
 If it is not provided, the provider region is used.`,
 			},
+			"self_managed": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Optional:    true,
+				ForceNew:    true,
+				Description: `Configuration and status of a self-managed SSL certificate.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"certificate": {
+							Type:     schema.TypeString,
+							Required: true,
+							ForceNew: true,
+							Description: `A local certificate file. The certificate must be in PEM format.
+The certificate chain must be no greater than 5 certs long.
+The chain must include at least one intermediate cert.`,
+							Sensitive: true,
+						},
+						"private_key": {
+							Type:     schema.TypeString,
+							Required: true,
+							ForceNew: true,
+							Description: `A write-only private key in PEM format. Only insert requests will
+include this field.`,
+							Sensitive: true,
+						},
+					},
+				},
+				ConflictsWith: []string{"certificate", "private_key"},
+			},
+			"type": {
+				Type:         schema.TypeString,
+				Computed:     true,
+				Optional:     true,
+				ForceNew:     true,
+				ValidateFunc: verify.ValidateEnum([]string{"SELF_MANAGED", ""}),
+				Description: `Specifies the type of SSL certificate. Only 'SELF_MANAGED' is supported
+for regional SSL certificates. If 'self_managed' is specified and 'type'
+is omitted, 'SELF_MANAGED' is sent automatically. Possible values: ["SELF_MANAGED"]`,
+			},
 			"certificate_id": {
 				Type:        schema.TypeInt,
 				Computed:    true,
@@ -227,6 +271,14 @@ If it is not provided, the provider region is used.`,
 				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `Expire time of the certificate in RFC3339 text format.`,
+			},
+			"subject_alternative_names": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `Domains associated with the certificate via Subject Alternative Name.`,
+				Elem: &schema.Schema{
+					Type: schema.TypeString,
+				},
 			},
 			"name_prefix": {
 				Type:          schema.TypeString,
@@ -305,6 +357,18 @@ func resourceComputeRegionSslCertificateCreate(d *schema.ResourceData, meta inte
 	} else if v, ok := d.GetOkExists("private_key"); !tpgresource.IsEmptyValue(reflect.ValueOf(privateKeyProp)) && (ok || !reflect.DeepEqual(v, privateKeyProp)) {
 		obj["privateKey"] = privateKeyProp
 	}
+	selfManagedProp, err := expandComputeRegionSslCertificateSelfManaged(d.Get("self_managed"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("self_managed"); !tpgresource.IsEmptyValue(reflect.ValueOf(selfManagedProp)) && (ok || !reflect.DeepEqual(v, selfManagedProp)) {
+		obj["selfManaged"] = selfManagedProp
+	}
+	typeProp, err := expandComputeRegionSslCertificateType(d.Get("type"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("type"); !tpgresource.IsEmptyValue(reflect.ValueOf(typeProp)) && (ok || !reflect.DeepEqual(v, typeProp)) {
+		obj["type"] = typeProp
+	}
 	privateKeyWoProp, err := expandComputeRegionSslCertificatePrivateKeyWo(tpgresource.GetRawConfigAttributeAsString(d, "private_key_wo"), d, config)
 	if err != nil {
 		return err
@@ -318,7 +382,12 @@ func resourceComputeRegionSslCertificateCreate(d *schema.ResourceData, meta inte
 		obj["region"] = regionProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/sslCertificates")
+	obj, err = resourceComputeRegionSslCertificateEncoder(d, meta, obj)
+	if err != nil {
+		return err
+	}
+
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/sslCertificates")
 	if err != nil {
 		return err
 	}
@@ -339,14 +408,15 @@ func resourceComputeRegionSslCertificateCreate(d *schema.ResourceData, meta inte
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutCreate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutCreate),
+		Headers:    headers,
+		ApiVersion: ComputeRegionSslCertificateApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating RegionSslCertificate: %s", err)
@@ -402,7 +472,7 @@ func resourceComputeRegionSslCertificateRead(d *schema.ResourceData, meta interf
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/sslCertificates/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/sslCertificates/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -422,12 +492,13 @@ func resourceComputeRegionSslCertificateRead(d *schema.ResourceData, meta interf
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Headers:   headers,
+		Config:     config,
+		Method:     "GET",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Headers:    headers,
+		ApiVersion: ComputeRegionSslCertificateApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputeRegionSslCertificate %q", d.Id()))
@@ -510,7 +581,7 @@ func resourceComputeRegionSslCertificateDelete(d *schema.ResourceData, meta inte
 		return fmt.Errorf("Error fetching project for RegionSslCertificate: %s", err)
 	}
 	billingProject = project
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/sslCertificates/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/sslCertificates/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -526,14 +597,15 @@ func resourceComputeRegionSslCertificateDelete(d *schema.ResourceData, meta inte
 
 	log.Printf("[DEBUG] Deleting RegionSslCertificate %q", d.Id())
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "DELETE",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutDelete),
-		Headers:   headers,
+		Config:     config,
+		Method:     "DELETE",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutDelete),
+		Headers:    headers,
+		ApiVersion: ComputeRegionSslCertificateApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "RegionSslCertificate")
@@ -609,6 +681,37 @@ func flattenComputeRegionSslCertificateName(v interface{}, d *schema.ResourceDat
 	return v
 }
 
+func flattenComputeRegionSslCertificateSelfManaged(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["certificate"] =
+		flattenComputeRegionSslCertificateSelfManagedCertificate(original["certificate"], d, config)
+	transformed["private_key"] =
+		flattenComputeRegionSslCertificateSelfManagedPrivateKey(original["privateKey"], d, config)
+	return []interface{}{transformed}
+}
+func flattenComputeRegionSslCertificateSelfManagedCertificate(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeRegionSslCertificateSelfManagedPrivateKey(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return d.Get("self_managed.0.private_key")
+}
+
+func flattenComputeRegionSslCertificateSubjectAlternativeNames(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeRegionSslCertificateType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenComputeRegionSslCertificatePrivateKeyWoVersion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return d.Get("private_key_wo_version")
 }
@@ -655,6 +758,47 @@ func expandComputeRegionSslCertificatePrivateKey(v interface{}, d tpgresource.Te
 	return v, nil
 }
 
+func expandComputeRegionSslCertificateSelfManaged(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedCertificate, err := expandComputeRegionSslCertificateSelfManagedCertificate(original["certificate"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCertificate); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["certificate"] = transformedCertificate
+	}
+
+	transformedPrivateKey, err := expandComputeRegionSslCertificateSelfManagedPrivateKey(original["private_key"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPrivateKey); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["privateKey"] = transformedPrivateKey
+	}
+
+	return transformed, nil
+}
+
+func expandComputeRegionSslCertificateSelfManagedCertificate(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandComputeRegionSslCertificateSelfManagedPrivateKey(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandComputeRegionSslCertificateType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandComputeRegionSslCertificatePrivateKeyWo(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -665,6 +809,28 @@ func expandComputeRegionSslCertificateRegion(v interface{}, d tpgresource.Terraf
 		return nil, fmt.Errorf("Invalid value for region: %s", err)
 	}
 	return f.RelativeLink(), nil
+}
+
+func resourceComputeRegionSslCertificateEncoder(d *schema.ResourceData, meta interface{}, obj map[string]interface{}) (map[string]interface{}, error) {
+	if _, ok := obj["selfManaged"]; ok {
+		if _, hasType := obj["type"]; !hasType {
+			obj["type"] = "SELF_MANAGED"
+		}
+	} else if v, ok := obj["type"]; ok && v == "SELF_MANAGED" {
+		selfManaged := make(map[string]interface{})
+		if cert, ok := obj["certificate"]; ok {
+			selfManaged["certificate"] = cert
+			delete(obj, "certificate")
+		}
+		if pk, ok := obj["privateKey"]; ok {
+			selfManaged["privateKey"] = pk
+			delete(obj, "privateKey")
+		}
+		if len(selfManaged) > 0 {
+			obj["selfManaged"] = selfManaged
+		}
+	}
+	return obj, nil
 }
 
 func ResourceComputeRegionSslCertificateFlatten(d *schema.ResourceData, meta interface{}, res map[string]interface{}, config *transport_tpg.Config, project string, userAgent string, billingProject string, url string, headers http.Header) error {
@@ -686,6 +852,15 @@ func ResourceComputeRegionSslCertificateFlatten(d *schema.ResourceData, meta int
 		return fmt.Errorf("Error reading RegionSslCertificate: %s", err)
 	}
 	if err = d.Set("name", flattenComputeRegionSslCertificateName(res["name"], d, config)); err != nil {
+		return fmt.Errorf("Error reading RegionSslCertificate: %s", err)
+	}
+	if err = d.Set("self_managed", flattenComputeRegionSslCertificateSelfManaged(res["selfManaged"], d, config)); err != nil {
+		return fmt.Errorf("Error reading RegionSslCertificate: %s", err)
+	}
+	if err = d.Set("subject_alternative_names", flattenComputeRegionSslCertificateSubjectAlternativeNames(res["subjectAlternativeNames"], d, config)); err != nil {
+		return fmt.Errorf("Error reading RegionSslCertificate: %s", err)
+	}
+	if err = d.Set("type", flattenComputeRegionSslCertificateType(res["type"], d, config)); err != nil {
 		return fmt.Errorf("Error reading RegionSslCertificate: %s", err)
 	}
 	if err = d.Set("private_key_wo_version", flattenComputeRegionSslCertificatePrivateKeyWoVersion(res["privateKeyWoVersion"], d, config)); err != nil {
