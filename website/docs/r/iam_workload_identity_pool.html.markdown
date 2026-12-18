@@ -359,6 +359,10 @@ In addition to the arguments listed above, the following computed attributes are
   The resource name of the pool as
   `projects/{project_number}/locations/global/workloadIdentityPools/{workload_identity_pool_id}`.
 
+* `expire_time` -
+  Time after which the workload identity pool will be permanently purged and
+  cannot be recovered.
+
 
 ## Timeouts
 
