@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -126,6 +127,139 @@ resource "google_firebase_app_check_recaptcha_enterprise_config" "default" {
   app_id    = google_firebase_web_app.default.app_id
   site_key  = "%{site_key}"
   token_ttl = "%{token_ttl}"
+
+  depends_on = [time_sleep.wait_30s]
+}
+`, context)
+}
+
+func TestAccFirebaseAppCheckRecaptchaEnterpriseConfig_firebaseAppCheckRecaptchaEnterpriseConfigRiskAnalysisExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_id":      envvar.GetTestProjectFromEnv(),
+		"display_name":    "tf-test-Web App for reCAPTCHA Enterprise" + randomSuffix,
+		"min_valid_score": "0.7",
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_id":      envvar.GetTestProjectFromEnv(),
+		"display_name":    "tf-test-Web App for reCAPTCHA Enterprise" + randomSuffix,
+		"min_valid_score": 0,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"project_id":      envvar.GetTestProjectFromEnv(),
+		"display_name":    "tf-test-Web App for reCAPTCHA Enterprise" + randomSuffix,
+		"min_valid_score": nil,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		Steps: []resource.TestStep{
+			{
+				Config: testAccFirebaseAppCheckRecaptchaEnterpriseConfig_firebaseAppCheckRecaptchaEnterpriseConfigRiskAnalysisExample(context),
+			},
+			{
+				ResourceName:            "google_firebase_app_check_recaptcha_enterprise_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id"},
+			},
+			{
+				ResourceName:       "google_firebase_app_check_recaptcha_enterprise_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccFirebaseAppCheckRecaptchaEnterpriseConfig_firebaseAppCheckRecaptchaEnterpriseConfigRiskAnalysisExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_firebase_app_check_recaptcha_enterprise_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_firebase_app_check_recaptcha_enterprise_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id"},
+			},
+			{
+				ResourceName:       "google_firebase_app_check_recaptcha_enterprise_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccFirebaseAppCheckRecaptchaEnterpriseConfig_firebaseAppCheckRecaptchaEnterpriseConfigRiskAnalysisExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_firebase_app_check_recaptcha_enterprise_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_firebase_app_check_recaptcha_enterprise_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id"},
+			},
+			{
+				ResourceName:       "google_firebase_app_check_recaptcha_enterprise_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccFirebaseAppCheckRecaptchaEnterpriseConfig_firebaseAppCheckRecaptchaEnterpriseConfigRiskAnalysisExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+# Enables the reCAPTCHA Enterprise API
+resource "google_project_service" "recaptcha_enterprise" {
+  provider = google-beta
+
+  project = "%{project_id}"
+  service = "recaptchaenterprise.googleapis.com"
+}
+
+resource "google_firebase_web_app" "default" {
+  provider = google-beta
+
+  project      = "%{project_id}"
+  display_name = "%{display_name}"
+}
+
+# It takes a while for App Check to recognize the new app
+# If your app already exists, you don't have to wait 30 seconds.
+resource "time_sleep" "wait_30s" {
+  depends_on      = [google_firebase_web_app.default]
+  create_duration = "30s"
+}
+
+resource "google_firebase_app_check_recaptcha_enterprise_config" "default" {
+  provider = google-beta
+
+  project   = "%{project_id}"
+  app_id    = google_firebase_web_app.default.app_id
+  site_key  = "6LdpMXIpAAAAANkwWQPgEdjEhal7ugkH9RK9ytuw"
+  token_ttl = "7200s"
+
+  risk_analysis {
+    min_valid_score = %{min_valid_score}
+  }
 
   depends_on = [time_sleep.wait_30s]
 }

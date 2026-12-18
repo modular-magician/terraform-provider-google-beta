@@ -183,6 +183,105 @@ Hierarchy: Agent->Flow->Page->Fulfillment/Parameter.`,
 				MaxItems:    1,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
+						"advanced_settings": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Description: `Hierarchical advanced settings for this fulfillment. The settings exposed at the lower level overrides the settings exposed at the higher level.
+Hierarchy: Agent->Flow->Page->Fulfillment/Parameter.`,
+							MaxItems: 1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"dtmf_settings": {
+										Type:     schema.TypeList,
+										Optional: true,
+										Description: `Define behaviors for DTMF (dual tone multi frequency). DTMF settings does not override each other. DTMF settings set at different levels define DTMF detections running in parallel. Exposed at the following levels:
+* Agent level
+* Flow level
+* Page level
+* Parameter level`,
+										MaxItems: 1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"enabled": {
+													Type:        schema.TypeBool,
+													Optional:    true,
+													Description: `If true, incoming audio is processed for DTMF (dual tone multi frequency) events. For example, if the caller presses a button on their telephone keypad and DTMF processing is enabled, Dialogflow will detect the event (e.g. a "3" was pressed) in the incoming audio and pass the event to the bot to drive business logic (e.g. when 3 is pressed, return the account balance).`,
+												},
+												"endpointing_timeout_duration": {
+													Type:             schema.TypeString,
+													Optional:         true,
+													DiffSuppressFunc: tpgresource.DurationDiffSuppress,
+													Description: `Endpoint timeout setting for matching dtmf input to regex.
+A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.500s".`,
+												},
+												"finish_digit": {
+													Type:        schema.TypeString,
+													Optional:    true,
+													Description: `The digit that terminates a DTMF digit sequence.`,
+												},
+												"interdigit_timeout_duration": {
+													Type:             schema.TypeString,
+													Optional:         true,
+													DiffSuppressFunc: tpgresource.DurationDiffSuppress,
+													Description: `Interdigit timeout setting for matching dtmf input to regex.
+A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.500s".`,
+												},
+												"max_digits": {
+													Type:        schema.TypeInt,
+													Optional:    true,
+													Description: `Max length of DTMF digits.`,
+												},
+											},
+										},
+									},
+									"speech_settings": {
+										Type:     schema.TypeList,
+										Optional: true,
+										Description: `Settings for speech to text detection. Exposed at the following levels:
+* Agent level
+* Flow level
+* Page level
+* Parameter level`,
+										MaxItems: 1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"endpointer_sensitivity": {
+													Type:        schema.TypeInt,
+													Optional:    true,
+													Description: `Sensitivity of the speech model that detects the end of speech. Scale from 0 to 100.`,
+												},
+												"models": {
+													Type:     schema.TypeMap,
+													Optional: true,
+													Description: `Mapping from language to Speech-to-Text model. The mapped Speech-to-Text model will be selected for requests from its corresponding language. For more information, see [Speech models](https://cloud.google.com/dialogflow/cx/docs/concept/speech-models).
+An object containing a list of **"key": value** pairs. Example: **{ "name": "wrench", "mass": "1.3kg", "count": "3" }**.`,
+													Elem: &schema.Schema{Type: schema.TypeString},
+												},
+												"no_speech_timeout": {
+													Type:             schema.TypeString,
+													Optional:         true,
+													DiffSuppressFunc: tpgresource.DurationDiffSuppress,
+													Description: `Timeout before detecting no speech.
+A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.500s".`,
+												},
+												"use_timeout_based_endpointing": {
+													Type:        schema.TypeBool,
+													Optional:    true,
+													Description: `Use timeout based endpointing, interpreting endpointer sensitivity as seconds of timeout value.`,
+												},
+											},
+										},
+									},
+								},
+							},
+						},
+						"code_block_function": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Description: `The name of the code block function to execute, if this is a code block fulfillment. The code block itself is implied by the fulfillment's parent, e.g. a playbook.
+Mutually exclusive with 'webhook'.`,
+							ConflictsWith: []string{"entry_fulfillment.0.webhook"},
+						},
 						"conditional_cases": {
 							Type:        schema.TypeList,
 							Optional:    true,
@@ -196,6 +295,39 @@ Hierarchy: Agent->Flow->Page->Fulfillment/Parameter.`,
 										StateFunc:    func(v interface{}) string { s, _ := structure.NormalizeJsonString(v); return s },
 										Description: `A JSON encoded list of cascading if-else conditions. Cases are mutually exclusive. The first one with a matching condition is selected, all the rest ignored.
 See [Case](https://cloud.google.com/dialogflow/cx/docs/reference/rest/v3/Fulfillment#case) for the schema.`,
+									},
+								},
+							},
+						},
+						"enable_generative_fallback": {
+							Type:        schema.TypeBool,
+							Optional:    true,
+							Description: `If the flag is true, the agent will utilize LLM to generate a text response. If LLM generation fails, the defined responses in the fulfillment will be respected. This flag is only useful for fulfillments associated with no-match event handlers.`,
+						},
+						"generators": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `A list of Generators to be called during this fulfillment.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"generator": {
+										Type:     schema.TypeString,
+										Required: true,
+										Description: `The generator to call.
+Format: 'projects/<ProjectID>/locations/<LocationID>/agents/<AgentID>/generators/<GeneratorID>'.`,
+									},
+									"output_parameter": {
+										Type:        schema.TypeString,
+										Required:    true,
+										Description: `Output parameter which should contain the generator response.`,
+									},
+									"input_parameters": {
+										Type:     schema.TypeMap,
+										Optional: true,
+										Description: `Map from placeholder parameter in the Generator to corresponding session parameters. By default, Dialogflow uses the session parameter with the same name to fill in the generator template. e.g. If there is a placeholder parameter 'city' in the Generator, Dialogflow default to fill in the '$city' with '$session.params.city'. However, you may choose to fill '$city' with '$session.params.destination-city'.
+* Map key: parameter ID
+* Map value: session parameter name`,
+										Elem: &schema.Schema{Type: schema.TypeString},
 									},
 								},
 							},
@@ -230,6 +362,17 @@ You may set this, for example:
 													Description:  `Custom metadata. Dialogflow doesn't impose any structure on this.`,
 												},
 											},
+										},
+									},
+									"knowledge_info_card": {
+										Type:     schema.TypeList,
+										Optional: true,
+										Description: `This type has no fields.
+Represents info card response. If the response contains generative knowledge prediction, Dialogflow will return a payload with Infobot Messenger compatible info card.
+Otherwise, the info card response is skipped.`,
+										MaxItems: 1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{},
 										},
 									},
 									"live_agent_handoff": {
@@ -343,6 +486,40 @@ You may set this, for example:
 											},
 										},
 									},
+									"mixed_audio": {
+										Type:        schema.TypeList,
+										Computed:    true,
+										Description: `Represents an audio message that is composed of both segments synthesized from the Dialogflow agent prompts and ones hosted externally at the specified URIs. The external URIs are specified via playAudio. This message is generated by Dialogflow only and not supposed to be defined by the user.`,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"segments": {
+													Type:        schema.TypeList,
+													Computed:    true,
+													Description: `Segments this audio response is composed of.`,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"allow_playback_interruption": {
+																Type:        schema.TypeBool,
+																Computed:    true,
+																Description: `Whether the playback of this segment can be interrupted by the end user's speech and the client should then start the next Dialogflow request.`,
+															},
+															"audio": {
+																Type:     schema.TypeString,
+																Computed: true,
+																Description: `Raw audio synthesized from the Dialogflow agent's response using the output config specified in the request.
+A base64-encoded string.`,
+															},
+															"uri": {
+																Type:        schema.TypeString,
+																Computed:    true,
+																Description: `Client-specific URI that points to an audio clip accessible to the client. Dialogflow does not impose any validation on it.`,
+															},
+														},
+													},
+												},
+											},
+										},
+									},
 								},
 							},
 						},
@@ -378,9 +555,10 @@ You may set this, for example:
 							Description: `The tag used by the webhook to identify which fulfillment is being called. This field is required if webhook is specified.`,
 						},
 						"webhook": {
-							Type:        schema.TypeString,
-							Optional:    true,
-							Description: `The webhook to call. Format: projects/<Project ID>/locations/<Location ID>/agents/<Agent ID>/webhooks/<Webhook ID>.`,
+							Type:          schema.TypeString,
+							Optional:      true,
+							Description:   `The webhook to call. Format: projects/<Project ID>/locations/<Location ID>/agents/<Agent ID>/webhooks/<Webhook ID>.`,
+							ConflictsWith: []string{"entry_fulfillment.0.code_block_function"},
 						},
 					},
 				},
@@ -2514,10 +2692,18 @@ func flattenDialogflowCXPageEntryFulfillment(v interface{}, d *schema.ResourceDa
 		flattenDialogflowCXPageEntryFulfillmentReturnPartialResponses(original["returnPartialResponses"], d, config)
 	transformed["tag"] =
 		flattenDialogflowCXPageEntryFulfillmentTag(original["tag"], d, config)
+	transformed["code_block_function"] =
+		flattenDialogflowCXPageEntryFulfillmentCodeBlockFunction(original["codeBlockFunction"], d, config)
 	transformed["set_parameter_actions"] =
 		flattenDialogflowCXPageEntryFulfillmentSetParameterActions(original["setParameterActions"], d, config)
 	transformed["conditional_cases"] =
 		flattenDialogflowCXPageEntryFulfillmentConditionalCases(original["conditionalCases"], d, config)
+	transformed["advanced_settings"] =
+		flattenDialogflowCXPageEntryFulfillmentAdvancedSettings(original["advancedSettings"], d, config)
+	transformed["enable_generative_fallback"] =
+		flattenDialogflowCXPageEntryFulfillmentEnableGenerativeFallback(original["enableGenerativeFallback"], d, config)
+	transformed["generators"] =
+		flattenDialogflowCXPageEntryFulfillmentGenerators(original["generators"], d, config)
 	return []interface{}{transformed}
 }
 func flattenDialogflowCXPageEntryFulfillmentMessages(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2541,7 +2727,9 @@ func flattenDialogflowCXPageEntryFulfillmentMessages(v interface{}, d *schema.Re
 			"output_audio_text":       flattenDialogflowCXPageEntryFulfillmentMessagesOutputAudioText(original["outputAudioText"], d, config),
 			"live_agent_handoff":      flattenDialogflowCXPageEntryFulfillmentMessagesLiveAgentHandoff(original["liveAgentHandoff"], d, config),
 			"play_audio":              flattenDialogflowCXPageEntryFulfillmentMessagesPlayAudio(original["playAudio"], d, config),
+			"mixed_audio":             flattenDialogflowCXPageEntryFulfillmentMessagesMixedAudio(original["mixedAudio"], d, config),
 			"telephony_transfer_call": flattenDialogflowCXPageEntryFulfillmentMessagesTelephonyTransferCall(original["telephonyTransferCall"], d, config),
+			"knowledge_info_card":     flattenDialogflowCXPageEntryFulfillmentMessagesKnowledgeInfoCard(original["knowledgeInfoCard"], d, config),
 		})
 	}
 	return transformed
@@ -2684,6 +2872,52 @@ func flattenDialogflowCXPageEntryFulfillmentMessagesPlayAudioAllowPlaybackInterr
 	return v
 }
 
+func flattenDialogflowCXPageEntryFulfillmentMessagesMixedAudio(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["segments"] =
+		flattenDialogflowCXPageEntryFulfillmentMessagesMixedAudioSegments(original["segments"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowCXPageEntryFulfillmentMessagesMixedAudioSegments(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"allow_playback_interruption": flattenDialogflowCXPageEntryFulfillmentMessagesMixedAudioSegmentsAllowPlaybackInterruption(original["allowPlaybackInterruption"], d, config),
+			"audio":                       flattenDialogflowCXPageEntryFulfillmentMessagesMixedAudioSegmentsAudio(original["audio"], d, config),
+			"uri":                         flattenDialogflowCXPageEntryFulfillmentMessagesMixedAudioSegmentsUri(original["uri"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenDialogflowCXPageEntryFulfillmentMessagesMixedAudioSegmentsAllowPlaybackInterruption(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPageEntryFulfillmentMessagesMixedAudioSegmentsAudio(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPageEntryFulfillmentMessagesMixedAudioSegmentsUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenDialogflowCXPageEntryFulfillmentMessagesTelephonyTransferCall(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -2701,6 +2935,14 @@ func flattenDialogflowCXPageEntryFulfillmentMessagesTelephonyTransferCallPhoneNu
 	return v
 }
 
+func flattenDialogflowCXPageEntryFulfillmentMessagesKnowledgeInfoCard(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	return []interface{}{transformed}
+}
+
 func flattenDialogflowCXPageEntryFulfillmentWebhook(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -2710,6 +2952,10 @@ func flattenDialogflowCXPageEntryFulfillmentReturnPartialResponses(v interface{}
 }
 
 func flattenDialogflowCXPageEntryFulfillmentTag(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPageEntryFulfillmentCodeBlockFunction(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2776,6 +3022,160 @@ func flattenDialogflowCXPageEntryFulfillmentConditionalCasesCases(v interface{},
 		log.Printf("[ERROR] failed to marshal schema to JSON: %v", err)
 	}
 	return string(b)
+}
+
+func flattenDialogflowCXPageEntryFulfillmentAdvancedSettings(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["speech_settings"] =
+		flattenDialogflowCXPageEntryFulfillmentAdvancedSettingsSpeechSettings(original["speechSettings"], d, config)
+	transformed["dtmf_settings"] =
+		flattenDialogflowCXPageEntryFulfillmentAdvancedSettingsDtmfSettings(original["dtmfSettings"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowCXPageEntryFulfillmentAdvancedSettingsSpeechSettings(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["endpointer_sensitivity"] =
+		flattenDialogflowCXPageEntryFulfillmentAdvancedSettingsSpeechSettingsEndpointerSensitivity(original["endpointerSensitivity"], d, config)
+	transformed["no_speech_timeout"] =
+		flattenDialogflowCXPageEntryFulfillmentAdvancedSettingsSpeechSettingsNoSpeechTimeout(original["noSpeechTimeout"], d, config)
+	transformed["use_timeout_based_endpointing"] =
+		flattenDialogflowCXPageEntryFulfillmentAdvancedSettingsSpeechSettingsUseTimeoutBasedEndpointing(original["useTimeoutBasedEndpointing"], d, config)
+	transformed["models"] =
+		flattenDialogflowCXPageEntryFulfillmentAdvancedSettingsSpeechSettingsModels(original["models"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowCXPageEntryFulfillmentAdvancedSettingsSpeechSettingsEndpointerSensitivity(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenDialogflowCXPageEntryFulfillmentAdvancedSettingsSpeechSettingsNoSpeechTimeout(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPageEntryFulfillmentAdvancedSettingsSpeechSettingsUseTimeoutBasedEndpointing(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPageEntryFulfillmentAdvancedSettingsSpeechSettingsModels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPageEntryFulfillmentAdvancedSettingsDtmfSettings(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["enabled"] =
+		flattenDialogflowCXPageEntryFulfillmentAdvancedSettingsDtmfSettingsEnabled(original["enabled"], d, config)
+	transformed["max_digits"] =
+		flattenDialogflowCXPageEntryFulfillmentAdvancedSettingsDtmfSettingsMaxDigits(original["maxDigits"], d, config)
+	transformed["finish_digit"] =
+		flattenDialogflowCXPageEntryFulfillmentAdvancedSettingsDtmfSettingsFinishDigit(original["finishDigit"], d, config)
+	transformed["interdigit_timeout_duration"] =
+		flattenDialogflowCXPageEntryFulfillmentAdvancedSettingsDtmfSettingsInterdigitTimeoutDuration(original["interdigitTimeoutDuration"], d, config)
+	transformed["endpointing_timeout_duration"] =
+		flattenDialogflowCXPageEntryFulfillmentAdvancedSettingsDtmfSettingsEndpointingTimeoutDuration(original["endpointingTimeoutDuration"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowCXPageEntryFulfillmentAdvancedSettingsDtmfSettingsEnabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPageEntryFulfillmentAdvancedSettingsDtmfSettingsMaxDigits(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenDialogflowCXPageEntryFulfillmentAdvancedSettingsDtmfSettingsFinishDigit(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPageEntryFulfillmentAdvancedSettingsDtmfSettingsInterdigitTimeoutDuration(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPageEntryFulfillmentAdvancedSettingsDtmfSettingsEndpointingTimeoutDuration(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPageEntryFulfillmentEnableGenerativeFallback(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPageEntryFulfillmentGenerators(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"generator":        flattenDialogflowCXPageEntryFulfillmentGeneratorsGenerator(original["generator"], d, config),
+			"input_parameters": flattenDialogflowCXPageEntryFulfillmentGeneratorsInputParameters(original["inputParameters"], d, config),
+			"output_parameter": flattenDialogflowCXPageEntryFulfillmentGeneratorsOutputParameter(original["outputParameter"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenDialogflowCXPageEntryFulfillmentGeneratorsGenerator(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPageEntryFulfillmentGeneratorsInputParameters(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPageEntryFulfillmentGeneratorsOutputParameter(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
 }
 
 func flattenDialogflowCXPageForm(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -4825,6 +5225,13 @@ func expandDialogflowCXPageEntryFulfillment(v interface{}, d tpgresource.Terrafo
 		transformed["tag"] = transformedTag
 	}
 
+	transformedCodeBlockFunction, err := expandDialogflowCXPageEntryFulfillmentCodeBlockFunction(original["code_block_function"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCodeBlockFunction); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["codeBlockFunction"] = transformedCodeBlockFunction
+	}
+
 	transformedSetParameterActions, err := expandDialogflowCXPageEntryFulfillmentSetParameterActions(original["set_parameter_actions"], d, config)
 	if err != nil {
 		return nil, err
@@ -4837,6 +5244,27 @@ func expandDialogflowCXPageEntryFulfillment(v interface{}, d tpgresource.Terrafo
 		return nil, err
 	} else if val := reflect.ValueOf(transformedConditionalCases); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 		transformed["conditionalCases"] = transformedConditionalCases
+	}
+
+	transformedAdvancedSettings, err := expandDialogflowCXPageEntryFulfillmentAdvancedSettings(original["advanced_settings"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedAdvancedSettings); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["advancedSettings"] = transformedAdvancedSettings
+	}
+
+	transformedEnableGenerativeFallback, err := expandDialogflowCXPageEntryFulfillmentEnableGenerativeFallback(original["enable_generative_fallback"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEnableGenerativeFallback); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["enableGenerativeFallback"] = transformedEnableGenerativeFallback
+	}
+
+	transformedGenerators, err := expandDialogflowCXPageEntryFulfillmentGenerators(original["generators"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGenerators); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["generators"] = transformedGenerators
 	}
 
 	return transformed, nil
@@ -4904,11 +5332,25 @@ func expandDialogflowCXPageEntryFulfillmentMessages(v interface{}, d tpgresource
 			transformed["playAudio"] = transformedPlayAudio
 		}
 
+		transformedMixedAudio, err := expandDialogflowCXPageEntryFulfillmentMessagesMixedAudio(original["mixed_audio"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedMixedAudio); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["mixedAudio"] = transformedMixedAudio
+		}
+
 		transformedTelephonyTransferCall, err := expandDialogflowCXPageEntryFulfillmentMessagesTelephonyTransferCall(original["telephony_transfer_call"], d, config)
 		if err != nil {
 			return nil, err
 		} else if val := reflect.ValueOf(transformedTelephonyTransferCall); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 			transformed["telephonyTransferCall"] = transformedTelephonyTransferCall
+		}
+
+		transformedKnowledgeInfoCard, err := expandDialogflowCXPageEntryFulfillmentMessagesKnowledgeInfoCard(original["knowledge_info_card"], d, config)
+		if err != nil {
+			return nil, err
+		} else {
+			transformed["knowledgeInfoCard"] = transformedKnowledgeInfoCard
 		}
 
 		req = append(req, transformed)
@@ -5122,6 +5564,79 @@ func expandDialogflowCXPageEntryFulfillmentMessagesPlayAudioAllowPlaybackInterru
 	return v, nil
 }
 
+func expandDialogflowCXPageEntryFulfillmentMessagesMixedAudio(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedSegments, err := expandDialogflowCXPageEntryFulfillmentMessagesMixedAudioSegments(original["segments"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSegments); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["segments"] = transformedSegments
+	}
+
+	return transformed, nil
+}
+
+func expandDialogflowCXPageEntryFulfillmentMessagesMixedAudioSegments(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedAllowPlaybackInterruption, err := expandDialogflowCXPageEntryFulfillmentMessagesMixedAudioSegmentsAllowPlaybackInterruption(original["allow_playback_interruption"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedAllowPlaybackInterruption); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["allowPlaybackInterruption"] = transformedAllowPlaybackInterruption
+		}
+
+		transformedAudio, err := expandDialogflowCXPageEntryFulfillmentMessagesMixedAudioSegmentsAudio(original["audio"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedAudio); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["audio"] = transformedAudio
+		}
+
+		transformedUri, err := expandDialogflowCXPageEntryFulfillmentMessagesMixedAudioSegmentsUri(original["uri"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedUri); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["uri"] = transformedUri
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandDialogflowCXPageEntryFulfillmentMessagesMixedAudioSegmentsAllowPlaybackInterruption(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPageEntryFulfillmentMessagesMixedAudioSegmentsAudio(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPageEntryFulfillmentMessagesMixedAudioSegmentsUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandDialogflowCXPageEntryFulfillmentMessagesTelephonyTransferCall(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	if v == nil {
 		return nil, nil
@@ -5148,6 +5663,24 @@ func expandDialogflowCXPageEntryFulfillmentMessagesTelephonyTransferCallPhoneNum
 	return v, nil
 }
 
+func expandDialogflowCXPageEntryFulfillmentMessagesKnowledgeInfoCard(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	transformed := make(map[string]interface{})
+
+	return transformed, nil
+}
+
 func expandDialogflowCXPageEntryFulfillmentWebhook(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -5157,6 +5690,10 @@ func expandDialogflowCXPageEntryFulfillmentReturnPartialResponses(v interface{},
 }
 
 func expandDialogflowCXPageEntryFulfillmentTag(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPageEntryFulfillmentCodeBlockFunction(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -5243,6 +5780,233 @@ func expandDialogflowCXPageEntryFulfillmentConditionalCasesCases(v interface{}, 
 		return nil, err
 	}
 	return j, nil
+}
+
+func expandDialogflowCXPageEntryFulfillmentAdvancedSettings(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedSpeechSettings, err := expandDialogflowCXPageEntryFulfillmentAdvancedSettingsSpeechSettings(original["speech_settings"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSpeechSettings); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["speechSettings"] = transformedSpeechSettings
+	}
+
+	transformedDtmfSettings, err := expandDialogflowCXPageEntryFulfillmentAdvancedSettingsDtmfSettings(original["dtmf_settings"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDtmfSettings); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["dtmfSettings"] = transformedDtmfSettings
+	}
+
+	return transformed, nil
+}
+
+func expandDialogflowCXPageEntryFulfillmentAdvancedSettingsSpeechSettings(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedEndpointerSensitivity, err := expandDialogflowCXPageEntryFulfillmentAdvancedSettingsSpeechSettingsEndpointerSensitivity(original["endpointer_sensitivity"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEndpointerSensitivity); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["endpointerSensitivity"] = transformedEndpointerSensitivity
+	}
+
+	transformedNoSpeechTimeout, err := expandDialogflowCXPageEntryFulfillmentAdvancedSettingsSpeechSettingsNoSpeechTimeout(original["no_speech_timeout"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedNoSpeechTimeout); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["noSpeechTimeout"] = transformedNoSpeechTimeout
+	}
+
+	transformedUseTimeoutBasedEndpointing, err := expandDialogflowCXPageEntryFulfillmentAdvancedSettingsSpeechSettingsUseTimeoutBasedEndpointing(original["use_timeout_based_endpointing"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedUseTimeoutBasedEndpointing); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["useTimeoutBasedEndpointing"] = transformedUseTimeoutBasedEndpointing
+	}
+
+	transformedModels, err := expandDialogflowCXPageEntryFulfillmentAdvancedSettingsSpeechSettingsModels(original["models"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedModels); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["models"] = transformedModels
+	}
+
+	return transformed, nil
+}
+
+func expandDialogflowCXPageEntryFulfillmentAdvancedSettingsSpeechSettingsEndpointerSensitivity(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPageEntryFulfillmentAdvancedSettingsSpeechSettingsNoSpeechTimeout(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPageEntryFulfillmentAdvancedSettingsSpeechSettingsUseTimeoutBasedEndpointing(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPageEntryFulfillmentAdvancedSettingsSpeechSettingsModels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
+func expandDialogflowCXPageEntryFulfillmentAdvancedSettingsDtmfSettings(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedEnabled, err := expandDialogflowCXPageEntryFulfillmentAdvancedSettingsDtmfSettingsEnabled(original["enabled"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEnabled); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["enabled"] = transformedEnabled
+	}
+
+	transformedMaxDigits, err := expandDialogflowCXPageEntryFulfillmentAdvancedSettingsDtmfSettingsMaxDigits(original["max_digits"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMaxDigits); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["maxDigits"] = transformedMaxDigits
+	}
+
+	transformedFinishDigit, err := expandDialogflowCXPageEntryFulfillmentAdvancedSettingsDtmfSettingsFinishDigit(original["finish_digit"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedFinishDigit); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["finishDigit"] = transformedFinishDigit
+	}
+
+	transformedInterdigitTimeoutDuration, err := expandDialogflowCXPageEntryFulfillmentAdvancedSettingsDtmfSettingsInterdigitTimeoutDuration(original["interdigit_timeout_duration"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedInterdigitTimeoutDuration); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["interdigitTimeoutDuration"] = transformedInterdigitTimeoutDuration
+	}
+
+	transformedEndpointingTimeoutDuration, err := expandDialogflowCXPageEntryFulfillmentAdvancedSettingsDtmfSettingsEndpointingTimeoutDuration(original["endpointing_timeout_duration"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEndpointingTimeoutDuration); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["endpointingTimeoutDuration"] = transformedEndpointingTimeoutDuration
+	}
+
+	return transformed, nil
+}
+
+func expandDialogflowCXPageEntryFulfillmentAdvancedSettingsDtmfSettingsEnabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPageEntryFulfillmentAdvancedSettingsDtmfSettingsMaxDigits(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPageEntryFulfillmentAdvancedSettingsDtmfSettingsFinishDigit(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPageEntryFulfillmentAdvancedSettingsDtmfSettingsInterdigitTimeoutDuration(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPageEntryFulfillmentAdvancedSettingsDtmfSettingsEndpointingTimeoutDuration(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPageEntryFulfillmentEnableGenerativeFallback(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPageEntryFulfillmentGenerators(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedGenerator, err := expandDialogflowCXPageEntryFulfillmentGeneratorsGenerator(original["generator"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedGenerator); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["generator"] = transformedGenerator
+		}
+
+		transformedInputParameters, err := expandDialogflowCXPageEntryFulfillmentGeneratorsInputParameters(original["input_parameters"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedInputParameters); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["inputParameters"] = transformedInputParameters
+		}
+
+		transformedOutputParameter, err := expandDialogflowCXPageEntryFulfillmentGeneratorsOutputParameter(original["output_parameter"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedOutputParameter); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["outputParameter"] = transformedOutputParameter
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandDialogflowCXPageEntryFulfillmentGeneratorsGenerator(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPageEntryFulfillmentGeneratorsInputParameters(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
+func expandDialogflowCXPageEntryFulfillmentGeneratorsOutputParameter(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
 }
 
 func expandDialogflowCXPageForm(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {

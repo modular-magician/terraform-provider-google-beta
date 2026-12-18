@@ -1,0 +1,50 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_dialogflow_cx_experiment
+generation_type: mmv1
+source_file: products/dialogflowcx/Experiment.yaml
+api_service_name: dialogflow.googleapis.com
+api_version: v3beta1
+api_resource_type_kind: Experiment
+fields:
+    - api_field: createTime
+    - api_field: definition.condition
+    - api_field: definition.versionVariants.variants.isControlGroup
+    - api_field: definition.versionVariants.variants.trafficAllocation
+    - api_field: definition.versionVariants.variants.version
+    - api_field: description
+    - api_field: displayName
+    - api_field: endTime
+    - api_field: experimentLength
+    - api_field: lastUpdateTime
+    - api_field: name
+    - field: parent
+      provider_only: true
+    - api_field: result.lastUpdateTime
+    - api_field: result.versionMetrics.metrics.confidenceInterval.confidenceLevel
+    - api_field: result.versionMetrics.metrics.confidenceInterval.lowerBound
+    - api_field: result.versionMetrics.metrics.confidenceInterval.ratio
+    - api_field: result.versionMetrics.metrics.confidenceInterval.upperBound
+    - api_field: result.versionMetrics.metrics.count
+    - api_field: result.versionMetrics.metrics.countType
+    - api_field: result.versionMetrics.metrics.ratio
+    - api_field: result.versionMetrics.metrics.type
+    - api_field: result.versionMetrics.sessionCount
+    - api_field: result.versionMetrics.version
+    - api_field: rolloutConfig.failureCondition
+    - api_field: rolloutConfig.rolloutCondition
+    - api_field: rolloutConfig.rolloutSteps.displayName
+    - api_field: rolloutConfig.rolloutSteps.minDuration
+    - api_field: rolloutConfig.rolloutSteps.trafficPercent
+    - api_field: rolloutFailureReason
+    - api_field: rolloutState.startTime
+    - api_field: rolloutState.step
+    - api_field: rolloutState.stepIndex
+    - api_field: startTime
+    - api_field: state
+    - api_field: variantsHistory.updateTime
+    - api_field: variantsHistory.versionVariants.variants.isControlGroup
+    - api_field: variantsHistory.versionVariants.variants.trafficAllocation
+    - api_field: variantsHistory.versionVariants.variants.version
+    - field: deletion_policy
+      provider_only: true

@@ -170,10 +170,36 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 			"services": {
 				Type:     schema.TypeSet,
 				Optional: true,
-				Description: `Maps services to their current or planned states. Service names are keys,
-and the associated values describe the state of the service.`,
-				Elem: networkconnectivityMulticloudDataTransferConfigServicesSchema(),
-				// Default schema.HashSchema is used.
+				Description: `Maps services to their current or planned states. Service names (like
+"big-query" or "cloud-storage") are keys ('service_name'), and the
+associated values describe the state of the service.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"service_name": {
+							Type:     schema.TypeString,
+							Required: true,
+						},
+						"states": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `The state and activation time details for the service.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"effective_time": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `The time when the state becomes effective`,
+									},
+									"state": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `The state of the resource.`,
+									},
+								},
+							},
+						},
+					},
+				},
 			},
 			"create_time": {
 				Type:        schema.TypeString,
@@ -245,38 +271,6 @@ When set to "DELETE", deleting the resource is allowed.
 			},
 		},
 		UseJSONNumber: true,
-	}
-}
-
-func networkconnectivityMulticloudDataTransferConfigServicesSchema() *schema.Resource {
-	return &schema.Resource{
-		Schema: map[string]*schema.Schema{
-			"service_name": {
-				Type:     schema.TypeString,
-				Required: true,
-				Description: `The name of the service, like "big-query" or "cloud-storage".
-This corresponds to the map key in the API.`,
-			},
-			"states": {
-				Type:        schema.TypeList,
-				Computed:    true,
-				Description: `The state and activation time details for the service.`,
-				Elem: &schema.Resource{
-					Schema: map[string]*schema.Schema{
-						"effective_time": {
-							Type:        schema.TypeString,
-							Computed:    true,
-							Description: `The time when the state becomes effective`,
-						},
-						"state": {
-							Type:        schema.TypeString,
-							Computed:    true,
-							Description: `The state of the resource.`,
-						},
-					},
-				},
-			},
-		},
 	}
 }
 

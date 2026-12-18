@@ -32,6 +32,29 @@ fields:
     - api_field: config.elementaryStreams.videoStream.h264.vbvFullnessBits
     - api_field: config.elementaryStreams.videoStream.h264.vbvSizeBits
     - api_field: config.elementaryStreams.videoStream.h264.widthPixels
+    - api_field: config.elementaryStreams.videoStream.h265.allowOpenGop
+    - api_field: config.elementaryStreams.videoStream.h265.aqStrength
+    - api_field: config.elementaryStreams.videoStream.h265.bFrameCount
+    - api_field: config.elementaryStreams.videoStream.h265.bPyramid
+    - api_field: config.elementaryStreams.videoStream.h265.bitrateBps
+    - api_field: config.elementaryStreams.videoStream.h265.crfLevel
+    - api_field: config.elementaryStreams.videoStream.h265.enableTwoPass
+    - api_field: config.elementaryStreams.videoStream.h265.frameRate
+    - api_field: config.elementaryStreams.videoStream.h265.frameRateConversionStrategy
+    - api_field: config.elementaryStreams.videoStream.h265.gopDuration
+    - api_field: config.elementaryStreams.videoStream.h265.gopFrameCount
+    - api_field: config.elementaryStreams.videoStream.h265.hdr10
+    - api_field: config.elementaryStreams.videoStream.h265.heightPixels
+    - api_field: config.elementaryStreams.videoStream.h265.hlg
+    - api_field: config.elementaryStreams.videoStream.h265.pixelFormat
+    - api_field: config.elementaryStreams.videoStream.h265.preset
+    - api_field: config.elementaryStreams.videoStream.h265.profile
+    - api_field: config.elementaryStreams.videoStream.h265.rateControlMode
+    - api_field: config.elementaryStreams.videoStream.h265.sdr
+    - api_field: config.elementaryStreams.videoStream.h265.tune
+    - api_field: config.elementaryStreams.videoStream.h265.vbvFullnessBits
+    - api_field: config.elementaryStreams.videoStream.h265.vbvSizeBits
+    - api_field: config.elementaryStreams.videoStream.h265.widthPixels
     - api_field: config.encryptions.aes128
     - api_field: config.encryptions.drmSystems.clearkey
     - api_field: config.encryptions.drmSystems.fairplay
