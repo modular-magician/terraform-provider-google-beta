@@ -28,7 +28,6 @@ func TestAccPrivatecaCertificateAuthority_privatecaCertificateAuthorityUpdate(t 
 	t.Parallel()
 
 	context := map[string]interface{}{
-		"pool_name":           BootstrapSharedCaPoolInLocation(t, "us-central1"),
 		"pool_location":       "us-central1",
 		"deletion_protection": false,
 		"random_suffix":       acctest.RandString(t, 10),
@@ -80,7 +79,6 @@ func TestAccPrivatecaCertificateAuthority_rootCaManageDesiredState(t *testing.T)
 
 	random_suffix := acctest.RandString(t, 10)
 	context_staged := map[string]interface{}{
-		"pool_name":           BootstrapSharedCaPoolInLocation(t, "us-central1"),
 		"pool_location":       "us-central1",
 		"deletion_protection": false,
 		"random_suffix":       random_suffix,
@@ -88,7 +86,6 @@ func TestAccPrivatecaCertificateAuthority_rootCaManageDesiredState(t *testing.T)
 	}
 
 	context_enabled := map[string]interface{}{
-		"pool_name":           BootstrapSharedCaPoolInLocation(t, "us-central1"),
 		"pool_location":       "us-central1",
 		"deletion_protection": false,
 		"random_suffix":       random_suffix,
@@ -96,7 +93,6 @@ func TestAccPrivatecaCertificateAuthority_rootCaManageDesiredState(t *testing.T)
 	}
 
 	context_disabled := map[string]interface{}{
-		"pool_name":           BootstrapSharedCaPoolInLocation(t, "us-central1"),
 		"pool_location":       "us-central1",
 		"deletion_protection": false,
 		"random_suffix":       random_suffix,
@@ -235,10 +231,14 @@ func TestAccPrivatecaCertificateAuthority_subordinateCaCanUpdateLabel(t *testing
 
 func testAccPrivatecaCertificateAuthority_privatecaCertificateAuthorityBasicRoot(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+resource "google_privateca_ca_pool" "default" {
+	name = "tf-test-my-capool%{random_suffix}"
+	location = "%{pool_location}"
+	tier = "ENTERPRISE"
+}
+
 resource "google_privateca_certificate_authority" "default" {
-	// This example assumes this pool already exists.
-	// Pools cannot be deleted in normal test circumstances, so we depend on static pools
-	pool = "%{pool_name}"
+	pool = google_privateca_ca_pool.default.name
 	certificate_authority_id = "tf-test-my-certificate-authority-%{random_suffix}"
 	location = "%{pool_location}"
 	deletion_protection = false
@@ -289,10 +289,14 @@ resource "google_privateca_certificate_authority" "default" {
 
 func testAccPrivatecaCertificateAuthority_privatecaCertificateAuthorityEnd(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+resource "google_privateca_ca_pool" "default" {
+	name = "tf-test-my-capool%{random_suffix}"
+	location = "%{pool_location}"
+	tier = "ENTERPRISE"
+}
+
 resource "google_privateca_certificate_authority" "default" {
-	// This example assumes this pool already exists.
-	// Pools cannot be deleted in normal test circumstances, so we depend on static pools
-	pool = "%{pool_name}"
+	pool = google_privateca_ca_pool.default.name
 	certificate_authority_id = "tf-test-my-certificate-authority-%{random_suffix}"
 	location = "%{pool_location}"
 	deletion_protection = false
@@ -346,10 +350,14 @@ resource "google_privateca_certificate_authority" "default" {
 
 func testAccPrivatecaCertificateAuthority_privatecaCertificateAuthorityWithDesiredState(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+resource "google_privateca_ca_pool" "default" {
+	name = "tf-test-my-capool%{random_suffix}"
+	location = "%{pool_location}"
+	tier = "ENTERPRISE"
+}
+
 resource "google_privateca_certificate_authority" "default" {
-	// This example assumes this pool already exists.
-	// Pools cannot be deleted in normal test circumstances, so we depend on static pools
-	pool = "%{pool_name}"
+	pool = google_privateca_ca_pool.default.name
 	certificate_authority_id = "tf-test-my-certificate-authority-%{random_suffix}"
 	location = "%{pool_location}"
 	desired_state = "%{desired_state}"

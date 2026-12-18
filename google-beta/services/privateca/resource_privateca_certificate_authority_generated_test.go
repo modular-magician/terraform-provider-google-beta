@@ -63,7 +63,8 @@ func TestAccPrivatecaCertificateAuthority_privatecaCertificateAuthorityBasicExam
 		"certificate_authority_id": "tf-test-my-certificate-authority" + randomSuffix,
 		"deletion_protection":      false,
 		"pool_location":            "us-central1",
-		"pool_name":                BootstrapSharedCaPoolInLocation(t, "us-central1"),
+		"pool_name":                "tf-test-ca-pool" + randomSuffix,
+		"skip_grace_period":        true,
 		"random_suffix":            randomSuffix,
 	}
 
@@ -93,13 +94,18 @@ func TestAccPrivatecaCertificateAuthority_privatecaCertificateAuthorityBasicExam
 
 func testAccPrivatecaCertificateAuthority_privatecaCertificateAuthorityBasicExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+resource "google_privateca_ca_pool" "default" {
+  name = "%{pool_name}"
+  location = "%{pool_location}"
+  tier = "ENTERPRISE"
+}
+
 resource "google_privateca_certificate_authority" "default" {
-  // This example assumes this pool already exists.
-  // Pools cannot be deleted in normal test circumstances, so we depend on static pools
-  pool = "%{pool_name}"
+  pool = google_privateca_ca_pool.default.name
   certificate_authority_id = "%{certificate_authority_id}"
   location = "%{pool_location}"
   deletion_protection = %{deletion_protection}
+  skip_grace_period = %{skip_grace_period}
   config {
     subject_config {
       subject {
@@ -141,7 +147,8 @@ func TestAccPrivatecaCertificateAuthority_privatecaCertificateAuthorityBasicNoOr
 		"certificate_authority_id": "tf-test-my-certificate-authority" + randomSuffix,
 		"deletion_protection":      false,
 		"pool_location":            "us-central1",
-		"pool_name":                BootstrapSharedCaPoolInLocation(t, "us-central1"),
+		"pool_name":                "tf-test-ca-pool" + randomSuffix,
+		"skip_grace_period":        true,
 		"random_suffix":            randomSuffix,
 	}
 
@@ -171,13 +178,18 @@ func TestAccPrivatecaCertificateAuthority_privatecaCertificateAuthorityBasicNoOr
 
 func testAccPrivatecaCertificateAuthority_privatecaCertificateAuthorityBasicNoOrgExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+resource "google_privateca_ca_pool" "default" {
+  name = "%{pool_name}"
+  location = "%{pool_location}"
+  tier = "ENTERPRISE"
+}
+
 resource "google_privateca_certificate_authority" "default" {
-  // This example assumes this pool already exists.
-  // Pools cannot be deleted in normal test circumstances, so we depend on static pools
-  pool = "%{pool_name}"
+  pool = google_privateca_ca_pool.default.name
   certificate_authority_id = "%{certificate_authority_id}"
   location = "%{pool_location}"
   deletion_protection = %{deletion_protection}
+  skip_grace_period = %{skip_grace_period}
   config {
     subject_config {
       subject {
@@ -219,7 +231,8 @@ func TestAccPrivatecaCertificateAuthority_privatecaCertificateAuthoritySubordina
 		"certificate_authority_id": "tf-test-my-certificate-authority" + randomSuffix,
 		"deletion_protection":      false,
 		"pool_location":            "us-central1",
-		"pool_name":                BootstrapSharedCaPoolInLocation(t, "us-central1"),
+		"pool_name":                "tf-test-ca-pool" + randomSuffix,
+		"skip_grace_period":        true,
 		"random_suffix":            randomSuffix,
 	}
 
@@ -249,8 +262,14 @@ func TestAccPrivatecaCertificateAuthority_privatecaCertificateAuthoritySubordina
 
 func testAccPrivatecaCertificateAuthority_privatecaCertificateAuthoritySubordinateExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+resource "google_privateca_ca_pool" "default" {
+  name = "%{pool_name}"
+  location = "%{pool_location}"
+  tier = "ENTERPRISE"
+}
+
 resource "google_privateca_certificate_authority" "root-ca" {
-  pool = "%{pool_name}"
+  pool = google_privateca_ca_pool.default.name
   certificate_authority_id = "%{certificate_authority_id}-root"
   location = "us-central1"
   config {
@@ -287,12 +306,11 @@ resource "google_privateca_certificate_authority" "root-ca" {
 }
 
 resource "google_privateca_certificate_authority" "default" {
-  // This example assumes this pool already exists.
-  // Pools cannot be deleted in normal test circumstances, so we depend on static pools
-  pool = "%{pool_name}"
+  pool = google_privateca_ca_pool.default.name
   certificate_authority_id = "%{certificate_authority_id}-sub"
   location = "%{pool_location}"
   deletion_protection = %{deletion_protection}
+  skip_grace_period = %{skip_grace_period}
   subordinate_config {
     certificate_authority = google_privateca_certificate_authority.root-ca.name
   }
@@ -341,7 +359,8 @@ func TestAccPrivatecaCertificateAuthority_privatecaCertificateAuthorityBasicWith
 		"certificate_authority_id": "tf-test-my-certificate-authority" + randomSuffix,
 		"deletion_protection":      false,
 		"pool_location":            "us-central1",
-		"pool_name":                BootstrapSharedCaPoolInLocation(t, "us-central1"),
+		"pool_name":                "tf-test-ca-pool" + randomSuffix,
+		"skip_grace_period":        true,
 		"random_suffix":            randomSuffix,
 	}
 
@@ -371,13 +390,18 @@ func TestAccPrivatecaCertificateAuthority_privatecaCertificateAuthorityBasicWith
 
 func testAccPrivatecaCertificateAuthority_privatecaCertificateAuthorityBasicWithCustomCdpAiaUrlsExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+resource "google_privateca_ca_pool" "default" {
+  name = "%{pool_name}"
+  location = "%{pool_location}"
+  tier = "ENTERPRISE"
+}
+
 resource "google_privateca_certificate_authority" "default" {
-  // This example assumes this pool already exists.
-  // Pools cannot be deleted in normal test circumstances, so we depend on static pools
-  pool = "%{pool_name}"
+  pool = google_privateca_ca_pool.default.name
   certificate_authority_id = "%{certificate_authority_id}"
   location = "%{pool_location}"
   deletion_protection = %{deletion_protection}
+  skip_grace_period = %{skip_grace_period}
   config {
     subject_config {
       subject {
