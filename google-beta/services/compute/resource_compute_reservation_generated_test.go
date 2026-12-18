@@ -134,7 +134,7 @@ func testAccComputeReservation_reservationBasicBetaExample(context map[string]in
 resource "google_compute_reservation" "gce_reservation" {
   provider = google-beta
   name     = "%{reservation_name}"
-  zone     = "us-central1-a"
+  zone     = "us-west1-a"
 
   specific_reservation {
     count = 1
@@ -311,6 +311,65 @@ resource "google_compute_reservation" "gce_reservation_sharing_policy" {
 
   reservation_sharing_policy {
     service_share_type = "ALLOW_ALL"
+  }
+}
+`, context)
+}
+
+func TestAccComputeReservation_reservationResourcePoliciesExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"reservation_name":     "tf-test-gce-reservation-resource-policies" + randomSuffix,
+		"resource_policy_name": "tf-test-gce-reservation-policy" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeReservationDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeReservation_reservationResourcePoliciesExample(context),
+			},
+			{
+				ResourceName:            "google_compute_reservation.gce_reservation",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_after_duration", "params", "zone"},
+			},
+		},
+	})
+}
+
+func testAccComputeReservation_reservationResourcePoliciesExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_resource_policy" "policy" {
+  name   = "%{resource_policy_name}"
+  region = "us-central1"
+
+  group_placement_policy {
+    collocation = "COLLOCATED"
+  }
+}
+
+resource "google_compute_reservation" "gce_reservation" {
+  name                          = "%{reservation_name}"
+  zone                          = "us-central1-a"
+  specific_reservation_required = true
+
+  resource_policies = {
+    policy1 = google_compute_resource_policy.policy.self_link
+  }
+
+  specific_reservation {
+    count = 1
+    instance_properties {
+      machine_type = "c2-standard-4"
+    }
   }
 }
 `, context)

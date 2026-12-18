@@ -73,7 +73,7 @@ resource "google_compute_reservation" "gce_reservation" {
 resource "google_compute_reservation" "gce_reservation" {
   provider = google-beta
   name     = "gce-reservation"
-  zone     = "us-central1-a"
+  zone     = "us-west1-a"
 
   specific_reservation {
     count = 1
@@ -207,6 +207,42 @@ resource "google_compute_reservation" "gce_reservation_sharing_policy" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=reservation_resource_policies&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Reservation Resource Policies
+
+
+```hcl
+resource "google_compute_resource_policy" "policy" {
+  name   = "gce-reservation-policy"
+  region = "us-central1"
+
+  group_placement_policy {
+    collocation = "COLLOCATED"
+  }
+}
+
+resource "google_compute_reservation" "gce_reservation" {
+  name                          = "gce-reservation-resource-policies"
+  zone                          = "us-central1-a"
+  specific_reservation_required = true
+
+  resource_policies = {
+    policy1 = google_compute_resource_policy.policy.self_link
+  }
+
+  specific_reservation {
+    count = 1
+    instance_properties {
+      machine_type = "c2-standard-4"
+    }
+  }
+}
+```
 
 ## Argument Reference
 
@@ -275,6 +311,18 @@ The following arguments are supported:
   (Optional)
   Indicates if this group of VMs have emergent maintenance enabled.
   ~> **Note:** Compute Engine only allows updating `enable_emergent_maintenance` in place on Hypercompute Cluster reservations (`deployment_type = "DENSE"`). On standard reservations (`deployment_type` unset), changing this field forces recreation of the reservation.
+
+* `scheduling_type` -
+  (Optional)
+  Specifies the scheduling type for planned maintenance on this reservation.
+  ~> **Note:** Compute Engine only allows updating `scheduling_type` in place on Hypercompute Cluster reservations (`deployment_type` set). On standard reservations (`deployment_type` unset), changing this field forces recreation of the reservation.
+  Possible values are: `GROUPED`, `INDEPENDENT`.
+
+* `resource_policies` -
+  (Optional)
+  Resource policies to be added to this reservation. The key is defined by user,
+  and the value is resource policy url. This is to define placement policy with
+  reservation.
 
 * `params` -
   (Optional)
@@ -448,6 +496,24 @@ In addition to the arguments listed above, the following computed attributes are
 * `deployment_type` -
   Specifies the deployment strategy for this reservation. Possible values include `DENSE` and `FLEXIBLE`.
 
+* `advanced_deployment_control` -
+  Advanced control for cluster management, applicable only to DENSE deployment type reservations.
+  Structure is [documented below](#nested_advanced_deployment_control).
+
+* `aggregate_reservation` -
+  Reservation for aggregated resources, providing shape flexibility.
+  Structure is [documented below](#nested_aggregate_reservation).
+
+* `confidential_compute_type` -
+  The confidential compute type for this reservation. Possible values include `CONFIDENTIAL_COMPUTE_TYPE_BMSAI` and `CONFIDENTIAL_COMPUTE_TYPE_TDX`.
+
+* `protection_tier` -
+  The protection tier for this reservation. Possible values include `STANDARD` and `CAPACITY_OPTIMIZED`.
+
+* `resource_metadata` -
+  Metadata about the resource.
+  Structure is [documented below](#nested_resource_metadata).
+
 * `kind` -
   Type of the resource. Always compute#reservations for reservations.
 
@@ -465,6 +531,79 @@ In addition to the arguments listed above, the following computed attributes are
   Structure is [documented below](#nested_resource_status).
 * `self_link` - The URI of the created resource.
 
+
+<a name="nested_advanced_deployment_control"></a>The `advanced_deployment_control` block contains:
+
+* `reservation_operational_mode` -
+  (Output)
+  Indicates chosen reservation operational mode for the reservation. Possible values include `ALL_CAPACITY` and `HIGHLY_AVAILABLE_CAPACITY`.
+
+<a name="nested_aggregate_reservation"></a>The `aggregate_reservation` block contains:
+
+* `vm_family` -
+  (Output)
+  The VM family that all instances scheduled against this reservation must belong to.
+
+* `workload_type` -
+  (Output)
+  The workload type of the instances that will target this reservation. Possible values include `BATCH`, `SERVING`, and `UNSPECIFIED`.
+
+* `reserved_resources` -
+  (Output)
+  List of reserved resources (CPUs, memory, accelerators).
+  Structure is [documented below](#nested_aggregate_reservation_reserved_resources).
+
+* `in_use_resources` -
+  (Output)
+  List of resources currently in use.
+  Structure is [documented below](#nested_aggregate_reservation_in_use_resources).
+
+
+<a name="nested_aggregate_reservation_reserved_resources"></a>The `reserved_resources` block contains:
+
+* `accelerator` -
+  (Output)
+  Properties of accelerator resources in this reservation.
+  Structure is [documented below](#nested_aggregate_reservation_reserved_resources_accelerator).
+
+
+<a name="nested_aggregate_reservation_reserved_resources_accelerator"></a>The `accelerator` block contains:
+
+* `accelerator_count` -
+  (Output)
+  Number of accelerators of specified type.
+
+* `accelerator_type` -
+  (Output)
+  Full or partial URL to accelerator type. e.g. `projects/{PROJECT}/zones/{ZONE}/acceleratorTypes/ct4l`.
+
+<a name="nested_aggregate_reservation_in_use_resources"></a>The `in_use_resources` block contains:
+
+* `accelerator` -
+  (Output)
+  Properties of accelerator resources in this reservation.
+  Structure is [documented below](#nested_aggregate_reservation_in_use_resources_accelerator).
+
+
+<a name="nested_aggregate_reservation_in_use_resources_accelerator"></a>The `accelerator` block contains:
+
+* `accelerator_count` -
+  (Output)
+  Number of accelerators of specified type.
+
+* `accelerator_type` -
+  (Output)
+  Full or partial URL to accelerator type. e.g. `projects/{PROJECT}/zones/{ZONE}/acceleratorTypes/ct4l`.
+
+<a name="nested_resource_metadata"></a>The `resource_metadata` block contains:
+
+* `api_version` -
+  (Output)
+  The API version of the resource.
+
+* `resource_type` -
+  (Output)
+  The type of the resource, formatted as a service-qualified resource type (for example, `compute.googleapis.com/Reservation`).
 
 <a name="nested_resource_status"></a>The `resource_status` block contains:
 
