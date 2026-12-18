@@ -66,7 +66,7 @@ func TestAccNetworkSecuritySacRealm_sacRealmPrismaAccessExample(t *testing.T) {
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
-		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
 		CheckDestroy:             testAccCheckNetworkSecuritySacRealmDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
@@ -91,11 +91,53 @@ func TestAccNetworkSecuritySacRealm_sacRealmPrismaAccessExample(t *testing.T) {
 func testAccNetworkSecuritySacRealm_sacRealmPrismaAccessExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_network_security_sac_realm" "default" {
-  provider      = google-beta
-  name          = "%{resource_name}"
+  name             = "%{resource_name}"
   labels = {
     label-one = "value-one"
   }
+  security_service = "PALO_ALTO_PRISMA_ACCESS"
+}
+`, context)
+}
+
+func TestAccNetworkSecuritySacRealm_sacRealmBasicExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"resource_name": "tf-test-sac-realm-name" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkSecuritySacRealmDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkSecuritySacRealm_sacRealmBasicExample(context),
+			},
+			{
+				ResourceName:            "google_network_security_sac_realm.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_security_sac_realm.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkSecuritySacRealm_sacRealmBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_security_sac_realm" "default" {
+  name             = "%{resource_name}"
   security_service = "PALO_ALTO_PRISMA_ACCESS"
 }
 `, context)
