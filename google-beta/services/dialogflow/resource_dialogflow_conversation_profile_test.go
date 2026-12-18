@@ -57,6 +57,7 @@ func TestAccDialogflowConversationProfile_update(t *testing.T) {
 		ExternalProviders: map[string]resource.ExternalProvider{
 			"time": {},
 		},
+		CheckDestroy: testAccCheckDialogflowConversationProfileDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccDialogflowConversationProfile_dialogflowAgentFull1(context),
@@ -95,6 +96,7 @@ func TestAccDialogflowConversationProfile_regional(t *testing.T) {
 		ExternalProviders: map[string]resource.ExternalProvider{
 			"time": {},
 		},
+		CheckDestroy: testAccCheckDialogflowConversationProfileDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccDialogflowConversationProfile_dialogflowRegional(context),
