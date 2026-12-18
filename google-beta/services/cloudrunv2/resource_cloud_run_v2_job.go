@@ -188,6 +188,11 @@ func ResourceCloudRunV2Job() *schema.Resource {
 														Type: schema.TypeString,
 													},
 												},
+												"base_image_uri": {
+													Type:        schema.TypeString,
+													Optional:    true,
+													Description: `Base image for this container. If set, it indicates that the job is enrolled into automatic base image update.`,
+												},
 												"command": {
 													Type:        schema.TypeList,
 													Optional:    true,
@@ -415,6 +420,25 @@ Must be smaller than periodSeconds.`,
 													Type:        schema.TypeString,
 													Optional:    true,
 													Description: `Container's working directory. If not specified, the container runtime's default will be used, which might be configured in the container image.`,
+												},
+												"build_info": {
+													Type:        schema.TypeList,
+													Computed:    true,
+													Description: `The build info of the container image.`,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"function_target": {
+																Type:        schema.TypeString,
+																Computed:    true,
+																Description: `Entry point of the function when the image is a Cloud Run function.`,
+															},
+															"source_location": {
+																Type:        schema.TypeString,
+																Computed:    true,
+																Description: `Source code location of the image.`,
+															},
+														},
+													},
 												},
 											},
 										},
@@ -1993,6 +2017,8 @@ func flattenCloudRunV2JobTemplateTemplateContainers(v interface{}, d *schema.Res
 			"working_dir":      flattenCloudRunV2JobTemplateTemplateContainersWorkingDir(original["workingDir"], d, config),
 			"depends_on":       flattenCloudRunV2JobTemplateTemplateContainersDependsOn(original["dependsOn"], d, config),
 			"startup_probe":    flattenCloudRunV2JobTemplateTemplateContainersStartupProbe(original["startupProbe"], d, config),
+			"base_image_uri":   flattenCloudRunV2JobTemplateTemplateContainersBaseImageUri(original["baseImageUri"], d, config),
+			"build_info":       flattenCloudRunV2JobTemplateTemplateContainersBuildInfo(original["buildInfo"], d, config),
 		})
 	}
 	return transformed
@@ -2394,6 +2420,33 @@ func flattenCloudRunV2JobTemplateTemplateContainersStartupProbeGrpcPort(v interf
 }
 
 func flattenCloudRunV2JobTemplateTemplateContainersStartupProbeGrpcService(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunV2JobTemplateTemplateContainersBaseImageUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunV2JobTemplateTemplateContainersBuildInfo(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["function_target"] =
+		flattenCloudRunV2JobTemplateTemplateContainersBuildInfoFunctionTarget(original["functionTarget"], d, config)
+	transformed["source_location"] =
+		flattenCloudRunV2JobTemplateTemplateContainersBuildInfoSourceLocation(original["sourceLocation"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCloudRunV2JobTemplateTemplateContainersBuildInfoFunctionTarget(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunV2JobTemplateTemplateContainersBuildInfoSourceLocation(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -3424,6 +3477,20 @@ func expandCloudRunV2JobTemplateTemplateContainers(v interface{}, d tpgresource.
 			transformed["startupProbe"] = transformedStartupProbe
 		}
 
+		transformedBaseImageUri, err := expandCloudRunV2JobTemplateTemplateContainersBaseImageUri(original["base_image_uri"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedBaseImageUri); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["baseImageUri"] = transformedBaseImageUri
+		}
+
+		transformedBuildInfo, err := expandCloudRunV2JobTemplateTemplateContainersBuildInfo(original["build_info"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedBuildInfo); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["buildInfo"] = transformedBuildInfo
+		}
+
 		req = append(req, transformed)
 	}
 	return req, nil
@@ -3927,6 +3994,47 @@ func expandCloudRunV2JobTemplateTemplateContainersStartupProbeGrpcPort(v interfa
 }
 
 func expandCloudRunV2JobTemplateTemplateContainersStartupProbeGrpcService(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunV2JobTemplateTemplateContainersBaseImageUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunV2JobTemplateTemplateContainersBuildInfo(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedFunctionTarget, err := expandCloudRunV2JobTemplateTemplateContainersBuildInfoFunctionTarget(original["function_target"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedFunctionTarget); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["functionTarget"] = transformedFunctionTarget
+	}
+
+	transformedSourceLocation, err := expandCloudRunV2JobTemplateTemplateContainersBuildInfoSourceLocation(original["source_location"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSourceLocation); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["sourceLocation"] = transformedSourceLocation
+	}
+
+	return transformed, nil
+}
+
+func expandCloudRunV2JobTemplateTemplateContainersBuildInfoFunctionTarget(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunV2JobTemplateTemplateContainersBuildInfoSourceLocation(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
