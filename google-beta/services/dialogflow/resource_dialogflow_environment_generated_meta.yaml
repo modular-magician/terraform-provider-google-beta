@@ -12,6 +12,7 @@ fields:
     - field: environmentid
       provider_only: true
     - api_field: fulfillment.displayName
+    - api_field: fulfillment.enabled
     - api_field: fulfillment.features.type
     - api_field: fulfillment.genericWebService.password
     - api_field: fulfillment.genericWebService.requestHeaders
@@ -31,6 +32,12 @@ fields:
       field: text_to_speech_settings.synthesize_speech_configs.effects_profile_id
     - api_field: textToSpeechSettings.synthesizeSpeechConfigs.value.pitch
       field: text_to_speech_settings.synthesize_speech_configs.pitch
+    - api_field: textToSpeechSettings.synthesizeSpeechConfigs.value.pronunciations.phoneticEncoding
+      field: text_to_speech_settings.synthesize_speech_configs.pronunciations.phonetic_encoding
+    - api_field: textToSpeechSettings.synthesizeSpeechConfigs.value.pronunciations.phrase
+      field: text_to_speech_settings.synthesize_speech_configs.pronunciations.phrase
+    - api_field: textToSpeechSettings.synthesizeSpeechConfigs.value.pronunciations.pronunciation
+      field: text_to_speech_settings.synthesize_speech_configs.pronunciations.pronunciation
     - api_field: textToSpeechSettings.synthesizeSpeechConfigs.value.speakingRate
       field: text_to_speech_settings.synthesize_speech_configs.speaking_rate
     - api_field: textToSpeechSettings.synthesizeSpeechConfigs.value.voice.name
@@ -39,5 +46,6 @@ fields:
       field: text_to_speech_settings.synthesize_speech_configs.voice.ssml_gender
     - api_field: textToSpeechSettings.synthesizeSpeechConfigs.value.volumeGainDb
       field: text_to_speech_settings.synthesize_speech_configs.volume_gain_db
+    - api_field: updateTime
     - field: deletion_policy
       provider_only: true

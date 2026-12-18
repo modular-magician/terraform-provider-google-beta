@@ -168,6 +168,11 @@ func ResourceDialogflowEnvironment() *schema.Resource {
 							Optional:    true,
 							Description: `The human-readable name of the fulfillment, unique within the agent.`,
 						},
+						"enabled": {
+							Type:        schema.TypeBool,
+							Optional:    true,
+							Description: `Whether fulfillment is enabled.`,
+						},
 						"features": {
 							Type:        schema.TypeList,
 							Optional:    true,
@@ -276,6 +281,32 @@ func ResourceDialogflowEnvironment() *schema.Resource {
 										Optional:    true,
 										Description: `Speaking pitch, in the range [-20.0, 20.0]. 20 means increase 20 semitones from the original pitch. -20 means decrease 20 semitones from the original pitch.`,
 									},
+									"pronunciations": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `The custom pronunciations for the synthesized audio.`,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"phonetic_encoding": {
+													Type:         schema.TypeString,
+													Optional:     true,
+													ValidateFunc: verify.ValidateEnum([]string{"PHONETIC_ENCODING_IPA", "PHONETIC_ENCODING_X_SAMPA", ""}),
+													Description:  `The phonetic encoding of the phrase. Possible values: ["PHONETIC_ENCODING_IPA", "PHONETIC_ENCODING_X_SAMPA"]`,
+												},
+												"phrase": {
+													Type:     schema.TypeString,
+													Optional: true,
+													Description: `The phrase to which the customization is applied.
+The phrase can be multiple words, such as proper nouns, but shouldn't span the length of the sentence.`,
+												},
+												"pronunciation": {
+													Type:        schema.TypeString,
+													Optional:    true,
+													Description: `The pronunciation of the phrase. This must be in the phonetic encoding specified above.`,
+												},
+											},
+										},
+									},
 									"speaking_rate": {
 										Type:        schema.TypeFloat,
 										Optional:    true,
@@ -322,6 +353,11 @@ func ResourceDialogflowEnvironment() *schema.Resource {
 				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `The state of this environment.`,
+			},
+			"update_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The last update time of this environment. This field is read-only, i.e., it cannot be set by create and update methods.`,
 			},
 			"project": {
 				Type:     schema.TypeString,
@@ -485,6 +521,18 @@ func resourceDialogflowEnvironmentRead(d *schema.ResourceData, meta interface{})
 	}
 
 	log.Printf("[DEBUG] Finished reading DialogflowEnvironment %q: %#v", d.Id(), res)
+
+	res, err = resourceDialogflowEnvironmentDecoder(d, meta, res)
+	if err != nil {
+		return err
+	}
+
+	if res == nil {
+		// Decoding the object has resulted in it being gone. It may be marked deleted
+		log.Printf("[DEBUG] Removing DialogflowEnvironment because it no longer exists.")
+		d.SetId("")
+		return nil
+	}
 
 	// Explicitly set virtual fields to default values if unset
 	if _, ok := d.GetOkExists("deletion_policy"); !ok {
@@ -759,6 +807,10 @@ func flattenDialogflowEnvironmentState(v interface{}, d *schema.ResourceData, co
 	return v
 }
 
+func flattenDialogflowEnvironmentUpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenDialogflowEnvironmentTextToSpeechSettings(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -818,6 +870,7 @@ func flattenDialogflowEnvironmentTextToSpeechSettingsSynthesizeSpeechConfigs(v i
 			"volume_gain_db":     flattenDialogflowEnvironmentTextToSpeechSettingsSynthesizeSpeechConfigsVolumeGainDb(original["volumeGainDb"], d, config),
 			"effects_profile_id": flattenDialogflowEnvironmentTextToSpeechSettingsSynthesizeSpeechConfigsEffectsProfileId(original["effectsProfileId"], d, config),
 			"voice":              flattenDialogflowEnvironmentTextToSpeechSettingsSynthesizeSpeechConfigsVoice(original["voice"], d, config),
+			"pronunciations":     flattenDialogflowEnvironmentTextToSpeechSettingsSynthesizeSpeechConfigsPronunciations(original["pronunciations"], d, config),
 		})
 	}
 	return transformed
@@ -861,6 +914,39 @@ func flattenDialogflowEnvironmentTextToSpeechSettingsSynthesizeSpeechConfigsVoic
 	return v
 }
 
+func flattenDialogflowEnvironmentTextToSpeechSettingsSynthesizeSpeechConfigsPronunciations(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"phrase":            flattenDialogflowEnvironmentTextToSpeechSettingsSynthesizeSpeechConfigsPronunciationsPhrase(original["phrase"], d, config),
+			"phonetic_encoding": flattenDialogflowEnvironmentTextToSpeechSettingsSynthesizeSpeechConfigsPronunciationsPhoneticEncoding(original["phoneticEncoding"], d, config),
+			"pronunciation":     flattenDialogflowEnvironmentTextToSpeechSettingsSynthesizeSpeechConfigsPronunciationsPronunciation(original["pronunciation"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenDialogflowEnvironmentTextToSpeechSettingsSynthesizeSpeechConfigsPronunciationsPhrase(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowEnvironmentTextToSpeechSettingsSynthesizeSpeechConfigsPronunciationsPhoneticEncoding(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowEnvironmentTextToSpeechSettingsSynthesizeSpeechConfigsPronunciationsPronunciation(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenDialogflowEnvironmentFulfillment(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -874,6 +960,8 @@ func flattenDialogflowEnvironmentFulfillment(v interface{}, d *schema.ResourceDa
 		flattenDialogflowEnvironmentFulfillmentName(original["name"], d, config)
 	transformed["display_name"] =
 		flattenDialogflowEnvironmentFulfillmentDisplayName(original["displayName"], d, config)
+	transformed["enabled"] =
+		flattenDialogflowEnvironmentFulfillmentEnabled(original["enabled"], d, config)
 	transformed["features"] =
 		flattenDialogflowEnvironmentFulfillmentFeatures(original["features"], d, config)
 	transformed["generic_web_service"] =
@@ -885,6 +973,10 @@ func flattenDialogflowEnvironmentFulfillmentName(v interface{}, d *schema.Resour
 }
 
 func flattenDialogflowEnvironmentFulfillmentDisplayName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowEnvironmentFulfillmentEnabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1053,6 +1145,13 @@ func expandDialogflowEnvironmentTextToSpeechSettingsSynthesizeSpeechConfigs(v in
 			transformed["voice"] = transformedVoice
 		}
 
+		transformedPronunciations, err := expandDialogflowEnvironmentTextToSpeechSettingsSynthesizeSpeechConfigsPronunciations(original["pronunciations"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedPronunciations); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["pronunciations"] = transformedPronunciations
+		}
+
 		transformedLanguage, err := tpgresource.ExpandString(original["language"], d, config)
 		if err != nil {
 			return nil, err
@@ -1115,6 +1214,57 @@ func expandDialogflowEnvironmentTextToSpeechSettingsSynthesizeSpeechConfigsVoice
 	return v, nil
 }
 
+func expandDialogflowEnvironmentTextToSpeechSettingsSynthesizeSpeechConfigsPronunciations(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedPhrase, err := expandDialogflowEnvironmentTextToSpeechSettingsSynthesizeSpeechConfigsPronunciationsPhrase(original["phrase"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedPhrase); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["phrase"] = transformedPhrase
+		}
+
+		transformedPhoneticEncoding, err := expandDialogflowEnvironmentTextToSpeechSettingsSynthesizeSpeechConfigsPronunciationsPhoneticEncoding(original["phonetic_encoding"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedPhoneticEncoding); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["phoneticEncoding"] = transformedPhoneticEncoding
+		}
+
+		transformedPronunciation, err := expandDialogflowEnvironmentTextToSpeechSettingsSynthesizeSpeechConfigsPronunciationsPronunciation(original["pronunciation"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedPronunciation); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["pronunciation"] = transformedPronunciation
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandDialogflowEnvironmentTextToSpeechSettingsSynthesizeSpeechConfigsPronunciationsPhrase(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowEnvironmentTextToSpeechSettingsSynthesizeSpeechConfigsPronunciationsPhoneticEncoding(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowEnvironmentTextToSpeechSettingsSynthesizeSpeechConfigsPronunciationsPronunciation(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandDialogflowEnvironmentFulfillment(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	if v == nil {
 		return nil, nil
@@ -1141,6 +1291,13 @@ func expandDialogflowEnvironmentFulfillment(v interface{}, d tpgresource.Terrafo
 		transformed["displayName"] = transformedDisplayName
 	}
 
+	transformedEnabled, err := expandDialogflowEnvironmentFulfillmentEnabled(original["enabled"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEnabled); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["enabled"] = transformedEnabled
+	}
+
 	transformedFeatures, err := expandDialogflowEnvironmentFulfillmentFeatures(original["features"], d, config)
 	if err != nil {
 		return nil, err
@@ -1163,6 +1320,10 @@ func expandDialogflowEnvironmentFulfillmentName(v interface{}, d tpgresource.Ter
 }
 
 func expandDialogflowEnvironmentFulfillmentDisplayName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowEnvironmentFulfillmentEnabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1261,6 +1422,53 @@ func expandDialogflowEnvironmentFulfillmentGenericWebServiceRequestHeaders(v int
 	return m, nil
 }
 
+func resourceDialogflowEnvironmentDecoder(d *schema.ResourceData, meta interface{}, res map[string]interface{}) (map[string]interface{}, error) {
+	// When voice is unset, the Dialogflow API unconditionally returns a voice
+	// object on each synthesizeSpeechConfigs entry and may include empty nested
+	// submessages (such as `customVoice: {}`). Strip empty nested maps inside
+	// `voice` so the generated flattener treats a voice with no populated fields
+	// as unset and avoids a permadiff.
+	if tts, ok := res["textToSpeechSettings"].(map[string]interface{}); ok {
+		if configs, ok := tts["synthesizeSpeechConfigs"].(map[string]interface{}); ok {
+			for _, rawCfg := range configs {
+				if cfg, ok := rawCfg.(map[string]interface{}); ok {
+					if voice, ok := cfg["voice"].(map[string]interface{}); ok {
+						for k, v := range voice {
+							if nested, ok := v.(map[string]interface{}); ok && len(nested) == 0 {
+								delete(voice, k)
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+
+	// When fulfillment is disabled, the Dialogflow API clears fulfillment fields
+	// and returns an empty object `{}`. Preserve a configured empty/disabled
+	// fulfillment block (`enabled = false` with no other fields) to avoid a
+	// permadiff, while still detecting drift if fulfillment was enabled or had
+	// webhook settings configured.
+	fulfillment, _ := res["fulfillment"].(map[string]interface{})
+	if len(fulfillment) == 0 {
+		if existing, ok := d.Get("fulfillment").([]interface{}); ok && len(existing) > 0 {
+			if m, ok := existing[0].(map[string]interface{}); ok {
+				enabled, _ := m["enabled"].(bool)
+				name, _ := m["name"].(string)
+				displayName, _ := m["display_name"].(string)
+				features, _ := m["features"].([]interface{})
+				gws, _ := m["generic_web_service"].([]interface{})
+				if !enabled && name == "" && displayName == "" && len(features) == 0 && len(gws) == 0 {
+					res["fulfillment"] = map[string]interface{}{
+						"enabled": false,
+					}
+				}
+			}
+		}
+	}
+	return res, nil
+}
+
 func ResourceDialogflowEnvironmentFlatten(d *schema.ResourceData, meta interface{}, res map[string]interface{}, config *transport_tpg.Config, project string, userAgent string, billingProject string, url string, headers http.Header) error {
 	var err error
 
@@ -1274,6 +1482,9 @@ func ResourceDialogflowEnvironmentFlatten(d *schema.ResourceData, meta interface
 		return fmt.Errorf("Error reading Environment: %s", err)
 	}
 	if err = d.Set("state", flattenDialogflowEnvironmentState(res["state"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Environment: %s", err)
+	}
+	if err = d.Set("update_time", flattenDialogflowEnvironmentUpdateTime(res["updateTime"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Environment: %s", err)
 	}
 	if err = d.Set("text_to_speech_settings", flattenDialogflowEnvironmentTextToSpeechSettings(res["textToSpeechSettings"], d, config)); err != nil {

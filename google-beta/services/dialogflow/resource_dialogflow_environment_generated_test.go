@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -131,6 +132,350 @@ resource "google_dialogflow_environment" "basic_environment" {
   description = "basic environment"
   depends_on = [google_dialogflow_agent.basic_agent]
   agent_version = "projects/${google_project.project.project_id}/locations/global/agent/versions/${google_dialogflow_version.version.name}"
+}
+`, context)
+}
+
+func TestAccDialogflowEnvironment_dialogflowEnvironmentFullExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"environment_id": "tf-test-env" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"environment_id": "tf-test-env" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"environment_id": "tf-test-env" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"environment_id": "tf-test-env" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"environment_id": "tf-test-env" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDialogflowEnvironmentDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDialogflowEnvironment_dialogflowEnvironmentFullExample(context),
+			},
+			{
+				ResourceName:            "google_dialogflow_environment.full_environment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"environmentid", "location", "state"},
+			},
+			{
+				ResourceName:       "google_dialogflow_environment.full_environment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowEnvironment_dialogflowEnvironmentFullUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_environment.full_environment", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_environment.full_environment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"environmentid", "fulfillment", "location", "state"},
+			},
+			{
+				ResourceName:       "google_dialogflow_environment.full_environment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowEnvironment_dialogflowEnvironmentFullUnsetRestExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_environment.full_environment", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_environment.full_environment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"environmentid", "location", "state"},
+			},
+			{
+				ResourceName:       "google_dialogflow_environment.full_environment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowEnvironment_dialogflowEnvironmentFullUnsetFirstExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_environment.full_environment", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_environment.full_environment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"environmentid", "fulfillment", "location", "state"},
+			},
+			{
+				ResourceName:       "google_dialogflow_environment.full_environment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowEnvironment_dialogflowEnvironmentFullUnsetParentExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_environment.full_environment", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_environment.full_environment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"environmentid", "location", "state"},
+			},
+			{
+				ResourceName:       "google_dialogflow_environment.full_environment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDialogflowEnvironment_dialogflowEnvironmentFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_agent" "basic_agent" {
+  display_name          = "example_agent"
+  default_language_code = "en-us"
+  time_zone             = "America/New_York"
+}
+
+resource "google_dialogflow_version" "version" {
+  description = "Dialogflow Version"
+  parent      = "projects/${google_dialogflow_agent.basic_agent.id}/agent"
+}
+
+resource "google_dialogflow_environment" "full_environment" {
+  project       = google_dialogflow_agent.basic_agent.id
+  environmentid = "%{environment_id}"
+  description   = "full environment"
+  agent_version = "projects/${google_dialogflow_agent.basic_agent.id}/locations/global/agent/versions/${google_dialogflow_version.version.name}"
+
+  text_to_speech_settings {
+    enable_text_to_speech = true
+    output_audio_encoding = "OUTPUT_AUDIO_ENCODING_LINEAR_16"
+    sample_rate_hertz     = 16000
+    synthesize_speech_configs {
+      language       = "en"
+      speaking_rate  = 1.0
+      pitch          = 0
+      volume_gain_db = 0
+      pronunciations {
+        phrase            = "apple"
+        phonetic_encoding = "PHONETIC_ENCODING_IPA"
+        pronunciation     = "ˈæpəl"
+      }
+    }
+  }
+
+  fulfillment {
+    enabled = true
+    generic_web_service {
+      uri = "https://example.com"
+    }
+    features {
+      type = "SMALLTALK"
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowEnvironment_dialogflowEnvironmentFullUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_agent" "basic_agent" {
+  display_name          = "example_agent"
+  default_language_code = "en-us"
+  time_zone             = "America/New_York"
+}
+
+resource "google_dialogflow_version" "version" {
+  description = "Dialogflow Version"
+  parent      = "projects/${google_dialogflow_agent.basic_agent.id}/agent"
+}
+
+resource "google_dialogflow_environment" "full_environment" {
+  project       = google_dialogflow_agent.basic_agent.id
+  environmentid = "%{environment_id}"
+  description   = "updated full environment"
+  agent_version = "projects/${google_dialogflow_agent.basic_agent.id}/locations/global/agent/versions/${google_dialogflow_version.version.name}"
+
+  text_to_speech_settings {
+    enable_text_to_speech = true
+    output_audio_encoding = "OUTPUT_AUDIO_ENCODING_LINEAR_16"
+    sample_rate_hertz     = 16000
+    synthesize_speech_configs {
+      language       = "en"
+      speaking_rate  = 1.0
+      pitch          = 0
+      volume_gain_db = 0
+      pronunciations {
+        phrase            = "banana"
+        phonetic_encoding = "PHONETIC_ENCODING_X_SAMPA"
+        pronunciation     = "b@nA:n@"
+      }
+    }
+  }
+
+  fulfillment {
+    enabled = false
+  }
+}
+`, context)
+}
+
+func testAccDialogflowEnvironment_dialogflowEnvironmentFullUnsetRestExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_agent" "basic_agent" {
+  display_name          = "example_agent"
+  default_language_code = "en-us"
+  time_zone             = "America/New_York"
+}
+
+resource "google_dialogflow_version" "version" {
+  description = "Dialogflow Version"
+  parent      = "projects/${google_dialogflow_agent.basic_agent.id}/agent"
+}
+
+resource "google_dialogflow_environment" "full_environment" {
+  project       = google_dialogflow_agent.basic_agent.id
+  environmentid = "%{environment_id}"
+  description   = "updated full environment"
+  agent_version = "projects/${google_dialogflow_agent.basic_agent.id}/locations/global/agent/versions/${google_dialogflow_version.version.name}"
+
+  text_to_speech_settings {
+    enable_text_to_speech = true
+    output_audio_encoding = "OUTPUT_AUDIO_ENCODING_LINEAR_16"
+    sample_rate_hertz     = 16000
+    synthesize_speech_configs {
+      language       = "en"
+      speaking_rate  = 1.0
+      pitch          = 0
+      volume_gain_db = 0
+      pronunciations {
+        phrase = "banana"
+      }
+    }
+  }
+
+  fulfillment {
+    enabled = true
+    generic_web_service {
+      uri = "https://example.com"
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowEnvironment_dialogflowEnvironmentFullUnsetFirstExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_agent" "basic_agent" {
+  display_name          = "example_agent"
+  default_language_code = "en-us"
+  time_zone             = "America/New_York"
+}
+
+resource "google_dialogflow_version" "version" {
+  description = "Dialogflow Version"
+  parent      = "projects/${google_dialogflow_agent.basic_agent.id}/agent"
+}
+
+resource "google_dialogflow_environment" "full_environment" {
+  project       = google_dialogflow_agent.basic_agent.id
+  environmentid = "%{environment_id}"
+  description   = "updated full environment"
+  agent_version = "projects/${google_dialogflow_agent.basic_agent.id}/locations/global/agent/versions/${google_dialogflow_version.version.name}"
+
+  text_to_speech_settings {
+    enable_text_to_speech = true
+    output_audio_encoding = "OUTPUT_AUDIO_ENCODING_LINEAR_16"
+    sample_rate_hertz     = 16000
+    synthesize_speech_configs {
+      language       = "en"
+      speaking_rate  = 1.0
+      pitch          = 0
+      volume_gain_db = 0
+      pronunciations {
+        phonetic_encoding = "PHONETIC_ENCODING_IPA"
+        pronunciation     = "ˈæpəl"
+      }
+    }
+  }
+
+  fulfillment {}
+}
+`, context)
+}
+
+func testAccDialogflowEnvironment_dialogflowEnvironmentFullUnsetParentExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_agent" "basic_agent" {
+  display_name          = "example_agent"
+  default_language_code = "en-us"
+  time_zone             = "America/New_York"
+}
+
+resource "google_dialogflow_version" "version" {
+  description = "Dialogflow Version"
+  parent      = "projects/${google_dialogflow_agent.basic_agent.id}/agent"
+}
+
+resource "google_dialogflow_environment" "full_environment" {
+  project       = google_dialogflow_agent.basic_agent.id
+  environmentid = "%{environment_id}"
+  description   = "updated full environment"
+  agent_version = "projects/${google_dialogflow_agent.basic_agent.id}/locations/global/agent/versions/${google_dialogflow_version.version.name}"
+
+  text_to_speech_settings {
+    enable_text_to_speech = true
+    output_audio_encoding = "OUTPUT_AUDIO_ENCODING_LINEAR_16"
+    sample_rate_hertz     = 16000
+    synthesize_speech_configs {
+      language       = "en"
+      speaking_rate  = 1.0
+      pitch          = 0
+      volume_gain_db = 0
+    }
+  }
 }
 `, context)
 }

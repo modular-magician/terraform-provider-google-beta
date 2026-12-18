@@ -72,6 +72,61 @@ resource "google_dialogflow_environment" "basic_environment" {
   agent_version = "projects/${google_project.project.project_id}/locations/global/agent/versions/${google_dialogflow_version.version.name}"
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=dialogflow_environment_full&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Dialogflow Environment Full
+
+
+```hcl
+resource "google_dialogflow_agent" "basic_agent" {
+  display_name          = "example_agent"
+  default_language_code = "en-us"
+  time_zone             = "America/New_York"
+}
+
+resource "google_dialogflow_version" "version" {
+  description = "Dialogflow Version"
+  parent      = "projects/${google_dialogflow_agent.basic_agent.id}/agent"
+}
+
+resource "google_dialogflow_environment" "full_environment" {
+  project       = google_dialogflow_agent.basic_agent.id
+  environmentid = "env"
+  description   = "full environment"
+  agent_version = "projects/${google_dialogflow_agent.basic_agent.id}/locations/global/agent/versions/${google_dialogflow_version.version.name}"
+
+  text_to_speech_settings {
+    enable_text_to_speech = true
+    output_audio_encoding = "OUTPUT_AUDIO_ENCODING_LINEAR_16"
+    sample_rate_hertz     = 16000
+    synthesize_speech_configs {
+      language       = "en"
+      speaking_rate  = 1.0
+      pitch          = 0
+      volume_gain_db = 0
+      pronunciations {
+        phrase            = "apple"
+        phonetic_encoding = "PHONETIC_ENCODING_IPA"
+        pronunciation     = "ˈæpəl"
+      }
+    }
+  }
+
+  fulfillment {
+    enabled = true
+    generic_web_service {
+      uri = "https://example.com"
+    }
+    features {
+      type = "SMALLTALK"
+    }
+  }
+}
+```
 
 ## Argument Reference
 
@@ -162,6 +217,11 @@ The following arguments are supported:
   The desired voice of the synthesized audio.
   Structure is [documented below](#nested_text_to_speech_settings_synthesize_speech_configs_voice).
 
+* `pronunciations` -
+  (Optional)
+  The custom pronunciations for the synthesized audio.
+  Structure is [documented below](#nested_text_to_speech_settings_synthesize_speech_configs_pronunciations).
+
 
 <a name="nested_text_to_speech_settings_synthesize_speech_configs_voice"></a>The `voice` block supports:
 
@@ -174,6 +234,22 @@ The following arguments are supported:
   The preferred gender of the voice.
   Possible values are: `SSML_VOICE_GENDER_UNSPECIFIED`, `SSML_VOICE_GENDER_MALE`, `SSML_VOICE_GENDER_FEMALE`, `SSML_VOICE_GENDER_NEUTRAL`.
 
+<a name="nested_text_to_speech_settings_synthesize_speech_configs_pronunciations"></a>The `pronunciations` block supports:
+
+* `phrase` -
+  (Optional)
+  The phrase to which the customization is applied.
+  The phrase can be multiple words, such as proper nouns, but shouldn't span the length of the sentence.
+
+* `phonetic_encoding` -
+  (Optional)
+  The phonetic encoding of the phrase.
+  Possible values are: `PHONETIC_ENCODING_IPA`, `PHONETIC_ENCODING_X_SAMPA`.
+
+* `pronunciation` -
+  (Optional)
+  The pronunciation of the phrase. This must be in the phonetic encoding specified above.
+
 <a name="nested_fulfillment"></a>The `fulfillment` block supports:
 
 * `name` -
@@ -185,6 +261,10 @@ The following arguments are supported:
 * `display_name` -
   (Optional)
   The human-readable name of the fulfillment, unique within the agent.
+
+* `enabled` -
+  (Optional)
+  Whether fulfillment is enabled.
 
 * `features` -
   (Optional)
@@ -233,6 +313,9 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `state` -
   The state of this environment.
+
+* `update_time` -
+  The last update time of this environment. This field is read-only, i.e., it cannot be set by create and update methods.
 
 
 ## Timeouts
