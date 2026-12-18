@@ -1133,6 +1133,43 @@ organize and group your datasets.
 Please refer to the field 'effective_labels' for all of the labels present on the resource.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
 			},
+			"linked_dataset_source": {
+				Type:     schema.TypeList,
+				Optional: true,
+				ForceNew: true,
+				Description: `The source dataset reference when the dataset is of type 'LINKED'. For all other dataset
+types it is not set. This field cannot be updated once it is set.`,
+				MaxItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"source_dataset": {
+							Type:        schema.TypeList,
+							Required:    true,
+							ForceNew:    true,
+							Description: `The source dataset reference.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"dataset_id": {
+										Type:        schema.TypeString,
+										Required:    true,
+										ForceNew:    true,
+										Description: `The ID of the source dataset, without the project name.`,
+									},
+									"project_id": {
+										Type:             schema.TypeString,
+										Required:         true,
+										ForceNew:         true,
+										DiffSuppressFunc: tpgresource.CompareProjectNames,
+										Description: `The project ID or project number of the project containing the source dataset.
+The BigQuery API always returns the project number in responses.`,
+									},
+								},
+							},
+						},
+					},
+				},
+			},
 			"location": {
 				Type:             schema.TypeString,
 				Optional:         true,
@@ -1185,6 +1222,12 @@ or to PHYSICAL to use physical bytes instead.
 
 LOGICAL is the default if this flag isn't specified.`,
 			},
+			"catalog_source": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The origin of the dataset. Possible values include 'BIGLAKE' (dataset is backed by a
+namespace stored natively in BigLake). If unset, the dataset is a native BigQuery dataset.`,
+			},
 			"creation_time": {
 				Type:     schema.TypeInt,
 				Computed: true,
@@ -1208,12 +1251,67 @@ epoch.`,
 				Description: `The date when this dataset or any of its tables was last modified, in
 milliseconds since the epoch.`,
 			},
+			"linked_dataset_metadata": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `Metadata about the LinkedDataset. Filled out when the dataset type is 'LINKED'.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"link_state": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `Specifies whether Linked Dataset is currently in a linked state or not.
+Possible values include 'LINKED' and 'UNLINKED'.
+See the [API documentation](https://cloud.google.com/bigquery/docs/reference/rest/v2/datasets#LinkState)
+for more information.`,
+						},
+					},
+				},
+			},
+			"restrictions": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Description: `Restriction config for all tables and dataset. If set, restrict certain accesses on the
+dataset and all its tables based on the config. See
+[Data egress](https://cloud.google.com/bigquery/docs/analytics-hub-introduction#data_egress)
+for more details.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"type": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `Specifies the type of dataset/table restriction. Possible values include
+'RESTRICTED_DATA_EGRESS'.
+See the [API documentation](https://cloud.google.com/bigquery/docs/reference/rest/v2/datasets#RestrictionType)
+for more information.`,
+						},
+					},
+				},
+			},
+			"satisfies_pzi": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Reserved for future use.`,
+			},
+			"satisfies_pzs": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Reserved for future use.`,
+			},
 			"terraform_labels": {
 				Type:     schema.TypeMap,
 				Computed: true,
 				Description: `The combination of labels configured directly on the resource
  and default labels configured on the provider.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
+			},
+			"type": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The type of the dataset. Possible values include 'DEFAULT', 'PUBLIC', 'LINKED',
+'EXTERNAL', 'BIGLAKE_ICEBERG', and 'BIGLAKE_HIVE'.
+See the [API documentation](https://cloud.google.com/bigquery/docs/reference/rest/v2/datasets#resource:-dataset)
+for more information.`,
 			},
 			"delete_contents_on_destroy": {
 				Type:     schema.TypeBool,
@@ -1636,6 +1734,12 @@ func resourceBigQueryDatasetCreate(d *schema.ResourceData, meta interface{}) err
 	} else if v, ok := d.GetOkExists("replicas"); !tpgresource.IsEmptyValue(reflect.ValueOf(replicasProp)) && (ok || !reflect.DeepEqual(v, replicasProp)) {
 		obj["replicas"] = replicasProp
 	}
+	linkedDatasetSourceProp, err := expandBigQueryDatasetLinkedDatasetSource(d.Get("linked_dataset_source"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("linked_dataset_source"); !tpgresource.IsEmptyValue(reflect.ValueOf(linkedDatasetSourceProp)) && (ok || !reflect.DeepEqual(v, linkedDatasetSourceProp)) {
+		obj["linkedDatasetSource"] = linkedDatasetSourceProp
+	}
 	effectiveLabelsProp, err := expandBigQueryDatasetEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
 		return err
@@ -1961,6 +2065,12 @@ func resourceBigQueryDatasetUpdate(d *schema.ResourceData, meta interface{}) err
 		return err
 	} else if v, ok := d.GetOkExists("replicas"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, replicasProp)) {
 		obj["replicas"] = replicasProp
+	}
+	linkedDatasetSourceProp, err := expandBigQueryDatasetLinkedDatasetSource(d.Get("linked_dataset_source"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("linked_dataset_source"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, linkedDatasetSourceProp)) {
+		obj["linkedDatasetSource"] = linkedDatasetSourceProp
 	}
 	effectiveLabelsProp, err := expandBigQueryDatasetEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
@@ -2660,6 +2770,92 @@ func flattenBigQueryDatasetReplicas(v interface{}, d *schema.ResourceData, confi
 	return transformed
 }
 
+func flattenBigQueryDatasetCatalogSource(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryDatasetLinkedDatasetMetadata(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["link_state"] =
+		flattenBigQueryDatasetLinkedDatasetMetadataLinkState(original["linkState"], d, config)
+	return []interface{}{transformed}
+}
+func flattenBigQueryDatasetLinkedDatasetMetadataLinkState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryDatasetLinkedDatasetSource(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["source_dataset"] =
+		flattenBigQueryDatasetLinkedDatasetSourceSourceDataset(original["sourceDataset"], d, config)
+	return []interface{}{transformed}
+}
+func flattenBigQueryDatasetLinkedDatasetSourceSourceDataset(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["dataset_id"] =
+		flattenBigQueryDatasetLinkedDatasetSourceSourceDatasetDatasetId(original["datasetId"], d, config)
+	transformed["project_id"] =
+		flattenBigQueryDatasetLinkedDatasetSourceSourceDatasetProjectId(original["projectId"], d, config)
+	return []interface{}{transformed}
+}
+func flattenBigQueryDatasetLinkedDatasetSourceSourceDatasetDatasetId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryDatasetLinkedDatasetSourceSourceDatasetProjectId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryDatasetRestrictions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["type"] =
+		flattenBigQueryDatasetRestrictionsType(original["type"], d, config)
+	return []interface{}{transformed}
+}
+func flattenBigQueryDatasetRestrictionsType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryDatasetSatisfiesPzi(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryDatasetSatisfiesPzs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryDatasetType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenBigQueryDatasetTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -3257,6 +3453,65 @@ func expandBigQueryDatasetReplicas(v interface{}, d tpgresource.TerraformResourc
 	return req, nil
 }
 
+func expandBigQueryDatasetLinkedDatasetSource(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedSourceDataset, err := expandBigQueryDatasetLinkedDatasetSourceSourceDataset(original["source_dataset"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSourceDataset); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["sourceDataset"] = transformedSourceDataset
+	}
+
+	return transformed, nil
+}
+
+func expandBigQueryDatasetLinkedDatasetSourceSourceDataset(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedDatasetId, err := expandBigQueryDatasetLinkedDatasetSourceSourceDatasetDatasetId(original["dataset_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDatasetId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["datasetId"] = transformedDatasetId
+	}
+
+	transformedProjectId, err := expandBigQueryDatasetLinkedDatasetSourceSourceDatasetProjectId(original["project_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProjectId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["projectId"] = transformedProjectId
+	}
+
+	return transformed, nil
+}
+
+func expandBigQueryDatasetLinkedDatasetSourceSourceDatasetDatasetId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigQueryDatasetLinkedDatasetSourceSourceDatasetProjectId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandBigQueryDatasetEffectiveLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
 	if v == nil {
 		return map[string]string{}, nil
@@ -3374,6 +3629,27 @@ func ResourceBigQueryDatasetFlatten(d *schema.ResourceData, meta interface{}, re
 		return fmt.Errorf("Error reading Dataset: %s", err)
 	}
 	if err = d.Set("replicas", flattenBigQueryDatasetReplicas(res["replicas"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Dataset: %s", err)
+	}
+	if err = d.Set("catalog_source", flattenBigQueryDatasetCatalogSource(res["catalogSource"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Dataset: %s", err)
+	}
+	if err = d.Set("linked_dataset_metadata", flattenBigQueryDatasetLinkedDatasetMetadata(res["linkedDatasetMetadata"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Dataset: %s", err)
+	}
+	if err = d.Set("linked_dataset_source", flattenBigQueryDatasetLinkedDatasetSource(res["linkedDatasetSource"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Dataset: %s", err)
+	}
+	if err = d.Set("restrictions", flattenBigQueryDatasetRestrictions(res["restrictions"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Dataset: %s", err)
+	}
+	if err = d.Set("satisfies_pzi", flattenBigQueryDatasetSatisfiesPzi(res["satisfiesPzi"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Dataset: %s", err)
+	}
+	if err = d.Set("satisfies_pzs", flattenBigQueryDatasetSatisfiesPzs(res["satisfiesPzs"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Dataset: %s", err)
+	}
+	if err = d.Set("type", flattenBigQueryDatasetType(res["type"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Dataset: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenBigQueryDatasetTerraformLabels(res["labels"], d, config)); err != nil {
