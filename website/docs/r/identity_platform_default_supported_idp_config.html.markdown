@@ -29,6 +29,18 @@ the marketplace prior to using this resource.
 
 
 
+~> **Warning:** All arguments including the following potentially sensitive
+values will be stored in the raw state as plain text: `apple_sign_in_config.code_flow_config.private_key`.
+[Read more about sensitive data in state](https://developer.hashicorp.com/terraform/language/manage-sensitive-data).
+
+~> **Note:**  All arguments marked as write-only values will not be stored in the state: `apple_sign_in_config.code_flow_config.private_key_wo`.
+[Read more about Write-only Arguments](https://developer.hashicorp.com/terraform/plugin/sdkv2/resources/write-only-arguments).
+
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=identity_platform_default_supported_idp_config_basic&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
 
 ## Example Usage - Identity Platform Default Supported Idp Config Basic
 
@@ -39,6 +51,33 @@ resource "google_identity_platform_default_supported_idp_config" "idp_config" {
   idp_id        = "playgames.google.com"
   client_id     = "client-id"
   client_secret = "secret"
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=identity_platform_default_supported_idp_config_apple&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Identity Platform Default Supported Idp Config Apple
+
+
+```hcl
+resource "google_identity_platform_default_supported_idp_config" "idp_config" {
+  enabled       = true
+  idp_id        = "apple.com"
+  client_id     = "apple-client"
+  client_secret = "secret"
+
+  apple_sign_in_config {
+    bundle_ids = ["com.example.app-b", "com.example.app-a"]
+
+    code_flow_config {
+      key_id      = "KEY1234567"
+      private_key = trimspace(file("path/to/private-key.pem"))
+      team_id     = "TEAM123456"
+    }
+  }
 }
 ```
 
@@ -74,6 +113,11 @@ The following arguments are supported:
   (Optional)
   If this IDP allows the user to sign in
 
+* `apple_sign_in_config` -
+  (Optional)
+  Additional config for Apple-based projects. Only applicable when `idp_id` is `apple.com`.
+  Structure is [documented below](#nested_apple_sign_in_config).
+
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
 
@@ -84,6 +128,44 @@ The following arguments are supported:
 	management without updating or deleting the resource in the API.
 	When set to "DELETE", deleting the resource is allowed.
 
+
+<a name="nested_apple_sign_in_config"></a>The `apple_sign_in_config` block supports:
+
+* `bundle_ids` -
+  (Optional)
+  A list of Bundle IDs usable by this project.
+
+* `code_flow_config` -
+  (Optional)
+  Additional config for Apple for code flow.
+  Structure is [documented below](#nested_apple_sign_in_config_code_flow_config).
+
+
+<a name="nested_apple_sign_in_config_code_flow_config"></a>The `code_flow_config` block supports:
+
+* `key_id` -
+  (Required)
+  Key ID for the private key.
+
+* `private_key` -
+  (Optional)
+  Private key used for signing the client secret JWT.
+  **Note**: This property is sensitive and will not be displayed in the plan.
+
+* `team_id` -
+  (Required)
+  Apple Developer Team ID.
+
+* `private_key_wo` -
+  (Optional, Write-Only)
+  Private key used for signing the client secret JWT.
+  **Note**: This property is write-only and will not be read from the API.
+
+  ~> **Note:** One of `private_key` or `private_key_wo` can only be set.
+
+* `private_key_wo_version` -
+  (Optional)
+  Triggers update of `private_key_wo` write-only. Increment this value when an update to `private_key_wo` is needed. For more info see [updating write-only arguments](/docs/providers/google/guides/using_write_only_arguments.html#updating-write-only-arguments)
 
 ## Attributes Reference
 
