@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -78,7 +79,7 @@ func TestAccDatastreamConnectionProfile_datastreamConnectionProfileBasicExample(
 				ResourceName:            "google_datastream_connection_profile.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "postgresql_profile.0.ssl_config.0.server_and_client_verification", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_datastream_connection_profile.default",
@@ -140,7 +141,7 @@ func TestAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresqlPri
 				ResourceName:            "google_datastream_connection_profile.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "postgresql_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "postgresql_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_datastream_connection_profile.default",
@@ -310,7 +311,7 @@ func TestAccDatastreamConnectionProfile_datastreamConnectionProfileFullExample(t
 				ResourceName:            "google_datastream_connection_profile.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "postgresql_profile.0.ssl_config.0.server_and_client_verification", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_datastream_connection_profile.default",
@@ -368,7 +369,7 @@ func TestAccDatastreamConnectionProfile_datastreamStreamPostgresqlSslconfigServe
 				ResourceName:            "google_datastream_connection_profile.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "postgresql_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "postgresql_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_datastream_connection_profile.default",
@@ -476,7 +477,7 @@ func TestAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresSecre
 				ResourceName:            "google_datastream_connection_profile.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "postgresql_profile.0.ssl_config.0.server_and_client_verification", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_datastream_connection_profile.default",
@@ -504,6 +505,284 @@ resource "google_datastream_connection_profile" "default" {
         secret_manager_stored_password = "projects/fake-project/secrets/fake-secret/versions/1"
         database = "fake-database"
     }
+}
+`, context)
+}
+
+func TestAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresqlSslServerVerificationExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"connection_profile_id":       "tf-test-pg-ssl-sv" + randomSuffix,
+		"server_certificate_hostname": nil,
+		"random_suffix":               randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"connection_profile_id":       "tf-test-pg-ssl-sv" + randomSuffix,
+		"server_certificate_hostname": "pg-server.example.com",
+		"random_suffix":               randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"connection_profile_id":       "tf-test-pg-ssl-sv" + randomSuffix,
+		"server_certificate_hostname": "pg-server-updated.example.com",
+		"random_suffix":               randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"connection_profile_id":       "tf-test-pg-ssl-sv" + randomSuffix,
+		"server_certificate_hostname": nil,
+		"random_suffix":               randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDatastreamConnectionProfileDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresqlSslServerVerificationExample(context),
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "postgresql_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresqlSslServerVerificationExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_datastream_connection_profile.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "postgresql_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresqlSslServerVerificationExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_datastream_connection_profile.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "postgresql_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresqlSslServerVerificationExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_datastream_connection_profile.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "postgresql_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresqlSslServerVerificationExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_datastream_connection_profile" "default" {
+  display_name              = "PostgreSQL SSL server verification"
+  location                  = "us-central1"
+  connection_profile_id     = "%{connection_profile_id}"
+  create_without_validation = true
+
+  postgresql_profile {
+    hostname = "1.1.1.1"
+    port     = 5432
+    username = "user"
+    password = "password"
+    database = "db"
+    ssl_config {
+      server_verification {
+        ca_certificate              = file("../../test-fixtures/cert.pem")
+        server_certificate_hostname = "%{server_certificate_hostname}"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresqlSslServerAndClientVerificationExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"connection_profile_id":       "tf-test-pg-ssl-sacv" + randomSuffix,
+		"server_certificate_hostname": nil,
+		"random_suffix":               randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"connection_profile_id":       "tf-test-pg-ssl-sacv" + randomSuffix,
+		"server_certificate_hostname": "pg-mutual.example.com",
+		"random_suffix":               randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"connection_profile_id":       "tf-test-pg-ssl-sacv" + randomSuffix,
+		"server_certificate_hostname": "pg-mutual-updated.example.com",
+		"random_suffix":               randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"connection_profile_id":       "tf-test-pg-ssl-sacv" + randomSuffix,
+		"server_certificate_hostname": nil,
+		"random_suffix":               randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDatastreamConnectionProfileDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresqlSslServerAndClientVerificationExample(context),
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "postgresql_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresqlSslServerAndClientVerificationExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_datastream_connection_profile.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "postgresql_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresqlSslServerAndClientVerificationExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_datastream_connection_profile.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "postgresql_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresqlSslServerAndClientVerificationExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_datastream_connection_profile.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "postgresql_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresqlSslServerAndClientVerificationExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_datastream_connection_profile" "default" {
+  display_name              = "PostgreSQL SSL server and client verification"
+  location                  = "us-central1"
+  connection_profile_id     = "%{connection_profile_id}"
+  create_without_validation = true
+
+  postgresql_profile {
+    hostname = "1.1.1.1"
+    port     = 5432
+    username = "user"
+    password = "password"
+    database = "db"
+    ssl_config {
+      server_and_client_verification {
+        client_certificate          = file("../../test-fixtures/cert.pem")
+        client_key                  = file("../../test-fixtures/private-key.pem")
+        ca_certificate              = file("../../test-fixtures/cert.pem")
+        server_certificate_hostname = "%{server_certificate_hostname}"
+      }
+    }
+  }
 }
 `, context)
 }
