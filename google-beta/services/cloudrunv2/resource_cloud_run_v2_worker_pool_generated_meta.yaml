@@ -50,6 +50,7 @@ fields:
     - api_field: name
     - api_field: observedGeneration
     - api_field: reconciling
+    - api_field: scaling.cpuScaling.cpuUtilization
     - api_field: scaling.manualInstanceCount
     - api_field: scaling.maxInstanceCount
     - api_field: scaling.minInstanceCount
@@ -58,6 +59,8 @@ fields:
     - api_field: template.client
     - api_field: template.clientVersion
     - api_field: template.containers.args
+    - api_field: template.containers.buildInfo.functionTarget
+    - api_field: template.containers.buildInfo.sourceLocation
     - api_field: template.containers.command
     - api_field: template.containers.dependsOn
     - api_field: template.containers.env.name
