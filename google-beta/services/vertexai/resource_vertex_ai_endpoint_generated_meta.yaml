@@ -9,6 +9,7 @@ api_resource_type_kind: Endpoint
 api_variant_patterns:
     - projects/{project}/locations/{location}/endpoints/{endpoint}
 fields:
+    - api_field: clientConnectionConfig.inferenceTimeout
     - api_field: createTime
     - api_field: dedicatedEndpointDns
     - api_field: dedicatedEndpointEnabled
@@ -40,6 +41,8 @@ fields:
       provider_only: true
     - api_field: encryptionSpec.kmsKeyName
     - api_field: etag
+    - api_field: gdcConfig.zone
+    - api_field: genAiAdvancedFeaturesConfig.ragConfig.enableRag
     - api_field: labels
     - field: location
       provider_only: true

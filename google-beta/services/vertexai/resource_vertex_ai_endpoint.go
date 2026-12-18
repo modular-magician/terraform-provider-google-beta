@@ -53,6 +53,28 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+// Suppress diffs between an omitted gen_ai_advanced_features_config block and one where
+// enable_rag is false or unset. The Vertex AI API omits genAiAdvancedFeaturesConfig on
+// create when enable_rag is false and returns an empty ragConfig object after disabling
+// RAG via update, so absent and enable_rag = false represent the same disabled state.
+func vertexAIEndpointGenAiAdvancedFeaturesConfigDiffSuppress(k, old, new string, d *schema.ResourceData) bool {
+	if rawCfg := d.GetRawConfig(); !rawCfg.IsNull() {
+		rawCfg, _ = rawCfg.UnmarkDeep()
+		if !rawCfg.IsKnown() {
+			return false
+		}
+		if rawCfg.Type().IsObjectType() && rawCfg.Type().HasAttribute("gen_ai_advanced_features_config") {
+			if !rawCfg.GetAttr("gen_ai_advanced_features_config").IsWhollyKnown() {
+				return false
+			}
+		}
+	}
+	oldVal, newVal := d.GetChange("gen_ai_advanced_features_config.0.rag_config.0.enable_rag")
+	oldBool, _ := oldVal.(bool)
+	newBool, _ := newVal.(bool)
+	return !oldBool && !newBool
+}
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -157,6 +179,23 @@ func ResourceVertexAIEndpoint() *schema.Resource {
 				ForceNew:    true,
 				Description: `The resource name of the Endpoint. The name must be numeric with no leading zeros and can be at most 10 digits.`,
 			},
+			"client_connection_config": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				ForceNew:    true,
+				Description: `Configurations that are applied to the endpoint for online prediction.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"inference_timeout": {
+							Type:        schema.TypeString,
+							Optional:    true,
+							ForceNew:    true,
+							Description: `Customizable online prediction request timeout.`,
+						},
+					},
+				},
+			},
 			"dedicated_endpoint_enabled": {
 				Type:          schema.TypeBool,
 				Optional:      true,
@@ -181,6 +220,49 @@ func ResourceVertexAIEndpoint() *schema.Resource {
 							Required:    true,
 							ForceNew:    true,
 							Description: `Required. The Cloud KMS resource identifier of the customer managed encryption key used to protect a resource. Has the form: 'projects/my-project/locations/my-region/keyRings/my-kr/cryptoKeys/my-key'. The key needs to be in the same region as where the compute resource is created.`,
+						},
+					},
+				},
+			},
+			"gdc_config": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				ForceNew:    true,
+				Description: `Configures the Google Distributed Cloud (GDC) environment for online prediction. Only set this field when the Endpoint is to be deployed in a GDC environment.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"zone": {
+							Type:        schema.TypeString,
+							Optional:    true,
+							ForceNew:    true,
+							Description: `GDC zone. A cluster will be designated for the Vertex AI workload in this zone.`,
+						},
+					},
+				},
+			},
+			"gen_ai_advanced_features_config": {
+				Type:             schema.TypeList,
+				Optional:         true,
+				DiffSuppressFunc: vertexAIEndpointGenAiAdvancedFeaturesConfigDiffSuppress,
+				Description:      `Configuration for GenAiAdvancedFeatures. If the endpoint is serving GenAI models, advanced features like native RAG integration can be configured. Currently, only Model Garden models are supported.`,
+				MaxItems:         1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"rag_config": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `Configuration for Retrieval Augmented Generation feature.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"enable_rag": {
+										Type:        schema.TypeBool,
+										Optional:    true,
+										Description: `If true, enable Retrieval Augmented Generation in ChatCompletion request. Once enabled, the endpoint will be identified as GenAI endpoint and Arthedain router will be used.`,
+									},
+								},
+							},
 						},
 					},
 				},
@@ -239,7 +321,7 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 			"private_service_connect_config": {
 				Type:        schema.TypeList,
 				Optional:    true,
-				Description: `Configuration for private service connect. 'network' and 'privateServiceConnectConfig' are mutually exclusive.`,
+				Description: `Configuration for private service connect. 'network', 'privateServiceConnectConfig', and 'dedicatedEndpointEnabled' are mutually exclusive.`,
 				MaxItems:    1,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
@@ -606,6 +688,24 @@ func resourceVertexAIEndpointCreate(d *schema.ResourceData, meta interface{}) er
 	} else if v, ok := d.GetOkExists("dedicated_endpoint_enabled"); !tpgresource.IsEmptyValue(reflect.ValueOf(dedicatedEndpointEnabledProp)) && (ok || !reflect.DeepEqual(v, dedicatedEndpointEnabledProp)) {
 		obj["dedicatedEndpointEnabled"] = dedicatedEndpointEnabledProp
 	}
+	clientConnectionConfigProp, err := expandVertexAIEndpointClientConnectionConfig(d.Get("client_connection_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("client_connection_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(clientConnectionConfigProp)) && (ok || !reflect.DeepEqual(v, clientConnectionConfigProp)) {
+		obj["clientConnectionConfig"] = clientConnectionConfigProp
+	}
+	gdcConfigProp, err := expandVertexAIEndpointGdcConfig(d.Get("gdc_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("gdc_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(gdcConfigProp)) && (ok || !reflect.DeepEqual(v, gdcConfigProp)) {
+		obj["gdcConfig"] = gdcConfigProp
+	}
+	genAiAdvancedFeaturesConfigProp, err := expandVertexAIEndpointGenAiAdvancedFeaturesConfig(d.Get("gen_ai_advanced_features_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("gen_ai_advanced_features_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(genAiAdvancedFeaturesConfigProp)) && (ok || !reflect.DeepEqual(v, genAiAdvancedFeaturesConfigProp)) {
+		obj["genAiAdvancedFeaturesConfig"] = genAiAdvancedFeaturesConfigProp
+	}
 	effectiveLabelsProp, err := expandVertexAIEndpointEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
 		return err
@@ -872,11 +972,22 @@ func resourceVertexAIEndpointUpdate(d *schema.ResourceData, meta interface{}) er
 	} else if v, ok := d.GetOkExists("dedicated_endpoint_enabled"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, dedicatedEndpointEnabledProp)) {
 		obj["dedicatedEndpointEnabled"] = dedicatedEndpointEnabledProp
 	}
+	genAiAdvancedFeaturesConfigProp, err := expandVertexAIEndpointGenAiAdvancedFeaturesConfig(d.Get("gen_ai_advanced_features_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("gen_ai_advanced_features_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, genAiAdvancedFeaturesConfigProp)) {
+		obj["genAiAdvancedFeaturesConfig"] = genAiAdvancedFeaturesConfigProp
+	}
 	effectiveLabelsProp, err := expandVertexAIEndpointEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
 		return err
 	} else if v, ok := d.GetOkExists("effective_labels"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, effectiveLabelsProp)) {
 		obj["labels"] = effectiveLabelsProp
+	}
+
+	obj, err = resourceVertexAIEndpointUpdateEncoder(d, meta, obj)
+	if err != nil {
+		return err
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/endpoints/{{name}}")
@@ -913,6 +1024,10 @@ func resourceVertexAIEndpointUpdate(d *schema.ResourceData, meta interface{}) er
 
 	if d.HasChange("dedicated_endpoint_enabled") {
 		updateMask = append(updateMask, "dedicatedEndpointEnabled")
+	}
+
+	if d.HasChange("gen_ai_advanced_features_config") {
+		updateMask = append(updateMask, "genAiAdvancedFeaturesConfig")
 	}
 
 	if d.HasChange("effective_labels") {
@@ -1523,6 +1638,69 @@ func flattenVertexAIEndpointDedicatedEndpointDns(v interface{}, d *schema.Resour
 	return v
 }
 
+func flattenVertexAIEndpointClientConnectionConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["inference_timeout"] =
+		flattenVertexAIEndpointClientConnectionConfigInferenceTimeout(original["inferenceTimeout"], d, config)
+	return []interface{}{transformed}
+}
+func flattenVertexAIEndpointClientConnectionConfigInferenceTimeout(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIEndpointGdcConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["zone"] =
+		flattenVertexAIEndpointGdcConfigZone(original["zone"], d, config)
+	return []interface{}{transformed}
+}
+func flattenVertexAIEndpointGdcConfigZone(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIEndpointGenAiAdvancedFeaturesConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	ragConfig, ok := original["ragConfig"].(map[string]interface{})
+	if !ok || len(ragConfig) == 0 {
+		return nil
+	}
+	// Normalize disabled RAG responses (empty ragConfig or enableRag=false) to nil
+	// so disabling RAG and removing gen_ai_advanced_features_config produce the same state.
+	enableRag, _ := ragConfig["enableRag"].(bool)
+	if !enableRag {
+		return nil
+	}
+	return []interface{}{
+		map[string]interface{}{
+			"rag_config": []interface{}{
+				map[string]interface{}{
+					"enable_rag": enableRag,
+				},
+			},
+		},
+	}
+}
+
 func flattenVertexAIEndpointTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -1805,6 +1983,106 @@ func expandVertexAIEndpointDedicatedEndpointEnabled(v interface{}, d tpgresource
 	return v, nil
 }
 
+func expandVertexAIEndpointClientConnectionConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedInferenceTimeout, err := expandVertexAIEndpointClientConnectionConfigInferenceTimeout(original["inference_timeout"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedInferenceTimeout); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["inferenceTimeout"] = transformedInferenceTimeout
+	}
+
+	return transformed, nil
+}
+
+func expandVertexAIEndpointClientConnectionConfigInferenceTimeout(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAIEndpointGdcConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedZone, err := expandVertexAIEndpointGdcConfigZone(original["zone"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedZone); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["zone"] = transformedZone
+	}
+
+	return transformed, nil
+}
+
+func expandVertexAIEndpointGdcConfigZone(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAIEndpointGenAiAdvancedFeaturesConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedRagConfig, err := expandVertexAIEndpointGenAiAdvancedFeaturesConfigRagConfig(original["rag_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["ragConfig"] = transformedRagConfig
+	}
+
+	return transformed, nil
+}
+
+func expandVertexAIEndpointGenAiAdvancedFeaturesConfigRagConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedEnableRag, err := expandVertexAIEndpointGenAiAdvancedFeaturesConfigRagConfigEnableRag(original["enable_rag"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["enableRag"] = transformedEnableRag
+	}
+
+	return transformed, nil
+}
+
+func expandVertexAIEndpointGenAiAdvancedFeaturesConfigRagConfigEnableRag(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandVertexAIEndpointEffectiveLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
 	if v == nil {
 		return map[string]string{}, nil
@@ -1814,6 +2092,24 @@ func expandVertexAIEndpointEffectiveLabels(v interface{}, d tpgresource.Terrafor
 		m[k] = val.(string)
 	}
 	return m, nil
+}
+
+func resourceVertexAIEndpointUpdateEncoder(d *schema.ResourceData, meta interface{}, obj map[string]interface{}) (map[string]interface{}, error) {
+	// UpdateEndpoint only updates genAiAdvancedFeaturesConfig when the message is
+	// present in the PATCH body. When the block (or rag_config) is removed in
+	// config, send an explicit ragConfig.enableRag=false payload so RAG is disabled
+	// instead of leaving the previous state untouched.
+	if d.HasChange("gen_ai_advanced_features_config") {
+		cfg, ok := obj["genAiAdvancedFeaturesConfig"].(map[string]interface{})
+		if !ok || cfg["ragConfig"] == nil {
+			obj["genAiAdvancedFeaturesConfig"] = map[string]interface{}{
+				"ragConfig": map[string]interface{}{
+					"enableRag": false,
+				},
+			}
+		}
+	}
+	return obj, nil
 }
 
 func ResourceVertexAIEndpointFlatten(d *schema.ResourceData, meta interface{}, res map[string]interface{}, config *transport_tpg.Config, project string, userAgent string, billingProject string, url string, headers http.Header) error {
@@ -1859,6 +2155,15 @@ func ResourceVertexAIEndpointFlatten(d *schema.ResourceData, meta interface{}, r
 		return fmt.Errorf("Error reading Endpoint: %s", err)
 	}
 	if err = d.Set("dedicated_endpoint_dns", flattenVertexAIEndpointDedicatedEndpointDns(res["dedicatedEndpointDns"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Endpoint: %s", err)
+	}
+	if err = d.Set("client_connection_config", flattenVertexAIEndpointClientConnectionConfig(res["clientConnectionConfig"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Endpoint: %s", err)
+	}
+	if err = d.Set("gdc_config", flattenVertexAIEndpointGdcConfig(res["gdcConfig"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Endpoint: %s", err)
+	}
+	if err = d.Set("gen_ai_advanced_features_config", flattenVertexAIEndpointGenAiAdvancedFeaturesConfig(res["genAiAdvancedFeaturesConfig"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Endpoint: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenVertexAIEndpointTerraformLabels(res["labels"], d, config)); err != nil {

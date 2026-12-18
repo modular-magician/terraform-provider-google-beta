@@ -480,6 +480,45 @@ resource "google_bigquery_connection" "connection" {
 }
 ```
 
+## Example Usage - Bigquery Connection Connector Configuration Tls
+
+
+```hcl
+resource "google_bigquery_connection" "connection" {
+  connection_id = "my-connection"
+  location      = "us-central1"
+  friendly_name = "postgresql tls connection"
+  description   = "PostgreSQL connection using connector TLS configuration"
+
+  configuration {
+    connector_id = "postgresql"
+    endpoint {
+      host_port = "postgres.example.com:5432"
+    }
+    asset {
+      database = "postgres"
+    }
+    authentication {
+      username_password {
+        username = "example-user"
+        password {
+          plaintext = "example-password"
+        }
+      }
+    }
+    network {
+      private_service_connect {
+        network_attachment = "projects/my-project-name/regions/us-central1/networkAttachments/my-network-attachment"
+      }
+    }
+    tls {
+      mode = "ENCRYPT_VERIFY_CA_AND_HOST"
+      web_pki {}
+    }
+  }
+}
+```
+
 ## Argument Reference
 
 The following arguments are supported:
@@ -621,6 +660,11 @@ The following arguments are supported:
   Authentication using Google owned service account to assume into customer's AWS IAM Role.
   Structure is [documented below](#nested_aws_access_role).
 
+* `cross_cloud_cache_options` -
+  (Optional)
+  Configuration options for cross-cloud caching of data and metadata files.
+  Structure is [documented below](#nested_aws_cross_cloud_cache_options).
+
 
 <a name="nested_aws_access_role"></a>The `access_role` block supports:
 
@@ -631,6 +675,14 @@ The following arguments are supported:
 * `identity` -
   (Output)
   A unique Google-owned and Google-generated identity for the Connection. This identity will be used to access the user's AWS IAM Role.
+
+<a name="nested_aws_cross_cloud_cache_options"></a>The `cross_cloud_cache_options` block supports:
+
+* `enabled` -
+  (Optional)
+  Whether cross-cloud caching is enabled for queries through BigQuery.
+  When enabled, read data and metadata are cached, which can improve performance
+  and reduce network egress costs for cross-cloud queries.
 
 <a name="nested_azure"></a>The `azure` block supports:
 
@@ -661,6 +713,20 @@ The following arguments are supported:
 * `identity` -
   (Output)
   A unique Google-owned and Google-generated identity for the Connection. This identity will be used to access the user's Azure Active Directory Application.
+
+* `cross_cloud_cache_options` -
+  (Optional)
+  Configuration options for cross-cloud caching of data and metadata files.
+  Structure is [documented below](#nested_azure_cross_cloud_cache_options).
+
+
+<a name="nested_azure_cross_cloud_cache_options"></a>The `cross_cloud_cache_options` block supports:
+
+* `enabled` -
+  (Optional)
+  Whether cross-cloud caching is enabled for queries through BigQuery.
+  When enabled, read data and metadata are cached, which can improve performance
+  and reduce network egress costs for cross-cloud queries.
 
 <a name="nested_cloud_spanner"></a>The `cloud_spanner` block supports:
 
@@ -780,6 +846,11 @@ The following arguments are supported:
   Asset configuration for the connector.
   Structure is [documented below](#nested_configuration_asset).
 
+* `tls` -
+  (Optional)
+  TLS configuration options for the connector.
+  Structure is [documented below](#nested_configuration_tls).
+
 
 <a name="nested_configuration_endpoint"></a>The `endpoint` block supports:
 
@@ -848,6 +919,35 @@ The following arguments are supported:
   The full resource name of the Google Cloud resource.
   For AlloyDB, this is in the format of
   `//alloydb.googleapis.com/projects/{project}/locations/{region}/clusters/{cluster}/instances/{instance}`.
+
+<a name="nested_configuration_tls"></a>The `tls` block supports:
+
+* `mode` -
+  (Required)
+  The mode of TLS configuration.
+  `DISABLE` disables TLS; `ENCRYPT_VERIFY_NONE` encrypts traffic without verifying
+  the server certificate; `ENCRYPT_VERIFY_CA` verifies the server certificate;
+  `ENCRYPT_VERIFY_CA_AND_HOST` verifies both the server certificate and hostname.
+  Possible values are: `DISABLE`, `ENCRYPT_VERIFY_NONE`, `ENCRYPT_VERIFY_CA`, `ENCRYPT_VERIFY_CA_AND_HOST`.
+
+* `web_pki` -
+  (Optional)
+  Uses the Web PKI (publicly trusted certificate authorities) to verify the server certificate.
+  Cannot be specified together with `private_pki`.
+
+* `private_pki` -
+  (Optional)
+  Uses a Private PKI with custom trusted certificates to verify the server certificate.
+  Only allowed when `mode` is `ENCRYPT_VERIFY_CA` or `ENCRYPT_VERIFY_CA_AND_HOST`.
+  Cannot be specified together with `web_pki`.
+  Structure is [documented below](#nested_configuration_tls_private_pki).
+
+
+<a name="nested_configuration_tls_private_pki"></a>The `private_pki` block supports:
+
+* `trusted_certificates_pem` -
+  (Optional)
+  A PEM-encoded list of certificates to trust when verifying the server certificate.
 
 ## Attributes Reference
 
