@@ -292,7 +292,6 @@ func TestAccSecretManagerSecretVersion_secretVersionWithBase64StringSecretDataEx
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"data":          "./test-fixtures/binary-file.pfx",
 		"secret_id":     "tf-test-secret-version" + randomSuffix,
 		"random_suffix": randomSuffix,
 	}
@@ -339,7 +338,7 @@ resource "google_secret_manager_secret_version" "secret-version-base64" {
   secret = google_secret_manager_secret.secret-basic.id
 
   is_secret_data_base64 = true
-  secret_data = filebase64("%{data}")
+  secret_data = filebase64("../../test-fixtures/binary-file.pfx")
 }
 `, context)
 }
@@ -350,7 +349,6 @@ func TestAccSecretManagerSecretVersion_secretVersionWithBase64StringSecretDataWr
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"data":          "./test-fixtures/binary-file.pfx",
 		"secret_id":     "tf-test-secret-version-base64-write-only" + randomSuffix,
 		"random_suffix": randomSuffix,
 	}
@@ -398,7 +396,7 @@ resource "google_secret_manager_secret_version" "secret-version-base64-write-onl
 
   is_secret_data_base64 = true
   secret_data_wo_version = 1
-  secret_data_wo = filebase64("%{data}")
+  secret_data_wo = filebase64("../../test-fixtures/binary-file.pfx")
 }
 `, context)
 }
