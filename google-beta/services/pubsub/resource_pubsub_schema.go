@@ -160,6 +160,11 @@ error indicating that the limit has been reached require manually
 				Description:  `The type of the schema definition Default value: "TYPE_UNSPECIFIED" Possible values: ["TYPE_UNSPECIFIED", "PROTOCOL_BUFFER", "AVRO"]`,
 				Default:      "TYPE_UNSPECIFIED",
 			},
+			"revision_create_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Output only. The timestamp that the revision was created.`,
+			},
 			"revision_id": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -593,6 +598,10 @@ func flattenPubsubSchemaRevisionId(v interface{}, d *schema.ResourceData, config
 	return v
 }
 
+func flattenPubsubSchemaRevisionCreateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenPubsubSchemaName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -630,6 +639,9 @@ func ResourcePubsubSchemaFlatten(d *schema.ResourceData, meta interface{}, res m
 		return fmt.Errorf("Error reading Schema: %s", err)
 	}
 	if err = d.Set("revision_id", flattenPubsubSchemaRevisionId(res["revisionId"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Schema: %s", err)
+	}
+	if err = d.Set("revision_create_time", flattenPubsubSchemaRevisionCreateTime(res["revisionCreateTime"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Schema: %s", err)
 	}
 	if err = d.Set("name", flattenPubsubSchemaName(res["name"], d, config)); err != nil {
