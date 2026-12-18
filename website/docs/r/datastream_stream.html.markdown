@@ -1724,6 +1724,11 @@ Possible values: NOT_STARTED, RUNNING, PAUSED. Default: NOT_STARTED
   MongoDB source configuration.
   Structure is [documented below](#nested_source_config_mongodb_source_config).
 
+* `salesforce_marketing_cloud_source_config` -
+  (Optional)
+  Salesforce Marketing Cloud data source configuration.
+  Structure is [documented below](#nested_source_config_salesforce_marketing_cloud_source_config).
+
 
 <a name="nested_source_config_mysql_source_config"></a>The `mysql_source_config` block supports:
 
@@ -2423,6 +2428,14 @@ Possible values: NOT_STARTED, RUNNING, PAUSED. Default: NOT_STARTED
   (Optional)
   Field name.
 
+* `data_type` -
+  (Optional)
+  The data type.
+
+* `nillable` -
+  (Output)
+  Indicates whether the field can accept nil values.
+
 <a name="nested_source_config_salesforce_source_config_exclude_objects"></a>The `exclude_objects` block supports:
 
 * `objects` -
@@ -2448,6 +2461,14 @@ Possible values: NOT_STARTED, RUNNING, PAUSED. Default: NOT_STARTED
 * `name` -
   (Optional)
   Field name.
+
+* `data_type` -
+  (Optional)
+  The data type.
+
+* `nillable` -
+  (Output)
+  Indicates whether the field can accept nil values.
 
 <a name="nested_source_config_spanner_source_config"></a>The `spanner_source_config` block supports:
 
@@ -2683,6 +2704,100 @@ Possible values: NOT_STARTED, RUNNING, PAUSED. Default: NOT_STARTED
 * `field` -
   (Optional)
   Field name.
+
+<a name="nested_source_config_salesforce_marketing_cloud_source_config"></a>The `salesforce_marketing_cloud_source_config` block supports:
+
+* `include_objects` -
+  (Optional)
+  The objects to retrieve from the source.
+  Structure is [documented below](#nested_source_config_salesforce_marketing_cloud_source_config_include_objects).
+
+* `exclude_objects` -
+  (Optional)
+  The objects to exclude from the stream.
+  Structure is [documented below](#nested_source_config_salesforce_marketing_cloud_source_config_exclude_objects).
+
+* `polling_interval` -
+  (Required)
+  Incremental sync polling interval for all objects. The duration must be from 5 minutes to 24 hours, inclusive.
+  A duration in seconds with up to nine fractional digits, terminated by 's'. Example: "300s".
+
+* `full_refresh_polling_interval` -
+  (Required)
+  Specifies the polling interval for a full refresh of objects that do not support incremental sync.
+  The duration must be between 1 and 24 hours, inclusive.
+  A duration in seconds with up to nine fractional digits, terminated by 's'. Example: "3600s".
+
+
+<a name="nested_source_config_salesforce_marketing_cloud_source_config_include_objects"></a>The `include_objects` block supports:
+
+* `objects` -
+  (Optional)
+  Source objects in the catalog.
+  Structure is [documented below](#nested_source_config_salesforce_marketing_cloud_source_config_include_objects_objects).
+
+
+<a name="nested_source_config_salesforce_marketing_cloud_source_config_include_objects_objects"></a>The `objects` block supports:
+
+* `object_name` -
+  (Required)
+  The object name.
+
+* `properties` -
+  (Optional)
+  Source properties. When unspecified as part of include objects, includes everything.
+  Structure is [documented below](#nested_source_config_salesforce_marketing_cloud_source_config_include_objects_objects_properties).
+
+
+<a name="nested_source_config_salesforce_marketing_cloud_source_config_include_objects_objects_properties"></a>The `properties` block supports:
+
+* `property_name` -
+  (Required)
+  The property name.
+
+* `primary_key` -
+  (Optional)
+  Whether or not the property is a primary key.
+
+* `properties` -
+  (Optional)
+  Nested source properties, encoded as a JSON string representing a list of SourceProperty objects.
+  When unspecified as part of include objects, includes everything.
+
+<a name="nested_source_config_salesforce_marketing_cloud_source_config_exclude_objects"></a>The `exclude_objects` block supports:
+
+* `objects` -
+  (Optional)
+  Source objects in the catalog.
+  Structure is [documented below](#nested_source_config_salesforce_marketing_cloud_source_config_exclude_objects_objects).
+
+
+<a name="nested_source_config_salesforce_marketing_cloud_source_config_exclude_objects_objects"></a>The `objects` block supports:
+
+* `object_name` -
+  (Required)
+  The object name.
+
+* `properties` -
+  (Optional)
+  Source properties. When unspecified as part of exclude objects, excludes nothing.
+  Structure is [documented below](#nested_source_config_salesforce_marketing_cloud_source_config_exclude_objects_objects_properties).
+
+
+<a name="nested_source_config_salesforce_marketing_cloud_source_config_exclude_objects_objects_properties"></a>The `properties` block supports:
+
+* `property_name` -
+  (Required)
+  The property name.
+
+* `primary_key` -
+  (Optional)
+  Whether or not the property is a primary key.
+
+* `properties` -
+  (Optional)
+  Nested source properties, encoded as a JSON string representing a list of SourceProperty objects.
+  When unspecified as part of exclude objects, excludes nothing.
 
 <a name="nested_destination_config"></a>The `destination_config` block supports:
 

@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -70,6 +71,11 @@ func TestAccBinaryAuthorizationAttestorIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccBinaryAuthorizationAttestorIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_binary_authorization_attestor_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_binary_authorization_attestor_iam_binding.foo",
@@ -146,6 +152,11 @@ func TestAccBinaryAuthorizationAttestorIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccBinaryAuthorizationAttestorIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_binary_authorization_attestor_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_binary_authorization_attestor_iam_policy.foo",
@@ -303,13 +314,13 @@ resource "google_container_analysis_note" "note" {
   }
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_binary_authorization_attestor_iam_policy" "foo" {
   project = google_binary_authorization_attestor.attestor.project
   attestor = google_binary_authorization_attestor.attestor.name
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }

@@ -191,9 +191,25 @@ fields:
     - api_field: sourceConfig.postgresqlSourceConfig.maxConcurrentBackfillTasks
     - api_field: sourceConfig.postgresqlSourceConfig.publication
     - api_field: sourceConfig.postgresqlSourceConfig.replicationSlot
+    - api_field: sourceConfig.salesforceMarketingCloudSourceConfig.excludeObjects.objects.objectName
+    - api_field: sourceConfig.salesforceMarketingCloudSourceConfig.excludeObjects.objects.properties.primaryKey
+    - api_field: sourceConfig.salesforceMarketingCloudSourceConfig.excludeObjects.objects.properties.properties
+      json: true
+    - api_field: sourceConfig.salesforceMarketingCloudSourceConfig.excludeObjects.objects.properties.propertyName
+    - api_field: sourceConfig.salesforceMarketingCloudSourceConfig.fullRefreshPollingInterval
+    - api_field: sourceConfig.salesforceMarketingCloudSourceConfig.includeObjects.objects.objectName
+    - api_field: sourceConfig.salesforceMarketingCloudSourceConfig.includeObjects.objects.properties.primaryKey
+    - api_field: sourceConfig.salesforceMarketingCloudSourceConfig.includeObjects.objects.properties.properties
+      json: true
+    - api_field: sourceConfig.salesforceMarketingCloudSourceConfig.includeObjects.objects.properties.propertyName
+    - api_field: sourceConfig.salesforceMarketingCloudSourceConfig.pollingInterval
+    - api_field: sourceConfig.salesforceSourceConfig.excludeObjects.objects.fields.dataType
     - api_field: sourceConfig.salesforceSourceConfig.excludeObjects.objects.fields.name
+    - api_field: sourceConfig.salesforceSourceConfig.excludeObjects.objects.fields.nillable
     - api_field: sourceConfig.salesforceSourceConfig.excludeObjects.objects.objectName
+    - api_field: sourceConfig.salesforceSourceConfig.includeObjects.objects.fields.dataType
     - api_field: sourceConfig.salesforceSourceConfig.includeObjects.objects.fields.name
+    - api_field: sourceConfig.salesforceSourceConfig.includeObjects.objects.fields.nillable
     - api_field: sourceConfig.salesforceSourceConfig.includeObjects.objects.objectName
     - api_field: sourceConfig.salesforceSourceConfig.pollingInterval
     - api_field: sourceConfig.sourceConnectionProfile
