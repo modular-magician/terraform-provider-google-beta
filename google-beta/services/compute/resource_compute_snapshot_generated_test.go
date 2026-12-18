@@ -32,6 +32,8 @@ import (
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/kms"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -77,7 +79,7 @@ func TestAccComputeSnapshot_snapshotBasicExample(t *testing.T) {
 				ResourceName:            "google_compute_snapshot.snapshot",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"guest_flush", "labels", "params", "snapshot_encryption_key.0.raw_key", "snapshot_encryption_key.0.rsa_encrypted_key", "source_disk", "source_disk_encryption_key", "source_instant_snapshot", "terraform_labels", "zone"},
+				ImportStateVerifyIgnore: []string{"guest_flush", "labels", "params", "snapshot_encryption_key.0.raw_key", "snapshot_encryption_key.0.rsa_encrypted_key", "source_disk", "source_disk_encryption_key", "source_instant_snapshot", "source_instant_snapshot_encryption_key", "terraform_labels", "zone"},
 			},
 			{
 				ResourceName:       "google_compute_snapshot.snapshot",
@@ -139,7 +141,7 @@ func TestAccComputeSnapshot_snapshotBasic2Example(t *testing.T) {
 				ResourceName:            "google_compute_snapshot.snapshot",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"guest_flush", "labels", "params", "snapshot_encryption_key.0.raw_key", "snapshot_encryption_key.0.rsa_encrypted_key", "source_disk", "source_disk_encryption_key", "source_instant_snapshot", "terraform_labels", "zone"},
+				ImportStateVerifyIgnore: []string{"guest_flush", "labels", "params", "snapshot_encryption_key.0.raw_key", "snapshot_encryption_key.0.rsa_encrypted_key", "source_disk", "source_disk_encryption_key", "source_instant_snapshot", "source_instant_snapshot_encryption_key", "terraform_labels", "zone"},
 			},
 			{
 				ResourceName:       "google_compute_snapshot.snapshot",
@@ -203,7 +205,7 @@ func TestAccComputeSnapshot_snapshotBasicSourceInstantSnapshotExample(t *testing
 				ResourceName:            "google_compute_snapshot.snapshot",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"guest_flush", "labels", "params", "snapshot_encryption_key.0.raw_key", "snapshot_encryption_key.0.rsa_encrypted_key", "source_disk", "source_disk_encryption_key", "source_instant_snapshot", "terraform_labels", "zone"},
+				ImportStateVerifyIgnore: []string{"guest_flush", "labels", "params", "snapshot_encryption_key.0.raw_key", "snapshot_encryption_key.0.rsa_encrypted_key", "source_disk", "source_disk_encryption_key", "source_instant_snapshot", "source_instant_snapshot_encryption_key", "terraform_labels", "zone"},
 			},
 			{
 				ResourceName:       "google_compute_snapshot.snapshot",
@@ -273,7 +275,7 @@ func TestAccComputeSnapshot_snapshotChainnameExample(t *testing.T) {
 				ResourceName:            "google_compute_snapshot.snapshot",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"guest_flush", "labels", "params", "snapshot_encryption_key.0.raw_key", "snapshot_encryption_key.0.rsa_encrypted_key", "source_disk", "source_disk_encryption_key", "source_instant_snapshot", "terraform_labels", "zone"},
+				ImportStateVerifyIgnore: []string{"guest_flush", "labels", "params", "snapshot_encryption_key.0.raw_key", "snapshot_encryption_key.0.rsa_encrypted_key", "source_disk", "source_disk_encryption_key", "source_instant_snapshot", "source_instant_snapshot_encryption_key", "terraform_labels", "zone"},
 			},
 			{
 				ResourceName:       "google_compute_snapshot.snapshot",
@@ -309,6 +311,183 @@ resource "google_compute_disk" "persistent" {
   size  = 10
   type  = "pd-ssd"
   zone  = "us-central1-a"
+}
+`, context)
+}
+
+func TestAccComputeSnapshot_snapshotSourceInstantSnapshotEncryptionKeyExample(t *testing.T) {
+	t.Parallel()
+	resourcemanager.BootstrapIamMembers(t, []resourcemanager.IamMember{
+		{
+			Member: "serviceAccount:service-{project_number}@compute-system.iam.gserviceaccount.com",
+			Role:   "roles/cloudkms.cryptoKeyEncrypterDecrypter",
+		},
+		{
+			Member: "serviceAccount:{project_number}-compute@developer.gserviceaccount.com",
+			Role:   "roles/cloudkms.cryptoKeyEncrypterDecrypter",
+		},
+	})
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"disk_name":             "tf-test-debian-disk" + randomSuffix,
+		"instant_snapshot_name": "tf-test-my-instant-snapshot" + randomSuffix,
+		"kms_key_name":          kms.BootstrapKMSKey(t).CryptoKey.Name,
+		"snapshot_name":         "tf-test-my-snapshot" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeSnapshotDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeSnapshot_snapshotSourceInstantSnapshotEncryptionKeyExample(context),
+			},
+			{
+				ResourceName:            "google_compute_snapshot.snapshot",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"guest_flush", "labels", "params", "snapshot_encryption_key.0.raw_key", "snapshot_encryption_key.0.rsa_encrypted_key", "source_disk", "source_disk_encryption_key", "source_instant_snapshot", "source_instant_snapshot_encryption_key", "terraform_labels", "zone"},
+			},
+			{
+				ResourceName:       "google_compute_snapshot.snapshot",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeSnapshot_snapshotSourceInstantSnapshotEncryptionKeyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_default_service_account" "default" {}
+
+resource "google_compute_snapshot" "snapshot" {
+  name                    = "%{snapshot_name}"
+  zone                    = "us-central1-a"
+  source_instant_snapshot = google_compute_instant_snapshot.instant_snapshot.id
+
+  snapshot_encryption_key {
+    kms_key_self_link       = "%{kms_key_name}"
+    kms_key_service_account = data.google_compute_default_service_account.default.email
+  }
+
+  source_instant_snapshot_encryption_key {
+    kms_key_name            = "%{kms_key_name}"
+    kms_key_service_account = data.google_compute_default_service_account.default.email
+  }
+}
+
+resource "google_compute_instant_snapshot" "instant_snapshot" {
+  name        = "%{instant_snapshot_name}"
+  source_disk = google_compute_disk.persistent.self_link
+  zone        = google_compute_disk.persistent.zone
+}
+
+data "google_compute_image" "debian" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+resource "google_compute_disk" "persistent" {
+  name  = "%{disk_name}"
+  image = data.google_compute_image.debian.self_link
+  size  = 10
+  type  = "pd-ssd"
+  zone  = "us-central1-a"
+
+  disk_encryption_key {
+    kms_key_self_link       = "%{kms_key_name}"
+    kms_key_service_account = data.google_compute_default_service_account.default.email
+  }
+}
+`, context)
+}
+
+func TestAccComputeSnapshot_snapshotSourceInstantSnapshotEncryptionKeyDefaultSaExample(t *testing.T) {
+	t.Parallel()
+	resourcemanager.BootstrapIamMembers(t, []resourcemanager.IamMember{
+		{
+			Member: "serviceAccount:service-{project_number}@compute-system.iam.gserviceaccount.com",
+			Role:   "roles/cloudkms.cryptoKeyEncrypterDecrypter",
+		},
+	})
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"disk_name":             "tf-test-debian-disk" + randomSuffix,
+		"instant_snapshot_name": "tf-test-my-instant-snapshot" + randomSuffix,
+		"kms_key_name":          kms.BootstrapKMSKey(t).CryptoKey.Name,
+		"snapshot_name":         "tf-test-my-snapshot" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeSnapshotDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeSnapshot_snapshotSourceInstantSnapshotEncryptionKeyDefaultSaExample(context),
+			},
+			{
+				ResourceName:            "google_compute_snapshot.snapshot",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"guest_flush", "labels", "params", "snapshot_encryption_key.0.raw_key", "snapshot_encryption_key.0.rsa_encrypted_key", "source_disk", "source_disk_encryption_key", "source_instant_snapshot", "source_instant_snapshot_encryption_key", "terraform_labels", "zone"},
+			},
+			{
+				ResourceName:       "google_compute_snapshot.snapshot",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeSnapshot_snapshotSourceInstantSnapshotEncryptionKeyDefaultSaExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_snapshot" "snapshot" {
+  name                    = "%{snapshot_name}"
+  zone                    = "us-central1-a"
+  source_instant_snapshot = google_compute_instant_snapshot.instant_snapshot.id
+
+  snapshot_encryption_key {
+    kms_key_self_link = "%{kms_key_name}"
+  }
+
+  source_instant_snapshot_encryption_key {
+    kms_key_name = "%{kms_key_name}"
+  }
+}
+
+resource "google_compute_instant_snapshot" "instant_snapshot" {
+  name        = "%{instant_snapshot_name}"
+  source_disk = google_compute_disk.persistent.self_link
+  zone        = google_compute_disk.persistent.zone
+}
+
+data "google_compute_image" "debian" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+resource "google_compute_disk" "persistent" {
+  name  = "%{disk_name}"
+  image = data.google_compute_image.debian.self_link
+  size  = 10
+  type  = "pd-ssd"
+  zone  = "us-central1-a"
+
+  disk_encryption_key {
+    kms_key_self_link = "%{kms_key_name}"
+  }
 }
 `, context)
 }
