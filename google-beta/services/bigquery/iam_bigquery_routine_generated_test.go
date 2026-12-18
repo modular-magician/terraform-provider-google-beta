@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -69,6 +70,11 @@ func TestAccBigQueryRoutineIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccBigQueryRoutineIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_routine_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_bigquery_routine_iam_binding.foo",
@@ -145,6 +151,11 @@ func TestAccBigQueryRoutineIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccBigQueryRoutineIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_routine_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_bigquery_routine_iam_policy.foo",
@@ -236,14 +247,14 @@ resource "google_bigquery_routine" "sproc" {
   definition_body = "CREATE FUNCTION Add(x FLOAT64, y FLOAT64) RETURNS FLOAT64 AS (x + y);"
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_bigquery_routine_iam_policy" "foo" {
   project = google_bigquery_routine.sproc.project
   dataset_id = google_bigquery_routine.sproc.dataset_id
   routine_id = google_bigquery_routine.sproc.routine_id
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }
