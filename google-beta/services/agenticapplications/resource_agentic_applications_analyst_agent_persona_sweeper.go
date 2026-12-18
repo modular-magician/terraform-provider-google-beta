@@ -56,12 +56,14 @@ func listAndActionAgenticApplicationsAnalystAgentPersona(action sweeper.Resource
 	var configs []*tpgresource.ResourceDataMock
 	t := &testing.T{}
 	billingId := envvar.GetTestBillingAccountFromEnv(t)
-	// Default single config
-	intermediateValues := []map[string]string{
-		{
-			"region": "us-central1",
-		},
-	}
+	// Build URL substitution maps individually to ensure proper formatting
+	intermediateValues := make([]map[string]string, 3)
+	intermediateValues[0] = map[string]string{}
+	intermediateValues[0]["location"] = "us"
+	intermediateValues[1] = map[string]string{}
+	intermediateValues[1]["location"] = "eu"
+	intermediateValues[2] = map[string]string{}
+	intermediateValues[2]["location"] = "global"
 
 	// Create configs from intermediate values
 	for _, values := range intermediateValues {
