@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -73,6 +74,11 @@ func TestAccSecretManagerRegionalRegionalSecretIamBindingGenerated(t *testing.T)
 			{
 				// Test Iam Binding update
 				Config: testAccSecretManagerRegionalRegionalSecretIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_secret_manager_regional_secret_iam_binding.foo",
@@ -157,6 +163,11 @@ func TestAccSecretManagerRegionalRegionalSecretIamPolicyGenerated(t *testing.T) 
 			},
 			{
 				Config: testAccSecretManagerRegionalRegionalSecretIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_secret_manager_regional_secret_iam_policy.foo",
@@ -460,14 +471,14 @@ resource "google_secret_manager_regional_secret" "regional-secret-basic" {
   deletion_protection = false
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_secret_manager_regional_secret_iam_policy" "foo" {
   project = google_secret_manager_regional_secret.regional-secret-basic.project
   location = google_secret_manager_regional_secret.regional-secret-basic.location
   secret_id = google_secret_manager_regional_secret.regional-secret-basic.secret_id
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }
