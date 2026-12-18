@@ -55,6 +55,7 @@ var (
 )
 
 func TestAccHealthcareWorkspace_healthcareWorkspaceBasicExample(t *testing.T) {
+	t.Skip("Healthcare Data Engine (Data Mapper workspaces) has been deprecated and discontinued")
 	t.Parallel()
 
 	randomSuffix := acctest.RandString(t, 10)

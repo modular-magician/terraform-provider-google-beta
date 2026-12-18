@@ -225,6 +225,12 @@ func resourceStorageAnywhereCacheCreate(d *schema.ResourceData, meta interface{}
 	}
 
 	obj := make(map[string]interface{})
+	bucketProp, err := expandStorageAnywhereCacheBucket(d.Get("bucket"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("bucket"); !tpgresource.IsEmptyValue(reflect.ValueOf(bucketProp)) && (ok || !reflect.DeepEqual(v, bucketProp)) {
+		obj["bucket"] = bucketProp
+	}
 	zoneProp, err := expandStorageAnywhereCacheZone(d.Get("zone"), d, config)
 	if err != nil {
 		return err
@@ -624,6 +630,13 @@ func flattenStorageAnywhereCacheIngestOnWrite(v interface{}, d *schema.ResourceD
 	return v
 }
 
+func flattenStorageAnywhereCacheBucket(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	return tpgresource.ConvertSelfLinkToV1(v.(string))
+}
+
 func expandStorageAnywhereCacheZone(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -637,6 +650,10 @@ func expandStorageAnywhereCacheTtl(v interface{}, d tpgresource.TerraformResourc
 }
 
 func expandStorageAnywhereCacheIngestOnWrite(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandStorageAnywhereCacheBucket(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -668,6 +685,9 @@ func ResourceStorageAnywhereCacheFlatten(d *schema.ResourceData, meta interface{
 		return fmt.Errorf("Error reading AnywhereCache: %s", err)
 	}
 	if err = d.Set("ingest_on_write", flattenStorageAnywhereCacheIngestOnWrite(res["ingestOnWrite"], d, config)); err != nil {
+		return fmt.Errorf("Error reading AnywhereCache: %s", err)
+	}
+	if err = d.Set("bucket", flattenStorageAnywhereCacheBucket(res["bucket"], d, config)); err != nil {
 		return fmt.Errorf("Error reading AnywhereCache: %s", err)
 	}
 
