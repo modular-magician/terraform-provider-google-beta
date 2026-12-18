@@ -32,8 +32,28 @@ fields:
     - api_field: decryptedCredential.oauth2AuthorizationCode.requestType
     - api_field: decryptedCredential.oauth2AuthorizationCode.scope
     - api_field: decryptedCredential.oauth2AuthorizationCode.tokenEndpoint
+    - api_field: decryptedCredential.oauth2AuthorizationCode.tokenParams.entries.key.literalValue.booleanArray.booleanValues
+    - api_field: decryptedCredential.oauth2AuthorizationCode.tokenParams.entries.key.literalValue.booleanValue
+    - api_field: decryptedCredential.oauth2AuthorizationCode.tokenParams.entries.key.literalValue.doubleArray.doubleValues
+    - api_field: decryptedCredential.oauth2AuthorizationCode.tokenParams.entries.key.literalValue.doubleValue
+    - api_field: decryptedCredential.oauth2AuthorizationCode.tokenParams.entries.key.literalValue.intArray.intValues
+    - api_field: decryptedCredential.oauth2AuthorizationCode.tokenParams.entries.key.literalValue.intValue
+    - api_field: decryptedCredential.oauth2AuthorizationCode.tokenParams.entries.key.literalValue.jsonValue
+    - api_field: decryptedCredential.oauth2AuthorizationCode.tokenParams.entries.key.literalValue.stringArray.stringValues
     - api_field: decryptedCredential.oauth2AuthorizationCode.tokenParams.entries.key.literalValue.stringValue
+    - api_field: decryptedCredential.oauth2AuthorizationCode.tokenParams.entries.key.referenceKey
+    - api_field: decryptedCredential.oauth2AuthorizationCode.tokenParams.entries.value.literalValue.booleanArray.booleanValues
+    - api_field: decryptedCredential.oauth2AuthorizationCode.tokenParams.entries.value.literalValue.booleanValue
+    - api_field: decryptedCredential.oauth2AuthorizationCode.tokenParams.entries.value.literalValue.doubleArray.doubleValues
+    - api_field: decryptedCredential.oauth2AuthorizationCode.tokenParams.entries.value.literalValue.doubleValue
+    - api_field: decryptedCredential.oauth2AuthorizationCode.tokenParams.entries.value.literalValue.intArray.intValues
+    - api_field: decryptedCredential.oauth2AuthorizationCode.tokenParams.entries.value.literalValue.intValue
+    - api_field: decryptedCredential.oauth2AuthorizationCode.tokenParams.entries.value.literalValue.jsonValue
+    - api_field: decryptedCredential.oauth2AuthorizationCode.tokenParams.entries.value.literalValue.stringArray.stringValues
     - api_field: decryptedCredential.oauth2AuthorizationCode.tokenParams.entries.value.literalValue.stringValue
+    - api_field: decryptedCredential.oauth2AuthorizationCode.tokenParams.entries.value.referenceKey
+    - api_field: decryptedCredential.oauth2AuthorizationCode.tokenParams.keyType
+    - api_field: decryptedCredential.oauth2AuthorizationCode.tokenParams.valueType
     - api_field: decryptedCredential.oauth2ClientCredentials.clientId
     - api_field: decryptedCredential.oauth2ClientCredentials.clientSecret
     - api_field: decryptedCredential.oauth2ClientCredentials.requestType
