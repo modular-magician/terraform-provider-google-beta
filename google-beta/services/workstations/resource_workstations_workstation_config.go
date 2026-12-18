@@ -337,6 +337,11 @@ Updating 'source_snapshot' will update content in the ephemeral directory after 
 					},
 				},
 			},
+			"grant_workstation_admin_role_on_create": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				Description: `Grant creator of a workstation 'roles/workstations.policyAdmin' role along with 'roles/workstations.user' role on the workstation created by them. This allows workstation users to share access to either their entire workstation, or individual ports. Defaults to false.`,
+			},
 			"host": {
 				Type:        schema.TypeList,
 				Computed:    true,
@@ -605,6 +610,11 @@ reservation in the same zone but in a different project.`,
 											},
 										},
 									},
+									"startup_script_uri": {
+										Type:        schema.TypeString,
+										Optional:    true,
+										Description: `Link to the startup script stored in Cloud Storage. This script will be run on the host workstation VM when the VM is created. The URI must be of the form 'gs://{bucket-name}/{object-name}'. If specifying a startup script, the service account must have permission to access the bucket and script file in Cloud Storage. Otherwise, the script must be publicly accessible. Note that the service regularly updates the OS version of the host VM, and it is the responsibility of the user to ensure the script stays compatible with the OS version.`,
+									},
 									"tags": {
 										Type:        schema.TypeList,
 										Optional:    true,
@@ -622,6 +632,11 @@ https://docs.cloud.google.com/resource-manager/docs/tags/tags-overview
 Keys must be in the format 'tagKeys/{tag_key_id}', and
 values are in the format 'tagValues/456'.`,
 										Elem: &schema.Schema{Type: schema.TypeString},
+									},
+									"pooled_instances": {
+										Type:        schema.TypeInt,
+										Computed:    true,
+										Description: `Number of instances currently available in the pool for faster workstation startup.`,
 									},
 								},
 							},
@@ -679,6 +694,25 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 										Optional:    true,
 										Description: `How long to wait before converting the disk into a snapshot.`,
 									},
+									"max_size_gb": {
+										Type:        schema.TypeInt,
+										Optional:    true,
+										Description: `Maximum size in GB to which this persistent directory can be resized. Defaults to '0', which indicates no maximum limit is enforced by this configuration. Resizing is still subject to the quotas and limits of the underlying disk type.`,
+									},
+									"provisioned_iops": {
+										Type:     schema.TypeInt,
+										Optional: true,
+										Description: `Indicates how many IOPS to provision for the disk. This sets the number of
+I/O operations per second that the disk can handle. Values must be between
+3,000 and 100,000.`,
+									},
+									"provisioned_throughput": {
+										Type:     schema.TypeInt,
+										Optional: true,
+										Description: `Indicates how much throughput to provision for the disk. This sets the number
+of throughput MB per second that the disk can handle. Values must be between
+1 and 2,400.`,
+									},
 									"reclaim_policy": {
 										Type:         schema.TypeString,
 										Computed:     true,
@@ -708,6 +742,12 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 							MaxItems:    1,
 							Elem: &schema.Resource{
 								Schema: map[string]*schema.Schema{
+									"archive_timeout": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Optional:    true,
+										Description: `Number of seconds to wait after initially creating or subsequently shutting down the workstation before converting its disk into a snapshot. This generally saves costs at the expense of greater startup time on next workstation start, as the service will need to create a disk from the archival snapshot. A value of '"0s"' indicates that the disk will never be archived.`,
+									},
 									"disk_type": {
 										Type:        schema.TypeString,
 										Computed:    true,
@@ -720,6 +760,11 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 										Optional:    true,
 										ForceNew:    true,
 										Description: `Type of file system that the disk should be formatted with. The workstation image must support this file system type. Must be empty if 'sourceSnapshot' is set. Defaults to 'ext4'.`,
+									},
+									"max_size_gb": {
+										Type:        schema.TypeInt,
+										Optional:    true,
+										Description: `Maximum size in GB to which this persistent directory can be resized. Defaults to '0', which indicates no maximum limit is enforced by this configuration. Resizing is still subject to the quotas and limits of the underlying disk type.`,
 									},
 									"reclaim_policy": {
 										Type:         schema.TypeString,
@@ -828,6 +873,11 @@ A duration in seconds with up to nine fractional digits, ending with 's'. Exampl
 				Computed:    true,
 				Description: `Whether this resource is in degraded mode, in which case it may require user action to restore full functionality. Details can be found in the conditions field.`,
 			},
+			"delete_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Time when this resource was soft-deleted.`,
+			},
 			"effective_annotations": {
 				Type:        schema.TypeMap,
 				Computed:    true,
@@ -851,6 +901,11 @@ May be sent on update and delete requests to ensure that the client has an up-to
 				Computed:    true,
 				Description: `Full name of this resource.`,
 			},
+			"reconciling": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Indicates whether this workstation configuration is currently being updated to match its intended state.`,
+			},
 			"terraform_labels": {
 				Type:     schema.TypeMap,
 				Computed: true,
@@ -862,6 +917,11 @@ May be sent on update and delete requests to ensure that the client has an up-to
 				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `The system-generated UID of the resource.`,
+			},
+			"update_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Time when this resource was most recently updated.`,
 			},
 			"project": {
 				Type:     schema.TypeString,
@@ -935,6 +995,12 @@ func resourceWorkstationsWorkstationConfigCreate(d *schema.ResourceData, meta in
 		return err
 	} else if v, ok := d.GetOkExists("enable_audit_agent"); !tpgresource.IsEmptyValue(reflect.ValueOf(enableAuditAgentProp)) && (ok || !reflect.DeepEqual(v, enableAuditAgentProp)) {
 		obj["enableAuditAgent"] = enableAuditAgentProp
+	}
+	grantWorkstationAdminRoleOnCreateProp, err := expandWorkstationsWorkstationConfigGrantWorkstationAdminRoleOnCreate(d.Get("grant_workstation_admin_role_on_create"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("grant_workstation_admin_role_on_create"); !tpgresource.IsEmptyValue(reflect.ValueOf(grantWorkstationAdminRoleOnCreateProp)) && (ok || !reflect.DeepEqual(v, grantWorkstationAdminRoleOnCreateProp)) {
+		obj["grantWorkstationAdminRoleOnCreate"] = grantWorkstationAdminRoleOnCreateProp
 	}
 	hostProp, err := expandWorkstationsWorkstationConfigHost(d.Get("host"), d, config)
 	if err != nil {
@@ -1278,6 +1344,12 @@ func resourceWorkstationsWorkstationConfigUpdate(d *schema.ResourceData, meta in
 	} else if v, ok := d.GetOkExists("enable_audit_agent"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, enableAuditAgentProp)) {
 		obj["enableAuditAgent"] = enableAuditAgentProp
 	}
+	grantWorkstationAdminRoleOnCreateProp, err := expandWorkstationsWorkstationConfigGrantWorkstationAdminRoleOnCreate(d.Get("grant_workstation_admin_role_on_create"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("grant_workstation_admin_role_on_create"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, grantWorkstationAdminRoleOnCreateProp)) {
+		obj["grantWorkstationAdminRoleOnCreate"] = grantWorkstationAdminRoleOnCreateProp
+	}
 	hostProp, err := expandWorkstationsWorkstationConfigHost(d.Get("host"), d, config)
 	if err != nil {
 		return err
@@ -1375,6 +1447,10 @@ func resourceWorkstationsWorkstationConfigUpdate(d *schema.ResourceData, meta in
 		updateMask = append(updateMask, "enableAuditAgent")
 	}
 
+	if d.HasChange("grant_workstation_admin_role_on_create") {
+		updateMask = append(updateMask, "grantWorkstationAdminRoleOnCreate")
+	}
+
 	if d.HasChange("host") {
 		updateMask = append(updateMask, "host.gceInstance.machineType",
 			"host.gceInstance.poolSize",
@@ -1390,7 +1466,8 @@ func resourceWorkstationsWorkstationConfigUpdate(d *schema.ResourceData, meta in
 			"host.gceInstance.boostConfigs",
 			"host.gceInstance.disableSsh",
 			"host.gceInstance.vmTags",
-			"host.gceInstance.instanceMetadata")
+			"host.gceInstance.instanceMetadata",
+			"host.gceInstance.startupScriptUri")
 	}
 
 	if d.HasChange("persistent_directories") {
@@ -1632,6 +1709,18 @@ func flattenWorkstationsWorkstationConfigCreateTime(v interface{}, d *schema.Res
 	return v
 }
 
+func flattenWorkstationsWorkstationConfigUpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenWorkstationsWorkstationConfigDeleteTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenWorkstationsWorkstationConfigReconciling(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenWorkstationsWorkstationConfigIdleTimeout(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -1645,6 +1734,10 @@ func flattenWorkstationsWorkstationConfigRunningTimeout(v interface{}, d *schema
 }
 
 func flattenWorkstationsWorkstationConfigReplicaZones(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenWorkstationsWorkstationConfigGrantWorkstationAdminRoleOnCreate(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1678,6 +1771,8 @@ func flattenWorkstationsWorkstationConfigHostGceInstance(v interface{}, d *schem
 		flattenWorkstationsWorkstationConfigHostGceInstanceServiceAccountScopes(original["serviceAccountScopes"], d, config)
 	transformed["pool_size"] =
 		flattenWorkstationsWorkstationConfigHostGceInstancePoolSize(original["poolSize"], d, config)
+	transformed["pooled_instances"] =
+		flattenWorkstationsWorkstationConfigHostGceInstancePooledInstances(original["pooledInstances"], d, config)
 	transformed["boot_disk_size_gb"] =
 		flattenWorkstationsWorkstationConfigHostGceInstanceBootDiskSizeGb(original["bootDiskSizeGb"], d, config)
 	transformed["tags"] =
@@ -1700,6 +1795,8 @@ func flattenWorkstationsWorkstationConfigHostGceInstance(v interface{}, d *schem
 		flattenWorkstationsWorkstationConfigHostGceInstanceVmTags(original["vmTags"], d, config)
 	transformed["instance_metadata"] =
 		flattenWorkstationsWorkstationConfigHostGceInstanceInstanceMetadata(original["instanceMetadata"], d, config)
+	transformed["startup_script_uri"] =
+		flattenWorkstationsWorkstationConfigHostGceInstanceStartupScriptUri(original["startupScriptUri"], d, config)
 	transformed["reservation_affinity"] =
 		flattenWorkstationsWorkstationConfigHostGceInstanceReservationAffinity(original["reservationAffinity"], d, config)
 	return []interface{}{transformed}
@@ -1717,6 +1814,23 @@ func flattenWorkstationsWorkstationConfigHostGceInstanceServiceAccountScopes(v i
 }
 
 func flattenWorkstationsWorkstationConfigHostGceInstancePoolSize(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenWorkstationsWorkstationConfigHostGceInstancePooledInstances(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	// Handles the string fixed64 format
 	if strVal, ok := v.(string); ok {
 		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
@@ -2005,6 +2119,10 @@ func flattenWorkstationsWorkstationConfigHostGceInstanceInstanceMetadata(v inter
 	return v
 }
 
+func flattenWorkstationsWorkstationConfigHostGceInstanceStartupScriptUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenWorkstationsWorkstationConfigHostGceInstanceReservationAffinity(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -2078,6 +2196,10 @@ func flattenWorkstationsWorkstationConfigPersistentDirectoriesGcePd(v interface{
 		flattenWorkstationsWorkstationConfigPersistentDirectoriesGcePdReclaimPolicy(original["reclaimPolicy"], d, config)
 	transformed["source_snapshot"] =
 		flattenWorkstationsWorkstationConfigPersistentDirectoriesGcePdSourceSnapshot(original["sourceSnapshot"], d, config)
+	transformed["archive_timeout"] =
+		flattenWorkstationsWorkstationConfigPersistentDirectoriesGcePdArchiveTimeout(original["archiveTimeout"], d, config)
+	transformed["max_size_gb"] =
+		flattenWorkstationsWorkstationConfigPersistentDirectoriesGcePdMaxSizeGb(original["maxSizeGb"], d, config)
 	return []interface{}{transformed}
 }
 func flattenWorkstationsWorkstationConfigPersistentDirectoriesGcePdFsType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2113,6 +2235,27 @@ func flattenWorkstationsWorkstationConfigPersistentDirectoriesGcePdSourceSnapsho
 	return v
 }
 
+func flattenWorkstationsWorkstationConfigPersistentDirectoriesGcePdArchiveTimeout(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenWorkstationsWorkstationConfigPersistentDirectoriesGcePdMaxSizeGb(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
 func flattenWorkstationsWorkstationConfigPersistentDirectoriesGceHd(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -2130,6 +2273,12 @@ func flattenWorkstationsWorkstationConfigPersistentDirectoriesGceHd(v interface{
 		flattenWorkstationsWorkstationConfigPersistentDirectoriesGceHdReclaimPolicy(original["reclaimPolicy"], d, config)
 	transformed["archive_timeout"] =
 		flattenWorkstationsWorkstationConfigPersistentDirectoriesGceHdArchiveTimeout(original["archiveTimeout"], d, config)
+	transformed["max_size_gb"] =
+		flattenWorkstationsWorkstationConfigPersistentDirectoriesGceHdMaxSizeGb(original["maxSizeGb"], d, config)
+	transformed["provisioned_iops"] =
+		flattenWorkstationsWorkstationConfigPersistentDirectoriesGceHdProvisionedIops(original["provisionedIops"], d, config)
+	transformed["provisioned_throughput"] =
+		flattenWorkstationsWorkstationConfigPersistentDirectoriesGceHdProvisionedThroughput(original["provisionedThroughput"], d, config)
 	return []interface{}{transformed}
 }
 func flattenWorkstationsWorkstationConfigPersistentDirectoriesGceHdSizeGb(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2159,6 +2308,57 @@ func flattenWorkstationsWorkstationConfigPersistentDirectoriesGceHdReclaimPolicy
 
 func flattenWorkstationsWorkstationConfigPersistentDirectoriesGceHdArchiveTimeout(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
+}
+
+func flattenWorkstationsWorkstationConfigPersistentDirectoriesGceHdMaxSizeGb(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenWorkstationsWorkstationConfigPersistentDirectoriesGceHdProvisionedIops(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenWorkstationsWorkstationConfigPersistentDirectoriesGceHdProvisionedThroughput(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
 }
 
 func flattenWorkstationsWorkstationConfigEphemeralDirectories(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2439,6 +2639,7 @@ func flattenWorkstationsWorkstationConfigConditions(v interface{}, d *schema.Res
 		transformed = append(transformed, map[string]interface{}{
 			"code":    flattenWorkstationsWorkstationConfigConditionsCode(original["code"], d, config),
 			"message": flattenWorkstationsWorkstationConfigConditionsMessage(original["message"], d, config),
+			"details": flattenWorkstationsWorkstationConfigConditionsDetails(original["details"], d, config),
 		})
 	}
 	return transformed
@@ -2465,7 +2666,7 @@ func flattenWorkstationsWorkstationConfigConditionsMessage(v interface{}, d *sch
 }
 
 func flattenWorkstationsWorkstationConfigConditionsDetails(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return d.Get("conditions.0.details")
+	return v
 }
 
 func flattenWorkstationsWorkstationConfigTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2516,6 +2717,10 @@ func expandWorkstationsWorkstationConfigReplicaZones(v interface{}, d tpgresourc
 }
 
 func expandWorkstationsWorkstationConfigEnableAuditAgent(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandWorkstationsWorkstationConfigGrantWorkstationAdminRoleOnCreate(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -2579,6 +2784,13 @@ func expandWorkstationsWorkstationConfigHostGceInstance(v interface{}, d tpgreso
 		return nil, err
 	} else if val := reflect.ValueOf(transformedPoolSize); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 		transformed["poolSize"] = transformedPoolSize
+	}
+
+	transformedPooledInstances, err := expandWorkstationsWorkstationConfigHostGceInstancePooledInstances(original["pooled_instances"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPooledInstances); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["pooledInstances"] = transformedPooledInstances
 	}
 
 	transformedBootDiskSizeGb, err := expandWorkstationsWorkstationConfigHostGceInstanceBootDiskSizeGb(original["boot_disk_size_gb"], d, config)
@@ -2658,6 +2870,13 @@ func expandWorkstationsWorkstationConfigHostGceInstance(v interface{}, d tpgreso
 		transformed["instanceMetadata"] = transformedInstanceMetadata
 	}
 
+	transformedStartupScriptUri, err := expandWorkstationsWorkstationConfigHostGceInstanceStartupScriptUri(original["startup_script_uri"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedStartupScriptUri); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["startupScriptUri"] = transformedStartupScriptUri
+	}
+
 	transformedReservationAffinity, err := expandWorkstationsWorkstationConfigHostGceInstanceReservationAffinity(original["reservation_affinity"], d, config)
 	if err != nil {
 		return nil, err
@@ -2681,6 +2900,10 @@ func expandWorkstationsWorkstationConfigHostGceInstanceServiceAccountScopes(v in
 }
 
 func expandWorkstationsWorkstationConfigHostGceInstancePoolSize(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandWorkstationsWorkstationConfigHostGceInstancePooledInstances(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -3026,6 +3249,10 @@ func expandWorkstationsWorkstationConfigHostGceInstanceInstanceMetadata(v interf
 	return m, nil
 }
 
+func expandWorkstationsWorkstationConfigHostGceInstanceStartupScriptUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandWorkstationsWorkstationConfigHostGceInstanceReservationAffinity(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	if v == nil {
 		return nil, nil
@@ -3164,6 +3391,20 @@ func expandWorkstationsWorkstationConfigPersistentDirectoriesGcePd(v interface{}
 		transformed["sourceSnapshot"] = transformedSourceSnapshot
 	}
 
+	transformedArchiveTimeout, err := expandWorkstationsWorkstationConfigPersistentDirectoriesGcePdArchiveTimeout(original["archive_timeout"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedArchiveTimeout); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["archiveTimeout"] = transformedArchiveTimeout
+	}
+
+	transformedMaxSizeGb, err := expandWorkstationsWorkstationConfigPersistentDirectoriesGcePdMaxSizeGb(original["max_size_gb"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMaxSizeGb); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["maxSizeGb"] = transformedMaxSizeGb
+	}
+
 	return transformed, nil
 }
 
@@ -3184,6 +3425,14 @@ func expandWorkstationsWorkstationConfigPersistentDirectoriesGcePdReclaimPolicy(
 }
 
 func expandWorkstationsWorkstationConfigPersistentDirectoriesGcePdSourceSnapshot(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandWorkstationsWorkstationConfigPersistentDirectoriesGcePdArchiveTimeout(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandWorkstationsWorkstationConfigPersistentDirectoriesGcePdMaxSizeGb(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -3227,6 +3476,27 @@ func expandWorkstationsWorkstationConfigPersistentDirectoriesGceHd(v interface{}
 		transformed["archiveTimeout"] = transformedArchiveTimeout
 	}
 
+	transformedMaxSizeGb, err := expandWorkstationsWorkstationConfigPersistentDirectoriesGceHdMaxSizeGb(original["max_size_gb"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMaxSizeGb); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["maxSizeGb"] = transformedMaxSizeGb
+	}
+
+	transformedProvisionedIops, err := expandWorkstationsWorkstationConfigPersistentDirectoriesGceHdProvisionedIops(original["provisioned_iops"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProvisionedIops); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["provisionedIops"] = transformedProvisionedIops
+	}
+
+	transformedProvisionedThroughput, err := expandWorkstationsWorkstationConfigPersistentDirectoriesGceHdProvisionedThroughput(original["provisioned_throughput"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProvisionedThroughput); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["provisionedThroughput"] = transformedProvisionedThroughput
+	}
+
 	return transformed, nil
 }
 
@@ -3243,6 +3513,18 @@ func expandWorkstationsWorkstationConfigPersistentDirectoriesGceHdReclaimPolicy(
 }
 
 func expandWorkstationsWorkstationConfigPersistentDirectoriesGceHdArchiveTimeout(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandWorkstationsWorkstationConfigPersistentDirectoriesGceHdMaxSizeGb(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandWorkstationsWorkstationConfigPersistentDirectoriesGceHdProvisionedIops(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandWorkstationsWorkstationConfigPersistentDirectoriesGceHdProvisionedThroughput(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -3600,6 +3882,15 @@ func ResourceWorkstationsWorkstationConfigFlatten(d *schema.ResourceData, meta i
 	if err = d.Set("create_time", flattenWorkstationsWorkstationConfigCreateTime(res["createTime"], d, config)); err != nil {
 		return fmt.Errorf("Error reading WorkstationConfig: %s", err)
 	}
+	if err = d.Set("update_time", flattenWorkstationsWorkstationConfigUpdateTime(res["updateTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading WorkstationConfig: %s", err)
+	}
+	if err = d.Set("delete_time", flattenWorkstationsWorkstationConfigDeleteTime(res["deleteTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading WorkstationConfig: %s", err)
+	}
+	if err = d.Set("reconciling", flattenWorkstationsWorkstationConfigReconciling(res["reconciling"], d, config)); err != nil {
+		return fmt.Errorf("Error reading WorkstationConfig: %s", err)
+	}
 	if err = d.Set("idle_timeout", flattenWorkstationsWorkstationConfigIdleTimeout(res["idleTimeout"], d, config)); err != nil {
 		return fmt.Errorf("Error reading WorkstationConfig: %s", err)
 	}
@@ -3610,6 +3901,9 @@ func ResourceWorkstationsWorkstationConfigFlatten(d *schema.ResourceData, meta i
 		return fmt.Errorf("Error reading WorkstationConfig: %s", err)
 	}
 	if err = d.Set("replica_zones", flattenWorkstationsWorkstationConfigReplicaZones(res["replicaZones"], d, config)); err != nil {
+		return fmt.Errorf("Error reading WorkstationConfig: %s", err)
+	}
+	if err = d.Set("grant_workstation_admin_role_on_create", flattenWorkstationsWorkstationConfigGrantWorkstationAdminRoleOnCreate(res["grantWorkstationAdminRoleOnCreate"], d, config)); err != nil {
 		return fmt.Errorf("Error reading WorkstationConfig: %s", err)
 	}
 	if err = d.Set("host", flattenWorkstationsWorkstationConfigHost(res["host"], d, config)); err != nil {
