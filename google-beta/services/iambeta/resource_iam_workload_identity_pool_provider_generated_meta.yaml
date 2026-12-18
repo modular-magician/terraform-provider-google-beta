@@ -14,6 +14,7 @@ fields:
     - api_field: description
     - api_field: disabled
     - api_field: displayName
+    - api_field: expireTime
     - api_field: name
     - api_field: oidc.allowedAudiences
     - api_field: oidc.discoveryUri

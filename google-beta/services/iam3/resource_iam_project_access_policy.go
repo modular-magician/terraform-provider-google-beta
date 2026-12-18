@@ -292,11 +292,24 @@ operators are not supported.`,
 													Type:     schema.TypeString,
 													Required: true,
 												},
+												"description": {
+													Type:     schema.TypeString,
+													Optional: true,
+													Description: `Description of the expression. This is a longer text which
+describes the expression, e.g. when hovered over it in a UI.`,
+												},
 												"expression": {
 													Type:     schema.TypeString,
 													Optional: true,
 													Description: `Textual representation of an expression in Common Expression Language
 syntax.`,
+												},
+												"title": {
+													Type:     schema.TypeString,
+													Optional: true,
+													Description: `Title for the expression, i.e. a short string describing
+its purpose. This can be used e.g. in UIs which allow to enter the
+expression.`,
 												},
 											},
 										},
@@ -840,13 +853,23 @@ func flattenIAM3ProjectAccessPolicyDetailsRulesConditions(v interface{}, d *sche
 	for k, raw := range l {
 		original := raw.(map[string]interface{})
 		transformed = append(transformed, map[string]interface{}{
-			"service":    k,
-			"expression": flattenIAM3ProjectAccessPolicyDetailsRulesConditionsExpression(original["expression"], d, config),
+			"service":     k,
+			"description": flattenIAM3ProjectAccessPolicyDetailsRulesConditionsDescription(original["description"], d, config),
+			"expression":  flattenIAM3ProjectAccessPolicyDetailsRulesConditionsExpression(original["expression"], d, config),
+			"title":       flattenIAM3ProjectAccessPolicyDetailsRulesConditionsTitle(original["title"], d, config),
 		})
 	}
 	return transformed
 }
+func flattenIAM3ProjectAccessPolicyDetailsRulesConditionsDescription(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenIAM3ProjectAccessPolicyDetailsRulesConditionsExpression(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIAM3ProjectAccessPolicyDetailsRulesConditionsTitle(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1004,11 +1027,25 @@ func expandIAM3ProjectAccessPolicyDetailsRulesConditions(v interface{}, d tpgres
 		original := raw.(map[string]interface{})
 		transformed := make(map[string]interface{})
 
+		transformedDescription, err := expandIAM3ProjectAccessPolicyDetailsRulesConditionsDescription(original["description"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedDescription); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["description"] = transformedDescription
+		}
+
 		transformedExpression, err := expandIAM3ProjectAccessPolicyDetailsRulesConditionsExpression(original["expression"], d, config)
 		if err != nil {
 			return nil, err
 		} else if val := reflect.ValueOf(transformedExpression); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 			transformed["expression"] = transformedExpression
+		}
+
+		transformedTitle, err := expandIAM3ProjectAccessPolicyDetailsRulesConditionsTitle(original["title"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedTitle); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["title"] = transformedTitle
 		}
 
 		transformedService, err := tpgresource.ExpandString(original["service"], d, config)
@@ -1020,7 +1057,15 @@ func expandIAM3ProjectAccessPolicyDetailsRulesConditions(v interface{}, d tpgres
 	return m, nil
 }
 
+func expandIAM3ProjectAccessPolicyDetailsRulesConditionsDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandIAM3ProjectAccessPolicyDetailsRulesConditionsExpression(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIAM3ProjectAccessPolicyDetailsRulesConditionsTitle(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
