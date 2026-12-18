@@ -34,7 +34,7 @@ import (
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/alloydb"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/bigqueryconnection"
-	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/dataproc"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/kms"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
@@ -976,6 +976,298 @@ resource "google_bigquery_connection" "connection" {
           plaintext = "%{password}"
         }
       }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccBigqueryConnectionConnection_bigqueryConnectionConnectorConfigurationTlsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_id":              envvar.GetTestProjectFromEnv(),
+		"connection_id":           "tf-test-my-connection" + randomSuffix,
+		"network_attachment_name": compute.BootstrapNetworkAttachmentInRegion(t, "tf-bootstrap-bq-conn-tls-na", compute.BootstrapSubnetInRegion(t, "tf-bootstrap-bq-conn-tls-subnet", compute.BootstrapSharedTestNetwork(t, "bq-conn-tls"), "us-central1", "10.77.0.0/20"), "us-central1"),
+		"random_suffix":           randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_id":               envvar.GetTestProjectFromEnv(),
+		"connection_id":            "tf-test-my-connection" + randomSuffix,
+		"network_attachment_name":  compute.BootstrapNetworkAttachmentInRegion(t, "tf-bootstrap-bq-conn-tls-na", compute.BootstrapSubnetInRegion(t, "tf-bootstrap-bq-conn-tls-subnet", compute.BootstrapSharedTestNetwork(t, "bq-conn-tls"), "us-central1", "10.77.0.0/20"), "us-central1"),
+		"trusted_certificates_pem": "-----BEGIN CERTIFICATE-----\nMIIBkjCCATmgAwIBAgIUdzCy0Hkhxi+dWkJMt4+m+Zvp8zAwCgYIKoZIzj0EAwIw\nHzEdMBsGA1UEAwwUZXhhbXBsZS1jYS0xLmludmFsaWQwHhcNMjYxMjE1MjEzMTUx\nWhcNMzYxMjEyMjEzMTUxWjAfMR0wGwYDVQQDDBRleGFtcGxlLWNhLTEuaW52YWxp\nZDBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABBo6knIlLCH85pYAHEv52wWjSU10\ncuBjgKtQ8nEfPtRa9By0BpisZmCGcMjHlmRgypepHCZjrML4pm5XvQUWDICjUzBR\nMB0GA1UdDgQWBBToeB28plndNgNp0K20dmLhgexk2zAfBgNVHSMEGDAWgBToeB28\nplndNgNp0K20dmLhgexk2zAPBgNVHRMBAf8EBTADAQH/MAoGCCqGSM49BAMCA0cA\nMEQCIC8byJCBZteiYvGoOTLnRxOE8SJLgHF0Pio7eD0Pvq7HAiBeKPEPqUv3tnC9\nmJ0ZD98/ye1aHv2kVSoeNQePfkJokg==\n-----END CERTIFICATE-----",
+		"random_suffix":            randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"project_id":               envvar.GetTestProjectFromEnv(),
+		"connection_id":            "tf-test-my-connection" + randomSuffix,
+		"network_attachment_name":  compute.BootstrapNetworkAttachmentInRegion(t, "tf-bootstrap-bq-conn-tls-na", compute.BootstrapSubnetInRegion(t, "tf-bootstrap-bq-conn-tls-subnet", compute.BootstrapSharedTestNetwork(t, "bq-conn-tls"), "us-central1", "10.77.0.0/20"), "us-central1"),
+		"trusted_certificates_pem": "-----BEGIN CERTIFICATE-----\nMIIBlDCCATmgAwIBAgIUdowJluneh2HbjsXN5+3fgFCXytowCgYIKoZIzj0EAwIw\nHzEdMBsGA1UEAwwUZXhhbXBsZS1jYS0yLmludmFsaWQwHhcNMjYxMjE1MjEzMTUx\nWhcNMzYxMjEyMjEzMTUxWjAfMR0wGwYDVQQDDBRleGFtcGxlLWNhLTIuaW52YWxp\nZDBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABEQBLixfn1xo7izXPT06fSUE/pGW\nAw5rqUwGEZ9AHXc8BIbUyuuCaKfuitXlTsvBlTu1ngv6KJmEC+x8Kc12Q6qjUzBR\nMB0GA1UdDgQWBBR2uhqA8wvwBRtZB13U86S2O3A1bjAfBgNVHSMEGDAWgBR2uhqA\n8wvwBRtZB13U86S2O3A1bjAPBgNVHRMBAf8EBTADAQH/MAoGCCqGSM49BAMCA0kA\nMEYCIQCe34Sg5tSpOAh7zLSA+VqKnYGeWRdESZ0hnTPZDTluyAIhALRagqHoo8sF\nzj4S3NMCGu/vCI9XdKNhONu6ihG659y2\n-----END CERTIFICATE-----",
+		"random_suffix":            randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"project_id":              envvar.GetTestProjectFromEnv(),
+		"connection_id":           "tf-test-my-connection" + randomSuffix,
+		"network_attachment_name": compute.BootstrapNetworkAttachmentInRegion(t, "tf-bootstrap-bq-conn-tls-na", compute.BootstrapSubnetInRegion(t, "tf-bootstrap-bq-conn-tls-subnet", compute.BootstrapSharedTestNetwork(t, "bq-conn-tls"), "us-central1", "10.77.0.0/20"), "us-central1"),
+		"random_suffix":           randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"project_id":              envvar.GetTestProjectFromEnv(),
+		"connection_id":           "tf-test-my-connection" + randomSuffix,
+		"network_attachment_name": compute.BootstrapNetworkAttachmentInRegion(t, "tf-bootstrap-bq-conn-tls-na", compute.BootstrapSubnetInRegion(t, "tf-bootstrap-bq-conn-tls-subnet", compute.BootstrapSharedTestNetwork(t, "bq-conn-tls"), "us-central1", "10.77.0.0/20"), "us-central1"),
+		"tls_mode":                "ENCRYPT_VERIFY_NONE",
+		"random_suffix":           randomSuffix,
+	}
+
+	context_5 := map[string]interface{}{
+		"project_id":              envvar.GetTestProjectFromEnv(),
+		"connection_id":           "tf-test-my-connection" + randomSuffix,
+		"network_attachment_name": compute.BootstrapNetworkAttachmentInRegion(t, "tf-bootstrap-bq-conn-tls-na", compute.BootstrapSubnetInRegion(t, "tf-bootstrap-bq-conn-tls-subnet", compute.BootstrapSharedTestNetwork(t, "bq-conn-tls"), "us-central1", "10.77.0.0/20"), "us-central1"),
+		"tls_mode":                "DISABLE",
+		"random_suffix":           randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigqueryConnectionConnectionDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigqueryConnectionConnection_bigqueryConnectionConnectorConfigurationTlsExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_connection.connection",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cloud_sql.0.credential.0.password_wo", "cloud_sql.0.credential.0.password_wo_version", "configuration.0.authentication.0.username_password.0.password", "location"},
+			},
+			{
+				ResourceName:       "google_bigquery_connection.connection",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBigqueryConnectionConnection_bigqueryConnectionConnectorConfigurationTlsPrivatePkiExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_connection.connection", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_bigquery_connection.connection",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cloud_sql.0.credential.0.password_wo", "cloud_sql.0.credential.0.password_wo_version", "configuration.0.authentication.0.username_password.0.password", "location"},
+			},
+			{
+				ResourceName:       "google_bigquery_connection.connection",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBigqueryConnectionConnection_bigqueryConnectionConnectorConfigurationTlsPrivatePkiExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_connection.connection", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_bigquery_connection.connection",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cloud_sql.0.credential.0.password_wo", "cloud_sql.0.credential.0.password_wo_version", "configuration.0.authentication.0.username_password.0.password", "location"},
+			},
+			{
+				ResourceName:       "google_bigquery_connection.connection",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBigqueryConnectionConnection_bigqueryConnectionConnectorConfigurationTlsExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_connection.connection", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_bigquery_connection.connection",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cloud_sql.0.credential.0.password_wo", "cloud_sql.0.credential.0.password_wo_version", "configuration.0.authentication.0.username_password.0.password", "location"},
+			},
+			{
+				ResourceName:       "google_bigquery_connection.connection",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBigqueryConnectionConnection_bigqueryConnectionConnectorConfigurationTlsModeExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_connection.connection", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_bigquery_connection.connection",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cloud_sql.0.credential.0.password_wo", "cloud_sql.0.credential.0.password_wo_version", "configuration.0.authentication.0.username_password.0.password", "location"},
+			},
+			{
+				ResourceName:       "google_bigquery_connection.connection",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBigqueryConnectionConnection_bigqueryConnectionConnectorConfigurationTlsModeExample(context_5),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_connection.connection", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_bigquery_connection.connection",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cloud_sql.0.credential.0.password_wo", "cloud_sql.0.credential.0.password_wo_version", "configuration.0.authentication.0.username_password.0.password", "location"},
+			},
+			{
+				ResourceName:       "google_bigquery_connection.connection",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBigqueryConnectionConnection_bigqueryConnectionConnectorConfigurationTlsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_connection" "connection" {
+  connection_id = "%{connection_id}"
+  location      = "us-central1"
+  friendly_name = "postgresql tls connection"
+  description   = "PostgreSQL connection using connector TLS configuration"
+
+  configuration {
+    connector_id = "postgresql"
+    endpoint {
+      host_port = "postgres.example.com:5432"
+    }
+    asset {
+      database = "postgres"
+    }
+    authentication {
+      username_password {
+        username = "example-user"
+        password {
+          plaintext = "example-password"
+        }
+      }
+    }
+    network {
+      private_service_connect {
+        network_attachment = "projects/%{project_id}/regions/us-central1/networkAttachments/%{network_attachment_name}"
+      }
+    }
+    tls {
+      mode = "ENCRYPT_VERIFY_CA_AND_HOST"
+      web_pki {}
+    }
+  }
+}
+`, context)
+}
+
+func testAccBigqueryConnectionConnection_bigqueryConnectionConnectorConfigurationTlsPrivatePkiExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_connection" "connection" {
+  connection_id = "%{connection_id}"
+  location      = "us-central1"
+  friendly_name = "postgresql tls connection"
+  description   = "PostgreSQL connection using connector TLS configuration"
+
+  configuration {
+    connector_id = "postgresql"
+    endpoint {
+      host_port = "postgres.example.com:5432"
+    }
+    asset {
+      database = "postgres"
+    }
+    authentication {
+      username_password {
+        username = "example-user"
+        password {
+          plaintext = "example-password"
+        }
+      }
+    }
+    network {
+      private_service_connect {
+        network_attachment = "projects/%{project_id}/regions/us-central1/networkAttachments/%{network_attachment_name}"
+      }
+    }
+    tls {
+      mode = "ENCRYPT_VERIFY_CA"
+      private_pki {
+        trusted_certificates_pem = <<EOT
+%{trusted_certificates_pem}
+EOT
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccBigqueryConnectionConnection_bigqueryConnectionConnectorConfigurationTlsModeExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_connection" "connection" {
+  connection_id = "%{connection_id}"
+  location      = "us-central1"
+  friendly_name = "postgresql tls connection"
+  description   = "PostgreSQL connection using connector TLS configuration"
+
+  configuration {
+    connector_id = "postgresql"
+    endpoint {
+      host_port = "postgres.example.com:5432"
+    }
+    asset {
+      database = "postgres"
+    }
+    authentication {
+      username_password {
+        username = "example-user"
+        password {
+          plaintext = "example-password"
+        }
+      }
+    }
+    network {
+      private_service_connect {
+        network_attachment = "projects/%{project_id}/regions/us-central1/networkAttachments/%{network_attachment_name}"
+      }
+    }
+    tls {
+      mode = "%{tls_mode}"
     }
   }
 }

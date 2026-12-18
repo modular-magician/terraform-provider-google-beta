@@ -223,6 +223,18 @@ In addition to the arguments listed above, the following computed attributes are
   endpoint. A network will only appear in this list after traffic routing is
   fully configured. Format: projects/{project}/global/networks/{name}.
 
+* `associations` -
+  List of firewall endpoint association resources that are associated with
+  this endpoint. An association only appears in this list after traffic
+  routing is fully configured.
+  Structure is [documented below](#nested_associations).
+
+* `satisfies_pzs` -
+  Reserved for future use.
+
+* `satisfies_pzi` -
+  Reserved for future use.
+
 * `state` -
   The current state of the endpoint.
 
@@ -233,6 +245,18 @@ In addition to the arguments listed above, the following computed attributes are
 * `effective_labels` -
   All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.
 
+
+<a name="nested_associations"></a>The `associations` block contains:
+
+* `name` -
+  (Output)
+  The resource name of the FirewallEndpointAssociation.
+  Format: projects/{project}/locations/{location}/firewallEndpointAssociations/{id}.
+
+* `network` -
+  (Output)
+  The associated VPC network.
+  Format: projects/{project}/global/networks/{name}.
 
 ## Timeouts
 

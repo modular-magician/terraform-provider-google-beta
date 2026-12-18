@@ -56,6 +56,9 @@ fields:
     - api_field: template.parallelism
     - api_field: template.taskCount
     - api_field: template.template.containers.args
+    - api_field: template.template.containers.baseImageUri
+    - api_field: template.template.containers.buildInfo.functionTarget
+    - api_field: template.template.containers.buildInfo.sourceLocation
     - api_field: template.template.containers.command
     - api_field: template.template.containers.dependsOn
     - api_field: template.template.containers.env.name
