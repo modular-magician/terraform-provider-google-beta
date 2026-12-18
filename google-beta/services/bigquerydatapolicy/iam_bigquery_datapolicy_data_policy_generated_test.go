@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -70,6 +71,11 @@ func TestAccBigqueryDatapolicyDataPolicyIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccBigqueryDatapolicyDataPolicyIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_datapolicy_data_policy_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_bigquery_datapolicy_data_policy_iam_binding.foo",
@@ -146,6 +152,11 @@ func TestAccBigqueryDatapolicyDataPolicyIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccBigqueryDatapolicyDataPolicyIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_datapolicy_data_policy_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_bigquery_datapolicy_data_policy_iam_policy.foo",
@@ -258,14 +269,14 @@ resource "google_data_catalog_taxonomy" "taxonomy" {
   activated_policy_types = ["FINE_GRAINED_ACCESS_CONTROL"]
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_bigquery_datapolicy_data_policy_iam_policy" "foo" {
   project = google_bigquery_datapolicy_data_policy.data_policy.project
   location = google_bigquery_datapolicy_data_policy.data_policy.location
   data_policy_id = google_bigquery_datapolicy_data_policy.data_policy.data_policy_id
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }

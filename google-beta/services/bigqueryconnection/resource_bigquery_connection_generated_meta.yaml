@@ -42,6 +42,9 @@ fields:
     - api_field: configuration.connectorId
     - api_field: configuration.endpoint.hostPort
     - api_field: configuration.network.privateServiceConnect.networkAttachment
+    - api_field: configuration.tls.mode
+    - api_field: configuration.tls.privatePki.trustedCertificatesPem
+    - api_field: configuration.tls.webPki
     - api_field: connectionId
     - api_field: description
     - api_field: friendlyName
