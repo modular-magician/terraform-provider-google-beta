@@ -26,6 +26,7 @@ fields:
     - api_field: access.view.datasetId
     - api_field: access.view.projectId
     - api_field: access.view.tableId
+    - api_field: catalogSource
     - api_field: creationTime
     - api_field: datasetReference.datasetId
       field: dataset_id
@@ -49,6 +50,9 @@ fields:
     - api_field: isCaseInsensitive
     - api_field: labels
     - api_field: lastModifiedTime
+    - api_field: linkedDatasetMetadata.linkState
+    - api_field: linkedDatasetSource.sourceDataset.datasetId
+    - api_field: linkedDatasetSource.sourceDataset.projectId
     - api_field: location
     - api_field: maxTimeTravelHours
     - api_field: replicas.backfillCompletionTime
@@ -61,9 +65,15 @@ fields:
     - api_field: replicas.replicaOptions.defaultKmsKeyName
     - api_field: replicas.replicaState
     - api_field: resourceTags
+    - api_field: restrictions.type
+    - api_field: satisfiesPzi
+    - api_field: satisfiesPzs
     - api_field: storageBillingModel
     - field: terraform_labels
       provider_only: true
+    - api_field: type
     - api_field: selfLink
     - field: deletion_policy
       provider_only: true
+    - api_field: datasetReference.projectId
+      field: project

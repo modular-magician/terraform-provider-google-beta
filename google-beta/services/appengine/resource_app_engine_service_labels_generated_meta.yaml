@@ -1,0 +1,18 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_app_engine_service_labels
+generation_type: mmv1
+source_file: products/appengine/ServiceLabels.yaml
+api_service_name: appengine.googleapis.com
+api_version: v1beta
+api_resource_type_kind: Service
+fields:
+    - field: effective_labels
+      provider_only: true
+    - api_field: labels
+    - api_field: id
+      field: service
+    - field: terraform_labels
+      provider_only: true
+    - field: deletion_policy
+      provider_only: true
