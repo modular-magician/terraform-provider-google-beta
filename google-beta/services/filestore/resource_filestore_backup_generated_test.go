@@ -32,6 +32,8 @@ import (
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/filestore"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/kms"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -118,6 +120,82 @@ resource "google_filestore_backup" "backup" {
   labels = {
     "files":"label1",
     "other-label": "label2"
+  }
+}
+`, context)
+}
+
+func TestAccFilestoreBackup_filestoreBackupCmekExample(t *testing.T) {
+	t.Parallel()
+	resourcemanager.BootstrapIamMembers(t, []resourcemanager.IamMember{
+		{
+			Member: "serviceAccount:service-{project_number}@cloud-filer.iam.gserviceaccount.com",
+			Role:   "roles/cloudkms.cryptoKeyEncrypterDecrypter",
+		},
+	})
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"backup_name":   "tf-test-fs-bkup-cmek" + randomSuffix,
+		"instance_name": "tf-test-fs-inst-cmek" + randomSuffix,
+		"kms_key_name":  kms.BootstrapKMSKeyInLocation(t, "us-central1").CryptoKey.Name,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckFilestoreBackupDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccFilestoreBackup_filestoreBackupCmekExample(context),
+			},
+			{
+				ResourceName:            "google_filestore_backup.backup",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_filestore_backup.backup",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccFilestoreBackup_filestoreBackupCmekExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_filestore_instance" "instance" {
+  name     = "%{instance_name}"
+  location = "us-central1"
+  tier     = "ENTERPRISE"
+
+  file_shares {
+    capacity_gb = 1024
+    name        = "share1"
+  }
+
+  networks {
+    network = "default"
+    modes   = ["MODE_IPV4"]
+  }
+}
+
+resource "google_filestore_backup" "backup" {
+  name              = "%{backup_name}"
+  location          = "us-central1"
+  description       = "This is a filestore backup with CMEK for the test instance"
+  source_instance   = google_filestore_instance.instance.id
+  source_file_share = "share1"
+  kms_key_name      = "%{kms_key_name}"
+
+  labels = {
+    "files"       = "label1"
+    "other-label" = "label2"
   }
 }
 `, context)
