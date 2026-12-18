@@ -48,7 +48,7 @@ resource "google_vertex_ai_reasoning_engine" "reasoning_engine" {
   spec {
     source_code_spec {
       inline_source {
-        source_archive = filebase64("./test-fixtures/source.tar.gz")
+        source_archive = filebase64("/path/to/source.tar.gz")
       }
 
       python_spec {
@@ -147,7 +147,7 @@ resource "google_vertex_ai_reasoning_engine" "reasoning_engine" {
   spec {
     source_code_spec {
       inline_source {
-        source_archive = filebase64("./test-fixtures/agent_src.tar.gz")
+        source_archive = filebase64("/path/to/agent_src.tar.gz")
       }
 
       image_spec {
@@ -191,7 +191,7 @@ resource "google_vertex_ai_reasoning_engine" "tenant_mds" {
   spec {
     source_code_spec {
       inline_source {
-        source_archive = filebase64("./test-fixtures/mds_agent_src.tar.gz")
+        source_archive = filebase64("/path/to/mds_agent_src.tar.gz")
       }
 
       python_spec {
@@ -267,19 +267,19 @@ resource "google_vertex_ai_reasoning_engine" "reasoning_engine" {
 resource "google_storage_bucket_object" "bucket_obj_requirements_txt" {
   name   = "requirements.txt"
   bucket = google_storage_bucket.bucket.id
-  source = "./test-fixtures/requirements_adk.txt"
+  source = "/path/to/requirements_adk.txt"
 }
 
 resource "google_storage_bucket_object" "bucket_obj_pickle" {
   name   = "code.pkl"
   bucket = google_storage_bucket.bucket.id
-  source = "./test-fixtures/pickle_adk.pkl"
+  source = "/path/to/pickle_adk.pkl"
 }
 
 resource "google_storage_bucket_object" "bucket_obj_dependencies_tar_gz" {
   name   = "dependencies.tar.gz"
   bucket = google_storage_bucket.bucket.id
-  source = "./test-fixtures/dependencies_adk.tar.gz"
+  source = "/path/to/dependencies_adk.tar.gz"
 }
 
 resource "google_storage_bucket" "bucket" {
@@ -473,19 +473,19 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "bucket_obj_requirements_txt" {
   name   = "requirements.txt"
   bucket = google_storage_bucket.bucket.id
-  source = "./test-fixtures/requirements_adk.txt"
+  source = "/path/to/requirements_adk.txt"
 }
 
 resource "google_storage_bucket_object" "bucket_obj_pickle" {
   name   = "code.pkl"
   bucket = google_storage_bucket.bucket.id
-  source = "./test-fixtures/pickle_adk.pkl"
+  source = "/path/to/pickle_adk.pkl"
 }
 
 resource "google_storage_bucket_object" "bucket_obj_dependencies_tar_gz" {
   name   = "dependencies.tar.gz"
   bucket = google_storage_bucket.bucket.id
-  source = "./test-fixtures/dependencies_adk.tar.gz"
+  source = "/path/to/dependencies_adk.tar.gz"
 }
 
 resource "google_service_account" "service_account" {
@@ -614,6 +614,24 @@ resource "google_vertex_ai_reasoning_engine" "reasoning_engine" {
                       end_offset   = "1.5s"
                       word         = "pepperoni"
                     }
+                  }
+                }
+                parts {
+                  tool_call {
+                    id        = "tc-1"
+                    tool_type = "GOOGLE_SEARCH_WEB"
+                    args = jsonencode({
+                      query = "pepperoni pizza"
+                    })
+                  }
+                }
+                parts {
+                  tool_response {
+                    id        = "tc-1"
+                    tool_type = "GOOGLE_SEARCH_WEB"
+                    response = jsonencode({
+                      result = "found pizza"
+                    })
                   }
                 }
               }
@@ -1810,6 +1828,16 @@ When set to "DELETE", deleting the resource is permitted.
   Turn-level metadata for speech generation. May be set alongside `text` to attach speaker and style information to a text part.
   Structure is [documented below](#nested_context_spec_memory_bank_config_customization_configs_generate_memories_examples_conversation_source_events_content_parts_speech_metadata).
 
+* `tool_call` -
+  (Optional)
+  Server-side tool call. This field is populated when the model predicts a tool invocation that should be executed on the server. The client is expected to echo this message back to the API.
+  Structure is [documented below](#nested_context_spec_memory_bank_config_customization_configs_generate_memories_examples_conversation_source_events_content_parts_tool_call).
+
+* `tool_response` -
+  (Optional)
+  The output from a server-side `ToolCall` execution. This field is populated by the client with the results of executing the corresponding `ToolCall`.
+  Structure is [documented below](#nested_context_spec_memory_bank_config_customization_configs_generate_memories_examples_conversation_source_events_content_parts_tool_response).
+
 
 <a name="nested_context_spec_memory_bank_config_customization_configs_generate_memories_examples_conversation_source_events_content_parts_inline_data"></a>The `inline_data` block supports:
 
@@ -1936,6 +1964,34 @@ When set to "DELETE", deleting the resource is permitted.
 * `style` -
   (Optional)
   Natural language description of the vocal style (e.g., "cheerful").
+
+<a name="nested_context_spec_memory_bank_config_customization_configs_generate_memories_examples_conversation_source_events_content_parts_tool_call"></a>The `tool_call` block supports:
+
+* `id` -
+  (Optional)
+  Unique identifier of the tool call. The server returns the tool response with the matching `id`.
+
+* `tool_type` -
+  (Optional)
+  The type of tool that was called. Possible values: ["GOOGLE_SEARCH_WEB", "GOOGLE_SEARCH_IMAGE", "URL_CONTEXT", "GOOGLE_MAPS", "MEDIA_PROCESSING"]. See the [API documentation](https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/rest/v1/projects.locations.reasoningEngines#tooltype) for all supported values.
+
+* `args` -
+  (Optional)
+  The tool call arguments in JSON object format.
+
+<a name="nested_context_spec_memory_bank_config_customization_configs_generate_memories_examples_conversation_source_events_content_parts_tool_response"></a>The `tool_response` block supports:
+
+* `id` -
+  (Optional)
+  The identifier of the tool call this response is for.
+
+* `tool_type` -
+  (Optional)
+  The type of tool that was called, matching the `tool_type` in the corresponding `ToolCall`. Possible values: ["GOOGLE_SEARCH_WEB", "GOOGLE_SEARCH_IMAGE", "URL_CONTEXT", "GOOGLE_MAPS", "MEDIA_PROCESSING"]. See the [API documentation](https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/rest/v1/projects.locations.reasoningEngines#tooltype) for all supported values.
+
+* `response` -
+  (Optional)
+  The tool response in JSON object format.
 
 <a name="nested_context_spec_memory_bank_config_customization_configs_generate_memories_examples_generated_memories"></a>The `generated_memories` block supports:
 
