@@ -1,0 +1,21 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_dataplex_data_domain_binding
+generation_type: mmv1
+source_file: products/dataplex/DataDomainBinding.yaml
+api_service_name: dataplex.googleapis.com
+api_version: v1
+api_resource_type_kind: DataDomainBinding
+fields:
+    - api_field: createTime
+    - field: data_domain_binding_id
+      provider_only: true
+    - field: data_domain_id
+      provider_only: true
+    - field: location
+      provider_only: true
+    - api_field: name
+    - api_field: resource
+    - api_field: uid
+    - field: deletion_policy
+      provider_only: true
