@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -645,6 +646,115 @@ resource "google_bigquery_dataset" "dataset" {
   resource_tags = {
     (google_tags_tag_key.tag_key1.namespaced_name) = google_tags_tag_value.tag_value1.short_name
     (google_tags_tag_key.tag_key2.namespaced_name) = google_tags_tag_value.tag_value2.short_name
+  }
+}
+`, context)
+}
+
+func TestAccBigQueryDataset_bigqueryDatasetLinkedDatasetExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"description":    "A linked dataset",
+		"linked_dataset": "tf_test_linked_dataset" + randomSuffix,
+		"source_dataset": "tf_test_source_dataset" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"description":    "An updated linked dataset",
+		"linked_dataset": "tf_test_linked_dataset" + randomSuffix,
+		"source_dataset": "tf_test_source_dataset" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigQueryDatasetDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigQueryDataset_bigqueryDatasetLinkedDatasetExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_dataset.linked_dataset",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_bigquery_dataset.linked_dataset",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBigQueryDataset_bigqueryDatasetLinkedDatasetUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_dataset.linked_dataset", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_bigquery_dataset.linked_dataset",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_bigquery_dataset.linked_dataset",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBigQueryDataset_bigqueryDatasetLinkedDatasetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "source" {
+  dataset_id  = "%{source_dataset}"
+  description = "Source dataset for linked dataset"
+  location    = "US"
+}
+
+resource "google_bigquery_dataset" "linked_dataset" {
+  dataset_id  = "%{linked_dataset}"
+  description = "%{description}"
+  location    = "US"
+
+  linked_dataset_source {
+    source_dataset {
+      dataset_id = google_bigquery_dataset.source.dataset_id
+      project_id = google_bigquery_dataset.source.project
+    }
+  }
+}
+`, context)
+}
+
+func testAccBigQueryDataset_bigqueryDatasetLinkedDatasetUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "source" {
+  dataset_id  = "%{source_dataset}"
+  description = "Source dataset for linked dataset"
+  location    = "US"
+}
+
+resource "google_bigquery_dataset" "linked_dataset" {
+  dataset_id  = "%{linked_dataset}"
+  description = "%{description}"
+  location    = "US"
+
+  linked_dataset_source {
+    source_dataset {
+      dataset_id = google_bigquery_dataset.source.dataset_id
+      project_id = google_bigquery_dataset.source.project
+    }
   }
 }
 `, context)

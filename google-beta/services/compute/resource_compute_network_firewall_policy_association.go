@@ -53,6 +53,8 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+const ComputeNetworkFirewallPolicyAssociationApiVersion = "2026-11-01"
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -158,6 +160,13 @@ func ResourceComputeNetworkFirewallPolicyAssociation() *schema.Resource {
 				ForceNew:    true,
 				Description: `The name for an association.`,
 			},
+			"priority": {
+				Type:        schema.TypeInt,
+				Computed:    true,
+				Optional:    true,
+				ForceNew:    true,
+				Description: `An integer indicating the priority of an association.`,
+			},
 			"short_name": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -206,8 +215,14 @@ func resourceComputeNetworkFirewallPolicyAssociationCreate(d *schema.ResourceDat
 	} else if v, ok := d.GetOkExists("attachment_target"); !tpgresource.IsEmptyValue(reflect.ValueOf(attachmentTargetProp)) && (ok || !reflect.DeepEqual(v, attachmentTargetProp)) {
 		obj["attachmentTarget"] = attachmentTargetProp
 	}
+	priorityProp, err := expandComputeNetworkFirewallPolicyAssociationPriority(d.Get("priority"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("priority"); !tpgresource.IsEmptyValue(reflect.ValueOf(priorityProp)) && (ok || !reflect.DeepEqual(v, priorityProp)) {
+		obj["priority"] = priorityProp
+	}
 
-	url, err := tpgresource.ReplaceVarsForId(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/firewallPolicies/{{firewall_policy}}/addAssociation")
+	url, err := tpgresource.ReplaceVarsForId(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/firewallPolicies/{{firewall_policy}}/addAssociation")
 	if err != nil {
 		return err
 	}
@@ -228,14 +243,15 @@ func resourceComputeNetworkFirewallPolicyAssociationCreate(d *schema.ResourceDat
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutCreate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutCreate),
+		Headers:    headers,
+		ApiVersion: ComputeNetworkFirewallPolicyAssociationApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating NetworkFirewallPolicyAssociation: %s", err)
@@ -291,7 +307,7 @@ func resourceComputeNetworkFirewallPolicyAssociationRead(d *schema.ResourceData,
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVarsForId(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/firewallPolicies/{{firewall_policy}}/getAssociation?name={{name}}")
+	url, err := tpgresource.ReplaceVarsForId(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/firewallPolicies/{{firewall_policy}}/getAssociation?name={{name}}")
 	if err != nil {
 		return err
 	}
@@ -311,12 +327,13 @@ func resourceComputeNetworkFirewallPolicyAssociationRead(d *schema.ResourceData,
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Headers:   headers,
+		Config:     config,
+		Method:     "GET",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Headers:    headers,
+		ApiVersion: ComputeNetworkFirewallPolicyAssociationApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputeNetworkFirewallPolicyAssociation %q", d.Id()))
@@ -399,7 +416,7 @@ func resourceComputeNetworkFirewallPolicyAssociationDelete(d *schema.ResourceDat
 		return fmt.Errorf("Error fetching project for NetworkFirewallPolicyAssociation: %s", err)
 	}
 	billingProject = strings.TrimPrefix(project, "projects/")
-	url, err := tpgresource.ReplaceVarsForId(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/firewallPolicies/{{firewall_policy}}/removeAssociation?name={{name}}")
+	url, err := tpgresource.ReplaceVarsForId(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/firewallPolicies/{{firewall_policy}}/removeAssociation?name={{name}}")
 	if err != nil {
 		return err
 	}
@@ -415,14 +432,15 @@ func resourceComputeNetworkFirewallPolicyAssociationDelete(d *schema.ResourceDat
 
 	log.Printf("[DEBUG] Deleting NetworkFirewallPolicyAssociation %q", d.Id())
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutDelete),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutDelete),
+		Headers:    headers,
+		ApiVersion: ComputeNetworkFirewallPolicyAssociationApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "NetworkFirewallPolicyAssociation")
@@ -472,11 +490,32 @@ func flattenComputeNetworkFirewallPolicyAssociationShortName(v interface{}, d *s
 	return v
 }
 
+func flattenComputeNetworkFirewallPolicyAssociationPriority(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
 func expandComputeNetworkFirewallPolicyAssociationName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
 func expandComputeNetworkFirewallPolicyAssociationAttachmentTarget(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandComputeNetworkFirewallPolicyAssociationPriority(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -490,6 +529,9 @@ func ResourceComputeNetworkFirewallPolicyAssociationFlatten(d *schema.ResourceDa
 		return fmt.Errorf("Error reading NetworkFirewallPolicyAssociation: %s", err)
 	}
 	if err = d.Set("short_name", flattenComputeNetworkFirewallPolicyAssociationShortName(res["shortName"], d, config)); err != nil {
+		return fmt.Errorf("Error reading NetworkFirewallPolicyAssociation: %s", err)
+	}
+	if err = d.Set("priority", flattenComputeNetworkFirewallPolicyAssociationPriority(res["priority"], d, config)); err != nil {
 		return fmt.Errorf("Error reading NetworkFirewallPolicyAssociation: %s", err)
 	}
 
