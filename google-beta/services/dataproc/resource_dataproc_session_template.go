@@ -139,6 +139,13 @@ func ResourceDataprocSessionTemplate() *schema.Resource {
 				Description: `The resource name of the session template in the following format:
 projects/{project}/locations/{location}/sessionTemplates/{template_id}`,
 			},
+			"display_name": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Description: `User-friendly display name for the session template.
+Can be up to 63 characters.`,
+				ConflictsWith: []string{"jupyter_session.0.display_name"},
+			},
 			"environment_config": {
 				Type:        schema.TypeList,
 				Optional:    true,
@@ -269,9 +276,11 @@ when ttl has been exceeded, whichever occurs first.`,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
 						"display_name": {
-							Type:        schema.TypeString,
-							Optional:    true,
-							Description: `Display name, shown in the Jupyter kernelspec card.`,
+							Type:          schema.TypeString,
+							Optional:      true,
+							Deprecated:    "`jupyter_session.0.display_name` is deprecated and will be removed in a future major release. Use top-level `display_name` instead.",
+							Description:   `Display name, shown in the Jupyter kernelspec card.`,
+							ConflictsWith: []string{"display_name"},
 						},
 						"kernel": {
 							Type:         schema.TypeString,
@@ -409,6 +418,12 @@ func resourceDataprocSessionTemplateCreate(d *schema.ResourceData, meta interfac
 		return err
 	} else if v, ok := d.GetOkExists("name"); !tpgresource.IsEmptyValue(reflect.ValueOf(nameProp)) && (ok || !reflect.DeepEqual(v, nameProp)) {
 		obj["name"] = nameProp
+	}
+	displayNameProp, err := expandDataprocSessionTemplateDisplayName(d.Get("display_name"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("display_name"); !tpgresource.IsEmptyValue(reflect.ValueOf(displayNameProp)) && (ok || !reflect.DeepEqual(v, displayNameProp)) {
+		obj["displayName"] = displayNameProp
 	}
 	runtimeConfigProp, err := expandDataprocSessionTemplateRuntimeConfig(d.Get("runtime_config"), d, config)
 	if err != nil {
@@ -616,6 +631,12 @@ func resourceDataprocSessionTemplateUpdate(d *schema.ResourceData, meta interfac
 	billingProject = project
 
 	obj := make(map[string]interface{})
+	displayNameProp, err := expandDataprocSessionTemplateDisplayName(d.Get("display_name"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("display_name"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, displayNameProp)) {
+		obj["displayName"] = displayNameProp
+	}
 	runtimeConfigProp, err := expandDataprocSessionTemplateRuntimeConfig(d.Get("runtime_config"), d, config)
 	if err != nil {
 		return err
@@ -754,6 +775,15 @@ func resourceDataprocSessionTemplateImport(d *schema.ResourceData, meta interfac
 }
 
 func flattenDataprocSessionTemplateName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataprocSessionTemplateDisplayName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if d != nil {
+		if s, ok := d.Get("jupyter_session.0.display_name").(string); ok && s != "" {
+			return ""
+		}
+	}
 	return v
 }
 
@@ -963,6 +993,12 @@ func flattenDataprocSessionTemplateJupyterSessionKernel(v interface{}, d *schema
 }
 
 func flattenDataprocSessionTemplateJupyterSessionDisplayName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if d == nil {
+		return ""
+	}
+	if s, ok := d.Get("jupyter_session.0.display_name").(string); !ok || s == "" {
+		return ""
+	}
 	return v
 }
 
@@ -994,6 +1030,10 @@ func flattenDataprocSessionTemplateEffectiveLabels(v interface{}, d *schema.Reso
 }
 
 func expandDataprocSessionTemplateName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDataprocSessionTemplateDisplayName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1358,6 +1398,9 @@ func ResourceDataprocSessionTemplateFlatten(d *schema.ResourceData, meta interfa
 	var err error
 
 	if err = d.Set("name", flattenDataprocSessionTemplateName(res["name"], d, config)); err != nil {
+		return fmt.Errorf("Error reading SessionTemplate: %s", err)
+	}
+	if err = d.Set("display_name", flattenDataprocSessionTemplateDisplayName(res["displayName"], d, config)); err != nil {
 		return fmt.Errorf("Error reading SessionTemplate: %s", err)
 	}
 	if err = d.Set("uuid", flattenDataprocSessionTemplateUuid(res["uuid"], d, config)); err != nil {

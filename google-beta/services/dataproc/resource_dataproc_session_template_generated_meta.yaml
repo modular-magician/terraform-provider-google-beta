@@ -6,11 +6,10 @@ source_file: products/dataproc/SessionTemplate.yaml
 api_service_name: dataproc.googleapis.com
 api_version: v1
 api_resource_type_kind: SessionTemplate
-api_variant_patterns:
-    - projects/{project}/locations/{location}/sessionTemplates/{sessionTemplate}
 fields:
     - api_field: createTime
     - api_field: creator
+    - api_field: displayName
     - field: effective_labels
       provider_only: true
     - api_field: environmentConfig.executionConfig.authenticationConfig.userWorkloadAuthenticationType

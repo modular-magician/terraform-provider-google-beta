@@ -38,9 +38,10 @@ To get more information about SessionTemplate, see:
 
 ```hcl
 resource "google_dataproc_session_template" "example_session_templates_jupyter" {
-    name     = "projects/my-project-name/locations/us-east1/sessionTemplates/jupyter-session-template"
-    location = "us-east1"
-    labels   = {"session_template_test": "terraform"}
+    name         = "projects/my-project-name/locations/us-east1/sessionTemplates/jupyter-session-template"
+    location     = "us-east1"
+    display_name = "tf python kernel"
+    labels       = {"session_template_test": "terraform"}
 
     runtime_config {
       properties    = { "spark.dynamicAllocation.enabled": "false", "spark.executor.instances": "2" }
@@ -58,8 +59,7 @@ resource "google_dataproc_session_template" "example_session_templates_jupyter" 
     }
 
     jupyter_session {
-      kernel       = "PYTHON"
-      display_name = "tf python kernel"
+      kernel = "PYTHON"
     }
 }
 ```
@@ -75,9 +75,10 @@ data "google_storage_project_service_account" "gcs_account" {
 }
 
 resource "google_dataproc_session_template" "dataproc_session_templates_jupyter_full" {
-    name     = "projects/my-project-name/locations/us-east1/sessionTemplates/jupyter-session-template"
-    location      = "us-east1"
-    labels        = {"session_template_test": "terraform"}
+    name         = "projects/my-project-name/locations/us-east1/sessionTemplates/jupyter-session-template"
+    location     = "us-east1"
+    display_name = "tf python kernel"
+    labels       = {"session_template_test": "terraform"}
 
     runtime_config {
       properties    = { "spark.dynamicAllocation.enabled": "false", "spark.executor.instances": "2" }
@@ -106,8 +107,7 @@ resource "google_dataproc_session_template" "dataproc_session_templates_jupyter_
     }
 
     jupyter_session {
-      kernel       = "PYTHON"
-      display_name = "tf python kernel"
+      kernel = "PYTHON"
     }
 
     depends_on = [
@@ -220,6 +220,11 @@ The following arguments are supported:
   The resource name of the session template in the following format:
   projects/{project}/locations/{location}/sessionTemplates/{template_id}
 
+
+* `display_name` -
+  (Optional)
+  User-friendly display name for the session template.
+  Can be up to 63 characters.
 
 * `labels` -
   (Optional)
@@ -377,8 +382,10 @@ The following arguments are supported:
   Possible values are: `PYTHON`, `SCALA`.
 
 * `display_name` -
-  (Optional)
+  (Optional, Deprecated)
   Display name, shown in the Jupyter kernelspec card.
+
+  ~> **Warning:** `jupyter_session.0.display_name` is deprecated and will be removed in a future major release. Use top-level `display_name` instead.
 
 ## Attributes Reference
 

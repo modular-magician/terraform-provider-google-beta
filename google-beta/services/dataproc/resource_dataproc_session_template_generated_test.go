@@ -97,9 +97,10 @@ func TestAccDataprocSessionTemplate_dataprocSessionTemplatesJupyterExample(t *te
 func testAccDataprocSessionTemplate_dataprocSessionTemplatesJupyterExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_dataproc_session_template" "example_session_templates_jupyter" {
-    name     = "projects/%{project_name}/locations/us-east1/sessionTemplates/%{name}"
-    location = "us-east1"
-    labels   = {"session_template_test": "terraform"}
+    name         = "projects/%{project_name}/locations/us-east1/sessionTemplates/%{name}"
+    location     = "us-east1"
+    display_name = "tf python kernel"
+    labels       = {"session_template_test": "terraform"}
 
     runtime_config {
       properties    = { "spark.dynamicAllocation.enabled": "false", "spark.executor.instances": "2" }
@@ -117,8 +118,7 @@ resource "google_dataproc_session_template" "example_session_templates_jupyter" 
     }
 
     jupyter_session {
-      kernel       = "PYTHON"
-      display_name = "tf python kernel"
+      kernel = "PYTHON"
     }
 }
 `, context)
@@ -171,9 +171,10 @@ data "google_storage_project_service_account" "gcs_account" {
 }
 
 resource "google_dataproc_session_template" "dataproc_session_templates_jupyter_full" {
-    name     = "projects/%{project_name}/locations/us-east1/sessionTemplates/%{name}"
-    location      = "us-east1"
-    labels        = {"session_template_test": "terraform"}
+    name         = "projects/%{project_name}/locations/us-east1/sessionTemplates/%{name}"
+    location     = "us-east1"
+    display_name = "tf python kernel"
+    labels       = {"session_template_test": "terraform"}
 
     runtime_config {
       properties    = { "spark.dynamicAllocation.enabled": "false", "spark.executor.instances": "2" }
@@ -202,8 +203,7 @@ resource "google_dataproc_session_template" "dataproc_session_templates_jupyter_
     }
 
     jupyter_session {
-      kernel       = "PYTHON"
-      display_name = "tf python kernel"
+      kernel = "PYTHON"
     }
 
     depends_on = [

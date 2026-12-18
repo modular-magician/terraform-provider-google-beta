@@ -122,7 +122,7 @@ func ListComputeRolloutPlans(config *transport_tpg.Config,
 		}
 	}
 
-	url, err := tpgresource.ReplaceVars(resourceData, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/rolloutPlans")
+	url, err := tpgresource.ReplaceVars(resourceData, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/rolloutPlans")
 	if err != nil {
 		return err
 	}
@@ -142,6 +142,7 @@ func ListComputeRolloutPlans(config *transport_tpg.Config,
 		ListURL:        url,
 		BillingProject: billingProject,
 		UserAgent:      userAgent,
+		ApiVersion:     ComputeRolloutPlanApiVersion,
 		ItemName:       "rolloutPlans",
 		Flattener: func(res map[string]interface{}, d *schema.ResourceData, config *transport_tpg.Config) error {
 			headers := make(http.Header)

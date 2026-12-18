@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -75,6 +76,11 @@ func TestAccGKEHubMembershipIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccGKEHubMembershipIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gke_hub_membership_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_gke_hub_membership_iam_binding.foo",
@@ -159,6 +165,11 @@ func TestAccGKEHubMembershipIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccGKEHubMembershipIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gke_hub_membership_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_gke_hub_membership_iam_policy.foo",
@@ -268,14 +279,14 @@ resource "google_gke_hub_membership" "membership" {
   }
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_gke_hub_membership_iam_policy" "foo" {
   project = google_gke_hub_membership.membership.project
   location = google_gke_hub_membership.membership.location
   membership_id = google_gke_hub_membership.membership.membership_id
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }
