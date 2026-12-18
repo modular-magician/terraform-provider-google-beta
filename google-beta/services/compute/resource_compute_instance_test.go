@@ -10375,6 +10375,9 @@ resource "google_compute_image" "foobar" {
   guest_os_features {
     type = "IDPF"
   }
+  guest_os_features {
+    type = "SUSPEND_SAFE_FPR"
+  }
 }
 
 resource "google_compute_instance" "foobar" {
