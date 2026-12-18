@@ -530,6 +530,60 @@ resource "google_artifact_registry_repository" "my-repo" {
 `, context)
 }
 
+func TestAccArtifactRegistryRepository_artifactRegistryRepositoryRemoteAptCustomExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"repository_id": "tf-test-apt-custom-remote" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckArtifactRegistryRepositoryDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccArtifactRegistryRepository_artifactRegistryRepositoryRemoteAptCustomExample(context),
+			},
+			{
+				ResourceName:            "google_artifact_registry_repository.my-repo",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"disallow_unspecified_mode", "labels", "location", "repository_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_artifact_registry_repository.my-repo",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccArtifactRegistryRepository_artifactRegistryRepositoryRemoteAptCustomExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_artifact_registry_repository" "my-repo" {
+  location      = "us-central1"
+  repository_id = "%{repository_id}"
+  description   = "example remote custom apt repository"
+  format        = "APT"
+  mode          = "REMOTE_REPOSITORY"
+  remote_repository_config {
+    description = "custom apt remote repository"
+    apt_repository {
+      custom_repository {
+        uri = "https://deb.debian.org/debian/dists/bookworm"
+      }
+    }
+  }
+}
+`, context)
+}
+
 func TestAccArtifactRegistryRepository_artifactRegistryRepositoryRemoteYumExample(t *testing.T) {
 	t.Parallel()
 
@@ -579,6 +633,60 @@ resource "google_artifact_registry_repository" "my-repo" {
       public_repository {
         repository_base = "ROCKY"
         repository_path = "pub/rocky/9/BaseOS/x86_64/os"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccArtifactRegistryRepository_artifactRegistryRepositoryRemoteYumCustomExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"repository_id": "tf-test-yum-custom-remote" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckArtifactRegistryRepositoryDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccArtifactRegistryRepository_artifactRegistryRepositoryRemoteYumCustomExample(context),
+			},
+			{
+				ResourceName:            "google_artifact_registry_repository.my-repo",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"disallow_unspecified_mode", "labels", "location", "repository_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_artifact_registry_repository.my-repo",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccArtifactRegistryRepository_artifactRegistryRepositoryRemoteYumCustomExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_artifact_registry_repository" "my-repo" {
+  location      = "us-central1"
+  repository_id = "%{repository_id}"
+  description   = "example remote custom yum repository"
+  format        = "YUM"
+  mode          = "REMOTE_REPOSITORY"
+  remote_repository_config {
+    description = "custom yum remote repository"
+    yum_repository {
+      custom_repository {
+        uri = "https://dl.rockylinux.org/pub/rocky/9/BaseOS/x86_64/os"
       }
     }
   }
@@ -1373,12 +1481,19 @@ func testAccCheckArtifactRegistryRepositoryDestroyProducer(t *testing.T) func(s 
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(artifactregistry.Product, config)+"projects/{{project}}/locations/{{location}}/repositories/{{repository_id}}")
+			baseUrl := transport_tpg.BaseUrl(artifactregistry.Product, config)
+			if strings.Contains(baseUrl, "{{location}}") {
+				regionalVal, err := tpgresource.ReplaceVarsForTest(config, rs, "{{location}}")
+				if err != nil {
+					return err
+				}
+				if regionalVal == "" {
+					return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", baseUrl)
+				}
+			}
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, baseUrl+"projects/{{project}}/locations/{{location}}/repositories/{{repository_id}}")
 			if err != nil {
 				return err
-			}
-			if strings.Contains(url, "{{location}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 			}
 
 			billingProject := ""
