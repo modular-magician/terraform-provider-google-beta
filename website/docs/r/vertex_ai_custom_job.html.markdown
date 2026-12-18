@@ -724,6 +724,12 @@ In addition to the arguments listed above, the following computed attributes are
 * `web_access_uris` -
   URIs for accessing interactive shells (one URI for each training node).
 
+* `satisfies_pzs` -
+  Reserved for future use.
+
+* `satisfies_pzi` -
+  Reserved for future use.
+
 * `terraform_labels` -
   The combination of labels configured directly on the resource
    and default labels configured on the provider.
@@ -742,13 +748,18 @@ In addition to the arguments listed above, the following computed attributes are
   (Output)
   A developer-facing error message, which should be in English.
 
+* `details` -
+  (Output)
+  A list of messages that carry the error details. There is a common set of
+  message types for APIs to use.
+
 ## Timeouts
 
 This resource provides the following
 [Timeouts](https://developer.hashicorp.com/terraform/plugin/sdkv2/resources/retries-and-customizable-timeouts) configuration options:
 
 - `create` - Default is 20 minutes.
-- `update` - Default is 0 minutes.
+- `update` - Default is 20 minutes.
 - `delete` - Default is 20 minutes.
 
 ## Import
