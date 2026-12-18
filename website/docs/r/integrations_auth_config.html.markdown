@@ -254,6 +254,16 @@ The following arguments are supported:
 
 <a name="nested_decrypted_credential_oauth2_authorization_code_token_params"></a>The `token_params` block supports:
 
+* `key_type` -
+  (Optional)
+  Option to specify key type for all entries of the map. If provided then field types for all entries must conform to this.
+  Possible values include: `STRING_VALUE`, `INT_VALUE`, `DOUBLE_VALUE`, `BOOLEAN_VALUE`, `STRING_ARRAY`, `INT_ARRAY`, `DOUBLE_ARRAY`, `BOOLEAN_ARRAY`, `JSON_VALUE`. See [the API documentation](https://cloud.google.com/application-integration/docs/reference/rest/v1/projects.locations.authConfigs#IntegrationParameterDataType) for the full list of possible values.
+
+* `value_type` -
+  (Optional)
+  Option to specify value type for all entries of the map. If provided then field types for all entries must conform to this.
+  Possible values include: `STRING_VALUE`, `INT_VALUE`, `DOUBLE_VALUE`, `BOOLEAN_VALUE`, `STRING_ARRAY`, `INT_ARRAY`, `DOUBLE_ARRAY`, `BOOLEAN_ARRAY`, `JSON_VALUE`. See [the API documentation](https://cloud.google.com/application-integration/docs/reference/rest/v1/projects.locations.authConfigs#IntegrationParameterDataType) for the full list of possible values.
+
 * `entries` -
   (Optional)
   A list of parameter map entries.
@@ -275,9 +285,13 @@ The following arguments are supported:
 
 <a name="nested_decrypted_credential_oauth2_authorization_code_token_params_entries_key"></a>The `key` block supports:
 
+* `reference_key` -
+  (Optional)
+  Referencing one of the Integration variables.
+
 * `literal_value` -
   (Optional)
-  Literal value of the parameter key.
+  Literal value of the parameter key. Only one field may be set within `literal_value`.
   Structure is [documented below](#nested_decrypted_credential_oauth2_authorization_code_token_params_entries_key_literal_value).
 
 
@@ -287,11 +301,76 @@ The following arguments are supported:
   (Optional)
   The string value of the parameter key.
 
+* `int_value` -
+  (Optional)
+  Integer value, represented as a 64-bit integer string.
+
+* `double_value` -
+  (Optional)
+  Double number value.
+
+* `boolean_value` -
+  (Optional)
+  Boolean value.
+
+* `json_value` -
+  (Optional)
+  JSON value represented as a JSON-encoded string.
+
+* `string_array` -
+  (Optional)
+  String array value.
+  Structure is [documented below](#nested_decrypted_credential_oauth2_authorization_code_token_params_entries_key_literal_value_string_array).
+
+* `int_array` -
+  (Optional)
+  Integer array value.
+  Structure is [documented below](#nested_decrypted_credential_oauth2_authorization_code_token_params_entries_key_literal_value_int_array).
+
+* `double_array` -
+  (Optional)
+  Double number array value.
+  Structure is [documented below](#nested_decrypted_credential_oauth2_authorization_code_token_params_entries_key_literal_value_double_array).
+
+* `boolean_array` -
+  (Optional)
+  Boolean array value.
+  Structure is [documented below](#nested_decrypted_credential_oauth2_authorization_code_token_params_entries_key_literal_value_boolean_array).
+
+
+<a name="nested_decrypted_credential_oauth2_authorization_code_token_params_entries_key_literal_value_string_array"></a>The `string_array` block supports:
+
+* `string_values` -
+  (Required)
+  String array elements.
+
+<a name="nested_decrypted_credential_oauth2_authorization_code_token_params_entries_key_literal_value_int_array"></a>The `int_array` block supports:
+
+* `int_values` -
+  (Required)
+  Integer array elements, represented as 64-bit integer strings.
+
+<a name="nested_decrypted_credential_oauth2_authorization_code_token_params_entries_key_literal_value_double_array"></a>The `double_array` block supports:
+
+* `double_values` -
+  (Required)
+  Double number array elements.
+
+<a name="nested_decrypted_credential_oauth2_authorization_code_token_params_entries_key_literal_value_boolean_array"></a>The `boolean_array` block supports:
+
+* `boolean_values` -
+  (Required)
+  Boolean array elements.
+
 <a name="nested_decrypted_credential_oauth2_authorization_code_token_params_entries_value"></a>The `value` block supports:
+
+* `reference_key` -
+  (Optional)
+  Referencing one of the Integration variables.
 
 * `literal_value` -
   (Optional)
-  Literal value of the parameter.
+  Literal value of the parameter. Only one field may be set within `literal_value`.
   Structure is [documented below](#nested_decrypted_credential_oauth2_authorization_code_token_params_entries_value_literal_value).
 
 
@@ -300,6 +379,67 @@ The following arguments are supported:
 * `string_value` -
   (Optional)
   The string value of the parameter.
+
+* `int_value` -
+  (Optional)
+  Integer value, represented as a 64-bit integer string.
+
+* `double_value` -
+  (Optional)
+  Double number value.
+
+* `boolean_value` -
+  (Optional)
+  Boolean value.
+
+* `json_value` -
+  (Optional)
+  JSON value represented as a JSON-encoded string.
+
+* `string_array` -
+  (Optional)
+  String array value.
+  Structure is [documented below](#nested_decrypted_credential_oauth2_authorization_code_token_params_entries_value_literal_value_string_array).
+
+* `int_array` -
+  (Optional)
+  Integer array value.
+  Structure is [documented below](#nested_decrypted_credential_oauth2_authorization_code_token_params_entries_value_literal_value_int_array).
+
+* `double_array` -
+  (Optional)
+  Double number array value.
+  Structure is [documented below](#nested_decrypted_credential_oauth2_authorization_code_token_params_entries_value_literal_value_double_array).
+
+* `boolean_array` -
+  (Optional)
+  Boolean array value.
+  Structure is [documented below](#nested_decrypted_credential_oauth2_authorization_code_token_params_entries_value_literal_value_boolean_array).
+
+
+<a name="nested_decrypted_credential_oauth2_authorization_code_token_params_entries_value_literal_value_string_array"></a>The `string_array` block supports:
+
+* `string_values` -
+  (Required)
+  String array elements.
+
+<a name="nested_decrypted_credential_oauth2_authorization_code_token_params_entries_value_literal_value_int_array"></a>The `int_array` block supports:
+
+* `int_values` -
+  (Required)
+  Integer array elements, represented as 64-bit integer strings.
+
+<a name="nested_decrypted_credential_oauth2_authorization_code_token_params_entries_value_literal_value_double_array"></a>The `double_array` block supports:
+
+* `double_values` -
+  (Required)
+  Double number array elements.
+
+<a name="nested_decrypted_credential_oauth2_authorization_code_token_params_entries_value_literal_value_boolean_array"></a>The `boolean_array` block supports:
+
+* `boolean_values` -
+  (Required)
+  Boolean array elements.
 
 <a name="nested_decrypted_credential_oauth2_client_credentials"></a>The `oauth2_client_credentials` block supports:
 
