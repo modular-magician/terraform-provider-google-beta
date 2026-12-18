@@ -251,6 +251,107 @@ resource "google_backup_dr_auto_protection_policy_binding" "my-binding" {
 `, context)
 }
 
+func TestAccBackupDRAutoProtectionPolicyBinding_backupDrAutoProtectionPolicyBindingFullExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"auto_protection_policy_binding_id": "tf-test-project-binding-full" + randomSuffix,
+		"auto_protection_policy_id":         "tf-test-app-binding-full" + randomSuffix,
+		"backup_plan_id":                    "tf-test-bp-app-binding-full" + randomSuffix,
+		"backup_vault_id":                   "tf-test-bv-app-binding-full" + randomSuffix,
+		"label_value":                       "tf-test-silver" + randomSuffix,
+		"random_suffix":                     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBackupDRAutoProtectionPolicyBindingDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBackupDRAutoProtectionPolicyBinding_backupDrAutoProtectionPolicyBindingFullExample(context),
+			},
+			{
+				ResourceName:            "google_backup_dr_auto_protection_policy_binding.my-binding",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auto_protection_policy_binding_id", "auto_protection_policy_id", "location", "wait_for_delete"},
+			},
+			{
+				ResourceName:       "google_backup_dr_auto_protection_policy_binding.my-binding",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBackupDRAutoProtectionPolicyBinding_backupDrAutoProtectionPolicyBindingFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_backup_dr_backup_vault" "my_backup_vault" {
+  location                                   = "us-central1"
+  backup_vault_id                            = "%{backup_vault_id}"
+  backup_minimum_enforced_retention_duration = "100000s"
+}
+
+resource "google_backup_dr_backup_plan" "my_backup_plan" {
+  location       = "us-central1"
+  backup_plan_id = "%{backup_plan_id}"
+  resource_type  = "compute.googleapis.com/Instance"
+  backup_vault   = google_backup_dr_backup_vault.my_backup_vault.id
+
+  backup_rules {
+    rule_id               = "rule-1"
+    backup_retention_days = 5
+
+    standard_schedule {
+      recurrence_type  = "HOURLY"
+      hourly_frequency = 6
+      time_zone        = "UTC"
+
+      backup_window {
+        start_hour_of_day = 0
+        end_hour_of_day   = 24
+      }
+    }
+  }
+}
+
+resource "google_backup_dr_auto_protection_policy" "my_policy" {
+  location                  = "us-central1"
+  auto_protection_policy_id = "%{auto_protection_policy_id}"
+
+  criteria {
+    matching_conditions {
+      label_condition {
+        key    = "backup-policy"
+        values = ["%{label_value}"]
+      }
+    }
+  }
+
+  backup_plan_details {
+    resource_type = "compute.googleapis.com/Instance"
+    backup_plan   = google_backup_dr_backup_plan.my_backup_plan.name
+  }
+}
+
+resource "google_backup_dr_auto_protection_policy_binding" "my-binding" {
+  location                          = "us-central1"
+  auto_protection_policy_id         = google_backup_dr_auto_protection_policy.my_policy.auto_protection_policy_id
+  auto_protection_policy_binding_id = "%{auto_protection_policy_binding_id}"
+  description                       = "Applies the VM backup policy to this project."
+  scope                             = "projects/${data.google_project.project.project_id}"
+  wait_for_delete                   = true
+}
+`, context)
+}
+
 func testAccCheckBackupDRAutoProtectionPolicyBindingDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
