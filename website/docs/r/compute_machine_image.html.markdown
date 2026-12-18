@@ -157,6 +157,157 @@ resource "google_compute_machine_image" "image" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=machine_image_full&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Machine Image Full
+
+
+```hcl
+data "google_compute_default_service_account" "default" {
+}
+
+resource "google_compute_disk" "cmek_disk" {
+  name = "my-cmek-disk"
+  type = "pd-standard"
+  zone = "us-central1-a"
+  size = 10
+
+  disk_encryption_key {
+    kms_key_self_link       = "projects/keys-project/locations/global/keyRings/key-ring/cryptoKeys/crypto-key"
+    kms_key_service_account = data.google_compute_default_service_account.default.email
+  }
+}
+
+resource "google_compute_disk" "secondary_disk" {
+  name = "my-secondary-disk"
+  type = "pd-standard"
+  zone = "us-central1-a"
+  size = 10
+}
+
+resource "google_compute_instance" "vm" {
+  name         = "my-vm"
+  machine_type = "e2-medium"
+  zone         = "us-central1-a"
+
+  boot_disk {
+    device_name = "boot-disk"
+    initialize_params {
+      image = "debian-cloud/debian-13"
+    }
+  }
+
+  attached_disk {
+    source                          = google_compute_disk.cmek_disk.self_link
+    device_name                     = "cmek-disk"
+    kms_key_self_link               = "projects/keys-project/locations/global/keyRings/key-ring/cryptoKeys/crypto-key"
+    disk_encryption_service_account = data.google_compute_default_service_account.default.email
+  }
+
+  attached_disk {
+    source      = google_compute_disk.secondary_disk.self_link
+    device_name = "secondary-disk"
+  }
+
+  network_interface {
+    network = "default"
+  }
+}
+
+resource "google_compute_machine_image" "image" {
+  name            = "my-image"
+  source_instance = google_compute_instance.vm.self_link
+  labels = {
+    env  = "test"
+    team = "compute"
+  }
+  params {
+    excluded_disks = ["secondary-disk"]
+  }
+  source_disk_encryption_keys {
+    source_disk = google_compute_disk.cmek_disk.self_link
+    disk_encryption_key {
+      kms_key_name            = "projects/keys-project/locations/global/keyRings/key-ring/cryptoKeys/crypto-key"
+      kms_key_service_account = data.google_compute_default_service_account.default.email
+    }
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=machine_image_included_disks&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Machine Image Included Disks
+
+
+```hcl
+resource "google_compute_region_disk" "cmek_region_disk" {
+  name          = "my-cmek-region-disk"
+  type          = "pd-balanced"
+  region        = "us-central1"
+  replica_zones = ["us-central1-a", "us-central1-f"]
+  size          = 10
+
+  disk_encryption_key {
+    kms_key_name = "projects/keys-project/locations/global/keyRings/key-ring/cryptoKeys/crypto-key"
+  }
+}
+
+resource "google_compute_disk" "secondary_disk" {
+  name = "my-secondary-disk"
+  type = "pd-standard"
+  zone = "us-central1-a"
+  size = 10
+}
+
+resource "google_compute_instance" "vm" {
+  name         = "my-vm"
+  machine_type = "e2-medium"
+  zone         = "us-central1-a"
+
+  boot_disk {
+    device_name = "boot-disk"
+    initialize_params {
+      image = "debian-cloud/debian-13"
+    }
+  }
+
+  attached_disk {
+    source            = google_compute_region_disk.cmek_region_disk.self_link
+    device_name       = "cmek-region-disk"
+    kms_key_self_link = "projects/keys-project/locations/global/keyRings/key-ring/cryptoKeys/crypto-key"
+  }
+
+  attached_disk {
+    source      = google_compute_disk.secondary_disk.self_link
+    device_name = "secondary-disk"
+  }
+
+  network_interface {
+    network = "default"
+  }
+}
+
+resource "google_compute_machine_image" "image" {
+  name            = "my-image"
+  source_instance = google_compute_instance.vm.self_link
+  params {
+    included_disks = ["boot-disk", "cmek-region-disk"]
+  }
+  source_disk_encryption_keys {
+    source_disk = google_compute_region_disk.cmek_region_disk.self_link
+    disk_encryption_key {
+      kms_key_name = "projects/keys-project/locations/global/keyRings/key-ring/cryptoKeys/crypto-key"
+    }
+  }
+}
+```
 
 ## Argument Reference
 
@@ -193,6 +344,20 @@ The following arguments are supported:
   (Optional)
   Additional params passed with the request, but not persisted as part of resource payload.
   Structure is [documented below](#nested_params).
+
+* `labels` -
+  (Optional)
+  Labels to apply to this machine image. These can be later modified by
+  the setLabels method.
+
+  **Note**: This field is non-authoritative, and will only manage the labels present in your configuration.
+  Please refer to the field `effective_labels` for all of the labels present on the resource.
+
+* `source_disk_encryption_keys` -
+  (Optional)
+  The customer-managed encryption key (CMEK) of the disks attached to the source instance.
+  Required if the source disk is protected by a customer-managed encryption key.
+  Structure is [documented below](#nested_source_disk_encryption_keys).
 
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
@@ -235,6 +400,46 @@ The following arguments are supported:
   same definition as resource manager tags. Keys must be in the format tagKeys/{tag_key_id},
   and values are in the format tagValues/456.
 
+* `excluded_disks` -
+  (Optional)
+  Specifies the list of disk device names that must be excluded from the
+  new machine image.
+
+* `included_disks` -
+  (Optional)
+  Specifies the list of disk device names that must be included with the
+  new machine image.
+
+<a name="nested_source_disk_encryption_keys"></a>The `source_disk_encryption_keys` block supports:
+
+* `source_disk` -
+  (Required)
+  URL of the disk attached to the source instance. This can be a full or
+  valid partial URL. For example, the following are valid values:
+  * https://www.googleapis.com/compute/v1/projects/{project}/zones/{zone}/disks/{disk}
+  * https://www.googleapis.com/compute/v1/projects/{project}/regions/{region}/disks/{disk}
+  * projects/{project}/zones/{zone}/disks/{disk}
+  * projects/{project}/regions/{region}/disks/{disk}
+  * zones/{zone}/disks/{disk}
+  * regions/{region}/disks/{disk}
+
+* `disk_encryption_key` -
+  (Required)
+  The encryption key of the source disk.
+  Structure is [documented below](#nested_source_disk_encryption_keys_disk_encryption_key).
+
+
+<a name="nested_source_disk_encryption_keys_disk_encryption_key"></a>The `disk_encryption_key` block supports:
+
+* `kms_key_name` -
+  (Required)
+  The name of the encryption key that is stored in Google Cloud KMS.
+
+* `kms_key_service_account` -
+  (Optional)
+  The service account used for the encryption request for the given KMS key.
+  If absent, the Compute Engine Service Agent service account is used.
+
 ## Attributes Reference
 
 In addition to the arguments listed above, the following computed attributes are exported:
@@ -243,6 +448,17 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `storage_locations` -
   The regional or multi-regional Cloud Storage bucket location where the machine image is stored.
+
+* `label_fingerprint` -
+  The fingerprint used for optimistic locking of this resource. Used
+  internally during updates.
+
+* `terraform_labels` -
+  The combination of labels configured directly on the resource
+   and default labels configured on the provider.
+
+* `effective_labels` -
+  All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.
 * `self_link` - The URI of the created resource.
 
 
@@ -252,6 +468,7 @@ This resource provides the following
 [Timeouts](https://developer.hashicorp.com/terraform/plugin/sdkv2/resources/retries-and-customizable-timeouts) configuration options:
 
 - `create` - Default is 20 minutes.
+- `update` - Default is 20 minutes.
 - `delete` - Default is 20 minutes.
 
 ## Import
