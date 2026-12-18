@@ -25,12 +25,13 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
-	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 )
 
@@ -54,6 +55,8 @@ func TestAccComputeFirewallPolicyIamBindingGenerated(t *testing.T) {
 		"policy_name": "tf-test-my-policy" + randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "locations/global/firewallPolicies", compute.ComputeFirewallPolicyApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -70,6 +73,11 @@ func TestAccComputeFirewallPolicyIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccComputeFirewallPolicyIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_firewall_policy_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_compute_firewall_policy_iam_binding.foo",
@@ -93,6 +101,8 @@ func TestAccComputeFirewallPolicyIamMemberGenerated(t *testing.T) {
 
 		"policy_name": "tf-test-my-policy" + randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "locations/global/firewallPolicies", compute.ComputeFirewallPolicyApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		TerraformVersionChecks: []tfversion.TerraformVersionCheck{
@@ -132,6 +142,8 @@ func TestAccComputeFirewallPolicyIamPolicyGenerated(t *testing.T) {
 		"policy_name": "tf-test-my-policy" + randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "locations/global/firewallPolicies", compute.ComputeFirewallPolicyApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -148,6 +160,11 @@ func TestAccComputeFirewallPolicyIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccComputeFirewallPolicyIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_firewall_policy_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_compute_firewall_policy_iam_policy.foo",
@@ -212,12 +229,12 @@ resource "google_compute_firewall_policy" "default" {
   description = "Example Resource"
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_compute_firewall_policy_iam_policy" "foo" {
   name = google_compute_firewall_policy.default.name
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }
