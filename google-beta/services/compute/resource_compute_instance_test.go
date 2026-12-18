@@ -1122,6 +1122,62 @@ func TestAccComputeInstance_networkTier(t *testing.T) {
 	})
 }
 
+func TestAccComputeInstance_accessConfigName(t *testing.T) {
+	t.Parallel()
+
+	suffix := acctest.RandString(t, 10)
+	instanceName := fmt.Sprintf("tf-test-%s", suffix)
+	addressName := fmt.Sprintf("tf-test-addr-%s", suffix)
+	context := map[string]interface{}{
+		"instance_name":      instanceName,
+		"address_name":       addressName,
+		"access_config_name": "Custom NAT",
+		"nat_ip":             "google_compute_address.foo.address",
+	}
+	updateContext := map[string]interface{}{
+		"instance_name":      instanceName,
+		"address_name":       addressName,
+		"access_config_name": "Updated NAT",
+		"nat_ip":             "google_compute_address.foo.address",
+	}
+	ephemeralContext := map[string]interface{}{
+		"instance_name":      instanceName,
+		"address_name":       addressName,
+		"access_config_name": "Ephemeral NAT",
+		"nat_ip":             nil,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeInstance_accessConfigName(context),
+			},
+			computeInstanceImportStep("us-central1-a", instanceName, []string{}),
+			{
+				Config: testAccComputeInstance_accessConfigName(updateContext),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_instance.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			computeInstanceImportStep("us-central1-a", instanceName, []string{}),
+			{
+				Config: testAccComputeInstance_accessConfigName(ephemeralContext),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_instance.foobar", plancheck.ResourceActionReplace),
+					},
+				},
+			},
+			computeInstanceImportStep("us-central1-a", instanceName, []string{}),
+		},
+	})
+}
+
 func TestAccComputeInstance_diskEncryption(t *testing.T) {
 	t.Parallel()
 
@@ -8429,6 +8485,40 @@ resource "google_compute_instance" "foobar" {
 `, instance)
 }
 
+func testAccComputeInstance_accessConfigName(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_image" "my_image" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+resource "google_compute_address" "foo" {
+  name   = "%{address_name}"
+  region = "us-central1"
+}
+
+resource "google_compute_instance" "foobar" {
+  name         = "%{instance_name}"
+  machine_type = "e2-micro"
+  zone         = "us-central1-a"
+
+  boot_disk {
+    initialize_params {
+      image = data.google_compute_image.my_image.self_link
+    }
+  }
+
+  network_interface {
+    network = "default"
+    access_config {
+      name   = "%{access_config_name}"
+      nat_ip = %{nat_ip}
+    }
+  }
+}
+`, context)
+}
+
 func testAccComputeInstance_disks_encryption(bootEncryptionKey string, diskNameToEncryptionKey map[string]map[string]interface{}, instance, suffix string) string {
 	diskNames := []string{}
 	for k := range diskNameToEncryptionKey {
@@ -10374,6 +10464,9 @@ resource "google_compute_image" "foobar" {
   }
   guest_os_features {
     type = "IDPF"
+  }
+  guest_os_features {
+    type = "SUSPEND_SAFE_FPR"
   }
 }
 
