@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -68,6 +69,11 @@ func TestAccDataplexZoneIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccDataplexZoneIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataplex_zone_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_dataplex_zone_iam_binding.foo",
@@ -142,6 +148,11 @@ func TestAccDataplexZoneIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccDataplexZoneIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataplex_zone_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_dataplex_zone_iam_policy.foo",
@@ -299,7 +310,7 @@ resource "google_dataplex_zone" "example" {
   project      = "%{project_name}"
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_dataplex_zone_iam_policy" "foo" {
@@ -307,7 +318,7 @@ resource "google_dataplex_zone_iam_policy" "foo" {
   location = google_dataplex_zone.example.location
   lake = google_dataplex_zone.example.lake
   dataplex_zone = google_dataplex_zone.example.name
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }
