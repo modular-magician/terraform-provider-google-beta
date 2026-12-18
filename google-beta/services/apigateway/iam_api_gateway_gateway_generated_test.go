@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -63,6 +64,11 @@ func TestAccApiGatewayGatewayIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccApiGatewayGatewayIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_api_gateway_gateway_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 		},
 	})
@@ -115,6 +121,11 @@ func TestAccApiGatewayGatewayIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccApiGatewayGatewayIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_api_gateway_gateway_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 		},
 	})
@@ -233,14 +244,14 @@ resource "google_api_gateway_gateway" "api_gw" {
   gateway_id = "%{gateway_id}"
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_api_gateway_gateway_iam_policy" "foo" {
   project = google_api_gateway_gateway.api_gw.project
   region = google_api_gateway_gateway.api_gw.region
   gateway = google_api_gateway_gateway.api_gw.gateway_id
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }
