@@ -336,6 +336,14 @@ would be set up. This is optional, and only relevant in case the network
 is a shared VPC. If this is not specified, the endpoint would be set up
 in the VPC host project.`,
 									},
+									"requested_ip_address": {
+										Type:     schema.TypeString,
+										Optional: true,
+										ForceNew: true,
+										Description: `The desired IP address for the instance. If not specified, an IP will be automatically allocated.
+The IP must be from the subnetwork range configured in the Service Connection Policy.
+This effective IP address is set in the 'ip_addresses' field.`,
+									},
 								},
 							},
 						},
@@ -574,10 +582,21 @@ resource, see the 'google_tags_tag_value' resource.`,
 				Description:  `The name of the Filestore zone of the instance.`,
 				ExactlyOneOf: []string{"location", "zone"},
 			},
+			"capacity_step_size_gb": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The incremental increase or decrease in capacity, designated in some number of GB.`,
+			},
 			"create_time": {
 				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `Creation timestamp in RFC3339 text format.`,
+			},
+			"custom_performance_supported": {
+				Type:     schema.TypeBool,
+				Computed: true,
+				Description: `Indicates whether this instance supports configuring its performance.
+If true, the user can configure the instance's performance by using the 'performance_config' field.`,
 			},
 			"effective_labels": {
 				Type:        schema.TypeMap,
@@ -622,6 +641,13 @@ Examples: "2014-10-02T15:01:23Z" and "2014-10-02T15:01:23.045123456Z"`,
 											Type: schema.TypeString,
 										},
 									},
+									"state_update_time": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `The time when the replica state was updated.
+A timestamp in RFC3339 UTC "Zulu" format, with nanosecond resolution and up to nine fractional digits.
+Examples: "2014-10-02T15:01:23Z" and "2014-10-02T15:01:23.045123456Z"`,
+									},
 								},
 							},
 						},
@@ -638,6 +664,80 @@ Examples: "2014-10-02T15:01:23Z" and "2014-10-02T15:01:23.045123456Z"`,
 				Computed: true,
 				Description: `Server-specified ETag for the instance resource to prevent
 simultaneous updates from overwriting each other.`,
+			},
+			"max_capacity_gb": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The maximum capacity of the instance in GB.`,
+			},
+			"min_capacity_gb": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The minimum capacity of the instance in GB.`,
+			},
+			"performance_limits": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `The enforced performance limits, calculated from the instance's performance configuration.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"max_iops": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The maximum IOPS.`,
+						},
+						"max_read_iops": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The maximum read IOPS.`,
+						},
+						"max_read_throughput_bps": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The maximum read throughput in bytes per second.`,
+						},
+						"max_write_iops": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The maximum write IOPS.`,
+						},
+						"max_write_throughput_bps": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The maximum write throughput in bytes per second.`,
+						},
+					},
+				},
+			},
+			"satisfies_pzi": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Reserved for future use.`,
+			},
+			"satisfies_pzs": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Reserved for future use.`,
+			},
+			"state": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The instance state.
+Possible values include: 'CREATING', 'READY', 'REPAIRING', 'DELETING', 'ERROR', 'RESTORING', 'SUSPENDED', 'SUSPENDING', 'RESUMING', 'REVERTING', 'PROMOTING'.`,
+			},
+			"status_message": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Additional information about the instance state, if available.`,
+			},
+			"suspension_reasons": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Description: `Field indicates all the reasons the instance is in "SUSPENDED" state.
+Possible values include: 'KMS_KEY_ISSUE'.`,
+				Elem: &schema.Schema{
+					Type: schema.TypeString,
+				},
 			},
 			"terraform_labels": {
 				Type:     schema.TypeMap,
@@ -1484,9 +1584,15 @@ func flattenFilestoreInstanceNetworksPscConfig(v interface{}, d *schema.Resource
 	transformed := make(map[string]interface{})
 	transformed["endpoint_project"] =
 		flattenFilestoreInstanceNetworksPscConfigEndpointProject(original["endpointProject"], d, config)
+	transformed["requested_ip_address"] =
+		flattenFilestoreInstanceNetworksPscConfigRequestedIpAddress(original["requestedIpAddress"], d, config)
 	return []interface{}{transformed}
 }
 func flattenFilestoreInstanceNetworksPscConfigEndpointProject(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFilestoreInstanceNetworksPscConfigRequestedIpAddress(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1618,6 +1724,7 @@ func flattenFilestoreInstanceEffectiveReplicationReplicas(v interface{}, d *sche
 			"state":                 flattenFilestoreInstanceEffectiveReplicationReplicasState(original["state"], d, config),
 			"state_reasons":         flattenFilestoreInstanceEffectiveReplicationReplicasStateReasons(original["stateReasons"], d, config),
 			"last_active_sync_time": flattenFilestoreInstanceEffectiveReplicationReplicasLastActiveSyncTime(original["lastActiveSyncTime"], d, config),
+			"state_update_time":     flattenFilestoreInstanceEffectiveReplicationReplicasStateUpdateTime(original["stateUpdateTime"], d, config),
 		})
 	}
 	return transformed
@@ -1635,6 +1742,10 @@ func flattenFilestoreInstanceEffectiveReplicationReplicasStateReasons(v interfac
 }
 
 func flattenFilestoreInstanceEffectiveReplicationReplicasLastActiveSyncTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFilestoreInstanceEffectiveReplicationReplicasStateUpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1683,6 +1794,83 @@ func flattenFilestoreInstanceDirectoryServicesLdapUsersOu(v interface{}, d *sche
 }
 
 func flattenFilestoreInstanceDirectoryServicesLdapGroupsOu(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFilestoreInstanceState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFilestoreInstanceStatusMessage(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFilestoreInstanceSuspensionReasons(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFilestoreInstanceSatisfiesPzi(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFilestoreInstanceSatisfiesPzs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFilestoreInstanceCustomPerformanceSupported(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFilestoreInstancePerformanceLimits(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["max_iops"] =
+		flattenFilestoreInstancePerformanceLimitsMaxIops(original["maxIops"], d, config)
+	transformed["max_read_iops"] =
+		flattenFilestoreInstancePerformanceLimitsMaxReadIops(original["maxReadIops"], d, config)
+	transformed["max_write_iops"] =
+		flattenFilestoreInstancePerformanceLimitsMaxWriteIops(original["maxWriteIops"], d, config)
+	transformed["max_read_throughput_bps"] =
+		flattenFilestoreInstancePerformanceLimitsMaxReadThroughputBps(original["maxReadThroughputBps"], d, config)
+	transformed["max_write_throughput_bps"] =
+		flattenFilestoreInstancePerformanceLimitsMaxWriteThroughputBps(original["maxWriteThroughputBps"], d, config)
+	return []interface{}{transformed}
+}
+func flattenFilestoreInstancePerformanceLimitsMaxIops(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFilestoreInstancePerformanceLimitsMaxReadIops(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFilestoreInstancePerformanceLimitsMaxWriteIops(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFilestoreInstancePerformanceLimitsMaxReadThroughputBps(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFilestoreInstancePerformanceLimitsMaxWriteThroughputBps(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFilestoreInstanceMinCapacityGb(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFilestoreInstanceMaxCapacityGb(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFilestoreInstanceCapacityStepSizeGb(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1969,10 +2157,21 @@ func expandFilestoreInstanceNetworksPscConfig(v interface{}, d tpgresource.Terra
 		transformed["endpointProject"] = transformedEndpointProject
 	}
 
+	transformedRequestedIpAddress, err := expandFilestoreInstanceNetworksPscConfigRequestedIpAddress(original["requested_ip_address"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRequestedIpAddress); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["requestedIpAddress"] = transformedRequestedIpAddress
+	}
+
 	return transformed, nil
 }
 
 func expandFilestoreInstanceNetworksPscConfigEndpointProject(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFilestoreInstanceNetworksPscConfigRequestedIpAddress(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -2466,6 +2665,36 @@ func ResourceFilestoreInstanceFlatten(d *schema.ResourceData, meta interface{}, 
 		return fmt.Errorf("Error reading Instance: %s", err)
 	}
 	if err = d.Set("directory_services", flattenFilestoreInstanceDirectoryServices(res["directoryServices"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
+	if err = d.Set("state", flattenFilestoreInstanceState(res["state"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
+	if err = d.Set("status_message", flattenFilestoreInstanceStatusMessage(res["statusMessage"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
+	if err = d.Set("suspension_reasons", flattenFilestoreInstanceSuspensionReasons(res["suspensionReasons"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
+	if err = d.Set("satisfies_pzi", flattenFilestoreInstanceSatisfiesPzi(res["satisfiesPzi"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
+	if err = d.Set("satisfies_pzs", flattenFilestoreInstanceSatisfiesPzs(res["satisfiesPzs"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
+	if err = d.Set("custom_performance_supported", flattenFilestoreInstanceCustomPerformanceSupported(res["customPerformanceSupported"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
+	if err = d.Set("performance_limits", flattenFilestoreInstancePerformanceLimits(res["performanceLimits"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
+	if err = d.Set("min_capacity_gb", flattenFilestoreInstanceMinCapacityGb(res["minCapacityGb"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
+	if err = d.Set("max_capacity_gb", flattenFilestoreInstanceMaxCapacityGb(res["maxCapacityGb"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
+	if err = d.Set("capacity_step_size_gb", flattenFilestoreInstanceCapacityStepSizeGb(res["capacityStepSizeGb"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Instance: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenFilestoreInstanceTerraformLabels(res["labels"], d, config)); err != nil {
