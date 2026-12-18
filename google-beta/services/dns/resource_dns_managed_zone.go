@@ -330,6 +330,15 @@ zone. The value of this field contains the network to peer with.`,
 This should be formatted like 'projects/{project}/global/networks/{network}' or
 'https://www.googleapis.com/compute/v1/projects/{project}/global/networks/{network}'`,
 									},
+									"deactivate_time": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `The time at which the zone was deactivated, in RFC 3339 date-time
+format. An empty string indicates that the peering connection is
+active. The producer network can deactivate a zone. The zone is
+automatically deactivated if the producer network that the zone
+targeted is deleted.`,
+									},
 								},
 							},
 						},
@@ -416,6 +425,12 @@ associated with the zone. This should be formatted like
 'https://servicedirectory.googleapis.com/v1/projects/{project}/locations/{location}/namespaces/{namespace_id}'
 or simply 'projects/{project}/locations/{location}/namespaces/{namespace_id}'
 Ignored for 'public' visibility zones.`,
+									},
+									"deletion_time": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `The time that the namespace backing this zone was deleted; an empty
+string if it still exists. This is in RFC3339 text format.`,
 									},
 								},
 							},
@@ -1402,9 +1417,15 @@ func flattenDNSManagedZonePeeringConfigTargetNetwork(v interface{}, d *schema.Re
 	transformed := make(map[string]interface{})
 	transformed["network_url"] =
 		flattenDNSManagedZonePeeringConfigTargetNetworkNetworkUrl(original["networkUrl"], d, config)
+	transformed["deactivate_time"] =
+		flattenDNSManagedZonePeeringConfigTargetNetworkDeactivateTime(original["deactivateTime"], d, config)
 	return []interface{}{transformed}
 }
 func flattenDNSManagedZonePeeringConfigTargetNetworkNetworkUrl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDNSManagedZonePeeringConfigTargetNetworkDeactivateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1436,6 +1457,8 @@ func flattenDNSManagedZoneServiceDirectoryConfigNamespace(v interface{}, d *sche
 	transformed := make(map[string]interface{})
 	transformed["namespace_url"] =
 		flattenDNSManagedZoneServiceDirectoryConfigNamespaceNamespaceUrl(original["namespaceUrl"], d, config)
+	transformed["deletion_time"] =
+		flattenDNSManagedZoneServiceDirectoryConfigNamespaceDeletionTime(original["deletionTime"], d, config)
 	return []interface{}{transformed}
 }
 func flattenDNSManagedZoneServiceDirectoryConfigNamespaceNamespaceUrl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1447,6 +1470,10 @@ func flattenDNSManagedZoneServiceDirectoryConfigNamespaceNamespaceUrl(v interfac
 		return v
 	}
 	return relative
+}
+
+func flattenDNSManagedZoneServiceDirectoryConfigNamespaceDeletionTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
 }
 
 func flattenDNSManagedZoneCloudLoggingConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1872,6 +1899,13 @@ func expandDNSManagedZonePeeringConfigTargetNetwork(v interface{}, d tpgresource
 		transformed["networkUrl"] = transformedNetworkUrl
 	}
 
+	transformedDeactivateTime, err := expandDNSManagedZonePeeringConfigTargetNetworkDeactivateTime(original["deactivate_time"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDeactivateTime); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["deactivateTime"] = transformedDeactivateTime
+	}
+
 	return transformed, nil
 }
 
@@ -1886,6 +1920,10 @@ func expandDNSManagedZonePeeringConfigTargetNetworkNetworkUrl(v interface{}, d t
 		return "", err
 	}
 	return tpgresource.ConvertSelfLinkToV1(url), nil
+}
+
+func expandDNSManagedZonePeeringConfigTargetNetworkDeactivateTime(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
 }
 
 func expandDNSManagedZoneReverseLookup(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -1937,6 +1975,13 @@ func expandDNSManagedZoneServiceDirectoryConfigNamespace(v interface{}, d tpgres
 		transformed["namespaceUrl"] = transformedNamespaceUrl
 	}
 
+	transformedDeletionTime, err := expandDNSManagedZoneServiceDirectoryConfigNamespaceDeletionTime(original["deletion_time"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDeletionTime); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["deletionTime"] = transformedDeletionTime
+	}
+
 	return transformed, nil
 }
 
@@ -1953,6 +1998,10 @@ func expandDNSManagedZoneServiceDirectoryConfigNamespaceNamespaceUrl(v interface
 
 	// v1 is the only version in use, replace the first occurrence of v1beta with v1 in the URL
 	return strings.Replace(url, "/v1beta1/", "/v1/", 1), nil
+}
+
+func expandDNSManagedZoneServiceDirectoryConfigNamespaceDeletionTime(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
 }
 
 func expandDNSManagedZoneCloudLoggingConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
