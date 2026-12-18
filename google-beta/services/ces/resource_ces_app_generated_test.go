@@ -541,6 +541,127 @@ variable_declarations {
 `, context)
 }
 
+func TestAccCESApp_cesAppDashboardSettingsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"app_id":            "tf-test-app-id" + randomSuffix,
+		"default_dashboard": "projects/fake-project/locations/us/dashboards/example-dashboard",
+		"display_name":      "tf-test-my-app-dashboard-settings" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"app_id":            "tf-test-app-id" + randomSuffix,
+		"default_dashboard": "projects/fake-project/locations/us/dashboards/updated-dashboard",
+		"display_name":      "tf-test-my-app-dashboard-settings" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"app_id":        "tf-test-app-id" + randomSuffix,
+		"display_name":  "tf-test-my-app-dashboard-settings" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCESAppDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCESApp_cesAppDashboardSettingsExample(context),
+			},
+			{
+				ResourceName:            "google_ces_app.ces_app_dashboard_settings",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id", "location"},
+			},
+			{
+				ResourceName:       "google_ces_app.ces_app_dashboard_settings",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESApp_cesAppDashboardSettingsExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_app.ces_app_dashboard_settings", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_app.ces_app_dashboard_settings",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id", "location"},
+			},
+			{
+				ResourceName:       "google_ces_app.ces_app_dashboard_settings",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESApp_cesAppDashboardSettingsUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_app.ces_app_dashboard_settings", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_app.ces_app_dashboard_settings",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id", "location"},
+			},
+			{
+				ResourceName:       "google_ces_app.ces_app_dashboard_settings",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCESApp_cesAppDashboardSettingsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "ces_app_dashboard_settings" {
+  app_id       = "%{app_id}"
+  location     = "us"
+  display_name = "%{display_name}"
+
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+
+  dashboard_settings {
+    default_dashboard = "%{default_dashboard}"
+  }
+}
+`, context)
+}
+
+func testAccCESApp_cesAppDashboardSettingsUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "ces_app_dashboard_settings" {
+  app_id       = "%{app_id}"
+  location     = "us"
+  display_name = "%{display_name}"
+
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+`, context)
+}
+
 func testAccCheckCESAppDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
