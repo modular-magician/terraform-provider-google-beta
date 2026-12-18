@@ -10,6 +10,7 @@ api_variant_patterns:
     - projects/{project}/locations/{location}/triggers/{trigger}
 fields:
     - api_field: approvalConfig.approvalRequired
+    - api_field: autodetect
     - api_field: bitbucketServerTriggerConfig.bitbucketServerConfigResource
     - api_field: bitbucketServerTriggerConfig.projectKey
     - api_field: bitbucketServerTriggerConfig.pullRequest.branch
@@ -19,8 +20,17 @@ fields:
     - api_field: bitbucketServerTriggerConfig.push.invertRegex
     - api_field: bitbucketServerTriggerConfig.push.tag
     - api_field: bitbucketServerTriggerConfig.repoSlug
+    - api_field: build.artifacts.genericArtifacts.folder
+    - api_field: build.artifacts.genericArtifacts.registryPath
+    - api_field: build.artifacts.goModules.modulePath
+    - api_field: build.artifacts.goModules.moduleVersion
+    - api_field: build.artifacts.goModules.repositoryLocation
+    - api_field: build.artifacts.goModules.repositoryName
+    - api_field: build.artifacts.goModules.repositoryProjectId
+    - api_field: build.artifacts.goModules.sourcePath
     - api_field: build.artifacts.images
     - api_field: build.artifacts.mavenArtifacts.artifactId
+    - api_field: build.artifacts.mavenArtifacts.deployFolder
     - api_field: build.artifacts.mavenArtifacts.groupId
     - api_field: build.artifacts.mavenArtifacts.path
     - api_field: build.artifacts.mavenArtifacts.repository
@@ -31,20 +41,44 @@ fields:
     - api_field: build.artifacts.objects.paths
     - api_field: build.artifacts.objects.timing.endTime
     - api_field: build.artifacts.objects.timing.startTime
+    - api_field: build.artifacts.oci.file
+    - api_field: build.artifacts.oci.registryPath
+    - api_field: build.artifacts.oci.tags
     - api_field: build.artifacts.pythonPackages.paths
     - api_field: build.artifacts.pythonPackages.repository
+    - api_field: build.availableSecrets.inline.envMap
+    - api_field: build.availableSecrets.inline.kmsKeyName
     - api_field: build.availableSecrets.secretManager.env
     - api_field: build.availableSecrets.secretManager.versionName
+    - api_field: build.dependencies.empty
+    - api_field: build.dependencies.genericArtifact.destPath
+    - api_field: build.dependencies.genericArtifact.resource
+    - api_field: build.dependencies.gitSource.depth
+    - api_field: build.dependencies.gitSource.destPath
+    - api_field: build.dependencies.gitSource.fetchTags
+    - api_field: build.dependencies.gitSource.recurseSubmodules
+    - api_field: build.dependencies.gitSource.repository.developerConnect
+    - api_field: build.dependencies.gitSource.repository.url
+    - api_field: build.dependencies.gitSource.revision
+    - api_field: build.gitConfig.http.proxySecretVersionName
     - api_field: build.images
     - api_field: build.logsBucket
+    - api_field: build.options.automapSubstitutions
+    - api_field: build.options.defaultLogsBucketBehavior
     - api_field: build.options.diskSizeGb
     - api_field: build.options.dynamicSubstitutions
+    - api_field: build.options.enableStructuredLogging
     - api_field: build.options.env
     - api_field: build.options.logStreamingOption
     - api_field: build.options.logging
     - api_field: build.options.machineType
+    - api_field: build.options.pool.name
+    - api_field: build.options.pool.resolvedWorkerRelease
+    - api_field: build.options.pool.workerRelease
+    - api_field: build.options.pubsubTopic
     - api_field: build.options.rankedMachineSeries
     - api_field: build.options.requestedVerifyOption
+    - api_field: build.options.resolvedWorkerRelease
     - api_field: build.options.secretEnv
     - api_field: build.options.sourceProvenanceHash
     - api_field: build.options.substitutionOption
@@ -57,6 +91,16 @@ fields:
       field: build.secret.kms_key_name
     - api_field: build.secrets.secretEnv
       field: build.secret.secret_env
+    - api_field: build.serviceAccount
+    - api_field: build.source.connectedRepository.dir
+    - api_field: build.source.connectedRepository.repository
+    - api_field: build.source.connectedRepository.revision
+    - api_field: build.source.developerConnectConfig.dir
+    - api_field: build.source.developerConnectConfig.gitRepositoryLink
+    - api_field: build.source.developerConnectConfig.revision
+    - api_field: build.source.gitSource.dir
+    - api_field: build.source.gitSource.revision
+    - api_field: build.source.gitSource.url
     - api_field: build.source.repoSource.branchName
     - api_field: build.source.repoSource.commitSha
     - api_field: build.source.repoSource.dir
@@ -68,26 +112,46 @@ fields:
     - api_field: build.source.storageSource.bucket
     - api_field: build.source.storageSource.generation
     - api_field: build.source.storageSource.object
+    - api_field: build.source.storageSource.sourceFetcher
+    - api_field: build.source.storageSourceManifest.bucket
+    - api_field: build.source.storageSourceManifest.generation
+    - api_field: build.source.storageSourceManifest.object
     - api_field: build.steps.allowExitCodes
       field: build.step.allow_exit_codes
     - api_field: build.steps.allowFailure
       field: build.step.allow_failure
     - api_field: build.steps.args
       field: build.step.args
+    - api_field: build.steps.automapSubstitutions
+      field: build.step.automap_substitutions
     - api_field: build.steps.dir
       field: build.step.dir
     - api_field: build.steps.entrypoint
       field: build.step.entrypoint
     - api_field: build.steps.env
       field: build.step.env
+    - api_field: build.steps.exitCode
+      field: build.step.exit_code
     - api_field: build.steps.id
       field: build.step.id
     - api_field: build.steps.name
       field: build.step.name
+    - api_field: build.steps.pullTiming.endTime
+      field: build.step.pull_timing.end_time
+    - api_field: build.steps.pullTiming.startTime
+      field: build.step.pull_timing.start_time
+    - api_field: build.steps.results.attestationContent
+      field: build.step.results.attestation_content
+    - api_field: build.steps.results.attestationType
+      field: build.step.results.attestation_type
+    - api_field: build.steps.results.name
+      field: build.step.results.name
     - api_field: build.steps.script
       field: build.step.script
     - api_field: build.steps.secretEnv
       field: build.step.secret_env
+    - api_field: build.steps.status
+      field: build.step.status
     - api_field: build.steps.timeout
       field: build.step.timeout
     - api_field: build.steps.timing
@@ -112,6 +176,7 @@ fields:
     - api_field: developerConnectEventConfig.push.invertRegex
     - api_field: developerConnectEventConfig.push.tag
     - api_field: disabled
+    - api_field: eventType
     - api_field: filename
     - api_field: filter
     - api_field: gitFileSource.bitbucketServerConfig
@@ -147,6 +212,7 @@ fields:
     - api_field: repositoryEventConfig.push.invertRegex
     - api_field: repositoryEventConfig.push.tag
     - api_field: repositoryEventConfig.repository
+    - api_field: resourceName
     - api_field: serviceAccount
     - api_field: sourceToBuild.bitbucketServerConfig
     - api_field: sourceToBuild.githubEnterpriseConfig

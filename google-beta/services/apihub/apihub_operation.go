@@ -47,6 +47,7 @@ type ApihubOperationWaiter struct {
 	Config    *transport_tpg.Config
 	UserAgent string
 	Project   string
+	Location  string
 	tpgresource.CommonOperationWaiter
 }
 
@@ -57,6 +58,17 @@ func (w *ApihubOperationWaiter) QueryOp() (interface{}, error) {
 	// Returns the proper get.
 	url := transport_tpg.BaseUrl(Product, w.Config)
 	url += fmt.Sprintf("%s", w.CommonOperationWaiter.Op.Name)
+	location := w.Location
+	if location == "" {
+		// Fall back to the location in the operation name
+		// (projects/PROJECT/locations/LOCATION/operations/OPERATION) for
+		// resources whose id doesn't contain a location.
+		location = tpgresource.LocationFromId(w.CommonOperationWaiter.Op.Name)
+	}
+	if strings.Contains(url, "{{location}}") && location == "" {
+		return nil, fmt.Errorf("failed to find location for a resource with a regionalized endpoint %s", url)
+	}
+	url = strings.ReplaceAll(url, "{{location}}", location)
 	return transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
 		Config:    w.Config,
 		Method:    "GET",
@@ -66,11 +78,12 @@ func (w *ApihubOperationWaiter) QueryOp() (interface{}, error) {
 	})
 }
 
-func createApihubWaiter(config *transport_tpg.Config, op map[string]interface{}, project, activity, userAgent string) (*ApihubOperationWaiter, error) {
+func createApihubWaiter(config *transport_tpg.Config, op map[string]interface{}, project, location, activity, userAgent string) (*ApihubOperationWaiter, error) {
 	w := &ApihubOperationWaiter{
 		Config:    config,
 		UserAgent: userAgent,
 		Project:   project,
+		Location:  location,
 	}
 	if err := w.CommonOperationWaiter.SetOp(op); err != nil {
 		return nil, err
@@ -79,8 +92,8 @@ func createApihubWaiter(config *transport_tpg.Config, op map[string]interface{},
 }
 
 // nolint: deadcode,unused
-func ApihubOperationWaitTimeWithResponse(config *transport_tpg.Config, op map[string]interface{}, response *map[string]interface{}, project, activity, userAgent string, timeout time.Duration) error {
-	w, err := createApihubWaiter(config, op, project, activity, userAgent)
+func ApihubOperationWaitTimeWithResponse(config *transport_tpg.Config, op map[string]interface{}, response *map[string]interface{}, project, location, activity, userAgent string, timeout time.Duration) error {
+	w, err := createApihubWaiter(config, op, project, location, activity, userAgent)
 	if err != nil {
 		return err
 	}
@@ -94,12 +107,12 @@ func ApihubOperationWaitTimeWithResponse(config *transport_tpg.Config, op map[st
 	return json.Unmarshal(rawResponse, response)
 }
 
-func ApihubOperationWaitTime(config *transport_tpg.Config, op map[string]interface{}, project, activity, userAgent string, timeout time.Duration) error {
+func ApihubOperationWaitTime(config *transport_tpg.Config, op map[string]interface{}, project, location, activity, userAgent string, timeout time.Duration) error {
 	if val, ok := op["name"]; !ok || val == "" {
 		// This was a synchronous call - there is no operation to wait for.
 		return nil
 	}
-	w, err := createApihubWaiter(config, op, project, activity, userAgent)
+	w, err := createApihubWaiter(config, op, project, location, activity, userAgent)
 	if err != nil {
 		// If w is nil, the op was synchronous.
 		return err

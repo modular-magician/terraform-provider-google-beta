@@ -854,6 +854,21 @@ The following arguments are supported:
   INCLUDE_BUILD_LOGS_WITH_STATUS
   Possible values are: `INCLUDE_BUILD_LOGS_UNSPECIFIED`, `INCLUDE_BUILD_LOGS_WITH_STATUS`.
 
+* `event_type` -
+  (Optional)
+  EventType allows the user to explicitly set the type of event to which this BuildTrigger should respond.
+  This field will be validated against the rest of the configuration if it is set.
+  Possible values are: `REPO`, `WEBHOOK`, `PUBSUB`, `MANUAL`.
+
+* `autodetect` -
+  (Optional)
+  Autodetect build configuration. The following precedence is used (case insensitive):
+  1. cloudbuild.yaml
+  2. cloudbuild.yml
+  3. cloudbuild.json
+  4. Dockerfile
+  Currently only available for GitHub App Triggers.
+
 * `filename` -
   (Optional)
   Path, from the source root, to a file whose contents is used for the template.
@@ -1279,8 +1294,14 @@ The following arguments are supported:
 * `source` -
   (Optional)
   The location of the source files to build.
-  One of `storageSource` or `repoSource` must be provided.
+  One of `storage_source`, `repo_source`, `git_source`, `storage_source_manifest`,
+  `connected_repository`, or `developer_connect_config` must be provided.
   Structure is [documented below](#nested_build_source).
+
+* `dependencies` -
+  (Optional)
+  Dependencies that the Cloud Build worker will fetch before executing user steps.
+  Structure is [documented below](#nested_build_dependencies).
 
 * `tags` -
   (Optional)
@@ -1342,6 +1363,17 @@ The following arguments are supported:
   Special options for this build.
   Structure is [documented below](#nested_build_options).
 
+* `service_account` -
+  (Optional)
+  IAM service account whose credentials will be used at build runtime.
+  Must be of the format `projects/{PROJECT_ID}/serviceAccounts/{ACCOUNT}`.
+  ACCOUNT can be email address or uniqueId of the service account.
+
+* `git_config` -
+  (Optional)
+  Configuration for git operations.
+  Structure is [documented below](#nested_build_git_config).
+
 
 <a name="nested_build_source"></a>The `source` block supports:
 
@@ -1354,6 +1386,26 @@ The following arguments are supported:
   (Optional)
   Location of the source in a Google Cloud Source Repository.
   Structure is [documented below](#nested_build_source_repo_source).
+
+* `git_source` -
+  (Optional)
+  Location of the source in any accessible Git repository.
+  Structure is [documented below](#nested_build_source_git_source).
+
+* `storage_source_manifest` -
+  (Optional)
+  Location of the source manifest in Cloud Storage.
+  Structure is [documented below](#nested_build_source_storage_source_manifest).
+
+* `connected_repository` -
+  (Optional)
+  Location of the source in a 2nd-gen Google Cloud Build repository resource.
+  Structure is [documented below](#nested_build_source_connected_repository).
+
+* `developer_connect_config` -
+  (Optional)
+  This config defines the location of a source through Developer Connect.
+  Structure is [documented below](#nested_build_source_developer_connect_config).
 
 
 <a name="nested_build_source_storage_source"></a>The `storage_source` block supports:
@@ -1371,6 +1423,11 @@ The following arguments are supported:
   (Optional)
   Google Cloud Storage generation for the object.
   If the generation is omitted, the latest generation will be used
+
+* `source_fetcher` -
+  (Optional)
+  Option to specify the tool to fetch the source file for the build.
+  Possible values are: `GSUTIL`, `GCS_FETCHER`.
 
 <a name="nested_build_source_repo_source"></a>The `repo_source` block supports:
 
@@ -1413,6 +1470,144 @@ The following arguments are supported:
   (Optional)
   Explicit commit SHA to build. Exactly one a of branch name, tag, or commit SHA must be provided.
 
+<a name="nested_build_source_git_source"></a>The `git_source` block supports:
+
+* `url` -
+  (Required)
+  Location of the Git repo to build.
+  This will be used as a `git remote`.
+
+* `dir` -
+  (Optional)
+  Directory, relative to the source root, in which to run the build.
+  This must be a relative path. If a step's `dir` is specified and is an absolute path,
+  this value is ignored for that step's execution.
+
+* `revision` -
+  (Optional)
+  The revision to fetch from the Git repository such as a branch, a tag, a commit SHA,
+  or any Git ref. Cloud Build uses `git fetch` to fetch the revision from the Git
+  repository; therefore make sure that the string you provide for `revision` is parsable
+  by the command.
+
+<a name="nested_build_source_storage_source_manifest"></a>The `storage_source_manifest` block supports:
+
+* `bucket` -
+  (Required)
+  Cloud Storage bucket containing the source manifest.
+
+* `object` -
+  (Required)
+  Cloud Storage object containing the source manifest.
+  This object must be a JSON file.
+
+* `generation` -
+  (Optional)
+  Cloud Storage generation for the object.
+  If the generation is omitted, the latest generation will be used.
+
+<a name="nested_build_source_connected_repository"></a>The `connected_repository` block supports:
+
+* `repository` -
+  (Required)
+  Name of the Google Cloud Build repository, formatted as
+  `projects/*/locations/*/connections/*/repositories/*`.
+
+* `dir` -
+  (Optional)
+  Directory, relative to the source root, in which to run the build.
+
+* `revision` -
+  (Required)
+  The revision to fetch from the Git repository such as a branch, a tag, a commit SHA,
+  or any Git ref.
+
+<a name="nested_build_source_developer_connect_config"></a>The `developer_connect_config` block supports:
+
+* `git_repository_link` -
+  (Required)
+  The Developer Connect Git repository link, formatted as
+  `projects/*/locations/*/connections/*/gitRepositoryLinks/*`.
+
+* `dir` -
+  (Required)
+  Directory, relative to the source root, in which to run the build.
+
+* `revision` -
+  (Required)
+  The revision to fetch from the Git repository such as a branch, a tag, a commit SHA,
+  or any Git ref.
+
+<a name="nested_build_dependencies"></a>The `dependencies` block supports:
+
+* `empty` -
+  (Optional)
+  If set to true disable all dependency fetching (ignoring the default source as well).
+
+* `git_source` -
+  (Optional)
+  Represents a git repository as a build dependency.
+  Structure is [documented below](#nested_build_dependencies_git_source).
+
+* `generic_artifact` -
+  (Optional)
+  Represents a generic artifact as a build dependency.
+  Structure is [documented below](#nested_build_dependencies_generic_artifact).
+
+
+<a name="nested_build_dependencies_git_source"></a>The `git_source` block supports:
+
+* `repository` -
+  (Required)
+  The kind of repo (url or dev connect).
+  Structure is [documented below](#nested_build_dependencies_git_source_repository).
+
+* `revision` -
+  (Required)
+  The revision that we will fetch the repo at.
+
+* `recurse_submodules` -
+  (Optional)
+  True if submodules should be fetched too (default false).
+
+* `depth` -
+  (Optional)
+  How much history should be fetched for the build (default 1, -1 for all history).
+
+* `dest_path` -
+  (Required)
+  Where should the files be placed on the worker.
+
+* `fetch_tags` -
+  (Optional)
+  True if remote tags should be fetched too (default false).
+  Note: when depth is 1 (default), git fetch only retrieves tags pointing
+  to commits within the shallow boundary. Set depth to -1 to fetch all
+  historical tags.
+
+
+<a name="nested_build_dependencies_git_source_repository"></a>The `repository` block supports:
+
+* `url` -
+  (Optional)
+  Location of the Git repository.
+
+* `developer_connect` -
+  (Optional)
+  The Developer Connect Git repository link formatted as
+  `projects/*/locations/*/connections/*/gitRepositoryLinks/*`.
+
+<a name="nested_build_dependencies_generic_artifact"></a>The `generic_artifact` block supports:
+
+* `resource` -
+  (Required)
+  The location to download the artifact files from.
+  Ex: `projects/p1/locations/us/repositories/r1/packages/p1/versions/v1`.
+
+* `dest_path` -
+  (Required)
+  Where the artifact files should be placed on the worker.
+
 <a name="nested_build_secret"></a>The `secret` block supports:
 
 * `kms_key_name` -
@@ -1429,9 +1624,14 @@ The following arguments are supported:
 <a name="nested_build_available_secrets"></a>The `available_secrets` block supports:
 
 * `secret_manager` -
-  (Required)
+  (Optional)
   Pairs a secret environment variable with a SecretVersion in Secret Manager.
   Structure is [documented below](#nested_build_available_secrets_secret_manager).
+
+* `inline` -
+  (Optional)
+  Secrets encrypted with KMS key and the associated secret environment variable.
+  Structure is [documented below](#nested_build_available_secrets_inline).
 
 
 <a name="nested_build_available_secrets_secret_manager"></a>The `secret_manager` block supports:
@@ -1445,6 +1645,20 @@ The following arguments are supported:
   Environment variable name to associate with the secret. Secret environment
   variables must be unique across all of a build's secrets, and must be used
   by at least one build step.
+
+<a name="nested_build_available_secrets_inline"></a>The `inline` block supports:
+
+* `kms_key_name` -
+  (Required)
+  Resource name of Cloud KMS crypto key to decrypt the encrypted value.
+  In format: projects/*/locations/*/keyRings/*/cryptoKeys/*
+
+* `env_map` -
+  (Required)
+  Map of environment variable name to its encrypted value.
+  Secret environment variables must be unique across all of a build's secrets,
+  and must be used by at least one build step. Values can be at most 64 KB in size.
+  There can be at most 100 secret values across all of a build's secrets.
 
 <a name="nested_build_step"></a>The `step` block supports:
 
@@ -1558,6 +1772,31 @@ The following arguments are supported:
   only if the exit code is one of the specified codes.
   If `allowFailure` is also specified, this field will take precedence.
 
+* `automap_substitutions` -
+  (Optional)
+  Option to include built-in and custom substitutions as env variables for this build step.
+  This option will override the global option in BuildOption.
+
+* `exit_code` -
+  (Output)
+  Return code from running the step.
+
+* `pull_timing` -
+  (Output)
+  Stores timing information for pulling this build step's builder image only.
+  Structure is [documented below](#nested_build_step_pull_timing).
+
+* `results` -
+  (Optional)
+  Declaration of results for this build step.
+  Structure is [documented below](#nested_build_step_results).
+
+* `status` -
+  (Output)
+  Status of the build step. At this time, build step status is
+  only updated on build completion; step status is not updated in real-time
+  as the build progresses.
+
 
 <a name="nested_build_step_volumes"></a>The `volumes` block supports:
 
@@ -1572,6 +1811,34 @@ The following arguments are supported:
   Path at which to mount the volume.
   Paths must be absolute and cannot conflict with other volume paths on
   the same build step or with certain reserved volume paths.
+
+<a name="nested_build_step_pull_timing"></a>The `pull_timing` block contains:
+
+* `start_time` -
+  (Output)
+  Start of time span.
+  A timestamp in RFC3339 UTC "Zulu" format, with nanosecond resolution and up to
+  nine fractional digits. Examples: "2014-10-02T15:01:23Z" and "2014-10-02T15:01:23.045123456Z".
+
+* `end_time` -
+  (Output)
+  End of time span.
+  A timestamp in RFC3339 UTC "Zulu" format, with nanosecond resolution and up to
+  nine fractional digits. Examples: "2014-10-02T15:01:23Z" and "2014-10-02T15:01:23.045123456Z".
+
+<a name="nested_build_step_results"></a>The `results` block supports:
+
+* `name` -
+  (Required)
+  The name of the result.
+
+* `attestation_content` -
+  (Optional)
+  The content of the attestation to be generated.
+
+* `attestation_type` -
+  (Optional)
+  The type of attestation to be generated.
 
 <a name="nested_build_artifacts"></a>The `artifacts` block supports:
 
@@ -1611,6 +1878,25 @@ The following arguments are supported:
   The location and generation of the uploaded objects will be stored in the Build resource's results field.
   If any objects fail to be pushed, the build is marked FAILURE.
   Structure is [documented below](#nested_build_artifacts_npm_packages).
+
+* `go_modules` -
+  (Optional)
+  A list of Go modules to be uploaded to Artifact Registry upon successful completion of all build steps.
+  If any objects fail to be pushed, the build is marked FAILURE.
+  Structure is [documented below](#nested_build_artifacts_go_modules).
+
+* `oci` -
+  (Optional)
+  A list of OCI images to be uploaded to Artifact Registry upon successful completion of all build steps.
+  OCI images in the specified paths will be uploaded to the specified Artifact Registry repository using
+  the builder service account's credentials. If any images fail to be pushed, the build is marked FAILURE.
+  Structure is [documented below](#nested_build_artifacts_oci).
+
+* `generic_artifacts` -
+  (Optional)
+  A list of generic artifacts to be uploaded to Artifact Registry upon successful completion of all build steps.
+  If any artifacts fail to be pushed, the build is marked FAILURE.
+  Structure is [documented below](#nested_build_artifacts_generic_artifacts).
 
 
 <a name="nested_build_artifacts_objects"></a>The `objects` block supports:
@@ -1656,6 +1942,13 @@ The following arguments are supported:
   (Optional)
   Path to an artifact in the build's workspace to be uploaded to Artifact Registry. This can be either an absolute path, e.g. /workspace/my-app/target/my-app-1.0.SNAPSHOT.jar or a relative path from /workspace, e.g. my-app/target/my-app-1.0.SNAPSHOT.jar.
 
+* `deploy_folder` -
+  (Optional)
+  Path to a folder containing the files to upload to Artifact Registry.
+  This can be either an absolute path, e.g. `/workspace/my-app/target/`,
+  or a relative path from /workspace, e.g. `my-app/target/`.
+  This field is mutually exclusive with the `path` field.
+
 * `artifact_id` -
   (Optional)
   Maven artifactId value used when uploading the artifact to Artifact Registry.
@@ -1689,6 +1982,67 @@ The following arguments are supported:
 * `package_path` -
   (Optional)
   Path to the package.json. e.g. workspace/path/to/package
+
+<a name="nested_build_artifacts_go_modules"></a>The `go_modules` block supports:
+
+* `repository_name` -
+  (Optional)
+  Artifact Registry repository name.
+  Specified Go modules will be zipped and uploaded to Artifact Registry with this location as a prefix.
+  e.g. my-go-repo
+
+* `repository_location` -
+  (Optional)
+  Location of the Artifact Registry repository. i.e. us-east1.
+  Defaults to the build's location.
+
+* `repository_project_id` -
+  (Optional)
+  Project ID of the Artifact Registry repository.
+  Defaults to the build project.
+
+* `source_path` -
+  (Optional)
+  Source path of the go.mod file in the build's workspace.
+  If not specified, this will default to the current directory.
+  e.g. ~/code/go/mypackage
+
+* `module_path` -
+  (Optional)
+  The Go module's "module path". e.g. example.com/foo/v2
+
+* `module_version` -
+  (Optional)
+  The Go module's semantic version in the form vX.Y.Z. e.g. v0.1.1.
+  Pre-release identifiers can also be added by appending a dash and dot separated
+  ASCII alphanumeric characters and hyphens. e.g. v0.2.3-alpha.x.12m.5
+
+<a name="nested_build_artifacts_oci"></a>The `oci` block supports:
+
+* `file` -
+  (Required)
+  Path on the local file system where to find the container to upload.
+  e.g. /workspace/my-image.tar
+
+* `registry_path` -
+  (Required)
+  Registry path to upload the container to.
+  e.g. us-east1-docker.pkg.dev/my-project/my-repo/my-image
+
+* `tags` -
+  (Optional)
+  Tags to apply to the uploaded image. e.g. latest, 1.0.0
+
+<a name="nested_build_artifacts_generic_artifacts"></a>The `generic_artifacts` block supports:
+
+* `folder` -
+  (Required)
+  Path to the generic artifact in the build's workspace to be uploaded to Artifact Registry.
+
+* `registry_path` -
+  (Required)
+  Registry path to upload the generic artifact to, in the form
+  projects/$PROJECT/locations/$LOCATION/repositories/$REPO/packages/$PACKAGE/versions/$VERSION
 
 <a name="nested_build_options"></a>The `options` block supports:
 
@@ -1778,6 +2132,32 @@ The following arguments are supported:
   of a build request with an incorrect configuration.
   Structure is [documented below](#nested_build_options_volumes).
 
+* `automap_substitutions` -
+  (Optional)
+  Option to include built-in and custom substitutions as env variables for all build steps.
+
+* `default_logs_bucket_behavior` -
+  (Optional)
+  Option to specify how default logs buckets are setup.
+  Possible values are: `REGIONAL_USER_OWNED_BUCKET`, `LEGACY_BUCKET`.
+
+* `enable_structured_logging` -
+  (Optional)
+  Option to specify whether structured logging is enabled. If true, JSON-formatted logs are parsed as structured logs.
+
+* `pool` -
+  (Optional)
+  Specification for execution on a `WorkerPool`. See [running builds in a private pool](https://cloud.google.com/build/docs/private-pools/run-builds-in-private-pool) for more information.
+  Structure is [documented below](#nested_build_options_pool).
+
+* `pubsub_topic` -
+  (Optional)
+  Option to specify the Pub/Sub topic to receive build status updates.
+
+* `resolved_worker_release` -
+  (Output)
+  Worker release resolved from the release channel.
+
 
 <a name="nested_build_options_volumes"></a>The `volumes` block supports:
 
@@ -1792,6 +2172,38 @@ The following arguments are supported:
   Path at which to mount the volume.
   Paths must be absolute and cannot conflict with other volume paths on the same
   build step or with certain reserved volume paths.
+
+<a name="nested_build_options_pool"></a>The `pool` block supports:
+
+* `name` -
+  (Optional)
+  The `WorkerPool` resource to execute the build on. You must have `cloudbuild.workerpools.use` on the project hosting the WorkerPool.
+  Format projects/{project}/locations/{location}/workerPools/{workerPoolId}
+
+* `worker_release` -
+  (Output)
+  The release or release channel used to run the Build. This is set to the same value as `PrivatePoolV1Config.WorkerConfig.worker_release` for the UI to easily access.
+
+* `resolved_worker_release` -
+  (Output)
+  Worker release resolved from the release channel.
+
+<a name="nested_build_git_config"></a>The `git_config` block supports:
+
+* `http` -
+  (Optional)
+  Configuration for HTTP related git operations.
+  Structure is [documented below](#nested_build_git_config_http).
+
+
+<a name="nested_build_git_config_http"></a>The `http` block supports:
+
+* `proxy_secret_version_name` -
+  (Optional)
+  SecretVersion resource of the HTTP proxy URL. The Service Account used in
+  the build (either the default Service Account or user-specified Service Account)
+  should have `secretmanager.versions.access` permissions on this secret.
+  The proxy URL should be in format `[protocol://][user[:password]@]proxyhost[:port]`.
 
 <a name="nested_developer_connect_event_config"></a>The `developer_connect_event_config` block supports:
 
@@ -1851,6 +2263,9 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `trigger_id` -
   The unique identifier for the trigger.
+
+* `resource_name` -
+  The `Trigger` name with format: `projects/{project}/locations/{location}/triggers/{trigger}`, where {trigger} is a unique identifier generated by the service.
 
 * `create_time` -
   Time when the trigger was created.

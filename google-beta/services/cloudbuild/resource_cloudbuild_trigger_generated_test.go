@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -121,6 +122,44 @@ func TestAccCloudBuildTrigger_cloudbuildTriggerBuildExample(t *testing.T) {
 		"random_suffix":           randomSuffix,
 	}
 
+	context_1 := map[string]interface{}{
+		"cloudbuild_trigger_name": "tf-test-my-trigger" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"attestation_content":           "content2",
+		"attestation_type":              "type2",
+		"cloudbuild_trigger_name":       "tf-test-my-trigger" + randomSuffix,
+		"default_logs_bucket_behavior":  "LEGACY_BUCKET",
+		"enable_structured_logging":     false,
+		"options_automap_substitutions": false,
+		"pool_name":                     "projects/my-project/locations/us-central1/workerPools/my-pool-updated",
+		"pubsub_topic":                  "projects/my-project/topics/my-topic-updated",
+		"result_name":                   "res2",
+		"step_automap_substitutions":    false,
+		"random_suffix":                 randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"attestation_content":           nil,
+		"attestation_type":              nil,
+		"cloudbuild_trigger_name":       "tf-test-my-trigger" + randomSuffix,
+		"default_logs_bucket_behavior":  "LEGACY_BUCKET",
+		"enable_structured_logging":     true,
+		"options_automap_substitutions": true,
+		"pool_name":                     "projects/my-project/locations/us-central1/workerPools/my-pool-updated",
+		"pubsub_topic":                  "projects/my-project/topics/my-topic-updated",
+		"result_name":                   "res2",
+		"step_automap_substitutions":    true,
+		"random_suffix":                 randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"cloudbuild_trigger_name": "tf-test-my-trigger" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -128,6 +167,86 @@ func TestAccCloudBuildTrigger_cloudbuildTriggerBuildExample(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildExample(context),
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildOptionsRepoExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildOptionsManualExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildOptionsManualExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildOptionsUnsetExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_cloudbuild_trigger.build-trigger",
@@ -236,6 +355,99 @@ resource "google_cloudbuild_trigger" "build-trigger" {
         name = "v1"
         path = "v1"
       }
+    }
+  }
+}
+`, context)
+}
+
+func testAccCloudBuildTrigger_cloudbuildTriggerBuildOptionsRepoExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloudbuild_trigger" "build-trigger" {
+  name       = "%{cloudbuild_trigger_name}"
+  location   = "global"
+  event_type = "REPO"
+
+  trigger_template {
+    branch_name = "main"
+    repo_name   = "my-repo"
+  }
+
+  build {
+    step {
+      name                  = "ubuntu"
+      script                = "echo hello"
+      automap_substitutions = true
+      results {
+        name                = "res1"
+        attestation_content = "content1"
+        attestation_type    = "type1"
+      }
+    }
+
+    options {
+      machine_type                 = "N1_HIGHCPU_8"
+      automap_substitutions        = true
+      default_logs_bucket_behavior = "REGIONAL_USER_OWNED_BUCKET"
+      enable_structured_logging    = true
+      pubsub_topic                 = "projects/my-project/topics/my-topic"
+      pool {
+        name = "projects/my-project/locations/us-central1/workerPools/my-pool"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccCloudBuildTrigger_cloudbuildTriggerBuildOptionsManualExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloudbuild_trigger" "build-trigger" {
+  name       = "%{cloudbuild_trigger_name}"
+  location   = "global"
+  event_type = "MANUAL"
+
+  build {
+    step {
+      name                  = "ubuntu"
+      script                = "echo hello"
+      automap_substitutions = %{step_automap_substitutions}
+      results {
+        name                = "%{result_name}"
+        attestation_content = "%{attestation_content}"
+        attestation_type    = "%{attestation_type}"
+      }
+    }
+
+    options {
+      machine_type                 = "N1_HIGHCPU_8"
+      automap_substitutions        = %{options_automap_substitutions}
+      default_logs_bucket_behavior = "%{default_logs_bucket_behavior}"
+      enable_structured_logging    = %{enable_structured_logging}
+      pubsub_topic                 = "%{pubsub_topic}"
+      pool {
+        name = "%{pool_name}"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccCloudBuildTrigger_cloudbuildTriggerBuildOptionsUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloudbuild_trigger" "build-trigger" {
+  name     = "%{cloudbuild_trigger_name}"
+  location = "global"
+
+  build {
+    step {
+      name   = "ubuntu"
+      script = "echo hello"
+    }
+
+    options {
+      machine_type = "N1_HIGHCPU_8"
     }
   }
 }
@@ -610,6 +822,42 @@ func TestAccCloudBuildTrigger_cloudbuildTriggerRepoExample(t *testing.T) {
 		"random_suffix":                randomSuffix,
 	}
 
+	context_1 := map[string]interface{}{
+		"cloudbuildv2_connection_name": "tf-test-my-connection" + randomSuffix,
+		"cloudbuildv2_repo_name":       "tf-test-my-repo" + randomSuffix,
+		"installation_id":              31300675,
+		"pat_secret":                   "projects/gcb-terraform-creds/secrets/github-pat/versions/latest",
+		"repo_uri":                     "https://github.com/gcb-repos-robot/tf-demo.git",
+		"random_suffix":                randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"cloudbuildv2_connection_name": "tf-test-my-connection" + randomSuffix,
+		"cloudbuildv2_repo_name":       "tf-test-my-repo" + randomSuffix,
+		"installation_id":              31300675,
+		"pat_secret":                   "projects/gcb-terraform-creds/secrets/github-pat/versions/latest",
+		"repo_uri":                     "https://github.com/gcb-repos-robot/tf-demo.git",
+		"random_suffix":                randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"cloudbuildv2_connection_name": "tf-test-my-connection" + randomSuffix,
+		"cloudbuildv2_repo_name":       "tf-test-my-repo" + randomSuffix,
+		"installation_id":              31300675,
+		"pat_secret":                   "projects/gcb-terraform-creds/secrets/github-pat/versions/latest",
+		"repo_uri":                     "https://github.com/gcb-repos-robot/tf-demo.git",
+		"random_suffix":                randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"cloudbuildv2_connection_name": "tf-test-my-connection" + randomSuffix,
+		"cloudbuildv2_repo_name":       "tf-test-my-repo" + randomSuffix,
+		"installation_id":              31300675,
+		"pat_secret":                   "projects/gcb-terraform-creds/secrets/github-pat/versions/latest",
+		"repo_uri":                     "https://github.com/gcb-repos-robot/tf-demo.git",
+		"random_suffix":                randomSuffix,
+	}
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -617,6 +865,86 @@ func TestAccCloudBuildTrigger_cloudbuildTriggerRepoExample(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudBuildTrigger_cloudbuildTriggerRepoExample(context),
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.repo-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.repo-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerRepoAutodetectExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.repo-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.repo-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.repo-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerRepoAutodetectFalseExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.repo-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.repo-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.repo-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerRepoAutodetectExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.repo-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.repo-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.repo-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerRepoExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.repo-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_cloudbuild_trigger.repo-trigger",
@@ -665,6 +993,77 @@ resource "google_cloudbuild_trigger" "repo-trigger" {
   }
 
   filename = "cloudbuild.yaml"
+}
+`, context)
+}
+
+func testAccCloudBuildTrigger_cloudbuildTriggerRepoAutodetectExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloudbuildv2_connection" "my-connection" {
+  location = "us-central1"
+  name     = "%{cloudbuildv2_connection_name}"
+
+  github_config {
+    app_installation_id = %{installation_id}
+    authorizer_credential {
+      oauth_token_secret_version = "%{pat_secret}"
+    }
+  }
+}
+
+resource "google_cloudbuildv2_repository" "my-repository" {
+  name              = "%{cloudbuildv2_repo_name}"
+  parent_connection = google_cloudbuildv2_connection.my-connection.id
+  remote_uri        = "%{repo_uri}"
+}
+
+resource "google_cloudbuild_trigger" "repo-trigger" {
+  location = "us-central1"
+
+  repository_event_config {
+    repository = google_cloudbuildv2_repository.my-repository.id
+    push {
+      branch = "feature-.*"
+    }
+  }
+
+  autodetect = true
+}
+`, context)
+}
+
+func testAccCloudBuildTrigger_cloudbuildTriggerRepoAutodetectFalseExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloudbuildv2_connection" "my-connection" {
+  location = "us-central1"
+  name     = "%{cloudbuildv2_connection_name}"
+
+  github_config {
+    app_installation_id = %{installation_id}
+    authorizer_credential {
+      oauth_token_secret_version = "%{pat_secret}"
+    }
+  }
+}
+
+resource "google_cloudbuildv2_repository" "my-repository" {
+  name              = "%{cloudbuildv2_repo_name}"
+  parent_connection = google_cloudbuildv2_connection.my-connection.id
+  remote_uri        = "%{repo_uri}"
+}
+
+resource "google_cloudbuild_trigger" "repo-trigger" {
+  location = "us-central1"
+
+  repository_event_config {
+    repository = google_cloudbuildv2_repository.my-repository.id
+    push {
+      branch = "feature-.*"
+    }
+  }
+
+  autodetect = false
+  filename   = "cloudbuild.yaml"
 }
 `, context)
 }
@@ -1225,6 +1624,1299 @@ resource "google_cloudbuild_trigger" "dc-trigger-regular-push-branch" {
     }
   }
   filename = "cloudbuild.yaml"
+}
+`, context)
+}
+
+func TestAccCloudBuildTrigger_cloudbuildTriggerBuildSourceExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cloudbuild_trigger_name": "tf-test-build-source-trigger" + randomSuffix,
+		"dir":                     "src",
+		"revision":                "main",
+		"url":                     "https://github.com/myorg/myrepo.git",
+		"random_suffix":           randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"cloudbuild_trigger_name": "tf-test-build-source-trigger" + randomSuffix,
+		"dir":                     "app",
+		"revision":                "develop",
+		"url":                     "https://github.com/myorg/myrepo-updated.git",
+		"random_suffix":           randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"cloudbuild_trigger_name": "tf-test-build-source-trigger" + randomSuffix,
+		"dir":                     nil,
+		"revision":                nil,
+		"url":                     "https://github.com/myorg/myrepo-updated.git",
+		"random_suffix":           randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"bucket":                  "mybucket",
+		"cloudbuild_trigger_name": "tf-test-build-source-trigger" + randomSuffix,
+		"generation":              1,
+		"object":                  "manifest.json",
+		"random_suffix":           randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"bucket":                  "mybucket-updated",
+		"cloudbuild_trigger_name": "tf-test-build-source-trigger" + randomSuffix,
+		"generation":              2,
+		"object":                  "manifest-updated.json",
+		"random_suffix":           randomSuffix,
+	}
+
+	context_5 := map[string]interface{}{
+		"bucket":                  "mybucket-updated",
+		"cloudbuild_trigger_name": "tf-test-build-source-trigger" + randomSuffix,
+		"generation":              nil,
+		"object":                  "manifest-updated.json",
+		"random_suffix":           randomSuffix,
+	}
+
+	context_6 := map[string]interface{}{
+		"cloudbuild_trigger_name": "tf-test-build-source-trigger" + randomSuffix,
+		"dir":                     "src",
+		"repository":              "projects/my-project/locations/us-central1/connections/my-conn/repositories/my-repo",
+		"revision":                "main",
+		"random_suffix":           randomSuffix,
+	}
+
+	context_7 := map[string]interface{}{
+		"cloudbuild_trigger_name": "tf-test-build-source-trigger" + randomSuffix,
+		"dir":                     "app",
+		"repository":              "projects/my-project/locations/us-central1/connections/my-conn/repositories/my-repo-updated",
+		"revision":                "develop",
+		"random_suffix":           randomSuffix,
+	}
+
+	context_8 := map[string]interface{}{
+		"cloudbuild_trigger_name": "tf-test-build-source-trigger" + randomSuffix,
+		"dir":                     nil,
+		"repository":              "projects/my-project/locations/us-central1/connections/my-conn/repositories/my-repo-updated",
+		"revision":                "develop",
+		"random_suffix":           randomSuffix,
+	}
+
+	context_9 := map[string]interface{}{
+		"cloudbuild_trigger_name": "tf-test-build-source-trigger" + randomSuffix,
+		"dir":                     "src",
+		"git_repository_link":     "projects/my-project/locations/us-central1/connections/my-conn/gitRepositoryLinks/my-link",
+		"revision":                "main",
+		"random_suffix":           randomSuffix,
+	}
+
+	context_10 := map[string]interface{}{
+		"cloudbuild_trigger_name": "tf-test-build-source-trigger" + randomSuffix,
+		"dir":                     "app",
+		"git_repository_link":     "projects/my-project/locations/us-central1/connections/my-conn/gitRepositoryLinks/my-link-updated",
+		"revision":                "develop",
+		"random_suffix":           randomSuffix,
+	}
+
+	context_11 := map[string]interface{}{
+		"cloudbuild_trigger_name": "tf-test-build-source-trigger" + randomSuffix,
+		"source_fetcher":          "GSUTIL",
+		"random_suffix":           randomSuffix,
+	}
+
+	context_12 := map[string]interface{}{
+		"cloudbuild_trigger_name": "tf-test-build-source-trigger" + randomSuffix,
+		"source_fetcher":          "GCS_FETCHER",
+		"random_suffix":           randomSuffix,
+	}
+
+	context_13 := map[string]interface{}{
+		"cloudbuild_trigger_name": "tf-test-build-source-trigger" + randomSuffix,
+		"source_fetcher":          nil,
+		"random_suffix":           randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCloudBuildTriggerDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildSourceGitExample(context),
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildSourceGitExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-source-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildSourceGitExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-source-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildSourceManifestExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-source-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildSourceManifestExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-source-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildSourceManifestExample(context_5),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-source-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildSourceConnectedRepoExample(context_6),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-source-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildSourceConnectedRepoExample(context_7),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-source-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildSourceConnectedRepoExample(context_8),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-source-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildSourceDevConnectExample(context_9),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-source-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildSourceDevConnectExample(context_10),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-source-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildSourceExample(context_11),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-source-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildSourceExample(context_12),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-source-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildSourceExample(context_13),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-source-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-source-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCloudBuildTrigger_cloudbuildTriggerBuildSourceGitExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloudbuild_trigger" "build-source-trigger" {
+  name     = "%{cloudbuild_trigger_name}"
+  location = "us-central1"
+
+  build {
+    step {
+      name = "gcr.io/cloud-builders/gcloud"
+      args = ["version"]
+    }
+
+    source {
+      git_source {
+        url      = "%{url}"
+        dir      = "%{dir}"
+        revision = "%{revision}"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccCloudBuildTrigger_cloudbuildTriggerBuildSourceManifestExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloudbuild_trigger" "build-source-trigger" {
+  name     = "%{cloudbuild_trigger_name}"
+  location = "us-central1"
+
+  build {
+    step {
+      name = "gcr.io/cloud-builders/gcloud"
+      args = ["version"]
+    }
+
+    source {
+      storage_source_manifest {
+        bucket     = "%{bucket}"
+        object     = "%{object}"
+        generation = "%{generation}"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccCloudBuildTrigger_cloudbuildTriggerBuildSourceConnectedRepoExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloudbuild_trigger" "build-source-trigger" {
+  name     = "%{cloudbuild_trigger_name}"
+  location = "us-central1"
+
+  build {
+    step {
+      name = "gcr.io/cloud-builders/gcloud"
+      args = ["version"]
+    }
+
+    source {
+      connected_repository {
+        repository = "%{repository}"
+        revision   = "%{revision}"
+        dir        = "%{dir}"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccCloudBuildTrigger_cloudbuildTriggerBuildSourceDevConnectExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloudbuild_trigger" "build-source-trigger" {
+  name     = "%{cloudbuild_trigger_name}"
+  location = "us-central1"
+
+  build {
+    step {
+      name = "gcr.io/cloud-builders/gcloud"
+      args = ["version"]
+    }
+
+    source {
+      developer_connect_config {
+        git_repository_link = "%{git_repository_link}"
+        dir                 = "%{dir}"
+        revision            = "%{revision}"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccCloudBuildTrigger_cloudbuildTriggerBuildSourceExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloudbuild_trigger" "build-source-trigger" {
+  name     = "%{cloudbuild_trigger_name}"
+  location = "us-central1"
+
+  build {
+    step {
+      name = "gcr.io/cloud-builders/gcloud"
+      args = ["version"]
+    }
+
+    source {
+      storage_source {
+        bucket         = "mybucket"
+        object         = "source_code.tar.gz"
+        source_fetcher = "%{source_fetcher}"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccCloudBuildTrigger_cloudbuildTriggerBuildDependenciesExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"artifact_dest_path":      "deps/artifact",
+		"artifact_resource":       "projects/my-project/locations/us-central1/repositories/my-repo/packages/my-pkg/versions/v1",
+		"cloudbuild_trigger_name": "tf-test-build-dependencies-trigger" + randomSuffix,
+		"dc_dest_path":            "deps/dc-repo",
+		"dc_link":                 "projects/my-project/locations/us-central1/connections/my-conn/gitRepositoryLinks/my-link",
+		"dc_revision":             "main",
+		"git_depth":               5,
+		"git_dest_path":           "deps/repo",
+		"git_fetch_tags":          true,
+		"git_recurse_submodules":  true,
+		"git_revision":            "main",
+		"git_url":                 "https://github.com/myorg/myrepo.git",
+		"random_suffix":           randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"artifact_dest_path":      "deps/artifact-updated",
+		"artifact_resource":       "projects/my-project/locations/us-central1/repositories/my-repo/packages/my-pkg/versions/v2",
+		"cloudbuild_trigger_name": "tf-test-build-dependencies-trigger" + randomSuffix,
+		"dc_dest_path":            "deps/dc-repo-updated",
+		"dc_link":                 "projects/my-project/locations/us-central1/connections/my-conn/gitRepositoryLinks/my-link-updated",
+		"dc_revision":             "develop",
+		"git_depth":               -1,
+		"git_dest_path":           "deps/repo-updated",
+		"git_fetch_tags":          false,
+		"git_recurse_submodules":  false,
+		"git_revision":            "develop",
+		"git_url":                 "https://github.com/myorg/myrepo-updated.git",
+		"random_suffix":           randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"artifact_dest_path":      "deps/artifact-updated",
+		"artifact_resource":       "projects/my-project/locations/us-central1/repositories/my-repo/packages/my-pkg/versions/v2",
+		"cloudbuild_trigger_name": "tf-test-build-dependencies-trigger" + randomSuffix,
+		"dc_dest_path":            "deps/dc-repo-updated",
+		"dc_link":                 "projects/my-project/locations/us-central1/connections/my-conn/gitRepositoryLinks/my-link-updated",
+		"dc_revision":             "develop",
+		"git_depth":               -1,
+		"git_dest_path":           "deps/repo-updated",
+		"git_fetch_tags":          true,
+		"git_recurse_submodules":  true,
+		"git_revision":            "develop",
+		"git_url":                 "https://github.com/myorg/myrepo-updated.git",
+		"random_suffix":           randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"cloudbuild_trigger_name": "tf-test-build-dependencies-trigger" + randomSuffix,
+		"dest_path":               "deps/dc-repo-updated",
+		"developer_connect":       "projects/my-project/locations/us-central1/connections/my-conn/gitRepositoryLinks/my-link-updated",
+		"revision":                "develop",
+		"url":                     nil,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"cloudbuild_trigger_name": "tf-test-build-dependencies-trigger" + randomSuffix,
+		"dest_path":               "deps/repo-updated",
+		"developer_connect":       nil,
+		"revision":                "develop",
+		"url":                     "https://github.com/myorg/myrepo-updated.git",
+		"random_suffix":           randomSuffix,
+	}
+
+	context_5 := map[string]interface{}{
+		"cloudbuild_trigger_name": "tf-test-build-dependencies-trigger" + randomSuffix,
+		"dep_empty":               true,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_6 := map[string]interface{}{
+		"cloudbuild_trigger_name": "tf-test-build-dependencies-trigger" + randomSuffix,
+		"dep_empty":               false,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_7 := map[string]interface{}{
+		"cloudbuild_trigger_name": "tf-test-build-dependencies-trigger" + randomSuffix,
+		"dep_empty":               true,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_8 := map[string]interface{}{
+		"cloudbuild_trigger_name": "tf-test-build-dependencies-trigger" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_9 := map[string]interface{}{
+		"cloudbuild_trigger_name": "tf-test-build-dependencies-trigger" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCloudBuildTriggerDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildDependenciesExample(context),
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-dependencies-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-dependencies-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildDependenciesExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-dependencies-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-dependencies-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-dependencies-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildDependenciesExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-dependencies-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-dependencies-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-dependencies-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildDependenciesGitExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-dependencies-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-dependencies-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-dependencies-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildDependenciesGitExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-dependencies-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-dependencies-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-dependencies-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildDependenciesEmptyExample(context_5),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-dependencies-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-dependencies-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-dependencies-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildDependenciesEmptyExample(context_6),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-dependencies-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-dependencies-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-dependencies-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildDependenciesEmptyExample(context_7),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-dependencies-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-dependencies-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-dependencies-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildDependenciesGenericExample(context_8),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-dependencies-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-dependencies-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-dependencies-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildMinimalExample(context_9),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-dependencies-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-dependencies-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-dependencies-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCloudBuildTrigger_cloudbuildTriggerBuildDependenciesExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloudbuild_trigger" "build-dependencies-trigger" {
+  name     = "%{cloudbuild_trigger_name}"
+  location = "us-central1"
+
+  build {
+    step {
+      name = "gcr.io/cloud-builders/gcloud"
+      args = ["version"]
+    }
+
+    dependencies {
+      git_source {
+        repository {
+          url = "%{git_url}"
+        }
+        revision           = "%{git_revision}"
+        dest_path          = "%{git_dest_path}"
+        depth              = %{git_depth}
+        recurse_submodules = %{git_recurse_submodules}
+        fetch_tags         = %{git_fetch_tags}
+      }
+    }
+
+    dependencies {
+      git_source {
+        repository {
+          developer_connect = "%{dc_link}"
+        }
+        revision  = "%{dc_revision}"
+        dest_path = "%{dc_dest_path}"
+      }
+    }
+
+    dependencies {
+      generic_artifact {
+        resource  = "%{artifact_resource}"
+        dest_path = "%{artifact_dest_path}"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccCloudBuildTrigger_cloudbuildTriggerBuildDependenciesGitExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloudbuild_trigger" "build-dependencies-trigger" {
+  name     = "%{cloudbuild_trigger_name}"
+  location = "us-central1"
+
+  build {
+    step {
+      name = "gcr.io/cloud-builders/gcloud"
+      args = ["version"]
+    }
+
+    dependencies {
+      git_source {
+        repository {
+          url               = "%{url}"
+          developer_connect = "%{developer_connect}"
+        }
+        revision  = "%{revision}"
+        dest_path = "%{dest_path}"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccCloudBuildTrigger_cloudbuildTriggerBuildDependenciesEmptyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloudbuild_trigger" "build-dependencies-trigger" {
+  name     = "%{cloudbuild_trigger_name}"
+  location = "us-central1"
+
+  build {
+    step {
+      name = "gcr.io/cloud-builders/gcloud"
+      args = ["version"]
+    }
+
+    dependencies {
+      empty = %{dep_empty}
+    }
+  }
+}
+`, context)
+}
+
+func testAccCloudBuildTrigger_cloudbuildTriggerBuildDependenciesGenericExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloudbuild_trigger" "build-dependencies-trigger" {
+  name     = "%{cloudbuild_trigger_name}"
+  location = "us-central1"
+
+  build {
+    step {
+      name = "gcr.io/cloud-builders/gcloud"
+      args = ["version"]
+    }
+
+    dependencies {
+      generic_artifact {
+        resource  = "projects/my-project/locations/us-central1/repositories/my-repo/packages/my-pkg/versions/v1"
+        dest_path = "deps/artifact"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccCloudBuildTrigger_cloudbuildTriggerBuildMinimalExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloudbuild_trigger" "build-dependencies-trigger" {
+  name     = "%{cloudbuild_trigger_name}"
+  location = "us-central1"
+
+  build {
+    step {
+      name = "gcr.io/cloud-builders/gcloud"
+      args = ["version"]
+    }
+  }
+}
+`, context)
+}
+
+func TestAccCloudBuildTrigger_cloudbuildTriggerBuildArtifactsConfigExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cloudbuild_trigger_name":   "tf-test-build-artifacts-config-trigger" + randomSuffix,
+		"generic_folder":            "/workspace/dist",
+		"generic_registry_path":     "projects/my-project/locations/us-central1/repositories/my-repo/packages/my-pkg/versions/v1",
+		"go_module_path":            "example.com/foo/v1",
+		"go_module_version":         "v1.0.0",
+		"go_repo_location":          "us-central1",
+		"go_repo_name":              "my-go-repo",
+		"go_repo_project_id":        "my-project",
+		"go_source_path":            "./pkg",
+		"inline_env_val":            "ZW5jcnlwdGVkLXBhc3N3b3JkCg==",
+		"inline_kms_key_name":       "projects/my-project/locations/global/keyRings/my-keyring/cryptoKeys/my-key",
+		"maven_deploy_folder":       "/workspace/my-app/target/",
+		"oci_file":                  "/workspace/my-image.tar",
+		"oci_registry_path":         "us-central1-docker.pkg.dev/my-project/my-repo/my-image",
+		"oci_tag":                   "v1.0.0",
+		"proxy_secret_version_name": "projects/my-project/secrets/my-proxy-secret/versions/1",
+		"service_account":           "projects/my-project/serviceAccounts/sa-1@my-project.iam.gserviceaccount.com",
+		"random_suffix":             randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"cloudbuild_trigger_name":   "tf-test-build-artifacts-config-trigger" + randomSuffix,
+		"generic_folder":            "/workspace/dist-updated",
+		"generic_registry_path":     "projects/my-project/locations/us-central1/repositories/my-repo/packages/my-pkg/versions/v2",
+		"go_module_path":            "example.com/foo/v2",
+		"go_module_version":         "v2.0.0",
+		"go_repo_location":          "us-east1",
+		"go_repo_name":              "my-go-repo-updated",
+		"go_repo_project_id":        "my-project-updated",
+		"go_source_path":            "./pkg-updated",
+		"inline_env_val":            "ZW5jcnlwdGVkLXBhc3N3b3JkLTIK",
+		"inline_kms_key_name":       "projects/my-project/locations/global/keyRings/my-keyring/cryptoKeys/my-key-updated",
+		"maven_deploy_folder":       "my-app/target-updated/",
+		"oci_file":                  "/workspace/my-image-updated.tar",
+		"oci_registry_path":         "us-central1-docker.pkg.dev/my-project/my-repo/my-image-updated",
+		"oci_tag":                   "v2.0.0",
+		"proxy_secret_version_name": "projects/my-project/secrets/my-proxy-secret/versions/2",
+		"service_account":           "projects/my-project/serviceAccounts/sa-2@my-project.iam.gserviceaccount.com",
+		"random_suffix":             randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"cloudbuild_trigger_name": "tf-test-build-artifacts-config-trigger" + randomSuffix,
+		"go_module_path":          nil,
+		"go_module_version":       nil,
+		"go_repo_location":        nil,
+		"go_repo_name":            "my-go-repo-updated",
+		"go_repo_project_id":      nil,
+		"go_source_path":          nil,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"cloudbuild_trigger_name": "tf-test-build-artifacts-config-trigger" + randomSuffix,
+		"go_module_path":          "example.com/foo/v2",
+		"go_repo_name":            nil,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"cloudbuild_trigger_name": "tf-test-build-artifacts-config-trigger" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCloudBuildTriggerDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildArtifactsConfigExample(context),
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-artifacts-config-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-artifacts-config-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildArtifactsConfigExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-artifacts-config-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-artifacts-config-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-artifacts-config-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildArtifactsConfigUnsetNestedExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-artifacts-config-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-artifacts-config-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-artifacts-config-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildArtifactsConfigUnsetOciExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-artifacts-config-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-artifacts-config-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-artifacts-config-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudBuildTrigger_cloudbuildTriggerBuildArtifactsConfigUnsetGoModulesExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuild_trigger.build-artifacts-config-trigger", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloudbuild_trigger.build-artifacts-config-trigger",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloudbuild_trigger.build-artifacts-config-trigger",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCloudBuildTrigger_cloudbuildTriggerBuildArtifactsConfigExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloudbuild_trigger" "build-artifacts-config-trigger" {
+  name     = "%{cloudbuild_trigger_name}"
+  location = "us-central1"
+
+  build {
+    step {
+      name       = "gcr.io/cloud-builders/gcloud"
+      args       = ["version"]
+      secret_env = ["MY_INLINE_SECRET"]
+    }
+
+    service_account = "%{service_account}"
+
+    git_config {
+      http {
+        proxy_secret_version_name = "%{proxy_secret_version_name}"
+      }
+    }
+
+    available_secrets {
+      inline {
+        kms_key_name = "%{inline_kms_key_name}"
+        env_map = {
+          MY_INLINE_SECRET = "%{inline_env_val}"
+        }
+      }
+    }
+
+    artifacts {
+      generic_artifacts {
+        folder        = "%{generic_folder}"
+        registry_path = "%{generic_registry_path}"
+      }
+
+      go_modules {
+        repository_name       = "%{go_repo_name}"
+        repository_location   = "%{go_repo_location}"
+        repository_project_id = "%{go_repo_project_id}"
+        source_path           = "%{go_source_path}"
+        module_path           = "%{go_module_path}"
+        module_version        = "%{go_module_version}"
+      }
+
+      maven_artifacts {
+        repository    = "https://us-central1-maven.pkg.dev/my-project/my-maven-repo"
+        deploy_folder = "%{maven_deploy_folder}"
+        artifact_id   = "my-app"
+        group_id      = "com.mycompany.app"
+        version       = "1.0"
+      }
+
+      oci {
+        file          = "%{oci_file}"
+        registry_path = "%{oci_registry_path}"
+        tags          = ["%{oci_tag}"]
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccCloudBuildTrigger_cloudbuildTriggerBuildArtifactsConfigUnsetNestedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloudbuild_trigger" "build-artifacts-config-trigger" {
+  name     = "%{cloudbuild_trigger_name}"
+  location = "us-central1"
+
+  build {
+    step {
+      name       = "gcr.io/cloud-builders/gcloud"
+      args       = ["version"]
+      secret_env = ["MY_SECRET"]
+    }
+
+    available_secrets {
+      secret_manager {
+        env          = "MY_SECRET"
+        version_name = "projects/my-project/secrets/my-secret/versions/latest"
+      }
+    }
+
+    artifacts {
+      go_modules {
+        repository_name       = "%{go_repo_name}"
+        repository_location   = "%{go_repo_location}"
+        repository_project_id = "%{go_repo_project_id}"
+        source_path           = "%{go_source_path}"
+        module_path           = "%{go_module_path}"
+        module_version        = "%{go_module_version}"
+      }
+
+      maven_artifacts {
+        repository  = "https://us-central1-maven.pkg.dev/my-project/my-maven-repo"
+        path        = "/workspace/my-app/target/my-app-1.0.jar"
+        artifact_id = "my-app"
+        group_id    = "com.mycompany.app"
+        version     = "1.0"
+      }
+
+      oci {
+        file          = "/workspace/my-image-updated.tar"
+        registry_path = "us-central1-docker.pkg.dev/my-project/my-repo/my-image-updated"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccCloudBuildTrigger_cloudbuildTriggerBuildArtifactsConfigUnsetOciExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloudbuild_trigger" "build-artifacts-config-trigger" {
+  name     = "%{cloudbuild_trigger_name}"
+  location = "us-central1"
+
+  build {
+    step {
+      name = "gcr.io/cloud-builders/gcloud"
+      args = ["version"]
+    }
+
+    artifacts {
+      go_modules {
+        repository_name = "%{go_repo_name}"
+        module_path     = "%{go_module_path}"
+      }
+
+      maven_artifacts {
+        repository  = "https://us-central1-maven.pkg.dev/my-project/my-maven-repo"
+        path        = "/workspace/my-app/target/my-app-1.0.jar"
+        artifact_id = "my-app"
+        group_id    = "com.mycompany.app"
+        version     = "1.0"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccCloudBuildTrigger_cloudbuildTriggerBuildArtifactsConfigUnsetGoModulesExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloudbuild_trigger" "build-artifacts-config-trigger" {
+  name     = "%{cloudbuild_trigger_name}"
+  location = "us-central1"
+
+  build {
+    step {
+      name = "gcr.io/cloud-builders/gcloud"
+      args = ["version"]
+    }
+
+    artifacts {
+      maven_artifacts {
+        repository  = "https://us-central1-maven.pkg.dev/my-project/my-maven-repo"
+        path        = "/workspace/my-app/target/my-app-1.0.jar"
+        artifact_id = "my-app"
+        group_id    = "com.mycompany.app"
+        version     = "1.0"
+      }
+    }
+  }
 }
 `, context)
 }
