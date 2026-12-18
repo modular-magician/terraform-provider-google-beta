@@ -147,10 +147,48 @@ func ResourceDataformRepository() *schema.Resource {
 				ForceNew:    true,
 				Description: `The repository's name.`,
 			},
+			"containing_folder": {
+				Type:     schema.TypeString,
+				Optional: true,
+				ForceNew: true,
+				Description: `The name of the containing folder of the repository.
+The field is immutable and it can be modified via a MoveRepository operation.
+Format: 'projects/*/locations/*/folders/*' or 'projects/*/locations/*/teamFolders/*'.`,
+			},
 			"display_name": {
 				Type:        schema.TypeString,
 				Optional:    true,
 				Description: `Optional. The repository's user-friendly name.`,
+			},
+			"end_user_auth_config": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `Includes configuration options for end user authentication.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"oauth_config": {
+							Type:        schema.TypeList,
+							Required:    true,
+							Description: `OAuth configuration for repository end user authentication.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"additional_oauth_scopes": {
+										Type:     schema.TypeList,
+										Required: true,
+										Description: `Additional OAuth scopes to use for BigQuery executions.
+Scopes always in use: 'https://www.googleapis.com/auth/bigquery'.`,
+										MinItems: 1,
+										Elem: &schema.Schema{
+											Type: schema.TypeString,
+										},
+									},
+								},
+							},
+						},
+					},
+				},
 			},
 			"git_remote_settings": {
 				Type:        schema.TypeList,
@@ -202,6 +240,12 @@ func ResourceDataformRepository() *schema.Resource {
 							},
 							ExactlyOneOf: []string{"git_remote_settings.0.authentication_token_secret_version", "git_remote_settings.0.git_repository_link", "git_remote_settings.0.ssh_authentication_config"},
 						},
+						"effective_default_branch": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `The Git remote's effective default branch name.
+This is the default branch name of the Git remote if it is set, otherwise it is 'main'.`,
+						},
 						"token_status": {
 							Type:        schema.TypeString,
 							Computed:    true,
@@ -244,6 +288,12 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 				Optional:    true,
 				Description: `The service account to run workflow invocations under.`,
 			},
+			"set_authenticated_user_admin": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				ForceNew:    true,
+				Description: `If set to true, the authenticated user will be granted the roles/dataform.admin role on the created repository.`,
+			},
 			"workspace_compilation_overrides": {
 				Type:        schema.TypeList,
 				Optional:    true,
@@ -269,11 +319,43 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 					},
 				},
 			},
+			"create_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The timestamp of when the repository was created.`,
+			},
+			"data_encryption_state": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `A data encryption state of a Git repository if this Repository is protected by a KMS key.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"kms_key_version_name": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The KMS key version name with which data of a resource is encrypted.`,
+						},
+					},
+				},
+			},
 			"effective_labels": {
 				Type:        schema.TypeMap,
 				Computed:    true,
 				Description: `All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.`,
 				Elem:        &schema.Schema{Type: schema.TypeString},
+			},
+			"internal_metadata": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `All the metadata information that is used internally to serve the resource.
+For example: timestamps, flags, status fields, etc. The format of this field is a JSON string.`,
+			},
+			"team_folder_name": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The resource name of the TeamFolder that this Repository is associated with.
+This should take the format: 'projects/{project}/locations/{location}/teamFolders/{teamFolder}'.
+If this is not set, the Repository is not associated with a TeamFolder.`,
 			},
 			"terraform_labels": {
 				Type:     schema.TypeMap,
@@ -348,6 +430,24 @@ func resourceDataformRepositoryCreate(d *schema.ResourceData, meta interface{}) 
 		return err
 	} else if v, ok := d.GetOkExists("kms_key_name"); !tpgresource.IsEmptyValue(reflect.ValueOf(kmsKeyNameProp)) && (ok || !reflect.DeepEqual(v, kmsKeyNameProp)) {
 		obj["kmsKeyName"] = kmsKeyNameProp
+	}
+	containingFolderProp, err := expandDataformRepositoryContainingFolder(d.Get("containing_folder"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("containing_folder"); !tpgresource.IsEmptyValue(reflect.ValueOf(containingFolderProp)) && (ok || !reflect.DeepEqual(v, containingFolderProp)) {
+		obj["containingFolder"] = containingFolderProp
+	}
+	endUserAuthConfigProp, err := expandDataformRepositoryEndUserAuthConfig(d.Get("end_user_auth_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("end_user_auth_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(endUserAuthConfigProp)) && (ok || !reflect.DeepEqual(v, endUserAuthConfigProp)) {
+		obj["endUserAuthConfig"] = endUserAuthConfigProp
+	}
+	setAuthenticatedUserAdminProp, err := expandDataformRepositorySetAuthenticatedUserAdmin(d.Get("set_authenticated_user_admin"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("set_authenticated_user_admin"); !tpgresource.IsEmptyValue(reflect.ValueOf(setAuthenticatedUserAdminProp)) && (ok || !reflect.DeepEqual(v, setAuthenticatedUserAdminProp)) {
+		obj["setAuthenticatedUserAdmin"] = setAuthenticatedUserAdminProp
 	}
 	effectiveLabelsProp, err := expandDataformRepositoryEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
@@ -605,6 +705,12 @@ func resourceDataformRepositoryUpdate(d *schema.ResourceData, meta interface{}) 
 	} else if v, ok := d.GetOkExists("kms_key_name"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, kmsKeyNameProp)) {
 		obj["kmsKeyName"] = kmsKeyNameProp
 	}
+	endUserAuthConfigProp, err := expandDataformRepositoryEndUserAuthConfig(d.Get("end_user_auth_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("end_user_auth_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, endUserAuthConfigProp)) {
+		obj["endUserAuthConfig"] = endUserAuthConfigProp
+	}
 	effectiveLabelsProp, err := expandDataformRepositoryEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
 		return err
@@ -752,6 +858,8 @@ func flattenDataformRepositoryGitRemoteSettings(v interface{}, d *schema.Resourc
 		flattenDataformRepositoryGitRemoteSettingsUrl(original["url"], d, config)
 	transformed["default_branch"] =
 		flattenDataformRepositoryGitRemoteSettingsDefaultBranch(original["defaultBranch"], d, config)
+	transformed["effective_default_branch"] =
+		flattenDataformRepositoryGitRemoteSettingsEffectiveDefaultBranch(original["effectiveDefaultBranch"], d, config)
 	transformed["authentication_token_secret_version"] =
 		flattenDataformRepositoryGitRemoteSettingsAuthenticationTokenSecretVersion(original["authenticationTokenSecretVersion"], d, config)
 	transformed["ssh_authentication_config"] =
@@ -767,6 +875,10 @@ func flattenDataformRepositoryGitRemoteSettingsUrl(v interface{}, d *schema.Reso
 }
 
 func flattenDataformRepositoryGitRemoteSettingsDefaultBranch(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataformRepositoryGitRemoteSettingsEffectiveDefaultBranch(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -865,6 +977,69 @@ func flattenDataformRepositoryLabels(v interface{}, d *schema.ResourceData, conf
 	return transformed
 }
 
+func flattenDataformRepositoryContainingFolder(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataformRepositoryCreateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataformRepositoryDataEncryptionState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["kms_key_version_name"] =
+		flattenDataformRepositoryDataEncryptionStateKmsKeyVersionName(original["kmsKeyVersionName"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDataformRepositoryDataEncryptionStateKmsKeyVersionName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataformRepositoryEndUserAuthConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["oauth_config"] =
+		flattenDataformRepositoryEndUserAuthConfigOauthConfig(original["oauthConfig"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDataformRepositoryEndUserAuthConfigOauthConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["additional_oauth_scopes"] =
+		flattenDataformRepositoryEndUserAuthConfigOauthConfigAdditionalOauthScopes(original["additionalOauthScopes"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDataformRepositoryEndUserAuthConfigOauthConfigAdditionalOauthScopes(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataformRepositoryInternalMetadata(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataformRepositoryTeamFolderName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenDataformRepositoryTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -914,6 +1089,13 @@ func expandDataformRepositoryGitRemoteSettings(v interface{}, d tpgresource.Terr
 		transformed["defaultBranch"] = transformedDefaultBranch
 	}
 
+	transformedEffectiveDefaultBranch, err := expandDataformRepositoryGitRemoteSettingsEffectiveDefaultBranch(original["effective_default_branch"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEffectiveDefaultBranch); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["effectiveDefaultBranch"] = transformedEffectiveDefaultBranch
+	}
+
 	transformedAuthenticationTokenSecretVersion, err := expandDataformRepositoryGitRemoteSettingsAuthenticationTokenSecretVersion(original["authentication_token_secret_version"], d, config)
 	if err != nil {
 		return nil, err
@@ -950,6 +1132,10 @@ func expandDataformRepositoryGitRemoteSettingsUrl(v interface{}, d tpgresource.T
 }
 
 func expandDataformRepositoryGitRemoteSettingsDefaultBranch(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDataformRepositoryGitRemoteSettingsEffectiveDefaultBranch(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1066,6 +1252,62 @@ func expandDataformRepositoryKmsKeyName(v interface{}, d tpgresource.TerraformRe
 	return v, nil
 }
 
+func expandDataformRepositoryContainingFolder(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDataformRepositoryEndUserAuthConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedOauthConfig, err := expandDataformRepositoryEndUserAuthConfigOauthConfig(original["oauth_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedOauthConfig); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["oauthConfig"] = transformedOauthConfig
+	}
+
+	return transformed, nil
+}
+
+func expandDataformRepositoryEndUserAuthConfigOauthConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedAdditionalOauthScopes, err := expandDataformRepositoryEndUserAuthConfigOauthConfigAdditionalOauthScopes(original["additional_oauth_scopes"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedAdditionalOauthScopes); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["additionalOauthScopes"] = transformedAdditionalOauthScopes
+	}
+
+	return transformed, nil
+}
+
+func expandDataformRepositoryEndUserAuthConfigOauthConfigAdditionalOauthScopes(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDataformRepositorySetAuthenticatedUserAdmin(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandDataformRepositoryEffectiveLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
 	if v == nil {
 		return map[string]string{}, nil
@@ -1102,6 +1344,24 @@ func ResourceDataformRepositoryFlatten(d *schema.ResourceData, meta interface{},
 		return fmt.Errorf("Error reading Repository: %s", err)
 	}
 	if err = d.Set("labels", flattenDataformRepositoryLabels(res["labels"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Repository: %s", err)
+	}
+	if err = d.Set("containing_folder", flattenDataformRepositoryContainingFolder(res["containingFolder"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Repository: %s", err)
+	}
+	if err = d.Set("create_time", flattenDataformRepositoryCreateTime(res["createTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Repository: %s", err)
+	}
+	if err = d.Set("data_encryption_state", flattenDataformRepositoryDataEncryptionState(res["dataEncryptionState"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Repository: %s", err)
+	}
+	if err = d.Set("end_user_auth_config", flattenDataformRepositoryEndUserAuthConfig(res["endUserAuthConfig"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Repository: %s", err)
+	}
+	if err = d.Set("internal_metadata", flattenDataformRepositoryInternalMetadata(res["internalMetadata"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Repository: %s", err)
+	}
+	if err = d.Set("team_folder_name", flattenDataformRepositoryTeamFolderName(res["teamFolderName"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Repository: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenDataformRepositoryTerraformLabels(res["labels"], d, config)); err != nil {
