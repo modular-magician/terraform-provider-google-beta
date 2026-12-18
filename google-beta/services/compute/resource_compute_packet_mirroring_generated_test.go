@@ -70,6 +70,8 @@ func TestAccComputePacketMirroring_computePacketMirroringFullExample(t *testing.
 		"random_suffix":   randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/packetMirrorings", compute.ComputePacketMirroringApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -190,7 +192,7 @@ func testAccCheckComputePacketMirroringDestroyProducer(t *testing.T) func(s *ter
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/packetMirrorings/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/packetMirrorings/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -202,11 +204,12 @@ func testAccCheckComputePacketMirroringDestroyProducer(t *testing.T) func(s *ter
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputePacketMirroringApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputePacketMirroring still exists at %s", url)
