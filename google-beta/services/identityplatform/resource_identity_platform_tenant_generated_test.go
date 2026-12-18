@@ -33,6 +33,7 @@ import (
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/identityplatform"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/recaptchaenterprise"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -114,6 +115,18 @@ func TestAccIdentityPlatformTenant_identityPlatformTenantAnonymousExample(t *tes
 		"random_suffix":         randomSuffix,
 	}
 
+	context_2 := map[string]interface{}{
+		"display_name":          "tf-test-anon-tenant",
+		"enable_anonymous_user": true,
+		"random_suffix":         randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"display_name":          "tf-test-anon-tenant",
+		"enable_anonymous_user": nil,
+		"random_suffix":         randomSuffix,
+	}
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -152,6 +165,44 @@ func TestAccIdentityPlatformTenant_identityPlatformTenantAnonymousExample(t *tes
 				ExpectNonEmptyPlan: true,
 				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
 			},
+			{
+				Config: testAccIdentityPlatformTenant_identityPlatformTenantAnonymousExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_identity_platform_tenant.tenant", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_identity_platform_tenant.tenant",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_identity_platform_tenant.tenant",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIdentityPlatformTenant_identityPlatformTenantAnonymousExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_identity_platform_tenant.tenant", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_identity_platform_tenant.tenant",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_identity_platform_tenant.tenant",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
 		},
 	})
 }
@@ -162,6 +213,403 @@ resource "google_identity_platform_tenant" "tenant" {
   display_name          = "%{display_name}"
   allow_password_signup = true
   enable_anonymous_user = %{enable_anonymous_user}
+}
+`, context)
+}
+
+func TestAccIdentityPlatformTenant_identityPlatformTenantRecaptchaExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"display_name":  "tf-test-recaptcha",
+		"ios_key_name":  "tf-test-recaptcha-ios-key" + randomSuffix,
+		"project":       BootstrapIdentityPlatformServiceAgent(t),
+		"web_key_name":  "tf-test-recaptcha-web-key" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"android_key_name": "tf-test-recaptcha-android-key" + randomSuffix,
+		"display_name":     "tf-test-recaptcha",
+		"ios_key_name":     "tf-test-recaptcha-ios-key" + randomSuffix,
+		"project":          BootstrapIdentityPlatformServiceAgent(t),
+		"web_key_name":     "tf-test-recaptcha-web-key" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"display_name":  "tf-test-recaptcha",
+		"project":       BootstrapIdentityPlatformServiceAgent(t),
+		"web_key_name":  "tf-test-recaptcha-web-key" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"display_name":  "tf-test-recaptcha",
+		"project":       BootstrapIdentityPlatformServiceAgent(t),
+		"web_key_name":  "tf-test-recaptcha-web-key" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"display_name":  "tf-test-recaptcha",
+		"project":       BootstrapIdentityPlatformServiceAgent(t),
+		"web_key_name":  "tf-test-recaptcha-web-key" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_5 := map[string]interface{}{
+		"display_name":  "tf-test-recaptcha",
+		"project":       BootstrapIdentityPlatformServiceAgent(t),
+		"web_key_name":  "tf-test-recaptcha-web-key" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckIdentityPlatformTenantDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccIdentityPlatformTenant_identityPlatformTenantRecaptchaExample(context),
+			},
+			{
+				ResourceName:      "google_identity_platform_tenant.tenant",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_identity_platform_tenant.tenant",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIdentityPlatformTenant_identityPlatformTenantRecaptchaUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_identity_platform_tenant.tenant", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_identity_platform_tenant.tenant",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_identity_platform_tenant.tenant",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIdentityPlatformTenant_identityPlatformTenantRecaptchaLeafUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_identity_platform_tenant.tenant", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_identity_platform_tenant.tenant",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_identity_platform_tenant.tenant",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIdentityPlatformTenant_identityPlatformTenantRecaptchaNestedUnsetExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_identity_platform_tenant.tenant", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_identity_platform_tenant.tenant",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_identity_platform_tenant.tenant",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIdentityPlatformTenant_identityPlatformTenantRecaptchaStateUnsetExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_identity_platform_tenant.tenant", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_identity_platform_tenant.tenant",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_identity_platform_tenant.tenant",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIdentityPlatformTenant_identityPlatformTenantRecaptchaUnsetExample(context_5),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_identity_platform_tenant.tenant", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_identity_platform_tenant.tenant",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_identity_platform_tenant.tenant",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccIdentityPlatformTenant_identityPlatformTenantRecaptchaExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_recaptcha_enterprise_key" "web" {
+  display_name = "%{web_key_name}"
+
+  web_settings {
+    integration_type  = "SCORE"
+    allow_all_domains = true
+  }
+}
+
+resource "google_recaptcha_enterprise_key" "ios" {
+  display_name = "%{ios_key_name}"
+
+  ios_settings {
+    allow_all_bundle_ids = true
+  }
+}
+
+resource "google_identity_platform_tenant" "tenant" {
+  project               = "%{project}"
+  display_name          = "%{display_name}"
+  allow_password_signup = true
+
+  recaptcha_config {
+    email_password_enforcement_state = "AUDIT"
+    phone_enforcement_state          = "ENFORCE"
+    use_account_defender             = true
+    use_sms_bot_score                = true
+    use_sms_toll_fraud_protection    = true
+
+    managed_rules {
+      end_score = 0.3
+      action    = "BLOCK"
+    }
+
+    toll_fraud_managed_rules {
+      start_score = 0.7
+      action      = "BLOCK"
+    }
+
+    recaptcha_keys {
+      key  = google_recaptcha_enterprise_key.web.id
+      type = "WEB"
+    }
+
+    recaptcha_keys {
+      key  = google_recaptcha_enterprise_key.ios.id
+      type = "IOS"
+    }
+  }
+}
+`, context)
+}
+
+func testAccIdentityPlatformTenant_identityPlatformTenantRecaptchaUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_recaptcha_enterprise_key" "web" {
+  display_name = "%{web_key_name}"
+
+  web_settings {
+    integration_type  = "SCORE"
+    allow_all_domains = true
+  }
+}
+
+resource "google_recaptcha_enterprise_key" "ios" {
+  display_name = "%{ios_key_name}"
+
+  ios_settings {
+    allow_all_bundle_ids = true
+  }
+}
+
+resource "google_recaptcha_enterprise_key" "android" {
+  display_name = "%{android_key_name}"
+
+  android_settings {
+    allow_all_package_names = true
+  }
+}
+
+resource "google_identity_platform_tenant" "tenant" {
+  project               = "%{project}"
+  display_name          = "%{display_name}"
+  allow_password_signup = true
+
+  recaptcha_config {
+    email_password_enforcement_state = "ENFORCE"
+    phone_enforcement_state          = "ENFORCE"
+    use_account_defender             = false
+    use_sms_bot_score                = false
+    use_sms_toll_fraud_protection    = true
+
+    managed_rules {
+      end_score = 0.0
+      action    = "BLOCK"
+    }
+
+    toll_fraud_managed_rules {
+      start_score = 0.0
+      action      = "BLOCK"
+    }
+
+    recaptcha_keys {
+      key  = google_recaptcha_enterprise_key.web.id
+      type = "WEB"
+    }
+
+    recaptcha_keys {
+      key  = google_recaptcha_enterprise_key.android.id
+      type = "ANDROID"
+    }
+  }
+}
+`, context)
+}
+
+func testAccIdentityPlatformTenant_identityPlatformTenantRecaptchaLeafUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_recaptcha_enterprise_key" "web" {
+  display_name = "%{web_key_name}"
+
+  web_settings {
+    integration_type  = "SCORE"
+    allow_all_domains = true
+  }
+}
+
+resource "google_identity_platform_tenant" "tenant" {
+  project               = "%{project}"
+  display_name          = "%{display_name}"
+  allow_password_signup = true
+
+  recaptcha_config {
+    phone_enforcement_state       = "ENFORCE"
+    use_sms_bot_score             = true
+    use_sms_toll_fraud_protection = false
+
+    managed_rules {
+      action = "BLOCK"
+    }
+
+    toll_fraud_managed_rules {
+      action = "BLOCK"
+    }
+
+    recaptcha_keys {
+      key  = google_recaptcha_enterprise_key.web.id
+      type = "WEB"
+    }
+  }
+}
+`, context)
+}
+
+func testAccIdentityPlatformTenant_identityPlatformTenantRecaptchaNestedUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_recaptcha_enterprise_key" "web" {
+  display_name = "%{web_key_name}"
+
+  web_settings {
+    integration_type  = "SCORE"
+    allow_all_domains = true
+  }
+}
+
+resource "google_identity_platform_tenant" "tenant" {
+  project               = "%{project}"
+  display_name          = "%{display_name}"
+  allow_password_signup = true
+
+  recaptcha_config {
+    phone_enforcement_state = "OFF"
+
+    recaptcha_keys {
+      key  = google_recaptcha_enterprise_key.web.id
+      type = "WEB"
+    }
+  }
+}
+`, context)
+}
+
+func testAccIdentityPlatformTenant_identityPlatformTenantRecaptchaStateUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_recaptcha_enterprise_key" "web" {
+  display_name = "%{web_key_name}"
+
+  web_settings {
+    integration_type  = "SCORE"
+    allow_all_domains = true
+  }
+}
+
+resource "google_identity_platform_tenant" "tenant" {
+  project               = "%{project}"
+  display_name          = "%{display_name}"
+  allow_password_signup = true
+
+  recaptcha_config {
+    recaptcha_keys {
+      key  = google_recaptcha_enterprise_key.web.id
+      type = "WEB"
+    }
+  }
+}
+`, context)
+}
+
+func testAccIdentityPlatformTenant_identityPlatformTenantRecaptchaUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_recaptcha_enterprise_key" "web" {
+  display_name = "%{web_key_name}"
+
+  web_settings {
+    integration_type  = "SCORE"
+    allow_all_domains = true
+  }
+}
+
+resource "google_identity_platform_tenant" "tenant" {
+  project               = "%{project}"
+  display_name          = "%{display_name}"
+  allow_password_signup = true
 }
 `, context)
 }
