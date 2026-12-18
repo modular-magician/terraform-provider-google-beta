@@ -131,8 +131,22 @@ The following arguments are supported:
 In addition to the arguments listed above, the following computed attributes are exported:
 
 * `id` - an identifier for the resource with format `projects/{{project}}/instances/{{instance}}/databases/{{name}}`
+
+* `sqlserver_database_details` -
+  Represents a SQL Server database on the Cloud SQL instance.
+  Structure is [documented below](#nested_sqlserver_database_details).
 * `self_link` - The URI of the created resource.
 
+
+<a name="nested_sqlserver_database_details"></a>The `sqlserver_database_details` block contains:
+
+* `compatibility_level` -
+  (Output)
+  The version of SQL Server with which the database is to be made compatible.
+
+* `recovery_model` -
+  (Output)
+  The recovery model of a SQL Server database.
 
 ## Timeouts
 
