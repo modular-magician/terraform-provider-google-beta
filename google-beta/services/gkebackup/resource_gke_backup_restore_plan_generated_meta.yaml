@@ -34,6 +34,12 @@ fields:
     - api_field: restoreConfig.selectedApplications.namespacedNames.name
     - api_field: restoreConfig.selectedApplications.namespacedNames.namespace
     - api_field: restoreConfig.selectedNamespaces.namespaces
+    - api_field: restoreConfig.substitutionRules.newValue
+    - api_field: restoreConfig.substitutionRules.originalValuePattern
+    - api_field: restoreConfig.substitutionRules.targetGroupKinds.resourceGroup
+    - api_field: restoreConfig.substitutionRules.targetGroupKinds.resourceKind
+    - api_field: restoreConfig.substitutionRules.targetJsonPath
+    - api_field: restoreConfig.substitutionRules.targetNamespaces
     - api_field: restoreConfig.transformationRules.description
     - api_field: restoreConfig.transformationRules.fieldActions.fromPath
     - api_field: restoreConfig.transformationRules.fieldActions.op
