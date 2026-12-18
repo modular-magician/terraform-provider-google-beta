@@ -42,6 +42,7 @@ func init() {
 	s.Dependencies = []string{
 		"google_vmwareengine_private_cloud",
 		"google_vmwareengine_network_policy",
+		"google_vmwareengine_private_connection",
 	}
 
 	// Register the sweeper
