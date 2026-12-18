@@ -181,6 +181,65 @@ func ResourceIdentityPlatformTenantDefaultSupportedIdpConfig() *schema.Resource 
 				ForceNew:    true,
 				Description: `The name of the tenant where this DefaultSupportedIdpConfig resource exists`,
 			},
+			"apple_sign_in_config": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `Additional config for Sign in with Apple. Only valid when 'idp_id' is 'apple.com'.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"bundle_ids": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `A list of Bundle IDs usable by this tenant.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
+						"code_flow_config": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `Additional config for Apple code flow.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"key_id": {
+										Type:        schema.TypeString,
+										Required:    true,
+										Description: `Key ID for the private key.`,
+									},
+									"team_id": {
+										Type:        schema.TypeString,
+										Required:    true,
+										Description: `Apple Developer Team ID.`,
+									},
+									"private_key": {
+										Type:         schema.TypeString,
+										Optional:     true,
+										Description:  `Private key used for signing the client secret JWT.`,
+										Sensitive:    true,
+										ExactlyOneOf: []string{"apple_sign_in_config.0.code_flow_config.0.private_key", "apple_sign_in_config.0.code_flow_config.0.private_key_wo"},
+									},
+									"private_key_wo": {
+										Type:         schema.TypeString,
+										Optional:     true,
+										Description:  `Private key used for signing the client secret JWT.`,
+										WriteOnly:    true,
+										ExactlyOneOf: []string{"apple_sign_in_config.0.code_flow_config.0.private_key", "apple_sign_in_config.0.code_flow_config.0.private_key_wo"},
+										RequiredWith: []string{"apple_sign_in_config.0.code_flow_config.0.private_key_wo_version"},
+									},
+									"private_key_wo_version": {
+										Type:         schema.TypeString,
+										Optional:     true,
+										Description:  `Triggers update of 'private_key_wo' write-only. Increment this value when an update to 'private_key_wo' is needed. For more info see [updating write-only arguments](/docs/providers/google/guides/using_write_only_arguments.html#updating-write-only-arguments)`,
+										RequiredWith: []string{"apple_sign_in_config.0.code_flow_config.0.private_key_wo"},
+									},
+								},
+							},
+						},
+					},
+				},
+			},
 			"enabled": {
 				Type:        schema.TypeBool,
 				Optional:    true,
@@ -239,6 +298,12 @@ func resourceIdentityPlatformTenantDefaultSupportedIdpConfigCreate(d *schema.Res
 		return err
 	} else if v, ok := d.GetOkExists("enabled"); !tpgresource.IsEmptyValue(reflect.ValueOf(enabledProp)) && (ok || !reflect.DeepEqual(v, enabledProp)) {
 		obj["enabled"] = enabledProp
+	}
+	appleSignInConfigProp, err := expandIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfig(d.Get("apple_sign_in_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("apple_sign_in_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(appleSignInConfigProp)) && (ok || !reflect.DeepEqual(v, appleSignInConfigProp)) {
+		obj["appleSignInConfig"] = appleSignInConfigProp
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/tenants/{{tenant}}/defaultSupportedIdpConfigs?idpId={{idp_id}}")
@@ -464,6 +529,12 @@ func resourceIdentityPlatformTenantDefaultSupportedIdpConfigUpdate(d *schema.Res
 	} else if v, ok := d.GetOkExists("enabled"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, enabledProp)) {
 		obj["enabled"] = enabledProp
 	}
+	appleSignInConfigProp, err := expandIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfig(d.Get("apple_sign_in_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("apple_sign_in_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, appleSignInConfigProp)) {
+		obj["appleSignInConfig"] = appleSignInConfigProp
+	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/tenants/{{tenant}}/defaultSupportedIdpConfigs/{{idp_id}}")
 	if err != nil {
@@ -484,6 +555,10 @@ func resourceIdentityPlatformTenantDefaultSupportedIdpConfigUpdate(d *schema.Res
 
 	if d.HasChange("enabled") {
 		updateMask = append(updateMask, "enabled")
+	}
+
+	if d.HasChange("apple_sign_in_config") {
+		updateMask = append(updateMask, "appleSignInConfig")
 	}
 	// updateMask is a URL parameter but not present in the schema, so ReplaceVars
 	// won't set it
@@ -611,6 +686,60 @@ func flattenIdentityPlatformTenantDefaultSupportedIdpConfigEnabled(v interface{}
 	return v
 }
 
+func flattenIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["bundle_ids"] =
+		flattenIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfigBundleIds(original["bundleIds"], d, config)
+	transformed["code_flow_config"] =
+		flattenIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfigCodeFlowConfig(original["codeFlowConfig"], d, config)
+	return []interface{}{transformed}
+}
+func flattenIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfigBundleIds(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfigCodeFlowConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["key_id"] =
+		flattenIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfigCodeFlowConfigKeyId(original["keyId"], d, config)
+	transformed["private_key"] =
+		flattenIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfigCodeFlowConfigPrivateKey(original["privateKey"], d, config)
+	transformed["team_id"] =
+		flattenIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfigCodeFlowConfigTeamId(original["teamId"], d, config)
+	transformed["private_key_wo_version"] =
+		flattenIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfigCodeFlowConfigPrivateKeyWoVersion(original["privateKeyWoVersion"], d, config)
+	return []interface{}{transformed}
+}
+func flattenIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfigCodeFlowConfigKeyId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfigCodeFlowConfigPrivateKey(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return d.Get("apple_sign_in_config.0.code_flow_config.0.private_key")
+}
+
+func flattenIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfigCodeFlowConfigTeamId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfigCodeFlowConfigPrivateKeyWoVersion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return d.Get("apple_sign_in_config.0.code_flow_config.0.private_key_wo_version")
+}
+
 func expandIdentityPlatformTenantDefaultSupportedIdpConfigClientId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -620,6 +749,102 @@ func expandIdentityPlatformTenantDefaultSupportedIdpConfigClientSecret(v interfa
 }
 
 func expandIdentityPlatformTenantDefaultSupportedIdpConfigEnabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedBundleIds, err := expandIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfigBundleIds(original["bundle_ids"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedBundleIds); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["bundleIds"] = transformedBundleIds
+	}
+
+	transformedCodeFlowConfig, err := expandIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfigCodeFlowConfig(original["code_flow_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCodeFlowConfig); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["codeFlowConfig"] = transformedCodeFlowConfig
+	}
+
+	return transformed, nil
+}
+
+func expandIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfigBundleIds(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfigCodeFlowConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedKeyId, err := expandIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfigCodeFlowConfigKeyId(original["key_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedKeyId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["keyId"] = transformedKeyId
+	}
+
+	transformedPrivateKey, err := expandIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfigCodeFlowConfigPrivateKey(original["private_key"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPrivateKey); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["privateKey"] = transformedPrivateKey
+	}
+
+	transformedTeamId, err := expandIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfigCodeFlowConfigTeamId(original["team_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTeamId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["teamId"] = transformedTeamId
+	}
+
+	transformedPrivateKeyWo, err := expandIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfigCodeFlowConfigPrivateKeyWo(tpgresource.GetRawConfigAttributeAsString(d.(*schema.ResourceData), "apple_sign_in_config.0.code_flow_config.0.private_key_wo"), d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPrivateKeyWo); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["privateKey"] = transformedPrivateKeyWo
+	}
+
+	return transformed, nil
+}
+
+func expandIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfigCodeFlowConfigKeyId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfigCodeFlowConfigPrivateKey(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfigCodeFlowConfigTeamId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfigCodeFlowConfigPrivateKeyWo(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfigCodeFlowConfigPrivateKeyWoVersion(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -636,6 +861,9 @@ func ResourceIdentityPlatformTenantDefaultSupportedIdpConfigFlatten(d *schema.Re
 		return fmt.Errorf("Error reading TenantDefaultSupportedIdpConfig: %s", err)
 	}
 	if err = d.Set("enabled", flattenIdentityPlatformTenantDefaultSupportedIdpConfigEnabled(res["enabled"], d, config)); err != nil {
+		return fmt.Errorf("Error reading TenantDefaultSupportedIdpConfig: %s", err)
+	}
+	if err = d.Set("apple_sign_in_config", flattenIdentityPlatformTenantDefaultSupportedIdpConfigAppleSignInConfig(res["appleSignInConfig"], d, config)); err != nil {
 		return fmt.Errorf("Error reading TenantDefaultSupportedIdpConfig: %s", err)
 	}
 
