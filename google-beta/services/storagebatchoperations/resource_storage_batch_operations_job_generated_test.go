@@ -31,8 +31,10 @@ import (
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/storage"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/storagebatchoperations"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/storageinsights"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -254,6 +256,235 @@ resource "google_storage_batch_operations_job" "tf-job" {
   }
   rewrite_object {
     storage_class = "NEARLINE"
+  }
+  delete_protection = false
+}
+`, context)
+}
+
+func TestAccStorageBatchOperationsJob_storageBatchOperationsProjectSourceBasicExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"dataset_config_id": "tf_test_tf_sample_dc_basic" + randomSuffix,
+		"job_id":            "tf-test-tf-job" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckStorageBatchOperationsJobDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccStorageBatchOperationsJob_storageBatchOperationsProjectSourceBasicExample(context),
+			},
+			{
+				ResourceName:            "google_storage_batch_operations_job.tf-job",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection", "job_id"},
+			},
+			{
+				ResourceName:       "google_storage_batch_operations_job.tf-job",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccStorageBatchOperationsJob_storageBatchOperationsProjectSourceBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_storage_insights_dataset_config" "dataset_config" {
+  location              = "us-central1"
+  dataset_config_id     = "%{dataset_config_id}"
+  retention_period_days = 1
+  source_projects {
+    project_numbers = [data.google_project.project.number]
+  }
+  identity {
+    type = "IDENTITY_TYPE_PER_CONFIG"
+  }
+}
+
+resource "google_storage_batch_operations_job" "tf-job" {
+  job_id  = "%{job_id}"
+  dry_run = true
+  project_source {
+    project                 = "projects/${data.google_project.project.project_id}"
+    insights_dataset_config = google_storage_insights_dataset_config.dataset_config.name
+  }
+  put_metadata {
+    custom_metadata = {
+      "key" = "value"
+    }
+  }
+  delete_protection = false
+}
+`, context)
+}
+
+func TestAccStorageBatchOperationsJob_storageBatchOperationsProjectSourceFiltersExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"dataset_config_id": "tf_test_tf_sample_dc_filters" + randomSuffix,
+		"job_id":            "tf-test-tf-job" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckStorageBatchOperationsJobDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccStorageBatchOperationsJob_storageBatchOperationsProjectSourceFiltersExample(context),
+			},
+			{
+				ResourceName:            "google_storage_batch_operations_job.tf-job",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection", "job_id"},
+			},
+			{
+				ResourceName:       "google_storage_batch_operations_job.tf-job",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccStorageBatchOperationsJob_storageBatchOperationsProjectSourceFiltersExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_storage_insights_dataset_config" "dataset_config" {
+  location              = "us-central1"
+  dataset_config_id     = "%{dataset_config_id}"
+  retention_period_days = 1
+  source_projects {
+    project_numbers = [data.google_project.project.number]
+  }
+  identity {
+    type = "IDENTITY_TYPE_PER_CONFIG"
+  }
+}
+
+resource "google_storage_batch_operations_job" "tf-job" {
+  job_id  = "%{job_id}"
+  dry_run = true
+  project_source {
+    project                 = "projects/${data.google_project.project.project_id}"
+    insights_dataset_config = google_storage_insights_dataset_config.dataset_config.name
+    bucket_filters {
+      expression = "location == 'US-CENTRAL1'"
+    }
+    object_filters {
+      expression = "size > 100"
+    }
+    target_locations {
+      locations = ["us-central1"]
+    }
+  }
+  put_metadata {
+    custom_metadata = {
+      "key" = "value"
+    }
+  }
+  delete_protection = false
+}
+`, context)
+}
+
+func TestAccStorageBatchOperationsJob_storageBatchOperationsProjectSourceFullExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"dataset_config_id": "tf_test_tf_sample_dc_full" + randomSuffix,
+		"job_id":            "tf-test-tf-job" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckStorageBatchOperationsJobDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccStorageBatchOperationsJob_storageBatchOperationsProjectSourceFullExample(context),
+			},
+			{
+				ResourceName:            "google_storage_batch_operations_job.tf-job",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection", "job_id"},
+			},
+			{
+				ResourceName:       "google_storage_batch_operations_job.tf-job",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccStorageBatchOperationsJob_storageBatchOperationsProjectSourceFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_storage_insights_dataset_config" "dataset_config" {
+  location              = "us-central1"
+  dataset_config_id     = "%{dataset_config_id}"
+  retention_period_days = 1
+  source_projects {
+    project_numbers = [data.google_project.project.number]
+  }
+  identity {
+    type = "IDENTITY_TYPE_PER_CONFIG"
+  }
+}
+
+resource "google_storage_batch_operations_job" "tf-job" {
+  job_id  = "%{job_id}"
+  dry_run = true
+  project_source {
+    project                 = "projects/${data.google_project.project.project_id}"
+    insights_dataset_config = google_storage_insights_dataset_config.dataset_config.name
+    bucket_filters {
+      expression  = "location == 'US-CENTRAL1'"
+      title       = "US Central buckets"
+      description = "Filter buckets located in us-central1"
+      location    = "bucket_filter.cel"
+    }
+    object_filters {
+      expression  = "size > 100"
+      title       = "Large objects"
+      description = "Filter objects larger than 100 bytes"
+      location    = "object_filter.cel"
+    }
+    target_locations {
+      locations     = ["us-central1", "us-east1"]
+      snapshot_time = "2026-12-01T00:00:00Z"
+    }
+  }
+  put_metadata {
+    custom_metadata = {
+      "key" = "value"
+    }
   }
   delete_protection = false
 }
