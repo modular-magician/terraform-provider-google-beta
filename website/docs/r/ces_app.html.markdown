@@ -424,6 +424,30 @@ variable_declarations {
   # Root agent should not be specified when creating an app
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=ces_app_dashboard_settings&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Ces App Dashboard Settings
+
+
+```hcl
+resource "google_ces_app" "ces_app_dashboard_settings" {
+  app_id       = "app-id"
+  location     = "us"
+  display_name = "my-app-dashboard-settings"
+
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+
+  dashboard_settings {
+    default_dashboard = "projects/fake-project/locations/us/dashboards/example-dashboard"
+  }
+}
+```
 
 ## Argument Reference
 
@@ -546,6 +570,12 @@ The following arguments are supported:
   (Optional)
   Settings to describe how errors should be handled in the app.
   Structure is [documented below](#nested_error_handling_settings).
+
+* `dashboard_settings` -
+  (Optional)
+  App-specific dashboard settings for linking and configuring Contact Center
+  Insights dashboards.
+  Structure is [documented below](#nested_dashboard_settings).
 
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
@@ -1289,6 +1319,15 @@ The following arguments are supported:
   (Optional)
   Whether to escalate the session in EndSession. If session is escalated,
   metadata in EndSession will contain session_escalated = true.
+
+<a name="nested_dashboard_settings"></a>The `dashboard_settings` block supports:
+
+* `default_dashboard` -
+  (Optional)
+  The resource name of the default Contact Center Insights dashboard
+  associated with the app. This is the dashboard that will be displayed when
+  users navigate to the Monitoring view for the app.
+  Format: `projects/{project}/locations/{location}/dashboards/{dashboard}`
 
 ## Attributes Reference
 
