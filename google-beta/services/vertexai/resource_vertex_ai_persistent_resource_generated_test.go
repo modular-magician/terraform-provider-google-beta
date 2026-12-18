@@ -32,10 +32,10 @@ import (
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
-	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/kms"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
-	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/servicenetworking"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/servicenetworking"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/vertexai"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
@@ -221,23 +221,19 @@ func TestAccVertexAIPersistentResource_vertexAiPersistentResourceNetworkExample(
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"address_name":            "tf-test-vertex-ip-range" + randomSuffix,
+		"address_name":            compute.BootstrapSharedTestGlobalAddress(t, "vertex-pr-network"),
 		"kms_key_name":            kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "us-central1", "tf-bootstrap-pr-key1").CryptoKey.Name,
-		"network_attachment_name": "tf-test-psc-attachment" + randomSuffix,
-		"network_name":            "tf-test-vertex-network" + randomSuffix,
+		"network_attachment_name": compute.BootstrapNetworkAttachmentInRegion(t, "tf-bootstrap-vertex-pr-na", compute.BootstrapSubnetInRegion(t, "tf-bootstrap-vertex-pr-subnet", compute.BootstrapSharedTestNetwork(t, "vertex-pr-network"), "us-central1", "10.77.0.0/20"), "us-central1"),
+		"network_name":            servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "vertex-pr-network"),
 		"persistent_resource_id":  "tf-test-example-persistent-resource" + randomSuffix,
 		"resource_pool_id":        "tf-test-vpr-resource-pool" + randomSuffix,
-		"subnetwork_name":         "tf-test-psc-subnetwork" + randomSuffix,
 		"random_suffix":           randomSuffix,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
-		ExternalProviders: map[string]resource.ExternalProvider{
-			"time": {},
-		},
-		CheckDestroy: testAccCheckVertexAIPersistentResourceDestroyProducer(t),
+		CheckDestroy:             testAccCheckVertexAIPersistentResourceDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccVertexAIPersistentResource_vertexAiPersistentResourceNetworkExample(context),
@@ -270,24 +266,25 @@ resource "google_vertex_ai_persistent_resource" "persistent_resource" {
   }
 
   # Network peering for Vertex AI
-  network = "projects/${data.google_project.project.number}/global/networks/${google_compute_network.vertex_network.name}"
+  network = "projects/${data.google_project.project.number}/global/networks/${data.google_compute_network.vertex_network.name}"
 
   # Reserved IP ranges under the VPC for the persistent resource
-  reserved_ip_ranges = [google_compute_global_address.vertex_range.name]
+  reserved_ip_ranges = [data.google_compute_global_address.vertex_range.name]
 
-  # Customer-managed encryption key
+  # Customer-managed encryption key (requires roles/cloudkms.cryptoKeyEncrypterDecrypter
+  # on the Vertex AI service agent)
   encryption_spec {
     kms_key_name = "%{kms_key_name}"
   }
 
   # PSC-I configuration
   psc_interface_config {
-    network_attachment = google_compute_network_attachment.psc_attachment.id
+    network_attachment = data.google_compute_network_attachment.psc_attachment.id
 
     dns_peering_configs {
       domain         = "example.com."
       target_project = data.google_project.project.project_id
-      target_network = google_compute_network.vertex_network.name
+      target_network = data.google_compute_network.vertex_network.name
     }
   }
 
@@ -311,74 +308,24 @@ resource "google_vertex_ai_persistent_resource" "persistent_resource" {
       enable_custom_service_account = true
     }
   }
-
-  depends_on = [
-    google_service_networking_connection.vertex_vpc_connection,
-    google_kms_crypto_key_iam_member.crypto_key,
-    # Give the google_vertex_ai_persistent_resource a change to fully delete
-    # before deleting other resources.
-    time_sleep.wait_for_deletion,
-  ]
 }
 
-# VPC network for Vertex AI peering
-resource "google_compute_network" "vertex_network" {
-  name                    = "%{network_name}"
-  auto_create_subnetworks = false
+# Existing VPC network peered with servicenetworking.googleapis.com
+data "google_compute_network" "vertex_network" {
+  name = "%{network_name}"
 }
 
-# Service networking connection for Vertex AI
-resource "google_service_networking_connection" "vertex_vpc_connection" {
-  network                 = google_compute_network.vertex_network.id
-  service                 = "servicenetworking.googleapis.com"
-  reserved_peering_ranges = [google_compute_global_address.vertex_range.name]
+# Existing reserved IP range for Vertex AI peering
+data "google_compute_global_address" "vertex_range" {
+  name = "%{address_name}"
 }
 
-# Reserved IP range for Vertex AI peering
-resource "google_compute_global_address" "vertex_range" {
-  name          = "%{address_name}"
-  purpose       = "VPC_PEERING"
-  address_type  = "INTERNAL"
-  prefix_length = 24
-  network       = google_compute_network.vertex_network.id
-}
-
-resource "time_sleep" "wait_for_deletion" {
-  depends_on = [
-    google_compute_network_attachment.psc_attachment,
-    google_service_networking_connection.vertex_vpc_connection
-  ]
-  destroy_duration = "300s"
-}
-
-# Network attachment for PSC-I
-resource "google_compute_network_attachment" "psc_attachment" {
-  name                  = "%{network_attachment_name}"
-  region                = "us-central1"
-  connection_preference = "ACCEPT_MANUAL"
-
-  subnetworks = [
-    google_compute_subnetwork.psc_subnetwork.id
-  ]
-
-  lifecycle {
-    ignore_changes = [producer_accept_lists]
-  }
-}
-
-# Subnetwork for the network attachment
-resource "google_compute_subnetwork" "psc_subnetwork" {
-  name          = "%{subnetwork_name}"
-  region        = "us-central1"
-  ip_cidr_range = "10.0.0.0/16"
-  network       = google_compute_network.vertex_network.id
-}
-
-# Grant Vertex AI service agent access to the KMS key
-resource "google_kms_crypto_key_iam_member" "crypto_key" {
-  crypto_key_id = "%{kms_key_name}"
-  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
-  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-aiplatform.iam.gserviceaccount.com"
+# Existing network attachment for PSC-I
+# Vertex AI retains PSC-I endpoints on the network attachment for 24 hours
+# after PersistentResource deletion, so manage it independently.
+data "google_compute_network_attachment" "psc_attachment" {
+  name   = "%{network_attachment_name}"
+  region = "us-central1"
 }
 
 data "google_project" "project" {}
@@ -396,12 +343,19 @@ func testAccCheckVertexAIPersistentResourceDestroyProducer(t *testing.T) func(s 
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(vertexai.Product, config)+"projects/{{project}}/locations/{{location}}/persistentResources/{{name}}")
+			baseUrl := transport_tpg.BaseUrl(vertexai.Product, config)
+			if strings.Contains(baseUrl, "{{region}}") {
+				regionalVal, err := tpgresource.ReplaceVarsForTest(config, rs, "{{region}}")
+				if err != nil {
+					return err
+				}
+				if regionalVal == "" {
+					return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", baseUrl)
+				}
+			}
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, baseUrl+"projects/{{project}}/locations/{{location}}/persistentResources/{{name}}")
 			if err != nil {
 				return err
-			}
-			if strings.Contains(url, "{{region}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 			}
 
 			billingProject := ""
