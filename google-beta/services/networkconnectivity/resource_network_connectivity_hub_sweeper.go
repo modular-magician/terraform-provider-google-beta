@@ -38,6 +38,11 @@ func init() {
 		ListAndAction:  listAndActionNetworkConnectivityHub,
 		DeleteFunction: testSweepNetworkConnectivityHub,
 	}
+	// Add dependencies
+	s.Dependencies = []string{
+		"google_network_connectivity_spoke",
+		"google_network_connectivity_transport",
+	}
 
 	// Register the sweeper
 	sweeper.AddTestSweepers(s)
