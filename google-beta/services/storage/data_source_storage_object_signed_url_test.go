@@ -17,12 +17,16 @@
 package storage_test
 
 import (
-	"testing"
-
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/x509"
+	"encoding/json"
+	"encoding/pem"
 	"fmt"
 	"io/ioutil"
 	"net/http"
 	"strings"
+	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -37,13 +41,14 @@ func TestAccStorageSignedUrl_basicVirtualStyle(t *testing.T) {
 	t.Parallel()
 
 	bucketName := acctest.TestBucketName(t)
+	credentials := testDummyServiceAccountCredentials(t)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
 		Steps: []resource.TestStep{
 			{
-				Config: testGoogleSignedUrlConfig(bucketName),
+				Config: testGoogleSignedUrlConfig(bucketName, credentials),
 				Check: resource.ComposeTestCheckFunc(
 					testAccSignedUrlVirtualStyleExists(t, "data.google_storage_object_signed_url.blerg", bucketName),
 				),
@@ -56,13 +61,14 @@ func TestAccStorageSignedUrl_basicPathStyle(t *testing.T) {
 	t.Parallel()
 
 	bucketName := acctest.TestBucketName(t) + ".com"
+	credentials := testDummyServiceAccountCredentials(t)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
 		Steps: []resource.TestStep{
 			{
-				Config: testGoogleSignedUrlConfig(bucketName),
+				Config: testGoogleSignedUrlConfig(bucketName, credentials),
 				Check: resource.ComposeTestCheckFunc(
 					testAccSignedUrlPathStyleExists(t, "data.google_storage_object_signed_url.blerg", bucketName),
 				),
@@ -199,13 +205,49 @@ func testAccSignedUrlRetrieval(n string, headers map[string]string) resource.Tes
 	}
 }
 
-func testGoogleSignedUrlConfig(bucket string) string {
+func testDummyServiceAccountCredentials(t *testing.T) string {
+	t.Helper()
+
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatalf("failed to generate dummy rsa key: %v", err)
+	}
+	pkcs8, err := x509.MarshalPKCS8PrivateKey(key)
+	if err != nil {
+		t.Fatalf("failed to marshal dummy private key: %v", err)
+	}
+	pemBytes := pem.EncodeToMemory(&pem.Block{
+		Type:  "PRIVATE KEY",
+		Bytes: pkcs8,
+	})
+
+	payload := map[string]string{
+		"type":           "service_account",
+		"project_id":     "test-project",
+		"private_key_id": "test-key-id",
+		"private_key":    string(pemBytes),
+		"client_email":   "test@test-project.iam.gserviceaccount.com",
+		"client_id":      "1234567890",
+		"token_uri":      "https://oauth2.googleapis.com/token",
+	}
+
+	b, err := json.Marshal(payload)
+	if err != nil {
+		t.Fatalf("failed to marshal dummy credentials: %v", err)
+	}
+	return string(b)
+}
+
+func testGoogleSignedUrlConfig(bucket, credentials string) string {
 	return fmt.Sprintf(`
 data "google_storage_object_signed_url" "blerg" {
   bucket      = "%s"
   path        = "%s"
+  credentials = <<-EOT
+%s
+EOT
 }
-`, bucket, objectPath)
+`, bucket, objectPath, credentials)
 }
 
 func testAccTestGoogleStorageObjectSignedURL(bucketName string) string {

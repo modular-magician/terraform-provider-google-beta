@@ -15,5 +15,16 @@ fields:
     - api_field: enableAnonymousUser
     - api_field: enableEmailLinkSignin
     - api_field: name
+    - api_field: recaptchaConfig.emailPasswordEnforcementState
+    - api_field: recaptchaConfig.managedRules.action
+    - api_field: recaptchaConfig.managedRules.endScore
+    - api_field: recaptchaConfig.phoneEnforcementState
+    - api_field: recaptchaConfig.recaptchaKeys.key
+    - api_field: recaptchaConfig.recaptchaKeys.type
+    - api_field: recaptchaConfig.tollFraudManagedRules.action
+    - api_field: recaptchaConfig.tollFraudManagedRules.startScore
+    - api_field: recaptchaConfig.useAccountDefender
+    - api_field: recaptchaConfig.useSmsBotScore
+    - api_field: recaptchaConfig.useSmsTollFraudProtection
     - field: deletion_policy
       provider_only: true
