@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -177,6 +178,54 @@ func TestAccIntegrationsAuthConfig_integrationsAuthConfigOauth2AuthorizationCode
 		"random_suffix":    randomSuffix,
 	}
 
+	context_1 := map[string]interface{}{
+		"auth_config_name": "tf-test-test-authconfig-oauth2-authorization-code" + randomSuffix,
+		"key_int_value":    nil,
+		"key_string_value": "token-key",
+		"key_type":         "STRING_VALUE",
+		"location":         BootstrapIntegrationsClient(t, "us-east4").Region,
+		"val_int_value":    nil,
+		"val_string_value": "token-value",
+		"value_type":       "STRING_VALUE",
+		"random_suffix":    randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"auth_config_name": "tf-test-test-authconfig-oauth2-authorization-code" + randomSuffix,
+		"key_int_value":    1,
+		"key_string_value": nil,
+		"key_type":         "INT_VALUE",
+		"location":         BootstrapIntegrationsClient(t, "us-east4").Region,
+		"val_int_value":    2,
+		"val_string_value": nil,
+		"value_type":       "INT_VALUE",
+		"random_suffix":    randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"auth_config_name": "tf-test-test-authconfig-oauth2-authorization-code" + randomSuffix,
+		"location":         BootstrapIntegrationsClient(t, "us-east4").Region,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"auth_config_name": "tf-test-test-authconfig-oauth2-authorization-code" + randomSuffix,
+		"location":         BootstrapIntegrationsClient(t, "us-east4").Region,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_5 := map[string]interface{}{
+		"auth_config_name": "tf-test-test-authconfig-oauth2-authorization-code" + randomSuffix,
+		"location":         BootstrapIntegrationsClient(t, "us-east4").Region,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_6 := map[string]interface{}{
+		"auth_config_name": "tf-test-test-authconfig-oauth2-authorization-code" + randomSuffix,
+		"location":         BootstrapIntegrationsClient(t, "us-east4").Region,
+		"random_suffix":    randomSuffix,
+	}
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -184,6 +233,126 @@ func TestAccIntegrationsAuthConfig_integrationsAuthConfigOauth2AuthorizationCode
 		Steps: []resource.TestStep{
 			{
 				Config: testAccIntegrationsAuthConfig_integrationsAuthConfigOauth2AuthorizationCodeExample(context),
+			},
+			{
+				ResourceName:            "google_integrations_auth_config.oauth2_authotization_code_example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"client_certificate", "location"},
+			},
+			{
+				ResourceName:       "google_integrations_auth_config.oauth2_authotization_code_example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIntegrationsAuthConfig_integrationsAuthConfigOauth2AuthorizationCodeTokenParamsTypesExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_integrations_auth_config.oauth2_authotization_code_example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_integrations_auth_config.oauth2_authotization_code_example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"client_certificate", "location"},
+			},
+			{
+				ResourceName:       "google_integrations_auth_config.oauth2_authotization_code_example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIntegrationsAuthConfig_integrationsAuthConfigOauth2AuthorizationCodeTokenParamsTypesExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_integrations_auth_config.oauth2_authotization_code_example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_integrations_auth_config.oauth2_authotization_code_example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"client_certificate", "location"},
+			},
+			{
+				ResourceName:       "google_integrations_auth_config.oauth2_authotization_code_example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIntegrationsAuthConfig_integrationsAuthConfigOauth2AuthorizationCodeTokenParamsFullExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_integrations_auth_config.oauth2_authotization_code_example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_integrations_auth_config.oauth2_authotization_code_example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"client_certificate", "location"},
+			},
+			{
+				ResourceName:       "google_integrations_auth_config.oauth2_authotization_code_example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIntegrationsAuthConfig_integrationsAuthConfigOauth2AuthorizationCodeTokenParamsUpdateExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_integrations_auth_config.oauth2_authotization_code_example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_integrations_auth_config.oauth2_authotization_code_example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"client_certificate", "location"},
+			},
+			{
+				ResourceName:       "google_integrations_auth_config.oauth2_authotization_code_example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIntegrationsAuthConfig_integrationsAuthConfigOauth2AuthorizationCodeTokenParamsBoolFlipExample(context_5),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_integrations_auth_config.oauth2_authotization_code_example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_integrations_auth_config.oauth2_authotization_code_example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"client_certificate", "location"},
+			},
+			{
+				ResourceName:       "google_integrations_auth_config.oauth2_authotization_code_example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIntegrationsAuthConfig_integrationsAuthConfigOauth2AuthorizationCodeExample(context_6),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_integrations_auth_config.oauth2_authotization_code_example", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_integrations_auth_config.oauth2_authotization_code_example",
@@ -241,6 +410,426 @@ resource "google_integrations_auth_config" "oauth2_authotization_code_example" {
                     value {
                         literal_value {
                             string_value = "token-value"
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+`, context)
+}
+
+func testAccIntegrationsAuthConfig_integrationsAuthConfigOauth2AuthorizationCodeTokenParamsTypesExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_integrations_auth_config" "oauth2_authotization_code_example" {
+    location = "%{location}"
+    display_name = "%{auth_config_name}"
+    description = "Test auth config created via terraform"
+    decrypted_credential {
+        credential_type = "OAUTH2_AUTHORIZATION_CODE"
+        oauth2_authorization_code {
+            client_id = "Kf7utRvgr95oGO5YMmhFOLo8"
+            client_secret = "D-XXFDDMLrg2deDgczzHTBwC3p16wRK1rdKuuoFdWqO0wliJ"
+            scope = "photo offline_access"
+            auth_endpoint = "https://authorization-server.com/authorize"
+            token_endpoint = "https://authorization-server.com/token"
+            apply_reauth_policy = true
+            request_type = "REQUEST_BODY"
+            auth_params {
+                entries {
+                    key {
+                        literal_value {
+                            string_value = "auth-key"
+                        }
+                    }
+                    value {
+                        literal_value {
+                            string_value = "auth-value"
+                        }
+                    }
+                }
+            }
+            token_params {
+                key_type = "%{key_type}"
+                value_type = "%{value_type}"
+                entries {
+                    key {
+                        literal_value {
+                            string_value = "%{key_string_value}"
+                            int_value = "%{key_int_value}"
+                        }
+                    }
+                    value {
+                        literal_value {
+                            string_value = "%{val_string_value}"
+                            int_value = "%{val_int_value}"
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+`, context)
+}
+
+func testAccIntegrationsAuthConfig_integrationsAuthConfigOauth2AuthorizationCodeTokenParamsFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_integrations_auth_config" "oauth2_authotization_code_example" {
+    location = "%{location}"
+    display_name = "%{auth_config_name}"
+    description = "Test auth config created via terraform"
+    decrypted_credential {
+        credential_type = "OAUTH2_AUTHORIZATION_CODE"
+        oauth2_authorization_code {
+            client_id = "Kf7utRvgr95oGO5YMmhFOLo8"
+            client_secret = "D-XXFDDMLrg2deDgczzHTBwC3p16wRK1rdKuuoFdWqO0wliJ"
+            scope = "photo offline_access"
+            auth_endpoint = "https://authorization-server.com/authorize"
+            token_endpoint = "https://authorization-server.com/token"
+            apply_reauth_policy = true
+            request_type = "REQUEST_BODY"
+            auth_params {
+                entries {
+                    key {
+                        literal_value {
+                            string_value = "auth-key"
+                        }
+                    }
+                    value {
+                        literal_value {
+                            string_value = "auth-value"
+                        }
+                    }
+                }
+            }
+            token_params {
+                entries {
+                    key {
+                        literal_value {
+                            boolean_value = true
+                        }
+                    }
+                    value {
+                        literal_value {
+                            boolean_value = true
+                        }
+                    }
+                }
+                entries {
+                    key {
+                        reference_key = "$ref_key_1$"
+                    }
+                    value {
+                        reference_key = "$ref_val_1$"
+                    }
+                }
+                entries {
+                    key {
+                        literal_value {
+                            int_value = "10"
+                        }
+                    }
+                    value {
+                        literal_value {
+                            int_value = "20"
+                        }
+                    }
+                }
+                entries {
+                    key {
+                        literal_value {
+                            double_value = 1.5
+                        }
+                    }
+                    value {
+                        literal_value {
+                            double_value = 2.5
+                        }
+                    }
+                }
+                entries {
+                    key {
+                        literal_value {
+                            json_value = jsonencode({ key = "k1" })
+                        }
+                    }
+                    value {
+                        literal_value {
+                            json_value = jsonencode({ val = "v1" })
+                        }
+                    }
+                }
+                entries {
+                    key {
+                        literal_value {
+                            string_array {
+                                string_values = ["ka", "kb"]
+                            }
+                        }
+                    }
+                    value {
+                        literal_value {
+                            string_array {
+                                string_values = ["va", "vb"]
+                            }
+                        }
+                    }
+                }
+                entries {
+                    key {
+                        literal_value {
+                            int_array {
+                                int_values = ["1", "2"]
+                            }
+                        }
+                    }
+                    value {
+                        literal_value {
+                            int_array {
+                                int_values = ["3", "4"]
+                            }
+                        }
+                    }
+                }
+                entries {
+                    key {
+                        literal_value {
+                            double_array {
+                                double_values = [1.1, 2.2]
+                            }
+                        }
+                    }
+                    value {
+                        literal_value {
+                            double_array {
+                                double_values = [3.3, 4.4]
+                            }
+                        }
+                    }
+                }
+                entries {
+                    key {
+                        literal_value {
+                            boolean_array {
+                                boolean_values = [true, false]
+                            }
+                        }
+                    }
+                    value {
+                        literal_value {
+                            boolean_array {
+                                boolean_values = [false, true]
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+`, context)
+}
+
+func testAccIntegrationsAuthConfig_integrationsAuthConfigOauth2AuthorizationCodeTokenParamsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_integrations_auth_config" "oauth2_authotization_code_example" {
+    location = "%{location}"
+    display_name = "%{auth_config_name}"
+    description = "Test auth config created via terraform"
+    decrypted_credential {
+        credential_type = "OAUTH2_AUTHORIZATION_CODE"
+        oauth2_authorization_code {
+            client_id = "Kf7utRvgr95oGO5YMmhFOLo8"
+            client_secret = "D-XXFDDMLrg2deDgczzHTBwC3p16wRK1rdKuuoFdWqO0wliJ"
+            scope = "photo offline_access"
+            auth_endpoint = "https://authorization-server.com/authorize"
+            token_endpoint = "https://authorization-server.com/token"
+            apply_reauth_policy = true
+            request_type = "REQUEST_BODY"
+            auth_params {
+                entries {
+                    key {
+                        literal_value {
+                            string_value = "auth-key"
+                        }
+                    }
+                    value {
+                        literal_value {
+                            string_value = "auth-value"
+                        }
+                    }
+                }
+            }
+            token_params {
+                entries {
+                    key {
+                        literal_value {
+                            boolean_value = false
+                        }
+                    }
+                    value {
+                        literal_value {
+                            boolean_value = false
+                        }
+                    }
+                }
+                entries {
+                    key {
+                        reference_key = "$ref_key_2$"
+                    }
+                    value {
+                        reference_key = "$ref_val_2$"
+                    }
+                }
+                entries {
+                    key {
+                        literal_value {
+                            int_value = "30"
+                        }
+                    }
+                    value {
+                        literal_value {
+                            int_value = "40"
+                        }
+                    }
+                }
+                entries {
+                    key {
+                        literal_value {
+                            double_value = 0
+                        }
+                    }
+                    value {
+                        literal_value {
+                            double_value = 0
+                        }
+                    }
+                }
+                entries {
+                    key {
+                        literal_value {
+                            json_value = jsonencode({ key = "k2" })
+                        }
+                    }
+                    value {
+                        literal_value {
+                            json_value = jsonencode({ val = "v2" })
+                        }
+                    }
+                }
+                entries {
+                    key {
+                        literal_value {
+                            string_array {
+                                string_values = ["kc", "kd"]
+                            }
+                        }
+                    }
+                    value {
+                        literal_value {
+                            string_array {
+                                string_values = ["vc", "vd"]
+                            }
+                        }
+                    }
+                }
+                entries {
+                    key {
+                        literal_value {
+                            int_array {
+                                int_values = ["5", "6"]
+                            }
+                        }
+                    }
+                    value {
+                        literal_value {
+                            int_array {
+                                int_values = ["7", "8"]
+                            }
+                        }
+                    }
+                }
+                entries {
+                    key {
+                        literal_value {
+                            double_array {
+                                double_values = [0, 5.5]
+                            }
+                        }
+                    }
+                    value {
+                        literal_value {
+                            double_array {
+                                double_values = [0, 6.6]
+                            }
+                        }
+                    }
+                }
+                entries {
+                    key {
+                        literal_value {
+                            boolean_array {
+                                boolean_values = [false, true]
+                            }
+                        }
+                    }
+                    value {
+                        literal_value {
+                            boolean_array {
+                                boolean_values = [true, false]
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+`, context)
+}
+
+func testAccIntegrationsAuthConfig_integrationsAuthConfigOauth2AuthorizationCodeTokenParamsBoolFlipExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_integrations_auth_config" "oauth2_authotization_code_example" {
+    location = "%{location}"
+    display_name = "%{auth_config_name}"
+    description = "Test auth config created via terraform"
+    decrypted_credential {
+        credential_type = "OAUTH2_AUTHORIZATION_CODE"
+        oauth2_authorization_code {
+            client_id = "Kf7utRvgr95oGO5YMmhFOLo8"
+            client_secret = "D-XXFDDMLrg2deDgczzHTBwC3p16wRK1rdKuuoFdWqO0wliJ"
+            scope = "photo offline_access"
+            auth_endpoint = "https://authorization-server.com/authorize"
+            token_endpoint = "https://authorization-server.com/token"
+            apply_reauth_policy = true
+            request_type = "REQUEST_BODY"
+            auth_params {
+                entries {
+                    key {
+                        literal_value {
+                            string_value = "auth-key"
+                        }
+                    }
+                    value {
+                        literal_value {
+                            string_value = "auth-value"
+                        }
+                    }
+                }
+            }
+            token_params {
+                entries {
+                    key {
+                        literal_value {
+                            boolean_value = true
+                        }
+                    }
+                    value {
+                        literal_value {
+                            boolean_value = true
                         }
                     }
                 }
