@@ -23,7 +23,7 @@ description: |-
 
 An ApiHubInstance represents the instance resources of the API Hub.
 Currently, only one ApiHub instance is allowed for each project.
-Currently, updation/deletion of ApiHub instance is not allowed.
+Currently, deletion of ApiHub instance is not allowed.
 
 
 
@@ -54,6 +54,9 @@ resource "google_apihub_api_hub_instance" "apihub-instance-search"{
         cmek_key_name = "projects/my-project/locations/us-central1/keyRings/apihub/cryptoKeys/apihub-key"
         disable_search = false
         vertex_location = "us"
+        agent_registry_sync_config {
+            disabled = true
+        }
     }
     labels = {
       environment = "dev"
@@ -136,6 +139,20 @@ The following arguments are supported:
   (Optional)
   Optional. The name of the Vertex AI location where the data store is stored.
 
+* `agent_registry_sync_config` -
+  (Optional)
+  The configuration for syncing MCP data in the API Hub instance
+  to the Agent Registry.
+  Structure is [documented below](#nested_config_agent_registry_sync_config).
+
+
+<a name="nested_config_agent_registry_sync_config"></a>The `agent_registry_sync_config` block supports:
+
+* `disabled` -
+  (Optional)
+  If true, the MCP data sync to the Agent Registry will be disabled.
+  The default value is false.
+
 ## Attributes Reference
 
 In addition to the arguments listed above, the following computed attributes are exported:
@@ -183,6 +200,10 @@ This resource provides the following
 - `create` - Default is 20 minutes.
 - `update` - Default is 20 minutes.
 - `delete` - Default is 20 minutes.
+
+## Regional Endpoint Policies
+
+This resource supports Regional Endpoint Policies (REP). See the [provider reference](https://registry.terraform.io/providers/hashicorp/google/latest/docs/guides/provider_reference#prefer_regional_endpoints) for more details on configuration.
 
 ## Import
 

@@ -142,11 +142,29 @@ func ResourceApihubApiHubInstance() *schema.Resource {
 			"config": {
 				Type:        schema.TypeList,
 				Required:    true,
-				ForceNew:    true,
 				Description: `Available configurations to provision an ApiHub Instance.`,
 				MaxItems:    1,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
+						"agent_registry_sync_config": {
+							Type:             schema.TypeList,
+							Optional:         true,
+							DiffSuppressFunc: tpgresource.EmptyOrUnsetBlockDiffSuppress,
+							Description: `The configuration for syncing MCP data in the API Hub instance
+to the Agent Registry.`,
+							MaxItems: 1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"disabled": {
+										Type:             schema.TypeBool,
+										Optional:         true,
+										DiffSuppressFunc: tpgresource.EmptyOrFalseSuppressBoolean,
+										Description: `If true, the MCP data sync to the Agent Registry will be disabled.
+The default value is false.`,
+									},
+								},
+							},
+						},
 						"cmek_key_name": {
 							Type:     schema.TypeString,
 							Optional: true,
@@ -311,6 +329,9 @@ func resourceApihubApiHubInstanceCreate(d *schema.ResourceData, meta interface{}
 	if err != nil {
 		return err
 	}
+	if strings.Contains(url, "{{location}}") {
+		return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
+	}
 
 	log.Printf("[DEBUG] Creating new ApiHubInstance: %#v", obj)
 	billingProject := ""
@@ -348,11 +369,13 @@ func resourceApihubApiHubInstanceCreate(d *schema.ResourceData, meta interface{}
 	}
 	d.SetId(id)
 
+	// Derive location for use in REP endpoints
+	endpointLocation := tpgresource.LocationFromId(d.Id())
 	// Use the resource in the operation response to populate
 	// identity fields and d.Id() before read
 	var opRes map[string]interface{}
 	err = ApihubOperationWaitTimeWithResponse(
-		config, res, &opRes, project, "Creating ApiHubInstance", userAgent,
+		config, res, &opRes, project, endpointLocation, "Creating ApiHubInstance", userAgent,
 		d.Timeout(schema.TimeoutCreate))
 	if err != nil {
 		// The resource didn't actually create
@@ -371,6 +394,45 @@ func resourceApihubApiHubInstanceCreate(d *schema.ResourceData, meta interface{}
 		return fmt.Errorf("Error constructing id: %s", err)
 	}
 	d.SetId(id)
+
+	// CreateApiHubInstance ignores config.agentRegistrySyncConfig on creation;
+	// apply it via PATCH when disabled is true.
+	if v, ok := d.GetOk("config.0.agent_registry_sync_config.0.disabled"); ok && v.(bool) {
+		patchUrl, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"{{name}}")
+		if err != nil {
+			return err
+		}
+		patchUrl, err = transport_tpg.AddQueryParams(patchUrl, map[string]string{"updateMask": "config.agent_registry_sync_config"})
+		if err != nil {
+			return err
+		}
+		patchBody := map[string]interface{}{
+			"config": map[string]interface{}{
+				"agentRegistrySyncConfig": map[string]interface{}{
+					"disabled": true,
+				},
+			},
+		}
+		patchRes, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+			Config:    config,
+			Method:    "PATCH",
+			Project:   billingProject,
+			RawURL:    patchUrl,
+			UserAgent: userAgent,
+			Body:      patchBody,
+			Timeout:   d.Timeout(schema.TimeoutCreate),
+			Headers:   headers,
+		})
+		if err != nil {
+			return fmt.Errorf("Error updating agent_registry_sync_config on ApiHubInstance %q (the instance was already created; untaint or re-import it rather than recreating): %s", d.Id(), err)
+		}
+		err = ApihubOperationWaitTime(
+			config, patchRes, project, tpgresource.LocationFromId(d.Id()), "Updating ApiHubInstance", userAgent,
+			d.Timeout(schema.TimeoutCreate))
+		if err != nil {
+			return fmt.Errorf("Error waiting for agent_registry_sync_config update on ApiHubInstance %q (the instance was already created; untaint or re-import it rather than recreating): %s", d.Id(), err)
+		}
+	}
 
 	log.Printf("[DEBUG] Finished creating ApiHubInstance %q: %#v", d.Id(), res)
 
@@ -408,6 +470,9 @@ func resourceApihubApiHubInstanceRead(d *schema.ResourceData, meta interface{}) 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"{{name}}")
 	if err != nil {
 		return err
+	}
+	if strings.Contains(url, "{{location}}") {
+		return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 	}
 
 	billingProject := ""
@@ -475,7 +540,106 @@ func resourceApihubApiHubInstanceRead(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceApihubApiHubInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	// Only the root field "deletion_policy", "labels", "terraform_labels", and virtual fields are mutable
+
+	config := meta.(*transport_tpg.Config)
+	userAgent, err := tpgresource.GenerateUserAgentString(d, config.UserAgent)
+	if err != nil {
+		return err
+	}
+	identity, err := d.Identity()
+	if err == nil && identity != nil {
+		if locationValue, ok := d.GetOk("location"); ok && locationValue.(string) != "" {
+			if err = identity.Set("location", locationValue.(string)); err != nil {
+				return fmt.Errorf("Error setting location: %s", err)
+			}
+		}
+		if apiHubInstanceIdValue, ok := d.GetOk("api_hub_instance_id"); ok && apiHubInstanceIdValue.(string) != "" {
+			if err = identity.Set("api_hub_instance_id", apiHubInstanceIdValue.(string)); err != nil {
+				return fmt.Errorf("Error setting api_hub_instance_id: %s", err)
+			}
+		}
+		if projectValue, ok := d.GetOk("project"); ok && projectValue.(string) != "" {
+			if err = identity.Set("project", projectValue.(string)); err != nil {
+				return fmt.Errorf("Error setting project: %s", err)
+			}
+		}
+	} else {
+		log.Printf("[DEBUG] (Update) identity not set: %s", err)
+	}
+
+	billingProject := ""
+
+	project, err := tpgresource.GetProject(d, config)
+	if err != nil {
+		return fmt.Errorf("Error fetching project for ApiHubInstance: %s", err)
+	}
+	billingProject = project
+
+	obj := make(map[string]interface{})
+	configProp, err := expandApihubApiHubInstanceConfig(d.Get("config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, configProp)) {
+		obj["config"] = configProp
+	}
+
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"{{name}}")
+	if err != nil {
+		return err
+	}
+	if strings.Contains(url, "{{location}}") {
+		return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
+	}
+
+	log.Printf("[DEBUG] Updating ApiHubInstance %q: %#v", d.Id(), obj)
+	headers := make(http.Header)
+	updateMask := []string{}
+
+	if d.HasChange("config") {
+		updateMask = append(updateMask, "config.agent_registry_sync_config")
+	}
+	// updateMask is a URL parameter but not present in the schema, so ReplaceVars
+	// won't set it
+	url, err = transport_tpg.AddQueryParams(url, map[string]string{"updateMask": strings.Join(updateMask, ",")})
+	if err != nil {
+		return err
+	}
+
+	// err == nil indicates that the billing_project value was found
+	if bp, err := tpgresource.GetBillingProject(d, config); err == nil {
+		billingProject = bp
+	}
+
+	// if updateMask is empty we are not updating anything so skip the post
+	if len(updateMask) > 0 {
+		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+			Config:    config,
+			Method:    "PATCH",
+			Project:   billingProject,
+			RawURL:    url,
+			UserAgent: userAgent,
+			Body:      obj,
+			Timeout:   d.Timeout(schema.TimeoutUpdate),
+			Headers:   headers,
+		})
+
+		if err != nil {
+			return fmt.Errorf("Error updating ApiHubInstance %q: %s", d.Id(), err)
+		} else {
+			log.Printf("[DEBUG] Finished updating ApiHubInstance %q: %#v", d.Id(), res)
+		}
+
+		// Derive location for use in REP endpoints
+		endpointLocation := tpgresource.LocationFromId(d.Id())
+		err = ApihubOperationWaitTime(
+			config, res, project, endpointLocation, "Updating ApiHubInstance", userAgent,
+			d.Timeout(schema.TimeoutUpdate))
+
+		if err != nil {
+			return err
+		}
+	}
+
 	return resourceApihubApiHubInstanceRead(d, meta)
 }
 
@@ -554,6 +718,8 @@ func flattenApihubApiHubInstanceConfig(v interface{}, d *schema.ResourceData, co
 		flattenApihubApiHubInstanceConfigDisableSearch(original["disableSearch"], d, config)
 	transformed["vertex_location"] =
 		flattenApihubApiHubInstanceConfigVertexLocation(original["vertexLocation"], d, config)
+	transformed["agent_registry_sync_config"] =
+		flattenApihubApiHubInstanceConfigAgentRegistrySyncConfig(original["agentRegistrySyncConfig"], d, config)
 	return []interface{}{transformed}
 }
 func flattenApihubApiHubInstanceConfigEncryptionType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -569,6 +735,23 @@ func flattenApihubApiHubInstanceConfigDisableSearch(v interface{}, d *schema.Res
 }
 
 func flattenApihubApiHubInstanceConfigVertexLocation(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenApihubApiHubInstanceConfigAgentRegistrySyncConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["disabled"] =
+		flattenApihubApiHubInstanceConfigAgentRegistrySyncConfigDisabled(original["disabled"], d, config)
+	return []interface{}{transformed}
+}
+func flattenApihubApiHubInstanceConfigAgentRegistrySyncConfigDisabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -650,6 +833,13 @@ func expandApihubApiHubInstanceConfig(v interface{}, d tpgresource.TerraformReso
 		transformed["vertexLocation"] = transformedVertexLocation
 	}
 
+	transformedAgentRegistrySyncConfig, err := expandApihubApiHubInstanceConfigAgentRegistrySyncConfig(original["agent_registry_sync_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedAgentRegistrySyncConfig); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["agentRegistrySyncConfig"] = transformedAgentRegistrySyncConfig
+	}
+
 	return transformed, nil
 }
 
@@ -666,6 +856,32 @@ func expandApihubApiHubInstanceConfigDisableSearch(v interface{}, d tpgresource.
 }
 
 func expandApihubApiHubInstanceConfigVertexLocation(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandApihubApiHubInstanceConfigAgentRegistrySyncConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedDisabled, err := expandApihubApiHubInstanceConfigAgentRegistrySyncConfigDisabled(original["disabled"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["disabled"] = transformedDisabled
+	}
+
+	return transformed, nil
+}
+
+func expandApihubApiHubInstanceConfigAgentRegistrySyncConfigDisabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 

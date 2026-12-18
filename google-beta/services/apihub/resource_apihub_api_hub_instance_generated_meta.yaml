@@ -11,6 +11,7 @@ autogen_version: 1
 fields:
     - field: api_hub_instance_id
       provider_only: true
+    - api_field: config.agentRegistrySyncConfig.disabled
     - api_field: config.cmekKeyName
     - api_field: config.disableSearch
     - api_field: config.encryptionType
