@@ -968,6 +968,12 @@ The following arguments are supported:
   Defines the MCP protocol attributes to match on. MCP based match is allowed only when the AuthzPolicy points to an AgentGateway.
   Structure is [documented below](#nested_http_rules_to_operations_mcp).
 
+* `snis` -
+  (Optional)
+  A list of SNIs to match against. The match can be one of exact, prefix, suffix, or contains (substring match). If there is no SNI (i.e. plaintext HTTP traffic), the request will be denied. Matches are always case sensitive unless `ignore_case` is set.
+  Limited to 10 SNIs per Authorization Policy.
+  Structure is [documented below](#nested_http_rules_to_operations_snis).
+
 
 <a name="nested_http_rules_to_operations_header_set"></a>The `header_set` block supports:
 
@@ -1131,6 +1137,36 @@ The following arguments are supported:
   (Optional)
   Specifies that the string match should be case insensitive.
 
+<a name="nested_http_rules_to_operations_snis"></a>The `snis` block supports:
+
+* `ignore_case` -
+  (Optional)
+  If true, indicates the exact/prefix/suffix/contains matching should be case insensitive. For example, the matcher data will match both input string Data and data if set to true.
+
+* `exact` -
+  (Optional)
+  The input string must match exactly the string specified here.
+  Examples:
+  * abc only matches the value abc.
+
+* `prefix` -
+  (Optional)
+  The input string must have the prefix specified here. Note: empty prefix is not allowed, please use regex instead.
+  Examples:
+  * abc matches the value abc.xyz
+
+* `suffix` -
+  (Optional)
+  The input string must have the suffix specified here. Note: empty suffix is not allowed, please use regex instead.
+  Examples:
+  * abc matches the value xyz.abc
+
+* `contains` -
+  (Optional)
+  The input string must have the substring specified here. Note: empty contains match is not allowed, please use regex instead.
+  Examples:
+  * abc matches the value xyz.abc.def
+
 <a name="nested_http_rules_to_not_operations"></a>The `not_operations` block supports:
 
 * `header_set` -
@@ -1154,6 +1190,17 @@ The following arguments are supported:
 * `methods` -
   (Optional)
   A list of HTTP methods to match against. Each entry must be a valid HTTP method name (GET, PUT, POST, HEAD, PATCH, DELETE, OPTIONS). It only allows exact match and is always case sensitive.
+
+* `mcp` -
+  (Optional)
+  Defines the MCP protocol attributes to match on. MCP based match is allowed only when the AuthzPolicy points to an AgentGateway.
+  Structure is [documented below](#nested_http_rules_to_not_operations_mcp).
+
+* `snis` -
+  (Optional)
+  A list of SNIs to match against. The match can be one of exact, prefix, suffix, or contains (substring match). If there is no SNI (i.e. plaintext HTTP traffic), the request will be denied. Matches are always case sensitive unless `ignore_case` is set.
+  Limited to 10 SNIs per Authorization Policy.
+  Structure is [documented below](#nested_http_rules_to_not_operations_snis).
 
 
 <a name="nested_http_rules_to_not_operations_header_set"></a>The `header_set` block supports:
@@ -1257,6 +1304,88 @@ The following arguments are supported:
 * `suffix` -
   (Optional)
   The input string must have the suffix specified here. Note: empty prefix is not allowed, please use regex instead.
+  Examples:
+  * abc matches the value xyz.abc
+
+* `contains` -
+  (Optional)
+  The input string must have the substring specified here. Note: empty contains match is not allowed, please use regex instead.
+  Examples:
+  * abc matches the value xyz.abc.def
+
+<a name="nested_http_rules_to_not_operations_mcp"></a>The `mcp` block supports:
+
+* `base_protocol_methods_option` -
+  (Optional)
+  If specified, matches on the MCP protocol's non-access specific methods namely: `initialize`, `completion/`, `logging/`, `notifications/`, and `ping`.
+  Default value is `SKIP_BASE_PROTOCOL_METHODS`.
+  Possible values are: `SKIP_BASE_PROTOCOL_METHODS`, `MATCH_BASE_PROTOCOL_METHODS`.
+
+* `methods` -
+  (Optional)
+  Defines a set of MCP methods and associated parameters to match on. It is recommended to use this field to match on tools, prompts and resource accesses while setting `base_protocol_methods_option` to `MATCH_BASE_PROTOCOL_METHODS` to match on all the other MCP protocol methods.
+  Structure is [documented below](#nested_http_rules_to_not_operations_mcp_methods).
+
+
+<a name="nested_http_rules_to_not_operations_mcp_methods"></a>The `methods` block supports:
+
+* `name` -
+  (Required)
+  The MCP method to match against. Allowed values are as follows:
+  1) "tools", "prompts", "resources" - these will match against all sub methods under the respective methods.
+  2) "prompts/list", "tools/list", "resources/list", "resources/templates/list"
+  3) "prompts/get", "tools/call", "resources/subscribe", "resources/unsubscribe", "resources/read"
+  Params cannot be specified for categories 1) and 2).
+
+* `params` -
+  (Optional)
+  MCP method parameters to match against.
+  Structure is [documented below](#nested_http_rules_to_not_operations_mcp_methods_params).
+
+
+<a name="nested_http_rules_to_not_operations_mcp_methods_params"></a>The `params` block supports:
+
+* `exact` -
+  (Optional)
+  An exact match on the MCP method parameter name.
+
+* `prefix` -
+  (Optional)
+  A prefix match on the MCP method parameter name.
+
+* `suffix` -
+  (Optional)
+  A suffix match on the MCP method parameter name.
+
+* `contains` -
+  (Optional)
+  A substring match on the MCP method parameter name.
+
+* `ignore_case` -
+  (Optional)
+  Specifies that the string match should be case insensitive.
+
+<a name="nested_http_rules_to_not_operations_snis"></a>The `snis` block supports:
+
+* `ignore_case` -
+  (Optional)
+  If true, indicates the exact/prefix/suffix/contains matching should be case insensitive. For example, the matcher data will match both input string Data and data if set to true.
+
+* `exact` -
+  (Optional)
+  The input string must match exactly the string specified here.
+  Examples:
+  * abc only matches the value abc.
+
+* `prefix` -
+  (Optional)
+  The input string must have the prefix specified here. Note: empty prefix is not allowed, please use regex instead.
+  Examples:
+  * abc matches the value abc.xyz
+
+* `suffix` -
+  (Optional)
+  The input string must have the suffix specified here. Note: empty suffix is not allowed, please use regex instead.
   Examples:
   * abc matches the value xyz.abc
 

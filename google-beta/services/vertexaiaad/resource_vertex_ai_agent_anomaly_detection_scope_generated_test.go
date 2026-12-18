@@ -33,7 +33,7 @@ import (
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/kms"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/logging"
-	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/vertexaiaad"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
@@ -57,31 +57,20 @@ var (
 	_ = vertexaiaad.Product
 )
 
-func TestAccVertexAiAadAgentAnomalyDetectionScope_vertexAiAgentAnomalyDetectionScopeBasicExample(t *testing.T) {
-	t.Parallel()
-	resourcemanager.BootstrapIamMembers(t, []resourcemanager.IamMember{
-		{
-			Member: "serviceAccount:service-{project_number}@gcp-sa-aiplatform.iam.gserviceaccount.com",
-			Role:   "roles/logging.configWriter",
-		},
-		{
-			Member: "serviceAccount:service-{project_number}@gcp-sa-aiplatform.iam.gserviceaccount.com",
-			Role:   "roles/cloudkms.cryptoKeyEncrypterDecrypter",
-		},
-	})
-
+func testAccVertexAiAadAgentAnomalyDetectionScope_vertexAiAgentAnomalyDetectionScopeBasicExampleTest(t *testing.T) {
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
 		"kms_key_name":  kms.BootstrapKMSKeyInLocation(t, "us").CryptoKey.Name,
 		"log_bucket_id": "tf-test-aad-log-bucket" + randomSuffix,
+		"project":       BootstrapVertexAiAadProject(t),
 		"scope_id":      "tf-test-agent-anomaly-detection-scope" + randomSuffix,
 		"random_suffix": randomSuffix,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
-		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
 		CheckDestroy:             testAccCheckVertexAiAadAgentAnomalyDetectionScopeDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
@@ -106,7 +95,6 @@ func TestAccVertexAiAadAgentAnomalyDetectionScope_vertexAiAgentAnomalyDetectionS
 func testAccVertexAiAadAgentAnomalyDetectionScope_vertexAiAgentAnomalyDetectionScopeBasicExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_logging_project_bucket_config" "%{log_bucket_id}" {
-  provider         = google-beta
   project          = data.google_project.project.project_id
   location         = "us"
   retention_days   = 30
@@ -115,7 +103,7 @@ resource "google_logging_project_bucket_config" "%{log_bucket_id}" {
 }
 
 resource "google_vertex_ai_agent_anomaly_detection_scope" "scope" {
-  provider                         = google-beta
+  project                          = "%{project}"
   region                           = "us"
   agent_anomaly_detection_scope_id = "%{scope_id}"
   display_name                     = "Basic AAD scope"
@@ -132,7 +120,75 @@ resource "google_vertex_ai_agent_anomaly_detection_scope" "scope" {
 }
 
 data "google_project" "project" {
-  provider = google-beta
+  project_id = "%{project}"
+}
+`, context)
+}
+
+func testAccVertexAiAadAgentAnomalyDetectionScope_vertexAiAgentAnomalyDetectionScopeAutoEnrollFalseExampleTest(t *testing.T) {
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"kms_key_name":  kms.BootstrapKMSKeyInLocation(t, "us").CryptoKey.Name,
+		"log_bucket_id": "tf-test-aad-log-bucket" + randomSuffix,
+		"project":       BootstrapVertexAiAadProject(t),
+		"scope_id":      "tf-test-agent-anomaly-detection-scope" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAiAadAgentAnomalyDetectionScopeDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAiAadAgentAnomalyDetectionScope_vertexAiAgentAnomalyDetectionScopeAutoEnrollFalseExample(context),
+			},
+			{
+				ResourceName:            "google_vertex_ai_agent_anomaly_detection_scope.scope",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"agent_anomaly_detection_scope_id", "region"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_agent_anomaly_detection_scope.scope",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVertexAiAadAgentAnomalyDetectionScope_vertexAiAgentAnomalyDetectionScopeAutoEnrollFalseExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_logging_project_bucket_config" "%{log_bucket_id}" {
+  project          = data.google_project.project.project_id
+  location         = "us"
+  retention_days   = 30
+  bucket_id        = "%{log_bucket_id}"
+  enable_analytics = true
+}
+
+resource "google_vertex_ai_agent_anomaly_detection_scope" "scope" {
+  project                          = "%{project}"
+  region                           = "us"
+  agent_anomaly_detection_scope_id = "%{scope_id}"
+  display_name                     = "Basic AAD scope"
+  auto_enroll                      = false
+  log_buckets = [
+    google_logging_project_bucket_config.%{log_bucket_id}.id,
+  ]
+  observability_buckets = [
+    "projects/${data.google_project.project.project_id}/locations/us/buckets/_Trace/datasets/Spans",
+  ]
+  encryption_spec {
+    kms_key_name = "%{kms_key_name}"
+  }
+}
+
+data "google_project" "project" {
+  project_id = "%{project}"
 }
 `, context)
 }
