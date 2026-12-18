@@ -1,0 +1,41 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_apigee_rate_plan
+generation_type: mmv1
+source_file: products/apigee/RatePlan.yaml
+api_service_name: apigee.googleapis.com
+api_version: v1
+api_resource_type_kind: RatePlan
+fields:
+    - api_field: apiproduct
+    - api_field: billingPeriod
+    - api_field: consumptionPricingRates.end
+    - api_field: consumptionPricingRates.fee.currencyCode
+    - api_field: consumptionPricingRates.fee.nanos
+    - api_field: consumptionPricingRates.fee.units
+    - api_field: consumptionPricingRates.start
+    - api_field: consumptionPricingType
+    - api_field: createdAt
+    - api_field: currencyCode
+    - api_field: description
+    - api_field: displayName
+    - api_field: endTime
+    - api_field: fixedFeeFrequency
+    - api_field: fixedRecurringFee.currencyCode
+    - api_field: fixedRecurringFee.nanos
+    - api_field: fixedRecurringFee.units
+    - api_field: lastModifiedAt
+    - api_field: name
+    - field: org_id
+      provider_only: true
+    - api_field: revenueShareRates.end
+    - api_field: revenueShareRates.sharePercentage
+    - api_field: revenueShareRates.start
+    - api_field: revenueShareType
+    - api_field: setupFee.currencyCode
+    - api_field: setupFee.nanos
+    - api_field: setupFee.units
+    - api_field: startTime
+    - api_field: state
+    - field: deletion_policy
+      provider_only: true
