@@ -164,6 +164,16 @@ The following arguments are supported:
   The unique identifier of the parent intent in the chain of followup intents.
   Format: projects/<Project ID>/agent/intents/<Intent ID>.
 
+* `training_phrases` -
+  (Optional)
+  The collection of examples that the agent is trained on.
+  Structure is [documented below](#nested_training_phrases).
+
+* `parameters` -
+  (Optional)
+  The collection of parameters associated with the intent.
+  Structure is [documented below](#nested_parameters).
+
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
 
@@ -174,6 +184,92 @@ The following arguments are supported:
 	management without updating or deleting the resource in the API.
 	When set to "DELETE", deleting the resource is allowed.
 
+
+<a name="nested_training_phrases"></a>The `training_phrases` block supports:
+
+* `name` -
+  (Output)
+  The unique identifier of this training phrase.
+
+* `type` -
+  (Required)
+  The type of the training phrase.
+  * EXAMPLE: Examples do not contain @-prefixed entity type names, but example parts can be annotated with entity types.
+  * TEMPLATE: Templates are not annotated with entity types, but they can contain @-prefixed entity type names as substrings. Template mode has been deprecated. Example mode is the only supported way to create new training phrases.
+  Possible values are: `EXAMPLE`, `TEMPLATE`.
+
+* `parts` -
+  (Required)
+  The ordered list of training phrase parts. The parts are concatenated in order to form the training phrase.
+  Note: The API does not automatically annotate training phrases like the Dialogflow Console does.
+  Note: Do not forget to include whitespace at part boundaries, so the training phrase is well formatted when the parts are concatenated.
+  If the training phrase does not need to be annotated with parameters, you just need a single part with only the `text` field set.
+  If you want to annotate the training phrase, you must create multiple parts, where the fields of each part are populated in one of two ways:
+  * `text` is set to a part of the phrase that has no parameters.
+  * `text` is set to a part of the phrase that you want to annotate, and the `entity_type`, `alias`, and `user_defined` fields are all set.
+  Structure is [documented below](#nested_training_phrases_parts).
+
+* `times_added_count` -
+  (Optional)
+  Indicates how many times this example was added to the intent. Each time a developer adds an existing sample by editing an intent or training, this counter is increased.
+
+
+<a name="nested_training_phrases_parts"></a>The `parts` block supports:
+
+* `text` -
+  (Required)
+  The text for this part.
+
+* `entity_type` -
+  (Optional)
+  The entity type name prefixed with `@`. This field is required for annotated parts of the training phrase.
+
+* `alias` -
+  (Optional)
+  The parameter name for the value extracted from the annotated part of the example. This field is required for annotated parts of the training phrase.
+
+* `user_defined` -
+  (Optional)
+  Indicates whether the text was manually annotated. This field is set to true when the Dialogflow Console is used to manually annotate the part. When creating an annotated part with the API, you must set this to true.
+
+<a name="nested_parameters"></a>The `parameters` block supports:
+
+* `name` -
+  (Optional)
+  The unique identifier of this parameter. Must be a valid UUID if provided; if omitted, the system automatically assigns a new UUID.
+
+* `display_name` -
+  (Required)
+  The name of the parameter.
+
+* `value` -
+  (Optional)
+  The definition of the parameter value. It can be:
+  * a constant string,
+  * a parameter value defined as `$parameter_name`,
+  * an original parameter value defined as `$parameter_name.original`,
+  * a parameter value from some context defined as `#context_name.parameter_name`.
+
+* `default_value` -
+  (Optional)
+  The default value to use when the `value` yields an empty result.
+  Default values can be extracted from contexts by using the following syntax: `#context_name.parameter_name`.
+
+* `entity_type_display_name` -
+  (Optional)
+  The name of the entity type, prefixed with `@`, that describes values of the parameter. If the parameter is required, this must be provided.
+
+* `mandatory` -
+  (Optional)
+  Indicates whether the parameter is required. That is, whether the intent cannot be completed without collecting the parameter value.
+
+* `prompts` -
+  (Optional)
+  The collection of prompts that the agent can present to the user in order to collect a value for the parameter.
+
+* `is_list` -
+  (Optional)
+  Indicates whether the parameter represents a list of values.
 
 ## Attributes Reference
 
