@@ -75,6 +75,12 @@ The following arguments are supported:
   ExternalProtectionLevelOptions stores a group of additional fields for configuring a CryptoKeyVersion that are specific to the EXTERNAL protection level and EXTERNAL_VPC protection levels.
   Structure is [documented below](#nested_external_protection_level_options).
 
+* `trusted_wrapping_enabled` -
+  (Optional)
+  Field indicating that the key may be wrapped by a trusted key.
+  This field can be set for all key purposes except `ENCRYPT_DECRYPT`, and is only valid for keys with protection level `HSM_SINGLE_TENANT`.
+  This field can only be set at creation time; changing it forces a new resource to be created.
+
 * `deletion_policy` - (Optional) Whether Terraform will be prevented from destroying the resource. Defaults to DELETE.
 	When a 'terraform destroy' or 'terraform apply' would delete the resource,
 	the command will fail if this field is set to "PREVENT" in Terraform state.
@@ -92,6 +98,10 @@ The following arguments are supported:
 * `ekm_connection_key_path` -
   (Optional)
   The path to the external key material on the EKM when using EkmConnection e.g., "v0/my/key". Set this field instead of externalKeyUri when using an EkmConnection.
+
+* `ekm_connection_backend_override` -
+  (Optional)
+  The resource name of the backend environment associated with the key material for this CryptoKeyVersion. Setting this field overrides the parent `google_kms_crypto_key` resource's `crypto_key_backend`. This field may be set when `protection_level` is `EXTERNAL_VPC`. Format: `projects/*/locations/*/ekmConnections/*`.
 
 ## Attributes Reference
 
