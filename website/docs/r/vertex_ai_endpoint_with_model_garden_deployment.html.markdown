@@ -1232,13 +1232,13 @@ The following arguments are supported:
 <a name="nested_deploy_config_dedicated_resources_scale_to_zero_spec"></a>The `scale_to_zero_spec` block supports:
 
 * `min_scaleup_period` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   Minimum duration that a deployment will be scaled up before traffic is
   evaluated for potential scale-down. [MinValue=300] (5 minutes)
   [MaxValue=28800] (8 hours)
 
 * `idle_scaledown_period` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   Duration of no traffic before scaling to zero. [MinValue=300] (5
   minutes) [MaxValue=28800] (8 hours)
 

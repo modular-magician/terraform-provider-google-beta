@@ -174,7 +174,7 @@ The following arguments are supported:
 <a name="nested_gateway_config"></a>The `gateway_config` block supports:
 
 * `backend_config` -
-  (Required, [Beta](../guides/provider_versions.html.markdown))
+  (Required)
   Backend settings that are applied to all backends of the Gateway.
   Structure is [documented below](#nested_gateway_config_backend_config).
 
@@ -182,7 +182,7 @@ The following arguments are supported:
 <a name="nested_gateway_config_backend_config"></a>The `backend_config` block supports:
 
 * `google_service_account` -
-  (Required, [Beta](../guides/provider_versions.html.markdown))
+  (Required)
   Google Cloud IAM service account used to sign OIDC tokens for backends that have authentication configured
   (https://cloud.google.com/service-infrastructure/docs/service-management/reference/rest/v1/services.configs#backend).
 
