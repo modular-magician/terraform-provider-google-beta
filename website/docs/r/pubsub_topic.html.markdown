@@ -555,6 +555,13 @@ The following arguments are supported:
 
 <a name="nested_ingestion_data_source_settings_aws_kinesis"></a>The `aws_kinesis` block supports:
 
+* `state` -
+  (Output)
+  The state of the Kinesis ingestion source.
+  Possible values include `ACTIVE`, `KINESIS_PERMISSION_DENIED`,
+  `PUBLISH_PERMISSION_DENIED`, `STREAM_NOT_FOUND`, `CONSUMER_NOT_FOUND`,
+  and `CONFLICTING_REGION_CONSTRAINTS`.
+
 * `stream_arn` -
   (Required)
   The Kinesis stream ARN to ingest data from.
@@ -579,6 +586,13 @@ The following arguments are supported:
   equals to this service account number.
 
 <a name="nested_ingestion_data_source_settings_cloud_storage"></a>The `cloud_storage` block supports:
+
+* `state` -
+  (Output)
+  The state of the Cloud Storage ingestion source.
+  Possible values include `ACTIVE`, `CLOUD_STORAGE_PERMISSION_DENIED`,
+  `PUBLISH_PERMISSION_DENIED`, `BUCKET_NOT_FOUND`, `TOO_MANY_OBJECTS`,
+  and `CONFLICTING_REGION_CONSTRAINTS`.
 
 * `bucket` -
   (Required)
@@ -637,6 +651,14 @@ The following arguments are supported:
 
 <a name="nested_ingestion_data_source_settings_azure_event_hubs"></a>The `azure_event_hubs` block supports:
 
+* `state` -
+  (Output)
+  The state of the Event Hubs ingestion source.
+  Possible values include `ACTIVE`, `EVENT_HUBS_PERMISSION_DENIED`,
+  `PUBLISH_PERMISSION_DENIED`, `NAMESPACE_NOT_FOUND`, `EVENT_HUB_NOT_FOUND`,
+  `SUBSCRIPTION_NOT_FOUND`, `RESOURCE_GROUP_NOT_FOUND`,
+  and `CONFLICTING_REGION_CONSTRAINTS`.
+
 * `resource_group` -
   (Optional)
   The name of the resource group within an Azure subscription.
@@ -669,6 +691,13 @@ The following arguments are supported:
 
 <a name="nested_ingestion_data_source_settings_aws_msk"></a>The `aws_msk` block supports:
 
+* `state` -
+  (Output)
+  The state of the Amazon MSK ingestion source.
+  Possible values include `ACTIVE`, `MSK_PERMISSION_DENIED`,
+  `PUBLISH_PERMISSION_DENIED`, `CLUSTER_NOT_FOUND`, `TOPIC_NOT_FOUND`,
+  and `CONFLICTING_REGION_CONSTRAINTS`.
+
 * `cluster_arn` -
   (Required)
   ARN that uniquely identifies the MSK cluster.
@@ -691,6 +720,13 @@ The following arguments are supported:
   equals to this service account number.
 
 <a name="nested_ingestion_data_source_settings_confluent_cloud"></a>The `confluent_cloud` block supports:
+
+* `state` -
+  (Output)
+  The state of the Confluent Cloud ingestion source.
+  Possible values include `ACTIVE`, `CONFLUENT_CLOUD_PERMISSION_DENIED`,
+  `PUBLISH_PERMISSION_DENIED`, `UNREACHABLE_BOOTSTRAP_SERVER`,
+  `CLUSTER_NOT_FOUND`, `TOPIC_NOT_FOUND`, and `CONFLICTING_REGION_CONSTRAINTS`.
 
 * `bootstrap_server` -
   (Required)
@@ -823,6 +859,13 @@ The following arguments are supported:
 In addition to the arguments listed above, the following computed attributes are exported:
 
 * `id` - an identifier for the resource with format `projects/{{project}}/topics/{{name}}`
+
+* `satisfies_pzs` -
+  Reserved for future use.
+
+* `state` -
+  The state of the topic.
+  Possible values include `ACTIVE` and `INGESTION_RESOURCE_ERROR`.
 
 * `terraform_labels` -
   The combination of labels configured directly on the resource

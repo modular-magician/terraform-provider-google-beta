@@ -78,7 +78,7 @@ func TestAccVertexAIFeatureOnlineStoreFeatureview_vertexAiFeatureonlinestoreFeat
 				ResourceName:            "google_vertex_ai_feature_online_store_featureview.featureview",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"feature_online_store", "labels", "name", "region", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"feature_online_store", "labels", "name", "region", "service_agent_type", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_vertex_ai_feature_online_store_featureview.featureview",
@@ -186,7 +186,7 @@ func TestAccVertexAIFeatureOnlineStoreFeatureview_vertexAiFeatureonlinestoreFeat
 				ResourceName:            "google_vertex_ai_feature_online_store_featureview.featureview_featureregistry",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"feature_online_store", "labels", "name", "region", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"feature_online_store", "labels", "name", "region", "service_agent_type", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_vertex_ai_feature_online_store_featureview.featureview_featureregistry",
@@ -322,7 +322,7 @@ func TestAccVertexAIFeatureOnlineStoreFeatureview_vertexAiFeatureonlinestoreFeat
 				ResourceName:            "google_vertex_ai_feature_online_store_featureview.cross_project_featureview",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"feature_online_store", "feature_registry_source.0.project_number", "labels", "name", "region", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"feature_online_store", "feature_registry_source.0.project_number", "labels", "name", "region", "service_agent_type", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_vertex_ai_feature_online_store_featureview.cross_project_featureview",
@@ -502,7 +502,7 @@ func TestAccVertexAIFeatureOnlineStoreFeatureview_vertexAiFeatureonlinestoreFeat
 				ResourceName:            "google_vertex_ai_feature_online_store_featureview.featureview_vector_search",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"feature_online_store", "labels", "name", "region", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"feature_online_store", "labels", "name", "region", "service_agent_type", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_vertex_ai_feature_online_store_featureview.featureview_vector_search",
@@ -632,12 +632,19 @@ func testAccCheckVertexAIFeatureOnlineStoreFeatureviewDestroyProducer(t *testing
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(vertexai.Product, config)+"projects/{{project}}/locations/{{region}}/featureOnlineStores/{{feature_online_store}}/featureViews/{{name}}")
+			baseUrl := transport_tpg.BaseUrl(vertexai.Product, config)
+			if strings.Contains(baseUrl, "{{region}}") {
+				regionalVal, err := tpgresource.ReplaceVarsForTest(config, rs, "{{region}}")
+				if err != nil {
+					return err
+				}
+				if regionalVal == "" {
+					return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", baseUrl)
+				}
+			}
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, baseUrl+"projects/{{project}}/locations/{{region}}/featureOnlineStores/{{feature_online_store}}/featureViews/{{name}}")
 			if err != nil {
 				return err
-			}
-			if strings.Contains(url, "{{region}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 			}
 
 			billingProject := ""
