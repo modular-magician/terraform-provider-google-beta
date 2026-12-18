@@ -148,6 +148,11 @@ func TestAccNetworkConnectivityHub_networkConnectivityHubWithExportPscConfigExam
 		"random_suffix": randomSuffix,
 	}
 
+	context_2 := map[string]interface{}{
+		"resource_name": "tf-test-psc-config" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -164,6 +169,20 @@ func TestAccNetworkConnectivityHub_networkConnectivityHubWithExportPscConfigExam
 			},
 			{
 				Config: testAccNetworkConnectivityHub_networkConnectivityHubWithExportPscConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_connectivity_hub.primary", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_connectivity_hub.primary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				Config: testAccNetworkConnectivityHub_networkConnectivityHubWithExportPscConfigExample(context_2),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction("google_network_connectivity_hub.primary", plancheck.ResourceActionUpdate),
