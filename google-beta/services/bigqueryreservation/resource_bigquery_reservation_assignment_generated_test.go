@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -114,6 +115,36 @@ func TestAccBigqueryReservationReservationAssignment_bigqueryReservationAssignme
 
 	context := map[string]interface{}{
 		"project":          envvar.GetTestProjectFromEnv(),
+		"description":      "Route prod jobs",
+		"expression":       "job.labels['env'] == 'prod'",
+		"precedence":       10,
+		"reservation_name": "tf-test-example-reservation" + randomSuffix,
+		"title":            "prod",
+		"random_suffix":    randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project":          envvar.GetTestProjectFromEnv(),
+		"description":      "Route staging jobs",
+		"expression":       "job.labels['env'] == 'staging'",
+		"precedence":       20,
+		"reservation_name": "tf-test-example-reservation" + randomSuffix,
+		"title":            "staging",
+		"random_suffix":    randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"project":          envvar.GetTestProjectFromEnv(),
+		"description":      nil,
+		"expression":       "job.labels['env'] == 'staging'",
+		"precedence":       20,
+		"reservation_name": "tf-test-example-reservation" + randomSuffix,
+		"title":            nil,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"project":          envvar.GetTestProjectFromEnv(),
 		"principal":        nil,
 		"reservation_name": "tf-test-example-reservation" + randomSuffix,
 		"random_suffix":    randomSuffix,
@@ -125,7 +156,67 @@ func TestAccBigqueryReservationReservationAssignment_bigqueryReservationAssignme
 		CheckDestroy:             testAccCheckBigqueryReservationReservationAssignmentDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
-				Config: testAccBigqueryReservationReservationAssignment_bigqueryReservationAssignmentFullExample(context),
+				Config: testAccBigqueryReservationReservationAssignment_bigqueryReservationAssignmentConditionExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_reservation_assignment.assignment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "reservation"},
+			},
+			{
+				ResourceName:       "google_bigquery_reservation_assignment.assignment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBigqueryReservationReservationAssignment_bigqueryReservationAssignmentConditionUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_reservation_assignment.assignment", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_bigquery_reservation_assignment.assignment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "reservation"},
+			},
+			{
+				ResourceName:       "google_bigquery_reservation_assignment.assignment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBigqueryReservationReservationAssignment_bigqueryReservationAssignmentConditionUnsetOptionalExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_reservation_assignment.assignment", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_bigquery_reservation_assignment.assignment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "reservation"},
+			},
+			{
+				ResourceName:       "google_bigquery_reservation_assignment.assignment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBigqueryReservationReservationAssignment_bigqueryReservationAssignmentFullExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_reservation_assignment.assignment", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_bigquery_reservation_assignment.assignment",
@@ -141,6 +232,84 @@ func TestAccBigqueryReservationReservationAssignment_bigqueryReservationAssignme
 			},
 		},
 	})
+}
+
+func testAccBigqueryReservationReservationAssignment_bigqueryReservationAssignmentConditionExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_reservation" "basic" {
+  name  = "%{reservation_name}"
+  project = "%{project}"
+  location = "us-central1"
+  slot_capacity = 0
+  ignore_idle_slots = false
+}
+
+resource "google_bigquery_reservation_assignment" "assignment" {
+  assignee    = "projects/%{project}"
+  job_type    = "QUERY"
+  location    = "us-central1"
+  reservation = google_bigquery_reservation.basic.id
+  precedence  = %{precedence}
+
+  condition {
+    expression  = "%{expression}"
+    title       = "%{title}"
+    description = "%{description}"
+  }
+}
+`, context)
+}
+
+func testAccBigqueryReservationReservationAssignment_bigqueryReservationAssignmentConditionUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_reservation" "basic" {
+  name  = "%{reservation_name}"
+  project = "%{project}"
+  location = "us-central1"
+  slot_capacity = 0
+  ignore_idle_slots = false
+}
+
+resource "google_bigquery_reservation_assignment" "assignment" {
+  assignee    = "projects/%{project}"
+  job_type    = "QUERY"
+  location    = "us-central1"
+  reservation = google_bigquery_reservation.basic.id
+  precedence  = %{precedence}
+
+  condition {
+    expression  = "%{expression}"
+    title       = "%{title}"
+    description = "%{description}"
+  }
+}
+`, context)
+}
+
+func testAccBigqueryReservationReservationAssignment_bigqueryReservationAssignmentConditionUnsetOptionalExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_reservation" "basic" {
+  name  = "%{reservation_name}"
+  project = "%{project}"
+  location = "us-central1"
+  slot_capacity = 0
+  ignore_idle_slots = false
+}
+
+resource "google_bigquery_reservation_assignment" "assignment" {
+  assignee    = "projects/%{project}"
+  job_type    = "QUERY"
+  location    = "us-central1"
+  reservation = google_bigquery_reservation.basic.id
+  precedence  = %{precedence}
+
+  condition {
+    expression  = "%{expression}"
+    title       = "%{title}"
+    description = "%{description}"
+  }
+}
+`, context)
 }
 
 func testAccBigqueryReservationReservationAssignment_bigqueryReservationAssignmentFullExample(context map[string]interface{}) string {
