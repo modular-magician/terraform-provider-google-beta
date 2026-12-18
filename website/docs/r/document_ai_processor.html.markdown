@@ -89,6 +89,41 @@ In addition to the arguments listed above, the following computed attributes are
 * `name` -
   The resource name of the processor.
 
+* `state` -
+  The state of the processor.
+  Possible values are: `STATE_UNSPECIFIED`, `ENABLED`, `DISABLED`, `ENABLING`, `DISABLING`, `CREATING`, `FAILED`, `DELETING`.
+  For more information, see the [API documentation](https://cloud.google.com/document-ai/docs/reference/rest/v1/projects.locations.processors#state).
+
+* `processor_version_aliases` -
+  The processor version aliases.
+  Structure is [documented below](#nested_processor_version_aliases).
+
+* `process_endpoint` -
+  The http endpoint that can be called to invoke processing.
+
+* `create_time` -
+  The time the processor was created.
+
+* `satisfies_pzs` -
+  Reserved for future use.
+
+* `satisfies_pzi` -
+  Reserved for future use.
+
+* `active_schema_version` -
+  SchemaVersion used by the Processor. It is the same as Processor's `DatasetSchema.schema_version`.
+  Format is `projects/{project}/locations/{location}/schemas/{schema}/schemaVersions/{schema_version}`.
+
+
+<a name="nested_processor_version_aliases"></a>The `processor_version_aliases` block contains:
+
+* `alias` -
+  (Output)
+  The alias in the form of `processor_version` resource name.
+
+* `processor_version` -
+  (Output)
+  The resource name of aliased processor version.
 
 ## Timeouts
 
