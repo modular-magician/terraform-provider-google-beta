@@ -197,6 +197,16 @@ The following arguments are supported:
   Configuration for Document understanding and enrichment.
   Structure is [documented below](#nested_document_processing_config).
 
+* `federated_search_config` -
+  (Optional)
+  Configuration for a federated search data store.
+  Structure is [documented below](#nested_federated_search_config).
+
+* `data_protection_policy` -
+  (Optional)
+  Specifies the data protection policy for the data store.
+  Structure is [documented below](#nested_data_protection_policy).
+
 * `create_advanced_site_search` -
   (Optional)
   If true, an advanced data store for site search will be created. If the
@@ -397,6 +407,42 @@ The following arguments are supported:
 * `exclude_html_ids` -
   (Optional)
   List of HTML ids to exclude from the parsed content.
+
+<a name="nested_federated_search_config"></a>The `federated_search_config` block supports:
+
+* `notebooklm_config` -
+  (Optional)
+  Configuration for connecting to NotebookLM Enterprise.
+  Structure is [documented below](#nested_federated_search_config_notebooklm_config).
+
+
+<a name="nested_federated_search_config_notebooklm_config"></a>The `notebooklm_config` block supports:
+
+* `search_config` -
+  (Required)
+  The full resource name of the search config.
+  Format: `projects/{project}/locations/global/notebooklmSearchConfigs/{notebooklm_search_config_id}`
+
+* `notebooks` -
+  (Optional)
+  Restricts this data store to the given notebooks. When empty, the data
+  store covers every notebook the querying user can access, which is the
+  existing behaviour. Each entry is a full notebook resource name, such as
+  `projects/{project}/locations/{location}/notebooks/{notebook_id}`.
+
+<a name="nested_data_protection_policy"></a>The `data_protection_policy` block supports:
+
+* `sensitive_data_protection_policy` -
+  (Optional)
+  Specifies the sensitive data protection policy for the data store.
+  Structure is [documented below](#nested_data_protection_policy_sensitive_data_protection_policy).
+
+
+<a name="nested_data_protection_policy_sensitive_data_protection_policy"></a>The `sensitive_data_protection_policy` block supports:
+
+* `policy` -
+  (Optional)
+  Specifies the resource name of the Sensitive Data Protection content policy.
 
 ## Attributes Reference
 
