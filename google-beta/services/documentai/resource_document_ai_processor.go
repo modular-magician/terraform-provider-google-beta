@@ -162,10 +162,62 @@ func ResourceDocumentAIProcessor() *schema.Resource {
 				ForceNew:    true,
 				Description: `The KMS key used for encryption/decryption in CMEK scenarios. See https://cloud.google.com/security-key-management.`,
 			},
+			"active_schema_version": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `SchemaVersion used by the Processor. It is the same as Processor's 'DatasetSchema.schema_version'.
+Format is 'projects/{project}/locations/{location}/schemas/{schema}/schemaVersions/{schema_version}'.`,
+			},
+			"create_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The time the processor was created.`,
+			},
 			"name": {
 				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `The resource name of the processor.`,
+			},
+			"process_endpoint": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The http endpoint that can be called to invoke processing.`,
+			},
+			"processor_version_aliases": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `The processor version aliases.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"alias": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The alias in the form of 'processor_version' resource name.`,
+						},
+						"processor_version": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The resource name of aliased processor version.`,
+						},
+					},
+				},
+			},
+			"satisfies_pzi": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Reserved for future use.`,
+			},
+			"satisfies_pzs": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Reserved for future use.`,
+			},
+			"state": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The state of the processor.
+Possible values are: 'STATE_UNSPECIFIED', 'ENABLED', 'DISABLED', 'ENABLING', 'DISABLING', 'CREATING', 'FAILED', 'DELETING'.
+For more information, see the [API documentation](https://cloud.google.com/document-ai/docs/reference/rest/v1/projects.locations.processors#state).`,
 			},
 			"project": {
 				Type:     schema.TypeString,
@@ -486,6 +538,58 @@ func flattenDocumentAIProcessorKmsKeyName(v interface{}, d *schema.ResourceData,
 	return v
 }
 
+func flattenDocumentAIProcessorState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDocumentAIProcessorProcessorVersionAliases(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"alias":             flattenDocumentAIProcessorProcessorVersionAliasesAlias(original["alias"], d, config),
+			"processor_version": flattenDocumentAIProcessorProcessorVersionAliasesProcessorVersion(original["processorVersion"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenDocumentAIProcessorProcessorVersionAliasesAlias(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDocumentAIProcessorProcessorVersionAliasesProcessorVersion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDocumentAIProcessorProcessEndpoint(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDocumentAIProcessorCreateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDocumentAIProcessorSatisfiesPzs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDocumentAIProcessorSatisfiesPzi(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDocumentAIProcessorActiveSchemaVersion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandDocumentAIProcessorType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -519,6 +623,27 @@ func ResourceDocumentAIProcessorFlatten(d *schema.ResourceData, meta interface{}
 		return fmt.Errorf("Error reading Processor: %s", err)
 	}
 	if err = d.Set("kms_key_name", flattenDocumentAIProcessorKmsKeyName(res["kmsKeyName"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Processor: %s", err)
+	}
+	if err = d.Set("state", flattenDocumentAIProcessorState(res["state"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Processor: %s", err)
+	}
+	if err = d.Set("processor_version_aliases", flattenDocumentAIProcessorProcessorVersionAliases(res["processorVersionAliases"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Processor: %s", err)
+	}
+	if err = d.Set("process_endpoint", flattenDocumentAIProcessorProcessEndpoint(res["processEndpoint"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Processor: %s", err)
+	}
+	if err = d.Set("create_time", flattenDocumentAIProcessorCreateTime(res["createTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Processor: %s", err)
+	}
+	if err = d.Set("satisfies_pzs", flattenDocumentAIProcessorSatisfiesPzs(res["satisfiesPzs"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Processor: %s", err)
+	}
+	if err = d.Set("satisfies_pzi", flattenDocumentAIProcessorSatisfiesPzi(res["satisfiesPzi"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Processor: %s", err)
+	}
+	if err = d.Set("active_schema_version", flattenDocumentAIProcessorActiveSchemaVersion(res["activeSchemaVersion"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Processor: %s", err)
 	}
 
