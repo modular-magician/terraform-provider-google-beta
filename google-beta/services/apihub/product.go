@@ -25,6 +25,8 @@ import (
 var Product = registry.Product{
 	Name:                 "apihub",
 	BaseUrl:              "https://apihub.googleapis.com/v1/",
+	RepUrl:               "https://apihub.{{location}}.rep.googleapis.com/v1/",
+	RepByDefault:         false,
 	CustomEndpointField:  "apihub_custom_endpoint",
 	CustomEndpointEnvVar: "GOOGLE_APIHUB_CUSTOM_ENDPOINT",
 }

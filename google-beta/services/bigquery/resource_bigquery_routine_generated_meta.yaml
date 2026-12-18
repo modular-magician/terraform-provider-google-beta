@@ -10,6 +10,7 @@ fields:
     - api_field: arguments.argumentKind
     - api_field: arguments.dataType
       json: true
+    - api_field: arguments.isAggregate
     - api_field: arguments.mode
     - api_field: arguments.name
     - api_field: arguments.tableType.columns.name
@@ -57,5 +58,8 @@ fields:
     - api_field: sparkOptions.properties
     - api_field: sparkOptions.pyFileUris
     - api_field: sparkOptions.runtimeVersion
+    - api_field: strictMode
     - field: deletion_policy
       provider_only: true
+    - api_field: routineReference.projectId
+      field: project

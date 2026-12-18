@@ -167,6 +167,26 @@ the field.`,
 							Elem:        firestoreFieldIndexConfigIndexesSchema(),
 							// Default schema.HashSchema is used.
 						},
+						"ancestor_field": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `Specifies the resource name of the 'Field' from which this field's index configuration is set
+(when 'uses_ancestor_config' is true), or from which it *would* be set if this field had no
+index configuration (when 'uses_ancestor_config' is false).`,
+						},
+						"reverting": {
+							Type:     schema.TypeBool,
+							Computed: true,
+							Description: `When true, the field's index configuration is in the process of being reverted. Once complete,
+the index config will transition to the same state as the field specified by 'ancestor_field',
+at which point 'uses_ancestor_config' will be 'true' and 'reverting' will be 'false'.`,
+						},
+						"uses_ancestor_config": {
+							Type:     schema.TypeBool,
+							Computed: true,
+							Description: `When true, the field's index configuration is set from the configuration specified by the
+'ancestor_field'. When false, the field's index configuration is defined explicitly.`,
+						},
 					},
 				},
 			},
@@ -252,6 +272,16 @@ Only one of 'order' and 'arrayConfig' can be specified. Possible values: ["ASCEN
 the collection at query time. Collection group scope allows queries across all
 collections with the same id. Default value: "COLLECTION" Possible values: ["COLLECTION", "COLLECTION_GROUP"]`,
 				Default: "COLLECTION",
+			},
+			"field_path": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The name of the field. For single field indexes, this matches the 'field' attribute.`,
+			},
+			"state": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The serving state of the index.`,
 			},
 		},
 	}
@@ -710,18 +740,31 @@ func flattenFirestoreFieldIndexConfig(v interface{}, d tpgresource.TerraformReso
 	}
 
 	if usesAncestorConfig {
-		// The intent when uses_ancestor_config is no config.
+		// When usesAncestorConfig is true, the field inherits its ancestor's index configuration.
+		// Flatten to an empty list so omitting the Optional index_config block (e.g. for TTL-only
+		// or Enterprise Edition fields) does not cause a permadiff.
 		return []interface{}{}
 	}
 
+	transformed := make(map[string]interface{})
+	if indexConfig["ancestorField"] != nil {
+		transformed["ancestor_field"] = indexConfig["ancestorField"]
+	}
+	// Always false here because usesAncestorConfig == true returns []interface{}{} above.
+	transformed["uses_ancestor_config"] = usesAncestorConfig
+	reverting := false
+	if indexConfig["reverting"] != nil {
+		reverting = indexConfig["reverting"].(bool)
+	}
+	transformed["reverting"] = reverting
+
 	if indexConfig["indexes"] == nil {
-		// No indexes, return an existing, but empty index config.
-		return [1]interface{}{nil}
+		// No indexes, return an existing, but empty index config with output fields populated.
+		return []interface{}{transformed}
 	}
 
 	// For Single field indexes, we put the field configuration on the index to avoid forced nesting.
 	l := indexConfig["indexes"].([]interface{})
-	transformed := make(map[string]interface{})
 	transformedIndexes := make([]interface{}, 0, len(l))
 	for _, raw := range l {
 		original := raw.(map[string]interface{})
@@ -729,13 +772,18 @@ func flattenFirestoreFieldIndexConfig(v interface{}, d tpgresource.TerraformReso
 			// Do not include empty json objects coming back from the api
 			continue
 		}
-		fields := original["fields"].([]interface{})
-		sfi := fields[0].(map[string]interface{})
-		transformedIndexes = append(transformedIndexes, map[string]interface{}{
-			"query_scope":  original["queryScope"],
-			"order":        sfi["order"],
-			"array_config": sfi["arrayConfig"],
-		})
+		transformedIndex := map[string]interface{}{
+			"query_scope": original["queryScope"],
+			"state":       original["state"],
+		}
+		if fieldsRaw, ok := original["fields"].([]interface{}); ok && len(fieldsRaw) > 0 {
+			if sfi, ok := fieldsRaw[0].(map[string]interface{}); ok {
+				transformedIndex["order"] = sfi["order"]
+				transformedIndex["array_config"] = sfi["arrayConfig"]
+				transformedIndex["field_path"] = sfi["fieldPath"]
+			}
+		}
+		transformedIndexes = append(transformedIndexes, transformedIndex)
 	}
 	transformed["indexes"] = transformedIndexes
 	return []interface{}{transformed}
@@ -786,34 +834,38 @@ func expandFirestoreFieldIndexConfig(v interface{}, d tpgresource.TerraformResou
 
 	// For Single field indexes, we put the field configuration on the index to avoid forced nesting.
 	// Push all order/arrayConfig down into a single element fields list.
-	l = indexConfig["indexes"].(*schema.Set).List()
-	transformedIndexes := make([]interface{}, 0, len(l))
-	for _, raw := range l {
-		if raw == nil {
-			continue
-		}
-		original := raw.(map[string]interface{})
-		transformed := make(map[string]interface{})
-		transformedField := make(map[string]interface{})
+	if rawIndexes, ok := indexConfig["indexes"]; ok && rawIndexes != nil {
+		l = rawIndexes.(*schema.Set).List()
+		transformedIndexes := make([]interface{}, 0, len(l))
+		for _, raw := range l {
+			if raw == nil {
+				continue
+			}
+			original := raw.(map[string]interface{})
+			transformed := make(map[string]interface{})
+			transformedField := make(map[string]interface{})
 
-		if val := reflect.ValueOf(original["query_scope"]); val.IsValid() && !tpgresource.IsEmptyValue(val) {
-			transformed["queryScope"] = original["query_scope"]
-		}
+			if val := reflect.ValueOf(original["query_scope"]); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+				transformed["queryScope"] = original["query_scope"]
+			}
 
-		if val := reflect.ValueOf(original["order"]); val.IsValid() && !tpgresource.IsEmptyValue(val) {
-			transformedField["order"] = original["order"]
-		}
+			if val := reflect.ValueOf(original["order"]); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+				transformedField["order"] = original["order"]
+			}
 
-		if val := reflect.ValueOf(original["array_config"]); val.IsValid() && !tpgresource.IsEmptyValue(val) {
-			transformedField["arrayConfig"] = original["array_config"]
-		}
-		transformed["fields"] = [1]interface{}{
-			transformedField,
-		}
+			if val := reflect.ValueOf(original["array_config"]); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+				transformedField["arrayConfig"] = original["array_config"]
+			}
+			transformed["fields"] = [1]interface{}{
+				transformedField,
+			}
 
-		transformedIndexes = append(transformedIndexes, transformed)
+			transformedIndexes = append(transformedIndexes, transformed)
+		}
+		if len(transformedIndexes) > 0 {
+			transformedIndexConfig["indexes"] = transformedIndexes
+		}
 	}
-	transformedIndexConfig["indexes"] = transformedIndexes
 	return transformedIndexConfig, nil
 }
 
