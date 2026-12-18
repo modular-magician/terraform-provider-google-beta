@@ -63,7 +63,7 @@ resource "google_firebase_app_check_device_check_config" "default" {
   app_id      = google_firebase_apple_app.default.app_id
   token_ttl   = "7200s"
   key_id      = "Key ID"
-  private_key = file("path/to/private-key.p8")
+  private_key = file("/path/to/private-key.p8")
 
   depends_on = [time_sleep.wait_30s]
 
