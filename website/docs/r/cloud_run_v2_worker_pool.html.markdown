@@ -608,6 +608,39 @@ resource "google_cloud_run_v2_worker_pool" "default" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=cloudrunv2_worker_pool_cpu_scaling&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Cloudrunv2 Worker Pool Cpu Scaling
+
+
+```hcl
+resource "google_cloud_run_v2_worker_pool" "default" {
+  provider            = google-beta
+  name                = "cloudrun-worker-pool"
+  location            = "us-central1"
+  deletion_protection = false
+  launch_stage        = "BETA"
+
+  scaling {
+    scaling_mode       = "AUTOMATIC"
+    min_instance_count = 1
+    max_instance_count = 3
+    cpu_scaling {
+      cpu_utilization = 0.75
+    }
+  }
+
+  template {
+    containers {
+      image = "us-docker.pkg.dev/cloudrun/container/worker-pool"
+    }
+  }
+}
+```
 
 ## Argument Reference
 
@@ -929,6 +962,11 @@ When the field is set to false, deleting the WorkerPool is allowed.
   Startup probe of application within the container. All other probes are disabled if a startup probe is provided, until it succeeds. Container will not be added to service endpoints if the probe fails.
   Structure is [documented below](#nested_template_containers_startup_probe).
 
+* `build_info` -
+  (Output)
+  The build info of the container image.
+  Structure is [documented below](#nested_template_containers_build_info).
+
 
 <a name="nested_template_containers_env"></a>The `env` block supports:
 
@@ -1136,6 +1174,16 @@ When the field is set to false, deleting the WorkerPool is allowed.
   (Optional)
   Optional. Service is the name of the service to place in the gRPC HealthCheckRequest (see https://github.com/grpc/grpc/blob/master/doc/health-checking.md ). If this is not specified, the default behavior is defined by gRPC
 
+<a name="nested_template_containers_build_info"></a>The `build_info` block contains:
+
+* `function_target` -
+  (Output)
+  Entry point of the function when the image is a Cloud Run function.
+
+* `source_location` -
+  (Output)
+  Source code location of the image.
+
 <a name="nested_template_volumes"></a>The `volumes` block supports:
 
 * `name` -
@@ -1283,6 +1331,19 @@ When the field is set to false, deleting the WorkerPool is allowed.
 * `manual_instance_count` -
   (Optional)
   The total number of instances in manual scaling mode.
+
+* `cpu_scaling` -
+  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  The CPU scaling settings for the worker pool.
+  Structure is [documented below](#nested_scaling_cpu_scaling).
+
+
+<a name="nested_scaling_cpu_scaling"></a>The `cpu_scaling` block supports:
+
+* `cpu_utilization` -
+  (Optional)
+  Determines a threshold for CPU utilization before scaling begins.
+  Accepted values are between `0.1` and `0.90` (inclusive).
 
 <a name="nested_instance_splits"></a>The `instance_splits` block supports:
 

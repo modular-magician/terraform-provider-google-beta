@@ -17,10 +17,25 @@ fields:
     - api_field: isFallback
     - api_field: mlDisabled
     - api_field: name
+    - api_field: parameters.defaultValue
+    - api_field: parameters.displayName
+    - api_field: parameters.entityTypeDisplayName
+    - api_field: parameters.isList
+    - api_field: parameters.mandatory
+    - api_field: parameters.name
+    - api_field: parameters.prompts
+    - api_field: parameters.value
     - api_field: parentFollowupIntentName
     - api_field: priority
     - api_field: resetContexts
     - api_field: rootFollowupIntentName
+    - api_field: trainingPhrases.name
+    - api_field: trainingPhrases.parts.alias
+    - api_field: trainingPhrases.parts.entityType
+    - api_field: trainingPhrases.parts.text
+    - api_field: trainingPhrases.parts.userDefined
+    - api_field: trainingPhrases.timesAddedCount
+    - api_field: trainingPhrases.type
     - api_field: webhookState
     - field: deletion_policy
       provider_only: true
