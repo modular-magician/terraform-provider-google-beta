@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -99,6 +100,188 @@ resource "google_discovery_engine_schema" "basic" {
 }
 
 resource "google_discovery_engine_data_store" "basic" {
+  location                     = "global"
+  data_store_id                = "%{data_store_id}"
+  display_name                 = "tf-test-structured-datastore"
+  industry_vertical            = "GENERIC"
+  content_config               = "NO_CONTENT"
+  solution_types               = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search  = false
+  skip_default_schema_creation = true
+}
+`, context)
+}
+
+func TestAccDiscoveryEngineSchema_discoveryengineSchemaStructExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"data_store_id": "tf-test-data-store-id" + randomSuffix,
+		"schema_id":     "tf-test-schema-id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"data_store_id": "tf-test-data-store-id" + randomSuffix,
+		"schema_id":     "tf-test-schema-id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"data_store_id": "tf-test-data-store-id" + randomSuffix,
+		"schema_id":     "tf-test-schema-id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDiscoveryEngineSchemaDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDiscoveryEngineSchema_discoveryengineSchemaStructExample(context),
+			},
+			{
+				ResourceName:            "google_discovery_engine_schema.struct",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"data_store_id", "location", "schema_id"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_schema.struct",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDiscoveryEngineSchema_discoveryengineSchemaStructUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_discovery_engine_schema.struct", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_discovery_engine_schema.struct",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"data_store_id", "location", "schema_id"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_schema.struct",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDiscoveryEngineSchema_discoveryengineSchemaStructUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_discovery_engine_schema.struct", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_discovery_engine_schema.struct",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"data_store_id", "location", "schema_id"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_schema.struct",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDiscoveryEngineSchema_discoveryengineSchemaStructExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_schema" "struct" {
+  location      = google_discovery_engine_data_store.struct.location
+  data_store_id = google_discovery_engine_data_store.struct.data_store_id
+  schema_id     = "%{schema_id}"
+  struct_schema = jsonencode({
+    "$schema"             = "https://json-schema.org/draft/2020-12/schema"
+    type                  = "object"
+    datetime_detection    = true
+    geolocation_detection = true
+  })
+}
+
+resource "google_discovery_engine_data_store" "struct" {
+  location                     = "global"
+  data_store_id                = "%{data_store_id}"
+  display_name                 = "tf-test-structured-datastore"
+  industry_vertical            = "GENERIC"
+  content_config               = "NO_CONTENT"
+  solution_types               = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search  = false
+  skip_default_schema_creation = true
+}
+`, context)
+}
+
+func testAccDiscoveryEngineSchema_discoveryengineSchemaStructUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_schema" "struct" {
+  location      = google_discovery_engine_data_store.struct.location
+  data_store_id = google_discovery_engine_data_store.struct.data_store_id
+  schema_id     = "%{schema_id}"
+  struct_schema = jsonencode({
+    "$schema"             = "https://json-schema.org/draft/2020-12/schema"
+    type                  = "object"
+    datetime_detection    = true
+    geolocation_detection = true
+    properties = {
+      title = {
+        type        = "string"
+        retrievable = true
+        completable = true
+      }
+    }
+  })
+}
+
+resource "google_discovery_engine_data_store" "struct" {
+  location                     = "global"
+  data_store_id                = "%{data_store_id}"
+  display_name                 = "tf-test-structured-datastore"
+  industry_vertical            = "GENERIC"
+  content_config               = "NO_CONTENT"
+  solution_types               = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search  = false
+  skip_default_schema_creation = true
+}
+`, context)
+}
+
+func testAccDiscoveryEngineSchema_discoveryengineSchemaStructUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_schema" "struct" {
+  location      = google_discovery_engine_data_store.struct.location
+  data_store_id = google_discovery_engine_data_store.struct.data_store_id
+  schema_id     = "%{schema_id}"
+  json_schema = jsonencode({
+    "$schema"             = "https://json-schema.org/draft/2020-12/schema"
+    type                  = "object"
+    datetime_detection    = true
+    geolocation_detection = true
+    properties = {
+      title = {
+        type        = "string"
+        retrievable = true
+        completable = true
+      }
+    }
+  })
+}
+
+resource "google_discovery_engine_data_store" "struct" {
   location                     = "global"
   data_store_id                = "%{data_store_id}"
   display_name                 = "tf-test-structured-datastore"
