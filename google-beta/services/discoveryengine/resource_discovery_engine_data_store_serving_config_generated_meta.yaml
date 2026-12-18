@@ -1,0 +1,62 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_discovery_engine_data_store_serving_config
+generation_type: mmv1
+source_file: products/discoveryengine/DataStoreServingConfig.yaml
+api_service_name: discoveryengine.googleapis.com
+api_version: v1
+api_resource_type_kind: ServingConfig
+api_variant_patterns:
+    - projects/{project}/locations/{location}/dataStores/{dataStore}/servingConfigs/{servingConfig}
+fields:
+    - api_field: answerGenerationSpec.userDefinedClassifierSpec.enableUserDefinedClassifier
+    - api_field: answerGenerationSpec.userDefinedClassifierSpec.modelId
+    - api_field: answerGenerationSpec.userDefinedClassifierSpec.preamble
+    - api_field: answerGenerationSpec.userDefinedClassifierSpec.seed
+    - api_field: answerGenerationSpec.userDefinedClassifierSpec.taskMarker
+    - api_field: answerGenerationSpec.userDefinedClassifierSpec.temperature
+    - api_field: answerGenerationSpec.userDefinedClassifierSpec.topK
+    - api_field: answerGenerationSpec.userDefinedClassifierSpec.topP
+    - api_field: boostControlIds
+    - api_field: createTime
+    - field: data_store_id
+      provider_only: true
+    - api_field: displayName
+    - api_field: diversityLevel
+    - api_field: filterControlIds
+    - api_field: genericConfig.contentSearchSpec.extractiveContentSpec.maxExtractiveAnswerCount
+    - api_field: genericConfig.contentSearchSpec.extractiveContentSpec.maxExtractiveSegmentCount
+    - api_field: genericConfig.contentSearchSpec.extractiveContentSpec.numNextSegments
+    - api_field: genericConfig.contentSearchSpec.extractiveContentSpec.numPreviousSegments
+    - api_field: genericConfig.contentSearchSpec.extractiveContentSpec.returnExtractiveSegmentScore
+    - api_field: genericConfig.contentSearchSpec.searchResultMode
+    - api_field: genericConfig.contentSearchSpec.snippetSpec.returnSnippet
+    - api_field: genericConfig.contentSearchSpec.summarySpec.ignoreAdversarialQuery
+    - api_field: genericConfig.contentSearchSpec.summarySpec.ignoreJailBreakingQuery
+    - api_field: genericConfig.contentSearchSpec.summarySpec.ignoreLowRelevantContent
+    - api_field: genericConfig.contentSearchSpec.summarySpec.ignoreNonSummarySeekingQuery
+    - api_field: genericConfig.contentSearchSpec.summarySpec.includeCitations
+    - api_field: genericConfig.contentSearchSpec.summarySpec.languageCode
+    - api_field: genericConfig.contentSearchSpec.summarySpec.modelPromptSpec.preamble
+    - api_field: genericConfig.contentSearchSpec.summarySpec.modelSpec.version
+    - api_field: genericConfig.contentSearchSpec.summarySpec.summaryResultCount
+    - api_field: genericConfig.contentSearchSpec.summarySpec.useSemanticChunks
+    - field: location
+      provider_only: true
+    - api_field: mediaConfig.contentFreshnessCutoffDays
+    - api_field: mediaConfig.contentWatchedPercentageThreshold
+    - api_field: mediaConfig.contentWatchedSecondsThreshold
+    - api_field: mediaConfig.demoteContentWatchedPastDays
+    - api_field: mediaConfig.demotionEventType
+    - api_field: modelId
+    - api_field: name
+    - api_field: promoteControlIds
+    - api_field: rankingExpression
+    - api_field: redirectControlIds
+    - field: serving_config_id
+      provider_only: true
+    - api_field: solutionType
+    - api_field: synonymsControlIds
+    - api_field: updateTime
+    - field: deletion_policy
+      provider_only: true
