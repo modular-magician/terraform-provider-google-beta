@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -65,6 +66,18 @@ func TestAccServiceDirectoryService_serviceDirectoryServiceBasicExample(t *testi
 		"random_suffix": randomSuffix,
 	}
 
+	context_1 := map[string]interface{}{
+		"namespace_id":  "tf-test-example-namespace" + randomSuffix,
+		"service_id":    "tf-test-example-service" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"namespace_id":  "tf-test-example-namespace" + randomSuffix,
+		"service_id":    "tf-test-example-service" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -72,6 +85,34 @@ func TestAccServiceDirectoryService_serviceDirectoryServiceBasicExample(t *testi
 		Steps: []resource.TestStep{
 			{
 				Config: testAccServiceDirectoryService_serviceDirectoryServiceBasicExample(context),
+			},
+			{
+				ResourceName:            "google_service_directory_service.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"namespace", "service_id"},
+			},
+			{
+				Config: testAccServiceDirectoryService_serviceDirectoryServiceBasicUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_service_directory_service.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_service_directory_service.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"namespace", "service_id"},
+			},
+			{
+				Config: testAccServiceDirectoryService_serviceDirectoryServiceBasicUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_service_directory_service.example", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_service_directory_service.example",
@@ -98,6 +139,39 @@ resource "google_service_directory_service" "example" {
     stage  = "prod"
     region = "us-central1"
   }
+}
+`, context)
+}
+
+func testAccServiceDirectoryService_serviceDirectoryServiceBasicUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_service_directory_namespace" "example" {
+  namespace_id = "%{namespace_id}"
+  location     = "us-central1"
+}
+
+resource "google_service_directory_service" "example" {
+  service_id = "%{service_id}"
+  namespace  = google_service_directory_namespace.example.id
+
+  metadata = {
+    stage  = "staging"
+    region = "us-east1"
+  }
+}
+`, context)
+}
+
+func testAccServiceDirectoryService_serviceDirectoryServiceBasicUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_service_directory_namespace" "example" {
+  namespace_id = "%{namespace_id}"
+  location     = "us-central1"
+}
+
+resource "google_service_directory_service" "example" {
+  service_id = "%{service_id}"
+  namespace  = google_service_directory_namespace.example.id
 }
 `, context)
 }
