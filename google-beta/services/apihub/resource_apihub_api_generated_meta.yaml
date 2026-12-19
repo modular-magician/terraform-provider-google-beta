@@ -1,0 +1,84 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_apihub_api
+generation_type: mmv1
+source_file: products/apihub/Api.yaml
+api_service_name: apihub.googleapis.com
+api_version: v1
+api_resource_type_kind: Api
+fields:
+    - api_field: apiFunctionalRequirements.attribute
+    - api_field: apiFunctionalRequirements.uriValues.values
+    - field: api_id
+      provider_only: true
+    - api_field: apiRequirements.attribute
+    - api_field: apiRequirements.uriValues.values
+    - api_field: apiStyle.attribute
+    - api_field: apiStyle.enumValues.values.description
+    - api_field: apiStyle.enumValues.values.displayName
+    - api_field: apiStyle.enumValues.values.id
+    - api_field: apiStyle.enumValues.values.immutable
+    - api_field: apiTechnicalRequirements.attribute
+    - api_field: apiTechnicalRequirements.uriValues.values
+    - api_field: attributes.key
+      field: attributes.attribute
+    - api_field: attributes.value.enumValues.values.description
+      field: attributes.enum_values.values.description
+    - api_field: attributes.value.enumValues.values.displayName
+      field: attributes.enum_values.values.display_name
+    - api_field: attributes.value.enumValues.values.id
+      field: attributes.enum_values.values.id
+    - api_field: attributes.value.enumValues.values.immutable
+      field: attributes.enum_values.values.immutable
+    - api_field: attributes.value.jsonValues.values
+      field: attributes.json_values.values
+    - api_field: attributes.value.stringValues.values
+      field: attributes.string_values.values
+    - api_field: attributes.value.uriValues.values
+      field: attributes.uri_values.values
+    - api_field: businessUnit.attribute
+    - api_field: businessUnit.enumValues.values.description
+    - api_field: businessUnit.enumValues.values.displayName
+    - api_field: businessUnit.enumValues.values.id
+    - api_field: businessUnit.enumValues.values.immutable
+    - api_field: createTime
+    - api_field: description
+    - api_field: displayName
+    - api_field: documentation.externalUri
+    - api_field: fingerprint
+    - field: location
+      provider_only: true
+    - api_field: maturityLevel.attribute
+    - api_field: maturityLevel.enumValues.values.description
+    - api_field: maturityLevel.enumValues.values.displayName
+    - api_field: maturityLevel.enumValues.values.id
+    - api_field: maturityLevel.enumValues.values.immutable
+    - api_field: name
+    - api_field: owner.displayName
+    - api_field: owner.email
+    - api_field: selectedVersion
+    - api_field: serviceType.attribute
+    - api_field: serviceType.enumValues.values.description
+    - api_field: serviceType.enumValues.values.displayName
+    - api_field: serviceType.enumValues.values.id
+    - api_field: serviceType.enumValues.values.immutable
+    - api_field: sourceMetadata.originalResourceCreateTime
+    - api_field: sourceMetadata.originalResourceId
+    - api_field: sourceMetadata.originalResourceUpdateTime
+    - api_field: sourceMetadata.pluginInstanceActionSource.actionId
+    - api_field: sourceMetadata.pluginInstanceActionSource.pluginInstance
+    - api_field: sourceMetadata.sourceType
+    - api_field: targetUser.attribute
+    - api_field: targetUser.enumValues.values.description
+    - api_field: targetUser.enumValues.values.displayName
+    - api_field: targetUser.enumValues.values.id
+    - api_field: targetUser.enumValues.values.immutable
+    - api_field: team.attribute
+    - api_field: team.enumValues.values.description
+    - api_field: team.enumValues.values.displayName
+    - api_field: team.enumValues.values.id
+    - api_field: team.enumValues.values.immutable
+    - api_field: updateTime
+    - api_field: versions
+    - field: deletion_policy
+      provider_only: true

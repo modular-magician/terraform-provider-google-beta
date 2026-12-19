@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -70,6 +71,8 @@ func TestAccComputeTargetHttpsProxy_targetHttpsProxyBasicExample(t *testing.T) {
 		"url_map_name":            "tf-test-url-map" + randomSuffix,
 		"random_suffix":           randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/targetHttpsProxies", compute.ComputeTargetHttpsProxyApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -163,6 +166,8 @@ func TestAccComputeTargetHttpsProxy_targetHttpsProxyHttpKeepAliveTimeoutExample(
 		"url_map_name":            "tf-test-url-map" + randomSuffix,
 		"random_suffix":           randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/targetHttpsProxies", compute.ComputeTargetHttpsProxyApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -260,6 +265,8 @@ func TestAccComputeTargetHttpsProxy_targetHttpsProxyMtlsExample(t *testing.T) {
 		"random_suffix":           randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/targetHttpsProxies", compute.ComputeTargetHttpsProxyApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
@@ -306,10 +313,10 @@ resource "google_certificate_manager_trust_config" "default" {
 
   trust_stores {
     trust_anchors {
-      pem_certificate = file("test-fixtures/ca_cert.pem")
+      pem_certificate = file("../../test-fixtures/cert.pem")
     }
     intermediate_cas {
-      pem_certificate = file("test-fixtures/ca_cert.pem")
+      pem_certificate = file("../../test-fixtures/cert.pem")
     }
   }
 
@@ -394,6 +401,8 @@ func TestAccComputeTargetHttpsProxy_targetHttpsProxyCertificateManagerCertificat
 		"random_suffix":                        randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/targetHttpsProxies", compute.ComputeTargetHttpsProxyApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -431,8 +440,8 @@ resource "google_certificate_manager_certificate" "default" {
   name              = "%{certificate_manager_certificate_name}"
   scope             = "ALL_REGIONS"
   self_managed {
-    pem_certificate = file("test-fixtures/cert.pem")
-    pem_private_key = file("test-fixtures/private-key.pem")                                                                                                                
+    pem_certificate = file("../../test-fixtures/cert.pem")
+    pem_private_key = file("../../test-fixtures/private-key.pem")                                                                                                                
   }
 }
 
@@ -481,6 +490,8 @@ func TestAccComputeTargetHttpsProxy_targetHttpsProxyFingerprintExample(t *testin
 		"url_map_name":            "tf-test-url-map" + randomSuffix,
 		"random_suffix":           randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/targetHttpsProxies", compute.ComputeTargetHttpsProxyApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -566,6 +577,228 @@ output "target_https_proxy_fingerprint" {
 `, context)
 }
 
+func TestAccComputeTargetHttpsProxy_targetHttpsProxyAuthorizationPolicyExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"authorization_policy_name": "tf-test-my-authz-policy" + randomSuffix,
+		"backend_service_name":      "tf-test-backend-service" + randomSuffix,
+		"health_check_name":         "tf-test-http-health-check" + randomSuffix,
+		"target_https_proxy_name":   "tf-test-authz-proxy" + randomSuffix,
+		"url_map_name":              "tf-test-url-map" + randomSuffix,
+		"random_suffix":             randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"authorization_policy_name":         "tf-test-my-authz-policy" + randomSuffix,
+		"authorization_policy_updated_name": "tf-test-my-authz-policy-2" + randomSuffix,
+		"backend_service_name":              "tf-test-backend-service" + randomSuffix,
+		"health_check_name":                 "tf-test-http-health-check" + randomSuffix,
+		"target_https_proxy_name":           "tf-test-authz-proxy" + randomSuffix,
+		"url_map_name":                      "tf-test-url-map" + randomSuffix,
+		"random_suffix":                     randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"authorization_policy_name":         "tf-test-my-authz-policy" + randomSuffix,
+		"authorization_policy_updated_name": "tf-test-my-authz-policy-2" + randomSuffix,
+		"backend_service_name":              "tf-test-backend-service" + randomSuffix,
+		"health_check_name":                 "tf-test-http-health-check" + randomSuffix,
+		"target_https_proxy_name":           "tf-test-authz-proxy" + randomSuffix,
+		"url_map_name":                      "tf-test-url-map" + randomSuffix,
+		"random_suffix":                     randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/targetHttpsProxies", compute.ComputeTargetHttpsProxyApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeTargetHttpsProxyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeTargetHttpsProxy_targetHttpsProxyAuthorizationPolicyExample(context),
+			},
+			{
+				ResourceName:            "google_compute_target_https_proxy.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"server_tls_policy", "ssl_policy", "url_map"},
+			},
+			{
+				ResourceName:       "google_compute_target_https_proxy.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeTargetHttpsProxy_targetHttpsProxyAuthorizationPolicyUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_target_https_proxy.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_target_https_proxy.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"server_tls_policy", "ssl_policy", "url_map"},
+			},
+			{
+				ResourceName:       "google_compute_target_https_proxy.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeTargetHttpsProxy_targetHttpsProxyAuthorizationPolicyClearExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_target_https_proxy.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_target_https_proxy.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"server_tls_policy", "ssl_policy", "url_map"},
+			},
+			{
+				ResourceName:       "google_compute_target_https_proxy.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeTargetHttpsProxy_targetHttpsProxyAuthorizationPolicyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_target_https_proxy" "default" {
+  name                 = "%{target_https_proxy_name}"
+  url_map              = google_compute_url_map.default.id
+  authorization_policy = google_network_security_authorization_policy.default.id
+}
+
+resource "google_network_security_authorization_policy" "default" {
+  name     = "%{authorization_policy_name}"
+  location = "global"
+  action   = "ALLOW"
+}
+
+resource "google_compute_url_map" "default" {
+  name            = "%{url_map_name}"
+  default_service = google_compute_backend_service.default.id
+}
+
+resource "google_compute_backend_service" "default" {
+  name                  = "%{backend_service_name}"
+  load_balancing_scheme = "INTERNAL_SELF_MANAGED"
+  health_checks         = [google_compute_health_check.default.id]
+}
+
+resource "google_compute_health_check" "default" {
+  name               = "%{health_check_name}"
+  check_interval_sec = 1
+  timeout_sec        = 1
+
+  http_health_check {
+    port = 80
+  }
+}
+`, context)
+}
+
+func testAccComputeTargetHttpsProxy_targetHttpsProxyAuthorizationPolicyUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_target_https_proxy" "default" {
+  name                 = "%{target_https_proxy_name}"
+  url_map              = google_compute_url_map.default.id
+  authorization_policy = google_network_security_authorization_policy.updated.id
+}
+
+resource "google_network_security_authorization_policy" "default" {
+  name     = "%{authorization_policy_name}"
+  location = "global"
+  action   = "ALLOW"
+}
+
+resource "google_network_security_authorization_policy" "updated" {
+  name     = "%{authorization_policy_updated_name}"
+  location = "global"
+  action   = "ALLOW"
+}
+
+resource "google_compute_url_map" "default" {
+  name            = "%{url_map_name}"
+  default_service = google_compute_backend_service.default.id
+}
+
+resource "google_compute_backend_service" "default" {
+  name                  = "%{backend_service_name}"
+  load_balancing_scheme = "INTERNAL_SELF_MANAGED"
+  health_checks         = [google_compute_health_check.default.id]
+}
+
+resource "google_compute_health_check" "default" {
+  name               = "%{health_check_name}"
+  check_interval_sec = 1
+  timeout_sec        = 1
+
+  http_health_check {
+    port = 80
+  }
+}
+`, context)
+}
+
+func testAccComputeTargetHttpsProxy_targetHttpsProxyAuthorizationPolicyClearExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_target_https_proxy" "default" {
+  name    = "%{target_https_proxy_name}"
+  url_map = google_compute_url_map.default.id
+}
+
+resource "google_network_security_authorization_policy" "default" {
+  name     = "%{authorization_policy_name}"
+  location = "global"
+  action   = "ALLOW"
+}
+
+resource "google_network_security_authorization_policy" "updated" {
+  name     = "%{authorization_policy_updated_name}"
+  location = "global"
+  action   = "ALLOW"
+}
+
+resource "google_compute_url_map" "default" {
+  name            = "%{url_map_name}"
+  default_service = google_compute_backend_service.default.id
+}
+
+resource "google_compute_backend_service" "default" {
+  name                  = "%{backend_service_name}"
+  load_balancing_scheme = "INTERNAL_SELF_MANAGED"
+  health_checks         = [google_compute_health_check.default.id]
+}
+
+resource "google_compute_health_check" "default" {
+  name               = "%{health_check_name}"
+  check_interval_sec = 1
+  timeout_sec        = 1
+
+  http_health_check {
+    port = 80
+  }
+}
+`, context)
+}
+
 func testAccCheckComputeTargetHttpsProxyDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -577,7 +810,7 @@ func testAccCheckComputeTargetHttpsProxyDestroyProducer(t *testing.T) func(s *te
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/global/targetHttpsProxies/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/global/targetHttpsProxies/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -589,11 +822,12 @@ func testAccCheckComputeTargetHttpsProxyDestroyProducer(t *testing.T) func(s *te
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeTargetHttpsProxyApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeTargetHttpsProxy still exists at %s", url)

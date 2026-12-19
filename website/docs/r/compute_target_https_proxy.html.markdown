@@ -50,8 +50,8 @@ resource "google_compute_target_https_proxy" "default" {
 
 resource "google_compute_ssl_certificate" "default" {
   name        = "my-certificate"
-  private_key = file("path/to/private.key")
-  certificate = file("path/to/certificate.crt")
+  private_key = file("/path/to/private.key")
+  certificate = file("/path/to/certificate.crt")
 }
 
 resource "google_compute_url_map" "default" {
@@ -112,8 +112,8 @@ resource "google_compute_target_https_proxy" "default" {
 
 resource "google_compute_ssl_certificate" "default" {
   name        = "my-certificate"
-  private_key = file("path/to/private.key")
-  certificate = file("path/to/certificate.crt")
+  private_key = file("/path/to/private.key")
+  certificate = file("/path/to/certificate.crt")
 }
 
 resource "google_compute_url_map" "default" {
@@ -185,10 +185,10 @@ resource "google_certificate_manager_trust_config" "default" {
 
   trust_stores {
     trust_anchors {
-      pem_certificate = file("test-fixtures/ca_cert.pem")
+      pem_certificate = file("/path/to/cert.pem")
     }
     intermediate_cas {
-      pem_certificate = file("test-fixtures/ca_cert.pem")
+      pem_certificate = file("/path/to/cert.pem")
     }
   }
 
@@ -212,8 +212,8 @@ resource "google_network_security_server_tls_policy" "default" {
 resource "google_compute_ssl_certificate" "default" {
   provider    = google-beta
   name        = "my-certificate"
-  private_key = file("path/to/private.key")
-  certificate = file("path/to/certificate.crt")
+  private_key = file("/path/to/private.key")
+  certificate = file("/path/to/certificate.crt")
 }
 
 resource "google_compute_url_map" "default" {
@@ -279,8 +279,8 @@ resource "google_certificate_manager_certificate" "default" {
   name              = "my-certificate"
   scope             = "ALL_REGIONS"
   self_managed {
-    pem_certificate = file("test-fixtures/cert.pem")
-    pem_private_key = file("test-fixtures/private-key.pem")                                                                                                                
+    pem_certificate = file("/path/to/cert.pem")
+    pem_private_key = file("/path/to/private-key.pem")                                                                                                                
   }
 }
 
@@ -332,8 +332,8 @@ resource "google_compute_target_https_proxy" "default" {
 
 resource "google_compute_ssl_certificate" "default" {
   name        = "my-certificate"
-  private_key = file("path/to/private.key")
-  certificate = file("path/to/certificate.crt")
+  private_key = file("/path/to/private.key")
+  certificate = file("/path/to/certificate.crt")
 }
 
 resource "google_compute_url_map" "default" {
@@ -378,6 +378,49 @@ resource "google_compute_http_health_check" "default" {
 output "target_https_proxy_fingerprint" {
   value       = google_compute_target_https_proxy.default.fingerprint
   description = "The fingerprint of the target HTTPS proxy for optimistic locking"
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=target_https_proxy_authorization_policy&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Target Https Proxy Authorization Policy
+
+
+```hcl
+resource "google_compute_target_https_proxy" "default" {
+  name                 = "authz-proxy"
+  url_map              = google_compute_url_map.default.id
+  authorization_policy = google_network_security_authorization_policy.default.id
+}
+
+resource "google_network_security_authorization_policy" "default" {
+  name     = "my-authz-policy"
+  location = "global"
+  action   = "ALLOW"
+}
+
+resource "google_compute_url_map" "default" {
+  name            = "url-map"
+  default_service = google_compute_backend_service.default.id
+}
+
+resource "google_compute_backend_service" "default" {
+  name                  = "backend-service"
+  load_balancing_scheme = "INTERNAL_SELF_MANAGED"
+  health_checks         = [google_compute_health_check.default.id]
+}
+
+resource "google_compute_health_check" "default" {
+  name               = "http-health-check"
+  check_interval_sec = 1
+  timeout_sec        = 1
+
+  http_health_check {
+    port = 80
+  }
 }
 ```
 
@@ -482,6 +525,20 @@ The following arguments are supported:
   deleting or recreating a referenced ServerTlsPolicy resource, you will
   receive a resourceInUseByAnotherResource error. Use lifecycle.create_before_destroy
   within the ServerTlsPolicy resource to avoid this.
+
+* `authorization_policy` -
+  (Optional)
+  A URL referring to a networksecurity.AuthorizationPolicy resource that describes
+  how the proxy should authorize inbound traffic. If left blank, access will not be
+  restricted by an authorization policy.
+  Refer to the AuthorizationPolicy resource for additional details.
+  authorizationPolicy only applies to a global TargetHttpsProxy attached to
+  globalForwardingRules with the loadBalancingScheme set to INTERNAL_SELF_MANAGED.
+  If you remove this field from your configuration at the same time as
+  deleting or recreating a referenced AuthorizationPolicy resource, you will
+  receive an error indicating the resource is in use. Use
+  lifecycle.create_before_destroy within the AuthorizationPolicy resource to
+  avoid this.
 
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.

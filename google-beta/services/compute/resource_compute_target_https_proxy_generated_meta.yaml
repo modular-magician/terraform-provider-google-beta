@@ -7,6 +7,7 @@ api_service_name: compute.googleapis.com
 api_version: beta
 api_resource_type_kind: TargetHttpsProxy
 fields:
+    - api_field: authorizationPolicy
     - api_field: certificateManagerCertificates
     - api_field: certificateMap
     - api_field: creationTimestamp

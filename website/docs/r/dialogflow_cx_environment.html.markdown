@@ -32,6 +32,10 @@ To get more information about Environment, see:
 * How-to Guides
     * [Official Documentation](https://cloud.google.com/dialogflow/cx/docs)
 
+~> **Warning:** All arguments including the following potentially sensitive
+values will be stored in the raw state as plain text: `webhook_config.webhook_overrides.generic_web_service.oauth_config.client_secret`.
+[Read more about sensitive data in state](https://developer.hashicorp.com/terraform/language/manage-sensitive-data).
+
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
   <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=dialogflowcx_environment_full&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
     <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
@@ -72,6 +76,109 @@ resource "google_dialogflow_cx_environment" "development" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=dialogflowcx_environment_webhook_overrides_full&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Dialogflowcx Environment Webhook Overrides Full
+
+
+```hcl
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name             = "dialogflowcx-agent"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["fr", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Example description."
+}
+
+resource "google_dialogflow_cx_version" "version_1" {
+  parent       = google_dialogflow_cx_agent.agent.start_flow
+  display_name = "1.0.0"
+  description  = "version 1.0.0"
+}
+
+resource "google_dialogflow_cx_webhook" "webhook_1" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Webhook 1"
+  generic_web_service {
+    uri = "https://example.googleapis.com"
+  }
+}
+
+resource "google_dialogflow_cx_webhook" "webhook_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Webhook 2"
+  generic_web_service {
+    uri = "https://example.googleapis.com"
+  }
+}
+
+resource "google_secret_manager_secret" "secret_1" {
+  secret_id = "dfcx-secret1"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version_1" {
+  secret      = google_secret_manager_secret.secret_1.id
+  secret_data = "example-secret-1"
+}
+
+resource "google_dialogflow_cx_environment" "development" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Development"
+  description  = "Development Environment"
+  version_configs {
+    version = google_dialogflow_cx_version.version_1.id
+  }
+  webhook_config {
+    webhook_overrides {
+      name         = google_dialogflow_cx_webhook.webhook_1.id
+      display_name = "Flexible Webhook Override"
+      timeout      = "10s"
+      disabled     = true
+      generic_web_service {
+        uri              = "https://example.googleapis.com/v1"
+        allowed_ca_certs = ["BQA="]
+        webhook_type     = "FLEXIBLE"
+        http_method      = "POST"
+        request_body     = "{\"example-key\": \"example-value\"}"
+        parameter_mapping = {
+          "example-parameter" = "examplePath"
+        }
+        request_headers = {
+          "example-key" = "example-value"
+        }
+        secret_version_for_username_password = google_secret_manager_secret_version.secret_version_1.name
+        secret_versions_for_request_headers {
+          key            = "secret-header-1"
+          secret_version = google_secret_manager_secret_version.secret_version_1.name
+        }
+        service_agent_auth = "ID_TOKEN"
+        oauth_config {
+          client_id      = "example-client-id"
+          client_secret  = "example-client-secret"
+          token_endpoint = "https://example.com/token"
+          scopes         = ["example-scope"]
+        }
+      }
+    }
+    webhook_overrides {
+      name         = google_dialogflow_cx_webhook.webhook_2.id
+      display_name = "Standard Webhook Override"
+      generic_web_service {
+        uri          = "https://example.googleapis.com/v2"
+        webhook_type = "STANDARD"
+      }
+    }
+  }
+}
+```
 
 ## Argument Reference
 
@@ -92,6 +199,11 @@ The following arguments are supported:
   (Optional)
   The human-readable description of the environment. The maximum length is 500 characters. If exceeded, the request is rejected.
 
+* `webhook_config` -
+  (Optional)
+  The webhook configuration for this environment.
+  Structure is [documented below](#nested_webhook_config).
+
 * `parent` -
   (Optional)
   The Agent to create an Environment for.
@@ -110,6 +222,156 @@ The following arguments are supported:
 * `version` -
   (Required)
   Format: projects/{{project}}/locations/{{location}}/agents/{{agent}}/flows/{{flow}}/versions/{{version}}.
+
+<a name="nested_webhook_config"></a>The `webhook_config` block supports:
+
+* `webhook_overrides` -
+  (Optional)
+  The list of webhooks to override for the agent environment. The webhook must exist in the agent. You can override fields in `generic_web_service` and `service_directory`.
+  Structure is [documented below](#nested_webhook_config_webhook_overrides).
+
+
+<a name="nested_webhook_config_webhook_overrides"></a>The `webhook_overrides` block supports:
+
+* `name` -
+  (Required)
+  The unique identifier of the webhook.
+  Format: `projects/<ProjectID>/locations/<LocationID>/agents/<AgentID>/webhooks/<WebhookID>`.
+
+* `display_name` -
+  (Optional)
+  The human-readable name of the webhook, unique within the agent.
+
+* `timeout` -
+  (Optional)
+  Webhook execution timeout. Execution is considered failed if Dialogflow doesn't receive a response from webhook at the end of the timeout period. Defaults to 5 seconds, maximum allowed timeout is 30 seconds.
+  A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.5s".
+
+* `disabled` -
+  (Optional)
+  Indicates whether the webhook is disabled.
+
+* `generic_web_service` -
+  (Required)
+  Configuration for a generic web service.
+  Structure is [documented below](#nested_webhook_config_webhook_overrides_generic_web_service).
+
+
+<a name="nested_webhook_config_webhook_overrides_generic_web_service"></a>The `generic_web_service` block supports:
+
+* `uri` -
+  (Required)
+  The webhook URI for receiving POST requests. It must use https protocol.
+
+* `allowed_ca_certs` -
+  (Optional)
+  Specifies a list of allowed custom CA certificates (in DER format) for
+  HTTPS verification. This overrides the default SSL trust store. If this
+  is empty or unspecified, Dialogflow will use Google's default trust store
+  to verify certificates.
+  N.B. Make sure the HTTPS server certificates are signed with "subject alt
+  name". For instance a certificate can be self-signed using the following
+  command,
+  ```
+  openssl x509 -req -days 200 -in example.com.csr \
+    -signkey example.com.key \
+    -out example.com.crt \
+    -extfile <(printf "\nsubjectAltName='DNS:www.example.com'")
+  ```
+
+* `http_method` -
+  (Optional)
+  HTTP method for the flexible webhook calls. Standard webhook always uses
+  POST.
+  Possible values are: `POST`, `GET`, `HEAD`, `PUT`, `DELETE`, `PATCH`, `OPTIONS`.
+
+* `oauth_config` -
+  (Optional)
+  The OAuth configuration of the webhook. If specified, Dialogflow will
+  initiate the OAuth client credential flow to exchange an access token
+  from the 3rd party platform and put it in the auth header.
+  Structure is [documented below](#nested_webhook_config_webhook_overrides_generic_web_service_oauth_config).
+
+* `parameter_mapping` -
+  (Optional)
+  Maps the values extracted from specific fields of the flexible webhook
+  response into session parameters.
+  - Key: session parameter name
+  - Value: field path in the webhook response
+
+* `request_body` -
+  (Optional)
+  Defines a custom JSON object as request body to send to flexible webhook.
+
+* `request_headers` -
+  (Optional)
+  The HTTP request headers to send together with webhook requests.
+
+* `secret_version_for_username_password` -
+  (Optional)
+  The SecretManager secret version resource storing the username:password
+  pair for HTTP Basic authentication.
+  Format: `projects/{project}/secrets/{secret}/versions/{version}`
+
+* `secret_versions_for_request_headers` -
+  (Optional)
+  The HTTP request headers to send together with webhook requests. Header
+  values are stored in SecretManager secret versions.
+  When the same header name is specified in both `request_headers` and
+  `secret_versions_for_request_headers`, the value in
+  `secret_versions_for_request_headers` will be used.
+  Structure is [documented below](#nested_webhook_config_webhook_overrides_generic_web_service_secret_versions_for_request_headers).
+
+* `service_agent_auth` -
+  (Optional)
+  Indicate the auth token type generated from the [Dialogflow service
+  agent](https://cloud.google.com/iam/docs/service-agents#dialogflow-service-agent).
+  The generated token is sent in the Authorization header.
+  Possible values are: `NONE`, `ID_TOKEN`, `ACCESS_TOKEN`.
+
+* `webhook_type` -
+  (Optional)
+  Type of the webhook.
+  Possible values are: `STANDARD`, `FLEXIBLE`.
+
+
+<a name="nested_webhook_config_webhook_overrides_generic_web_service_oauth_config"></a>The `oauth_config` block supports:
+
+* `client_id` -
+  (Required)
+  The client ID provided by the 3rd party platform.
+
+* `client_secret` -
+  (Optional)
+  The client secret provided by the 3rd party platform. If the
+  `secret_version_for_client_secret` field is set, this field will be
+  ignored.
+  **Note**: This property is sensitive and will not be displayed in the plan.
+
+* `scopes` -
+  (Optional)
+  The OAuth scopes to grant.
+
+* `secret_version_for_client_secret` -
+  (Optional)
+  The name of the SecretManager secret version resource storing the
+  client secret. If this field is set, the `client_secret` field will be
+  ignored.
+  Format: `projects/{project}/secrets/{secret}/versions/{version}`
+
+* `token_endpoint` -
+  (Required)
+  The token endpoint provided by the 3rd party platform to exchange an
+  access token.
+
+<a name="nested_webhook_config_webhook_overrides_generic_web_service_secret_versions_for_request_headers"></a>The `secret_versions_for_request_headers` block supports:
+
+* `key` - (Required) The identifier for this object. Format specified above.
+
+* `secret_version` -
+  (Required)
+  The SecretManager secret version resource storing the header value.
+  Format: `projects/{project}/secrets/{secret}/versions/{version}`
 
 ## Attributes Reference
 
