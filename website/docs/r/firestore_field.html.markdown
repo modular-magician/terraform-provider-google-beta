@@ -347,6 +347,23 @@ The following arguments are supported:
 
 <a name="nested_index_config"></a>The `index_config` block supports:
 
+* `ancestor_field` -
+  (Output)
+  Specifies the resource name of the `Field` from which this field's index configuration is set
+  (when `uses_ancestor_config` is true), or from which it *would* be set if this field had no
+  index configuration (when `uses_ancestor_config` is false).
+
+* `reverting` -
+  (Output)
+  When true, the field's index configuration is in the process of being reverted. Once complete,
+  the index config will transition to the same state as the field specified by `ancestor_field`,
+  at which point `uses_ancestor_config` will be `true` and `reverting` will be `false`.
+
+* `uses_ancestor_config` -
+  (Output)
+  When true, the field's index configuration is set from the configuration specified by the
+  `ancestor_field`. When false, the field's index configuration is defined explicitly.
+
 * `indexes` -
   (Optional)
   The indexes to configure on the field. Order or array contains must be specified.
@@ -374,6 +391,14 @@ The following arguments are supported:
   Indicates that this field supports operations on arrayValues. Only one of `order` and `arrayConfig` can
   be specified.
   Possible values are: `CONTAINS`.
+
+* `field_path` -
+  (Output)
+  The name of the field. For single field indexes, this matches the `field` attribute.
+
+* `state` -
+  (Output)
+  The serving state of the index.
 
 <a name="nested_ttl_config"></a>The `ttl_config` block supports:
 
