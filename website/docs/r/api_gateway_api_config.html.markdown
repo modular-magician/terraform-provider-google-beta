@@ -51,7 +51,7 @@ resource "google_api_gateway_api_config" "api_cfg" {
   openapi_documents {
     document {
       path = "spec.yaml"
-      contents = filebase64("test-fixtures/openapi.yaml")
+      contents = filebase64("/path/to/openapi.yaml")
     }
   }
   lifecycle {
@@ -80,7 +80,7 @@ resource "google_api_gateway_api_config" "api_cfg" {
   grpc_services {
     file_descriptor_set {
       path = "api_descriptor.pb"
-      contents = filebase64("test-fixtures/api_descriptor.pb")
+      contents = filebase64("/path/to/api_descriptor.pb")
     }
   }
   managed_service_configs {

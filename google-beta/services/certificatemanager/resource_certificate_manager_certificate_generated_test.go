@@ -254,8 +254,8 @@ func TestAccCertificateManagerCertificate_certificateManagerSelfManagedCertifica
 
 	context := map[string]interface{}{
 		"cert_name":       "tf-test-self-managed-cert" + randomSuffix,
-		"pem_certificate": "test-fixtures/cert.pem",
-		"pem_private_key": "test-fixtures/private-key.pem",
+		"pem_certificate": "../../test-fixtures/cert.pem",
+		"pem_private_key": "../../test-fixtures/private-key.pem",
 		"random_suffix":   randomSuffix,
 	}
 
@@ -366,9 +366,9 @@ resource "google_certificate_manager_certificate" "default" {
   description = "Global cert"
   scope       = "ALL_REGIONS"
   self_managed {
-    pem_certificate            = file("test-fixtures/cert.pem")
-    pem_private_key_wo         = file("test-fixtures/private-key.pem")
-    pem_private_key_wo_version = parseint(filesha256("test-fixtures/private-key.pem"), 16) % pow(2, 32)
+    pem_certificate            = file("../../test-fixtures/cert.pem")
+    pem_private_key_wo         = file("../../test-fixtures/private-key.pem")
+    pem_private_key_wo_version = parseint(filesha256("../../test-fixtures/private-key.pem"), 16) % pow(2, 32)
   }
 }
 `, context)
@@ -415,8 +415,8 @@ resource "google_certificate_manager_certificate" "default" {
   description = "Regional cert"
   location    = "us-central1"
   self_managed {
-    pem_certificate = file("test-fixtures/cert.pem")
-    pem_private_key = file("test-fixtures/private-key.pem")
+    pem_certificate = file("../../test-fixtures/cert.pem")
+    pem_private_key = file("../../test-fixtures/private-key.pem")
   }
 }
 `, context)
@@ -709,8 +709,8 @@ resource "google_certificate_manager_certificate" "default" {
   description = "Global cert"
   scope       = "CLIENT_AUTH"
   self_managed {
-    pem_certificate = file("test-fixtures/cert.pem")
-    pem_private_key = file("test-fixtures/private-key.pem")
+    pem_certificate = file("../../test-fixtures/cert.pem")
+    pem_private_key = file("../../test-fixtures/private-key.pem")
   }
 }
 `, context)
@@ -771,8 +771,8 @@ resource "google_certificate_manager_certificate" "default" {
   description = "Certificate with tags"
   scope       = "ALL_REGIONS"
   self_managed {
-    pem_certificate = file("test-fixtures/cert.pem")
-    pem_private_key = file("test-fixtures/private-key.pem")
+    pem_certificate = file("../../test-fixtures/cert.pem")
+    pem_private_key = file("../../test-fixtures/private-key.pem")
   }
   tags = {
     (data.google_tags_tag_key.tag_key.namespaced_name) = data.google_tags_tag_value.tag_value.short_name
