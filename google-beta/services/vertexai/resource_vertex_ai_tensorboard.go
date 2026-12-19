@@ -169,6 +169,15 @@ Has the form: projects/my-project/locations/my-region/keyRings/my-kr/cryptoKeys/
 					},
 				},
 			},
+			"is_default": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				Description: `Used to indicate if the TensorBoard instance is the default one.
+Each project & region can have at most one default TensorBoard instance.
+Creation of a default TensorBoard instance and updating an existing
+TensorBoard instance to be default will mark all other TensorBoard
+instances (if any) as non default.`,
+			},
 			"labels": {
 				Type:     schema.TypeMap,
 				Optional: true,
@@ -272,6 +281,12 @@ func resourceVertexAITensorboardCreate(d *schema.ResourceData, meta interface{})
 		return err
 	} else if v, ok := d.GetOkExists("encryption_spec"); !tpgresource.IsEmptyValue(reflect.ValueOf(encryptionSpecProp)) && (ok || !reflect.DeepEqual(v, encryptionSpecProp)) {
 		obj["encryptionSpec"] = encryptionSpecProp
+	}
+	isDefaultProp, err := expandVertexAITensorboardIsDefault(d.Get("is_default"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("is_default"); ok || !reflect.DeepEqual(v, isDefaultProp) {
+		obj["isDefault"] = isDefaultProp
 	}
 	effectiveLabelsProp, err := expandVertexAITensorboardEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
@@ -537,6 +552,12 @@ func resourceVertexAITensorboardUpdate(d *schema.ResourceData, meta interface{})
 	} else if v, ok := d.GetOkExists("description"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, descriptionProp)) {
 		obj["description"] = descriptionProp
 	}
+	isDefaultProp, err := expandVertexAITensorboardIsDefault(d.Get("is_default"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("is_default"); ok || !reflect.DeepEqual(v, isDefaultProp) {
+		obj["isDefault"] = isDefaultProp
+	}
 	effectiveLabelsProp, err := expandVertexAITensorboardEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
 		return err
@@ -562,6 +583,10 @@ func resourceVertexAITensorboardUpdate(d *schema.ResourceData, meta interface{})
 
 	if d.HasChange("description") {
 		updateMask = append(updateMask, "description")
+	}
+
+	if d.HasChange("is_default") {
+		updateMask = append(updateMask, "isDefault")
 	}
 
 	if d.HasChange("effective_labels") {
@@ -768,6 +793,10 @@ func flattenVertexAITensorboardLabels(v interface{}, d *schema.ResourceData, con
 	return transformed
 }
 
+func flattenVertexAITensorboardIsDefault(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenVertexAITensorboardTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -821,6 +850,10 @@ func expandVertexAITensorboardEncryptionSpecKmsKeyName(v interface{}, d tpgresou
 	return v, nil
 }
 
+func expandVertexAITensorboardIsDefault(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandVertexAITensorboardEffectiveLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
 	if v == nil {
 		return map[string]string{}, nil
@@ -860,6 +893,9 @@ func ResourceVertexAITensorboardFlatten(d *schema.ResourceData, meta interface{}
 		return fmt.Errorf("Error reading Tensorboard: %s", err)
 	}
 	if err = d.Set("labels", flattenVertexAITensorboardLabels(res["labels"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Tensorboard: %s", err)
+	}
+	if err = d.Set("is_default", flattenVertexAITensorboardIsDefault(res["isDefault"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Tensorboard: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenVertexAITensorboardTerraformLabels(res["labels"], d, config)); err != nil {

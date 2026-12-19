@@ -438,7 +438,6 @@ func TestAccMonitoringUptimeCheckConfig_uptimeCheckConfigSyntheticMonitorExample
 		"bucket_name":   "tf-test-gcf-source" + randomSuffix,
 		"display_name":  "tf_test_synthetic_monitor" + randomSuffix,
 		"function_name": "tf_test_synthetic_function" + randomSuffix,
-		"zip_path":      "./test-fixtures/synthetic-fn-source.zip",
 		"random_suffix": randomSuffix,
 	}
 
@@ -477,7 +476,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "%{zip_path}"  # Add path to the zipped function source code
+  source = "test-fixtures/synthetic-fn-source.zip"  # Add path to the zipped function source code
 }
  
 resource "google_cloudfunctions2_function" "function" {

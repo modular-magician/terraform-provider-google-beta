@@ -111,6 +111,8 @@ func ResourceFirebaseAppHostingTraffic() *schema.Resource {
 		},
 
 		CustomizeDiff: customdiff.All(
+			tpgresource.SetAnnotationsDiff,
+			tpgresource.SetLabelsDiff,
 			tpgresource.DefaultProviderProject,
 		),
 
@@ -149,6 +151,27 @@ func ResourceFirebaseAppHostingTraffic() *schema.Resource {
 				Required:    true,
 				ForceNew:    true,
 				Description: `The location the Backend that this Traffic config applies to`,
+			},
+			"annotations": {
+				Type:     schema.TypeMap,
+				Optional: true,
+				Description: `Unstructured key value map that may be set by external tools to
+store arbitrary metadata. They are not queryable and should be
+preserved when modifying objects.
+
+**Note**: This field is non-authoritative, and will only manage the annotations present in your configuration.
+Please refer to the field 'effective_annotations' for all of the annotations present on the resource.`,
+				Elem: &schema.Schema{Type: schema.TypeString},
+			},
+			"labels": {
+				Type:     schema.TypeMap,
+				Optional: true,
+				Description: `Unstructured key value map that can be used to organize and categorize
+objects.
+
+**Note**: This field is non-authoritative, and will only manage the labels present in your configuration.
+Please refer to the field 'effective_labels' for all of the labels present on the resource.`,
+				Elem: &schema.Schema{Type: schema.TypeString},
 			},
 			"rollout_policy": {
 				Type:        schema.TypeList,
@@ -296,6 +319,18 @@ When setting 'target', this field may differ for some time until the desired sta
 				Computed:    true,
 				Description: `Time at which the backend was deleted.`,
 			},
+			"effective_annotations": {
+				Type:        schema.TypeMap,
+				Computed:    true,
+				Description: `All of annotations (key/value pairs) present on the resource in GCP, including the annotations configured through Terraform, other clients and services.`,
+				Elem:        &schema.Schema{Type: schema.TypeString},
+			},
+			"effective_labels": {
+				Type:        schema.TypeMap,
+				Computed:    true,
+				Description: `All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.`,
+				Elem:        &schema.Schema{Type: schema.TypeString},
+			},
 			"etag": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -310,6 +345,13 @@ on update or delete to ensure operation is done on expected resource.`,
 Format:
 
 'projects/{project}/locations/{locationId}/backends/{backendId}/traffic'.`,
+			},
+			"terraform_labels": {
+				Type:     schema.TypeMap,
+				Computed: true,
+				Description: `The combination of labels configured directly on the resource
+ and default labels configured on the provider.`,
+				Elem: &schema.Schema{Type: schema.TypeString},
 			},
 			"uid": {
 				Type:        schema.TypeString,
@@ -357,6 +399,18 @@ func resourceFirebaseAppHostingTrafficCreate(d *schema.ResourceData, meta interf
 		return err
 	} else if v, ok := d.GetOkExists("rollout_policy"); !tpgresource.IsEmptyValue(reflect.ValueOf(rolloutPolicyProp)) && (ok || !reflect.DeepEqual(v, rolloutPolicyProp)) {
 		obj["rolloutPolicy"] = rolloutPolicyProp
+	}
+	effectiveAnnotationsProp, err := expandFirebaseAppHostingTrafficEffectiveAnnotations(d.Get("effective_annotations"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("effective_annotations"); !tpgresource.IsEmptyValue(reflect.ValueOf(effectiveAnnotationsProp)) && (ok || !reflect.DeepEqual(v, effectiveAnnotationsProp)) {
+		obj["annotations"] = effectiveAnnotationsProp
+	}
+	effectiveLabelsProp, err := expandFirebaseAppHostingTrafficEffectiveLabels(d.Get("effective_labels"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("effective_labels"); !tpgresource.IsEmptyValue(reflect.ValueOf(effectiveLabelsProp)) && (ok || !reflect.DeepEqual(v, effectiveLabelsProp)) {
+		obj["labels"] = effectiveLabelsProp
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/backends/{{backend}}/traffic?update_mask=*")
@@ -567,6 +621,18 @@ func resourceFirebaseAppHostingTrafficUpdate(d *schema.ResourceData, meta interf
 	} else if v, ok := d.GetOkExists("rollout_policy"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, rolloutPolicyProp)) {
 		obj["rolloutPolicy"] = rolloutPolicyProp
 	}
+	effectiveAnnotationsProp, err := expandFirebaseAppHostingTrafficEffectiveAnnotations(d.Get("effective_annotations"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("effective_annotations"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, effectiveAnnotationsProp)) {
+		obj["annotations"] = effectiveAnnotationsProp
+	}
+	effectiveLabelsProp, err := expandFirebaseAppHostingTrafficEffectiveLabels(d.Get("effective_labels"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("effective_labels"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, effectiveLabelsProp)) {
+		obj["labels"] = effectiveLabelsProp
+	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/backends/{{backend}}/traffic")
 	if err != nil {
@@ -587,6 +653,14 @@ func resourceFirebaseAppHostingTrafficUpdate(d *schema.ResourceData, meta interf
 
 	if d.HasChange("rollout_policy") {
 		updateMask = append(updateMask, "rolloutPolicy")
+	}
+
+	if d.HasChange("effective_annotations") {
+		updateMask = append(updateMask, "annotations")
+	}
+
+	if d.HasChange("effective_labels") {
+		updateMask = append(updateMask, "labels")
 	}
 	// updateMask is a URL parameter but not present in the schema, so ReplaceVars
 	// won't set it
@@ -666,6 +740,36 @@ func flattenFirebaseAppHostingTrafficEtag(v interface{}, d *schema.ResourceData,
 
 func flattenFirebaseAppHostingTrafficUid(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
+}
+
+func flattenFirebaseAppHostingTrafficAnnotations(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+
+	transformed := make(map[string]interface{})
+	if l, ok := d.GetOkExists("annotations"); ok {
+		for k := range l.(map[string]interface{}) {
+			transformed[k] = v.(map[string]interface{})[k]
+		}
+	}
+
+	return transformed
+}
+
+func flattenFirebaseAppHostingTrafficLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+
+	transformed := make(map[string]interface{})
+	if l, ok := d.GetOkExists("labels"); ok {
+		for k := range l.(map[string]interface{}) {
+			transformed[k] = v.(map[string]interface{})[k]
+		}
+	}
+
+	return transformed
 }
 
 func flattenFirebaseAppHostingTrafficCreateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -881,6 +985,29 @@ func flattenFirebaseAppHostingTrafficRolloutPolicyRequiredPathsType(v interface{
 	return v
 }
 
+func flattenFirebaseAppHostingTrafficEffectiveAnnotations(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseAppHostingTrafficTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+
+	transformed := make(map[string]interface{})
+	if l, ok := d.GetOkExists("terraform_labels"); ok {
+		for k := range l.(map[string]interface{}) {
+			transformed[k] = v.(map[string]interface{})[k]
+		}
+	}
+
+	return transformed
+}
+
+func flattenFirebaseAppHostingTrafficEffectiveLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandFirebaseAppHostingTrafficEtag(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -1089,6 +1216,28 @@ func expandFirebaseAppHostingTrafficRolloutPolicyRequiredPathsType(v interface{}
 	return v, nil
 }
 
+func expandFirebaseAppHostingTrafficEffectiveAnnotations(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
+func expandFirebaseAppHostingTrafficEffectiveLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
 func ResourceFirebaseAppHostingTrafficFlatten(d *schema.ResourceData, meta interface{}, res map[string]interface{}, config *transport_tpg.Config, project string, userAgent string, billingProject string, url string, headers http.Header) error {
 	var err error
 
@@ -1096,6 +1245,12 @@ func ResourceFirebaseAppHostingTrafficFlatten(d *schema.ResourceData, meta inter
 		return fmt.Errorf("Error reading Traffic: %s", err)
 	}
 	if err = d.Set("uid", flattenFirebaseAppHostingTrafficUid(res["uid"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Traffic: %s", err)
+	}
+	if err = d.Set("annotations", flattenFirebaseAppHostingTrafficAnnotations(res["annotations"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Traffic: %s", err)
+	}
+	if err = d.Set("labels", flattenFirebaseAppHostingTrafficLabels(res["labels"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Traffic: %s", err)
 	}
 	if err = d.Set("create_time", flattenFirebaseAppHostingTrafficCreateTime(res["createTime"], d, config)); err != nil {
@@ -1117,6 +1272,15 @@ func ResourceFirebaseAppHostingTrafficFlatten(d *schema.ResourceData, meta inter
 		return fmt.Errorf("Error reading Traffic: %s", err)
 	}
 	if err = d.Set("rollout_policy", flattenFirebaseAppHostingTrafficRolloutPolicy(res["rolloutPolicy"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Traffic: %s", err)
+	}
+	if err = d.Set("effective_annotations", flattenFirebaseAppHostingTrafficEffectiveAnnotations(res["annotations"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Traffic: %s", err)
+	}
+	if err = d.Set("terraform_labels", flattenFirebaseAppHostingTrafficTerraformLabels(res["labels"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Traffic: %s", err)
+	}
+	if err = d.Set("effective_labels", flattenFirebaseAppHostingTrafficEffectiveLabels(res["labels"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Traffic: %s", err)
 	}
 
