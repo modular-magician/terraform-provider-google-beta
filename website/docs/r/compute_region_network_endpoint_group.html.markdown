@@ -82,7 +82,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "archive" { 
   name   = "index.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "path/to/index.zip"
+  source = "/path/to/index.zip"
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
@@ -206,7 +206,7 @@ resource "google_storage_bucket" "appengine_neg" {
 resource "google_storage_bucket_object" "appengine_neg" {
   name   = "hello-world.zip"
   bucket = google_storage_bucket.appengine_neg.name
-  source = "./test-fixtures/hello-world.zip"
+  source = "/path/to/hello-world.zip"
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">

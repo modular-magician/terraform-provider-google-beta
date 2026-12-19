@@ -42,7 +42,7 @@ To get more information about Folder, see:
 ```hcl
 resource "google_dataform_folder" "dataform_folder_basic" {
   region = "us-central1"
-  display_name = "Basic Folder-%{random_suffix}"
+  display_name = "Basic Folder"
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
@@ -57,12 +57,12 @@ resource "google_dataform_folder" "dataform_folder_basic" {
 ```hcl
 resource "google_dataform_folder" "dataform_folder_root" {
   region = "us-central1"
-  display_name = "Root Folder-%{random_suffix}"
+  display_name = "Root Folder"
 }
 
-resource "google_dataform_folder" dataform_folder_full {
+resource "google_dataform_folder" "dataform_folder_full" {
   region = "us-central1"
-  display_name = "Nested Folder-%{random_suffix}"
+  display_name = "Nested Folder"
   containing_folder = google_dataform_folder.dataform_folder_root.id
 }
 ```
