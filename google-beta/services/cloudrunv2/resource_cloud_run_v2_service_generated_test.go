@@ -1290,6 +1290,25 @@ func TestAccCloudRunV2Service_cloudrunv2ServiceZipDeployExample(t *testing.T) {
 		"random_suffix":          randomSuffix,
 	}
 
+	context_1 := map[string]interface{}{
+		"cloud_run_service_name": "tf-test-cloudrun-zip-service" + randomSuffix,
+		"filename":               "index.js",
+		"message":                "Hello",
+		"random_suffix":          randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"cloud_run_service_name": "tf-test-cloudrun-zip-service" + randomSuffix,
+		"filename":               "app.js",
+		"message":                "Updated",
+		"random_suffix":          randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"cloud_run_service_name": "tf-test-cloudrun-zip-service" + randomSuffix,
+		"random_suffix":          randomSuffix,
+	}
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
@@ -1297,6 +1316,66 @@ func TestAccCloudRunV2Service_cloudrunv2ServiceZipDeployExample(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudRunV2Service_cloudrunv2ServiceZipDeployExample(context),
+			},
+			{
+				ResourceName:            "google_cloud_run_v2_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "deletion_protection", "labels", "location", "name", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_cloud_run_v2_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudRunV2Service_cloudrunv2ServiceInlinedSourceExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_run_v2_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloud_run_v2_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "deletion_protection", "labels", "location", "name", "tags", "template.0.containers.0.source_code", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_cloud_run_v2_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudRunV2Service_cloudrunv2ServiceInlinedSourceExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_run_v2_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloud_run_v2_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "deletion_protection", "labels", "location", "name", "tags", "template.0.containers.0.source_code", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_cloud_run_v2_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudRunV2Service_cloudrunv2ServiceZipDeployExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_run_v2_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_cloud_run_v2_service.default",
@@ -1355,6 +1434,34 @@ resource "google_cloud_run_v2_service" "default" {
 
 data "google_project" "project" {
   provider = google-beta
+}
+`, context)
+}
+
+func testAccCloudRunV2Service_cloudrunv2ServiceInlinedSourceExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloud_run_v2_service" "default" {
+  provider            = google-beta
+  name                = "%{cloud_run_service_name}"
+  location            = "us-central1"
+  deletion_protection = false
+
+  template {
+    containers {
+      image          = "scratch"
+      base_image_uri = "us-central1-docker.pkg.dev/serverless-runtimes/google-24-full/runtimes/nodejs24"
+      command        = ["node"]
+      args           = ["%{filename}"]
+      source_code {
+        inlined_source {
+          sources {
+            filename = "%{filename}"
+            content  = "require('http').createServer((req, res) => res.end('%{message}')).listen(8080);"
+          }
+        }
+      }
+    }
+  }
 }
 `, context)
 }

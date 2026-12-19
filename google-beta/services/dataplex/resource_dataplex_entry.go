@@ -171,7 +171,7 @@ func AddAspectsToSet(aspectKeySet map[string]struct{}, aspects interface{}) erro
 }
 
 // InverseTransformAspects converts the "aspects" map back to a slice of maps,
-// re-inserting the "aspectKey". Modifies obj in-place.
+// re-inserting the "key" and "value". Modifies res in-place.
 // It returns an error if type assertions fail.
 func InverseTransformAspects(res map[string]interface{}) error {
 	aspectsRaw, ok := res["aspects"]
@@ -192,8 +192,8 @@ func InverseTransformAspects(res map[string]interface{}) error {
 			return fmt.Errorf("InverseTransformAspects: value for key '%s' is not a map[string]interface{}, got %T", key, value)
 		}
 		box := make(map[string]interface{}, 2)
-		box["aspectKey"] = key
-		box["aspect"] = innerMap
+		box["key"] = key
+		box["value"] = innerMap
 		newSlice = append(newSlice, box)
 	}
 	res["aspects"] = newSlice
@@ -221,16 +221,16 @@ func TransformAspects(obj map[string]interface{}) error {
 			return fmt.Errorf("TransformAspects: item in 'aspects' slice at index %d is not a map[string]interface{}, got %T", i, item)
 		}
 
-		keyRaw, keyExists := aspectMap["aspectKey"]
+		keyRaw, keyExists := aspectMap["key"]
 		if !keyExists {
-			return fmt.Errorf("TransformAspects: 'aspectKey' not found in aspect item at index %d", i)
+			return fmt.Errorf("TransformAspects: 'key' not found in aspect item at index %d", i)
 		}
 		key, ok := keyRaw.(string)
 		if !ok {
-			return fmt.Errorf("TransformAspects: 'aspectKey' in item at index %d is not a string, got %T", i, keyRaw)
+			return fmt.Errorf("TransformAspects: 'key' in item at index %d is not a string, got %T", i, keyRaw)
 		}
 
-		valueRaw, valueExists := aspectMap["aspect"]
+		valueRaw, valueExists := aspectMap["value"]
 		if !valueExists {
 			newMap[key] = map[string]interface{}{"data": map[string]interface{}{}}
 			continue
@@ -544,6 +544,13 @@ The maximum size of the field is 4000 characters.`,
 				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `The time when the Entry was created in Dataplex.`,
+			},
+			"entry_group_type": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The type of the EntryGroup that this entry belongs to. The default value is an empty string.
+Recognized values include:
+* 'context-set': EntryGroup containing context set data assets.`,
 			},
 			"name": {
 				Type:        schema.TypeString,
@@ -1104,8 +1111,8 @@ func flattenDataplexEntryAspects(v interface{}, d *schema.ResourceData, config *
 			continue
 		}
 		transformed = append(transformed, map[string]interface{}{
-			"aspect_key": flattenDataplexEntryAspectsAspectKey(original["aspectKey"], d, config),
-			"aspect":     flattenDataplexEntryAspectsAspect(original["aspect"], d, config),
+			"aspect_key": flattenDataplexEntryAspectsAspectKey(original["key"], d, config),
+			"aspect":     flattenDataplexEntryAspectsAspect(original["value"], d, config),
 		})
 	}
 
@@ -1312,6 +1319,10 @@ func flattenDataplexEntryEntrySourceLocation(v interface{}, d *schema.ResourceDa
 	return v
 }
 
+func flattenDataplexEntryEntryGroupType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandDataplexEntryEntryType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -1333,14 +1344,14 @@ func expandDataplexEntryAspects(v interface{}, d tpgresource.TerraformResourceDa
 		if err != nil {
 			return nil, err
 		} else if val := reflect.ValueOf(transformedAspectKey); val.IsValid() && !tpgresource.IsEmptyValue(val) {
-			transformed["aspectKey"] = transformedAspectKey
+			transformed["key"] = transformedAspectKey
 		}
 
 		transformedAspect, err := expandDataplexEntryAspectsAspect(original["aspect"], d, config)
 		if err != nil {
 			return nil, err
 		} else if val := reflect.ValueOf(transformedAspect); val.IsValid() && !tpgresource.IsEmptyValue(val) {
-			transformed["aspect"] = transformedAspect
+			transformed["value"] = transformedAspect
 		}
 
 		req = append(req, transformed)
@@ -1750,6 +1761,9 @@ func ResourceDataplexEntryFlatten(d *schema.ResourceData, meta interface{}, res 
 		return fmt.Errorf("Error reading Entry: %s", err)
 	}
 	if err = d.Set("entry_source", flattenDataplexEntryEntrySource(res["entrySource"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Entry: %s", err)
+	}
+	if err = d.Set("entry_group_type", flattenDataplexEntryEntryGroupType(res["entryGroupType"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Entry: %s", err)
 	}
 
