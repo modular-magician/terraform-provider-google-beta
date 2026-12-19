@@ -170,6 +170,10 @@ The following arguments are supported:
   URL of the underlying Interconnect object that this attachment's
   traffic will traverse through. Required if type is DEDICATED, must not
   be set if type is PARTNER.
+  For DEDICATED attachments, switching between the name-based URL
+  (`selfLink`) and the ID-based URL (`selfLinkWithId`) of the Interconnect
+  updates the attachment in place; the API rejects the update if the two
+  URLs reference different Interconnects. Other changes force replacement.
 
 * `description` -
   (Optional)
@@ -413,14 +417,14 @@ In addition to the arguments listed above, the following computed attributes are
   router subinterface for this interconnect attachment.
 
 * `pairing_key` -
-  [Output only for type PARTNER. Not present for DEDICATED]. The opaque
-  identifier of an PARTNER attachment used to initiate provisioning with
-  a selected partner. Of the form "XXXXX/region/domain"
+  The opaque identifier of an PARTNER attachment used to initiate
+  provisioning with a selected partner. Of the form "XXXXX/region/domain".
+  Only populated for type `PARTNER`; not present for `DEDICATED`.
 
 * `partner_asn` -
-  [Output only for type PARTNER. Not present for DEDICATED]. Optional
-  BGP ASN for the router that should be supplied by a layer 3 Partner if
-  they configured BGP on behalf of the customer.
+  Optional BGP ASN for the router that should be supplied by a layer 3
+  Partner if they configured BGP on behalf of the customer. Only populated
+  for type `PARTNER`; not present for `DEDICATED`.
 
 * `private_interconnect_info` -
   Information specific to an InterconnectAttachment. This property
