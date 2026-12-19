@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -99,6 +100,118 @@ resource "google_scc_notification_config" "custom_notification_config" {
 
   streaming_config {
     filter = "category = \"OPEN_FIREWALL\" AND state = \"ACTIVE\""
+  }
+}
+`, context)
+}
+
+func TestAccSecurityCenterNotificationConfig_sccNotificationConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgFromEnv(t),
+		"config_id":     "tf-test-my-config" + randomSuffix,
+		"topic_name":    "tf-test-my-topic" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgFromEnv(t),
+		"config_id":     "tf-test-my-config" + randomSuffix,
+		"topic_name":    "tf-test-my-topic" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgFromEnv(t),
+		"config_id":     "tf-test-my-config" + randomSuffix,
+		"topic_name":    "tf-test-my-topic" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSecurityCenterNotificationConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSecurityCenterNotificationConfig_sccNotificationConfigBasicExample(context),
+			},
+			{
+				ResourceName:            "google_scc_notification_config.custom_notification_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"config_id", "organization"},
+			},
+			{
+				Config: testAccSecurityCenterNotificationConfig_sccNotificationConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_scc_notification_config.custom_notification_config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_scc_notification_config.custom_notification_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"config_id", "organization"},
+			},
+			{
+				Config: testAccSecurityCenterNotificationConfig_sccNotificationConfigEmptyFilterExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_scc_notification_config.custom_notification_config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_scc_notification_config.custom_notification_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"config_id", "organization"},
+			},
+		},
+	})
+}
+
+func testAccSecurityCenterNotificationConfig_sccNotificationConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_pubsub_topic" "scc_notification" {
+  name = "%{topic_name}"
+}
+
+resource "google_scc_notification_config" "custom_notification_config" {
+  config_id                      = "%{config_id}"
+  organization                   = "%{org_id}"
+  description                    = "My custom Cloud Security Command Center Finding Notification Configuration"
+  pubsub_topic                   = google_pubsub_topic.scc_notification.id
+  deletion_notifications_enabled = true
+
+  streaming_config {
+    filter = "category = \"OPEN_FIREWALL\""
+  }
+}
+`, context)
+}
+
+func testAccSecurityCenterNotificationConfig_sccNotificationConfigEmptyFilterExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_pubsub_topic" "scc_notification" {
+  name = "%{topic_name}"
+}
+
+resource "google_scc_notification_config" "custom_notification_config" {
+  config_id                      = "%{config_id}"
+  organization                   = "%{org_id}"
+  description                    = "My custom Cloud Security Command Center Finding Notification Configuration"
+  pubsub_topic                   = google_pubsub_topic.scc_notification.id
+  deletion_notifications_enabled = false
+
+  streaming_config {
+    filter = ""
   }
 }
 `, context)

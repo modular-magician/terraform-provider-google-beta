@@ -166,6 +166,16 @@ Config lives in.`,
 				Optional:    true,
 				Description: `A description of the mute config.`,
 			},
+			"expiry_time": {
+				Type:             schema.TypeString,
+				Optional:         true,
+				DiffSuppressFunc: tpgresource.TimestampDiffSuppress(time.RFC3339Nano),
+				Description: `The expiry of the mute config. Only applicable for dynamic configs.
+If the expiry is set, when the config expires, it is removed from all findings.
+
+A timestamp in RFC3339 UTC "Zulu" format, with nanosecond resolution and up to
+nine fractional digits. Examples: "2014-10-02T15:01:23Z" and "2014-10-02T15:01:23.045123456Z".`,
+			},
 			"location": {
 				Type:        schema.TypeString,
 				Optional:    true,
@@ -178,6 +188,13 @@ Config lives in.`,
 				Computed: true,
 				Description: `The time at which the mute config was created. This field is set by
 the server and will be ignored if provided on config creation.`,
+			},
+			"crypto_key_name": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The resource name of the Cloud KMS 'CryptoKey' used to encrypt this
+configuration data, if CMEK was enabled during Security Command Center
+activation.`,
 			},
 			"most_recent_editor": {
 				Type:     schema.TypeString,
@@ -244,6 +261,12 @@ func resourceSecurityCenterV2FolderMuteConfigCreate(d *schema.ResourceData, meta
 		return err
 	} else if v, ok := d.GetOkExists("type"); !tpgresource.IsEmptyValue(reflect.ValueOf(typeProp)) && (ok || !reflect.DeepEqual(v, typeProp)) {
 		obj["type"] = typeProp
+	}
+	expiryTimeProp, err := expandSecurityCenterV2FolderMuteConfigExpiryTime(d.Get("expiry_time"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("expiry_time"); !tpgresource.IsEmptyValue(reflect.ValueOf(expiryTimeProp)) && (ok || !reflect.DeepEqual(v, expiryTimeProp)) {
+		obj["expiryTime"] = expiryTimeProp
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"folders/{{folder}}/locations/{{location}}/muteConfigs?muteConfigId={{mute_config_id}}")
@@ -448,6 +471,12 @@ func resourceSecurityCenterV2FolderMuteConfigUpdate(d *schema.ResourceData, meta
 	} else if v, ok := d.GetOkExists("type"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, typeProp)) {
 		obj["type"] = typeProp
 	}
+	expiryTimeProp, err := expandSecurityCenterV2FolderMuteConfigExpiryTime(d.Get("expiry_time"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("expiry_time"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, expiryTimeProp)) {
+		obj["expiryTime"] = expiryTimeProp
+	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"folders/{{folder}}/locations/{{location}}/muteConfigs/{{mute_config_id}}")
 	if err != nil {
@@ -468,6 +497,10 @@ func resourceSecurityCenterV2FolderMuteConfigUpdate(d *schema.ResourceData, meta
 
 	if d.HasChange("type") {
 		updateMask = append(updateMask, "type")
+	}
+
+	if d.HasChange("expiry_time") {
+		updateMask = append(updateMask, "expiryTime")
 	}
 	// updateMask is a URL parameter but not present in the schema, so ReplaceVars
 	// won't set it
@@ -601,6 +634,14 @@ func flattenSecurityCenterV2FolderMuteConfigType(v interface{}, d *schema.Resour
 	return v
 }
 
+func flattenSecurityCenterV2FolderMuteConfigExpiryTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenSecurityCenterV2FolderMuteConfigCryptoKeyName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandSecurityCenterV2FolderMuteConfigDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -610,6 +651,10 @@ func expandSecurityCenterV2FolderMuteConfigFilter(v interface{}, d tpgresource.T
 }
 
 func expandSecurityCenterV2FolderMuteConfigType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandSecurityCenterV2FolderMuteConfigExpiryTime(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -635,6 +680,12 @@ func ResourceSecurityCenterV2FolderMuteConfigFlatten(d *schema.ResourceData, met
 		return fmt.Errorf("Error reading FolderMuteConfig: %s", err)
 	}
 	if err = d.Set("type", flattenSecurityCenterV2FolderMuteConfigType(res["type"], d, config)); err != nil {
+		return fmt.Errorf("Error reading FolderMuteConfig: %s", err)
+	}
+	if err = d.Set("expiry_time", flattenSecurityCenterV2FolderMuteConfigExpiryTime(res["expiryTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading FolderMuteConfig: %s", err)
+	}
+	if err = d.Set("crypto_key_name", flattenSecurityCenterV2FolderMuteConfigCryptoKeyName(res["cryptoKeyName"], d, config)); err != nil {
 		return fmt.Errorf("Error reading FolderMuteConfig: %s", err)
 	}
 
