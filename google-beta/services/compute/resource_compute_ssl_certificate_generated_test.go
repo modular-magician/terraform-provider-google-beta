@@ -64,6 +64,8 @@ func TestAccComputeSslCertificate_sslCertificateBasicExample(t *testing.T) {
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/sslCertificates", compute.ComputeSslCertificateApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -76,7 +78,7 @@ func TestAccComputeSslCertificate_sslCertificateBasicExample(t *testing.T) {
 				ResourceName:            "google_compute_ssl_certificate.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"name_prefix", "private_key", "private_key_wo", "private_key_wo_version"},
+				ImportStateVerifyIgnore: []string{"name_prefix", "private_key", "private_key_wo", "private_key_wo_version", "self_managed.0.private_key"},
 			},
 			{
 				ResourceName:       "google_compute_ssl_certificate.default",
@@ -113,6 +115,8 @@ func TestAccComputeSslCertificate_sslCertificateBasicWriteonlyExample(t *testing
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/sslCertificates", compute.ComputeSslCertificateApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -125,7 +129,7 @@ func TestAccComputeSslCertificate_sslCertificateBasicWriteonlyExample(t *testing
 				ResourceName:            "google_compute_ssl_certificate.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"name_prefix", "private_key", "private_key_wo", "private_key_wo_version"},
+				ImportStateVerifyIgnore: []string{"name_prefix", "private_key", "private_key_wo", "private_key_wo_version", "self_managed.0.private_key"},
 			},
 			{
 				ResourceName:       "google_compute_ssl_certificate.default",
@@ -163,6 +167,8 @@ func TestAccComputeSslCertificate_sslCertificateRandomProviderExample(t *testing
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/sslCertificates", compute.ComputeSslCertificateApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -179,7 +185,7 @@ func TestAccComputeSslCertificate_sslCertificateRandomProviderExample(t *testing
 				ResourceName:            "google_compute_ssl_certificate.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"private_key", "private_key_wo", "private_key_wo_version"},
+				ImportStateVerifyIgnore: []string{"private_key", "private_key_wo", "private_key_wo_version", "self_managed.0.private_key"},
 			},
 			{
 				ResourceName:       "google_compute_ssl_certificate.default",
@@ -233,6 +239,8 @@ func TestAccComputeSslCertificate_sslCertificateTargetHttpsProxiesExample(t *tes
 		"random_suffix":           randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/sslCertificates", compute.ComputeSslCertificateApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -245,7 +253,7 @@ func TestAccComputeSslCertificate_sslCertificateTargetHttpsProxiesExample(t *tes
 				ResourceName:            "google_compute_ssl_certificate.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"name_prefix", "private_key", "private_key_wo", "private_key_wo_version"},
+				ImportStateVerifyIgnore: []string{"name_prefix", "private_key", "private_key_wo", "private_key_wo_version", "self_managed.0.private_key"},
 			},
 			{
 				ResourceName:       "google_compute_ssl_certificate.default",
@@ -326,6 +334,60 @@ resource "google_compute_http_health_check" "default" {
 `, context)
 }
 
+func TestAccComputeSslCertificate_sslCertificateSelfManagedExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cert_name":     "tf-test-my-certificate" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/sslCertificates", compute.ComputeSslCertificateApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeSslCertificateDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeSslCertificate_sslCertificateSelfManagedExample(context),
+			},
+			{
+				ResourceName:            "google_compute_ssl_certificate.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"private_key", "private_key_wo", "private_key_wo_version", "self_managed.0.private_key"},
+			},
+			{
+				ResourceName:       "google_compute_ssl_certificate.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeSslCertificate_sslCertificateSelfManagedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_ssl_certificate" "default" {
+  name        = "%{cert_name}"
+  description = "a description"
+
+  self_managed {
+    certificate = file("test-fixtures/test.crt")
+    private_key = file("test-fixtures/test.key")
+  }
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+`, context)
+}
+
 func testAccCheckComputeSslCertificateDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -337,7 +399,7 @@ func testAccCheckComputeSslCertificateDestroyProducer(t *testing.T) func(s *terr
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/global/sslCertificates/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/global/sslCertificates/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -349,11 +411,12 @@ func testAccCheckComputeSslCertificateDestroyProducer(t *testing.T) func(s *terr
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeSslCertificateApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeSslCertificate still exists at %s", url)

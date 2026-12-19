@@ -19,6 +19,8 @@ fields:
       field: private_key_wo
     - field: private_key_wo_version
       provider_only: true
+    - api_field: selfManaged.certificate
+    - api_field: selfManaged.privateKey
     - api_field: selfLink
     - field: deletion_policy
       provider_only: true
