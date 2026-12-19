@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -151,6 +152,25 @@ func TestAccFirebaseAppCheckPlayIntegrityConfig_firebaseAppCheckPlayIntegrityCon
 		"random_suffix": randomSuffix,
 	}
 
+	context_1 := map[string]interface{}{
+		"project_id":    envvar.GetTestProjectFromEnv(),
+		"package_name":  "package.name.playintegrity" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"project_id":    envvar.GetTestProjectFromEnv(),
+		"package_name":  "package.name.playintegrity" + randomSuffix,
+		"token_ttl":     "7200s",
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"project_id":    envvar.GetTestProjectFromEnv(),
+		"package_name":  "package.name.playintegrity" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
@@ -161,6 +181,66 @@ func TestAccFirebaseAppCheckPlayIntegrityConfig_firebaseAppCheckPlayIntegrityCon
 		Steps: []resource.TestStep{
 			{
 				Config: testAccFirebaseAppCheckPlayIntegrityConfig_firebaseAppCheckPlayIntegrityConfigFullExample(context),
+			},
+			{
+				ResourceName:            "google_firebase_app_check_play_integrity_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id"},
+			},
+			{
+				ResourceName:       "google_firebase_app_check_play_integrity_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccFirebaseAppCheckPlayIntegrityConfig_firebaseAppCheckPlayIntegrityConfigFullUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_firebase_app_check_play_integrity_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_firebase_app_check_play_integrity_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id"},
+			},
+			{
+				ResourceName:       "google_firebase_app_check_play_integrity_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccFirebaseAppCheckPlayIntegrityConfig_firebaseAppCheckPlayIntegrityConfigFullExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_firebase_app_check_play_integrity_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_firebase_app_check_play_integrity_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id"},
+			},
+			{
+				ResourceName:       "google_firebase_app_check_play_integrity_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccFirebaseAppCheckPlayIntegrityConfig_firebaseAppCheckPlayIntegrityConfigFullUnsetExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_firebase_app_check_play_integrity_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_firebase_app_check_play_integrity_config.default",
@@ -213,6 +293,126 @@ resource "google_firebase_app_check_play_integrity_config" "default" {
   project   = "%{project_id}"
   app_id    = google_firebase_android_app.default.app_id
   token_ttl = "%{token_ttl}"
+
+  account_details {
+    require_licensed = true
+  }
+
+  app_integrity {
+    allow_unrecognized_version = false
+  }
+
+  device_integrity {
+    min_device_recognition_level = "MEETS_DEVICE_INTEGRITY"
+  }
+
+  depends_on = [time_sleep.wait_30s]
+
+  lifecycle {
+    precondition {
+      condition     = length(google_firebase_android_app.default.sha256_hashes) > 0
+      error_message = "Provide a SHA-256 certificate on the Android App to use App Check"
+    }
+  }
+}
+`, context)
+}
+
+func testAccFirebaseAppCheckPlayIntegrityConfig_firebaseAppCheckPlayIntegrityConfigFullUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+# Enables the Play Integrity API
+resource "google_project_service" "play_integrity" {
+  provider = google-beta
+
+  project = "%{project_id}"
+  service = "playintegrity.googleapis.com"
+}
+
+resource "google_firebase_android_app" "default" {
+  provider = google-beta
+
+  project       = "%{project_id}"
+  display_name  = "Play Integrity app"
+  package_name  = "%{package_name}"
+  sha1_hashes   = ["2145bdf698b8715039bd0e83f2069bed435ac21c"]
+  sha256_hashes = ["2145bdf698b8715039bd0e83f2069bed435ac21ca1b2c3d4e5f6123456789abc"]
+}
+
+# It takes a while for App Check to recognize the new app
+# If your app already exists, you don't have to wait 30 seconds.
+resource "time_sleep" "wait_30s" {
+  depends_on      = [google_firebase_android_app.default]
+  create_duration = "30s"
+}
+
+resource "google_firebase_app_check_play_integrity_config" "default" {
+  provider = google-beta
+
+  project   = "%{project_id}"
+  app_id    = google_firebase_android_app.default.app_id
+  token_ttl = "3600s"
+
+  account_details {
+    require_licensed = false
+  }
+
+  app_integrity {
+    allow_unrecognized_version = true
+  }
+
+  device_integrity {
+    min_device_recognition_level = "MEETS_BASIC_INTEGRITY"
+  }
+
+  depends_on = [time_sleep.wait_30s]
+
+  lifecycle {
+    precondition {
+      condition     = length(google_firebase_android_app.default.sha256_hashes) > 0
+      error_message = "Provide a SHA-256 certificate on the Android App to use App Check"
+    }
+  }
+}
+`, context)
+}
+
+func testAccFirebaseAppCheckPlayIntegrityConfig_firebaseAppCheckPlayIntegrityConfigFullUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+# Enables the Play Integrity API
+resource "google_project_service" "play_integrity" {
+  provider = google-beta
+
+  project = "%{project_id}"
+  service = "playintegrity.googleapis.com"
+}
+
+resource "google_firebase_android_app" "default" {
+  provider = google-beta
+
+  project       = "%{project_id}"
+  display_name  = "Play Integrity app"
+  package_name  = "%{package_name}"
+  sha1_hashes   = ["2145bdf698b8715039bd0e83f2069bed435ac21c"]
+  sha256_hashes = ["2145bdf698b8715039bd0e83f2069bed435ac21ca1b2c3d4e5f6123456789abc"]
+}
+
+# It takes a while for App Check to recognize the new app
+# If your app already exists, you don't have to wait 30 seconds.
+resource "time_sleep" "wait_30s" {
+  depends_on      = [google_firebase_android_app.default]
+  create_duration = "30s"
+}
+
+resource "google_firebase_app_check_play_integrity_config" "default" {
+  provider = google-beta
+
+  project   = "%{project_id}"
+  app_id    = google_firebase_android_app.default.app_id
+  token_ttl = "7200s"
+
+  device_integrity {
+    min_device_recognition_level = "NO_INTEGRITY"
+  }
 
   depends_on = [time_sleep.wait_30s]
 

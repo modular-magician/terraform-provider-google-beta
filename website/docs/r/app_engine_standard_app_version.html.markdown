@@ -133,7 +133,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "hello-world.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "./test-fixtures/hello-world.zip"
+  source = "/path/to/hello-world.zip"
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
@@ -171,13 +171,13 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "requirements" {
   name   = "requirements.txt"
   bucket = google_storage_bucket.bucket.name
-  source = "./test-fixtures/hello-world-flask/requirements.txt"
+  source = "/path/to/hello-world-flask/requirements.txt"
 }
 
 resource "google_storage_bucket_object" "main" {
   name   = "main.py"
   bucket = google_storage_bucket.bucket.name
-  source = "./test-fixtures/hello-world-flask/main.py"
+  source = "/path/to/hello-world-flask/main.py"
 }
 
 resource "google_app_engine_standard_app_version" "gae-std-app-ver-bundled" {
@@ -260,13 +260,13 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "requirements" {
   name   = "requirements.txt"
   bucket = google_storage_bucket.bucket.name
-  source = "./test-fixtures/hello-world-flask/requirements.txt"
+  source = "/path/to/hello-world-flask/requirements.txt"
 }
 
 resource "google_storage_bucket_object" "main" {
   name   = "main.py"
   bucket = google_storage_bucket.bucket.name
-  source = "./test-fixtures/hello-world-flask/main.py"
+  source = "/path/to/hello-world-flask/main.py"
 }
 
 resource "google_app_engine_standard_app_version" "gae-std-app-ver-vpc-access" {
