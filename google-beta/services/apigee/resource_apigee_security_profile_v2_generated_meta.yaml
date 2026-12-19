@@ -9,15 +9,19 @@ api_resource_type_kind: SecurityProfileV2
 fields:
     - api_field: createTime
     - api_field: description
+    - api_field: googleDefined
     - api_field: name
     - field: org_id
       provider_only: true
     - api_field: profileAssessmentConfigs.key
       field: profile_assessment_configs.assessment
+    - api_field: profileAssessmentConfigs.value.include.gatewayTypes
+      field: profile_assessment_configs.include.gateway_types
     - api_field: profileAssessmentConfigs.value.weight
       field: profile_assessment_configs.weight
     - field: profile_id
       provider_only: true
+    - api_field: riskAssessmentType
     - api_field: updateTime
     - field: deletion_policy
       provider_only: true

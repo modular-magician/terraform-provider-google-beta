@@ -192,6 +192,190 @@ resource "google_apigee_security_profile_v2" "security_profile_v2" {
 `, context)
 }
 
+func TestAccApigeeSecurityProfileV2_apigeeSecurityProfileV2DefaultExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"billing_account":      envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":               envvar.GetTestOrgFromEnv(t),
+		"description":          "Default risk assessment type security profile",
+		"profile_id":           "tf-test-my-default-profile" + randomSuffix,
+		"project_name":         "tf-test-prj" + randomSuffix,
+		"risk_assessment_type": nil,
+		"random_suffix":        randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		CheckDestroy: testAccCheckApigeeSecurityProfileV2DestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccApigeeSecurityProfileV2_apigeeSecurityProfileV2DefaultExample(context),
+			},
+			{
+				ResourceName:            "google_apigee_security_profile_v2.security_profile_v2",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"org_id", "profile_id"},
+			},
+		},
+	})
+}
+
+func testAccApigeeSecurityProfileV2_apigeeSecurityProfileV2DefaultExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "%{project_name}"
+  name            = "%{project_name}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
+
+resource "time_sleep" "wait_60_seconds" {
+  create_duration = "60s"
+  depends_on      = [google_project.project]
+}
+
+resource "google_project_service" "apigee" {
+  project            = google_project.project.project_id
+  service            = "apigee.googleapis.com"
+  disable_on_destroy = false
+  depends_on         = [time_sleep.wait_60_seconds]
+}
+
+resource "google_apigee_organization" "apigee_org" {
+  analytics_region    = "us-central1"
+  project_id          = google_project.project.project_id
+  disable_vpc_peering = true
+  depends_on          = [google_project_service.apigee]
+}
+
+resource "google_apigee_addons_config" "apigee_org_security_addons_config" {
+  org = google_apigee_organization.apigee_org.name
+  addons_config {
+    api_security_config {
+      enabled = true
+    }
+  }
+}
+
+resource "google_apigee_security_profile_v2" "security_profile_v2" {
+  org_id               = google_apigee_organization.apigee_org.id
+  profile_id           = "%{profile_id}"
+  description          = "%{description}"
+  risk_assessment_type = "%{risk_assessment_type}"
+
+  profile_assessment_configs {
+    assessment = "auth-policies-check"
+    weight     = "MAJOR"
+  }
+
+  depends_on = [
+    google_apigee_addons_config.apigee_org_security_addons_config
+  ]
+}
+`, context)
+}
+
+func TestAccApigeeSecurityProfileV2_apigeeSecurityProfileV2ApigeeExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"billing_account":      envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":               envvar.GetTestOrgFromEnv(t),
+		"description":          "Apigee security profile",
+		"profile_id":           "tf-test-my-apigee-profile" + randomSuffix,
+		"project_name":         "tf-test-prj" + randomSuffix,
+		"risk_assessment_type": "APIGEE",
+		"random_suffix":        randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		CheckDestroy: testAccCheckApigeeSecurityProfileV2DestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccApigeeSecurityProfileV2_apigeeSecurityProfileV2ApigeeExample(context),
+			},
+			{
+				ResourceName:            "google_apigee_security_profile_v2.security_profile_v2",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"org_id", "profile_id"},
+			},
+		},
+	})
+}
+
+func testAccApigeeSecurityProfileV2_apigeeSecurityProfileV2ApigeeExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "%{project_name}"
+  name            = "%{project_name}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
+
+resource "time_sleep" "wait_60_seconds" {
+  create_duration = "60s"
+  depends_on      = [google_project.project]
+}
+
+resource "google_project_service" "apigee" {
+  project            = google_project.project.project_id
+  service            = "apigee.googleapis.com"
+  disable_on_destroy = false
+  depends_on         = [time_sleep.wait_60_seconds]
+}
+
+resource "google_apigee_organization" "apigee_org" {
+  analytics_region    = "us-central1"
+  project_id          = google_project.project.project_id
+  disable_vpc_peering = true
+  depends_on          = [google_project_service.apigee]
+}
+
+resource "google_apigee_addons_config" "apigee_org_security_addons_config" {
+  org = google_apigee_organization.apigee_org.name
+  addons_config {
+    api_security_config {
+      enabled = true
+    }
+  }
+}
+
+resource "google_apigee_security_profile_v2" "security_profile_v2" {
+  org_id               = google_apigee_organization.apigee_org.id
+  profile_id           = "%{profile_id}"
+  description          = "%{description}"
+  risk_assessment_type = "%{risk_assessment_type}"
+
+  profile_assessment_configs {
+    assessment = "auth-policies-check"
+    weight     = "MAJOR"
+  }
+
+  depends_on = [
+    google_apigee_addons_config.apigee_org_security_addons_config
+  ]
+}
+`, context)
+}
+
 func testAccCheckApigeeSecurityProfileV2DestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -206,6 +390,13 @@ func testAccCheckApigeeSecurityProfileV2DestroyProducer(t *testing.T) func(s *te
 			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(apigee.Product, config)+"{{org_id}}/securityProfilesV2/{{profile_id}}")
 			if err != nil {
 				return err
+			}
+
+			if rs.Primary.Attributes["risk_assessment_type"] == "API_HUB" {
+				url, err = transport_tpg.AddQueryParams(url, map[string]string{"riskAssessmentType": "API_HUB"})
+				if err != nil {
+					return err
+				}
 			}
 
 			billingProject := ""

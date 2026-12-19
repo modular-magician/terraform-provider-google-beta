@@ -93,6 +93,34 @@ resource "google_apigee_security_profile_v2" "security_profile_v2" {
 }
 ```
 
+## Example Usage - Apigee Security Profile V2 Apihub
+
+
+```hcl
+resource "google_apigee_security_profile_v2" "security_profile_v2" {
+  org_id               = "organizations/my-org"
+  profile_id           = "my-apihub-profile"
+  description          = "API Hub security profile"
+  risk_assessment_type = "API_HUB"
+
+  profile_assessment_configs {
+    assessment = "auth-policies-check"
+    weight     = "MAJOR"
+    include {
+      gateway_types = ["APIGEE_X", "APIGEE_EDGE"]
+    }
+  }
+
+  profile_assessment_configs {
+    assessment = "mediation-policies-check"
+    weight     = "MODERATE"
+    include {
+      gateway_types = ["APIGEE_X"]
+    }
+  }
+}
+```
+
 ## Argument Reference
 
 The following arguments are supported:
@@ -117,6 +145,14 @@ The following arguments are supported:
   (Optional)
   Description of the security profile.
 
+* `risk_assessment_type` -
+  (Optional)
+  The risk assessment type of the security profile. Defaults to `APIGEE`.
+  When importing an `API_HUB` profile, include the type suffix in the import
+  ID (`{{org_id}}/securityProfilesV2/{{profile_id}}/API_HUB`); omitting it
+  assumes `APIGEE`.
+  Possible values are: `APIGEE`, `API_HUB`.
+
 * `deletion_policy` - (Optional) Whether Terraform will be prevented from destroying the resource. Defaults to DELETE.
 	When a 'terraform destroy' or 'terraform apply' would delete the resource,
 	the command will fail if this field is set to "PREVENT" in Terraform state.
@@ -134,6 +170,24 @@ The following arguments are supported:
   The weight of the assessment.
   Possible values are: `MINOR`, `MODERATE`, `MAJOR`.
 
+* `include` -
+  (Optional)
+  The include configuration for the assessment. Only applicable when
+  `risk_assessment_type` is `API_HUB`, and required for `API_HUB`
+  security profiles.
+  Structure is [documented below](#nested_profile_assessment_configs_include).
+
+
+<a name="nested_profile_assessment_configs_include"></a>The `include` block supports:
+
+* `gateway_types` -
+  (Required)
+  List of gateway types to include in the assessment.
+  Possible values include `APIGEE_X`, `APIGEE_HYBRID`, `APIGEE_EDGE`,
+  and `APIGEE_OPDK`. See the
+  [API documentation](https://cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.securityProfilesV2#apihubgatewaytype)
+  for the full list of supported values.
+
 ## Attributes Reference
 
 In addition to the arguments listed above, the following computed attributes are exported:
@@ -150,6 +204,9 @@ In addition to the arguments listed above, the following computed attributes are
 * `update_time` -
   The timestamp at which this profile was most recently updated.
 
+* `google_defined` -
+  Whether the security profile is Google-defined or user-defined.
+
 
 ## Timeouts
 
@@ -165,6 +222,7 @@ This resource provides the following
 
 SecurityProfileV2 can be imported using any of these accepted formats:
 
+* `{{org_id}}/securityProfilesV2/{{profile_id}}/{{risk_assessment_type}}`
 * `{{org_id}}/securityProfilesV2/{{profile_id}}`
 * `{{org_id}}/{{profile_id}}`
 
@@ -173,6 +231,7 @@ In Terraform v1.12.0 and later, use an [`identity` block](https://developer.hash
 ```tf
 import {
   identity = {
+    riskAssessmentType = "<-optional value->"
     orgId = "<-required value->"
     profileId = "<-required value->"
   }
@@ -184,7 +243,7 @@ In Terraform v1.5.0 and later, use an [`import` block](https://developer.hashico
 
 ```tf
 import {
-  id = "{{org_id}}/securityProfilesV2/{{profile_id}}"
+  id = "{{org_id}}/securityProfilesV2/{{profile_id}}/{{risk_assessment_type}}"
   to = google_apigee_security_profile_v2.default
 }
 ```
@@ -192,6 +251,7 @@ import {
 When using the [`terraform import` command](https://developer.hashicorp.com/terraform/cli/commands/import), SecurityProfileV2 can be imported using one of the formats above. For example:
 
 ```
+$ terraform import google_apigee_security_profile_v2.default {{org_id}}/securityProfilesV2/{{profile_id}}/{{risk_assessment_type}}
 $ terraform import google_apigee_security_profile_v2.default {{org_id}}/securityProfilesV2/{{profile_id}}
 $ terraform import google_apigee_security_profile_v2.default {{org_id}}/{{profile_id}}
 ```

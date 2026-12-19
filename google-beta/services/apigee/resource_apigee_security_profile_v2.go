@@ -134,6 +134,30 @@ in the format 'organizations/{{org_name}}'.`,
 							ValidateFunc: verify.ValidateEnum([]string{"MINOR", "MODERATE", "MAJOR"}),
 							Description:  `The weight of the assessment. Possible values: ["MINOR", "MODERATE", "MAJOR"]`,
 						},
+						"include": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Description: `The include configuration for the assessment. Only applicable when
+'risk_assessment_type' is 'API_HUB', and required for 'API_HUB'
+security profiles.`,
+							MaxItems: 1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"gateway_types": {
+										Type:     schema.TypeList,
+										Required: true,
+										Description: `List of gateway types to include in the assessment.
+Possible values include 'APIGEE_X', 'APIGEE_HYBRID', 'APIGEE_EDGE',
+and 'APIGEE_OPDK'. See the
+[API documentation](https://cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.securityProfilesV2#apihubgatewaytype)
+for the full list of supported values.`,
+										Elem: &schema.Schema{
+											Type: schema.TypeString,
+										},
+									},
+								},
+							},
+						},
 					},
 				},
 			},
@@ -148,10 +172,26 @@ in the format 'organizations/{{org_name}}'.`,
 				Optional:    true,
 				Description: `Description of the security profile.`,
 			},
+			"risk_assessment_type": {
+				Type:         schema.TypeString,
+				Computed:     true,
+				Optional:     true,
+				ForceNew:     true,
+				ValidateFunc: verify.ValidateEnum([]string{"APIGEE", "API_HUB", ""}),
+				Description: `The risk assessment type of the security profile. Defaults to 'APIGEE'.
+When importing an 'API_HUB' profile, include the type suffix in the import
+ID ('{{org_id}}/securityProfilesV2/{{profile_id}}/API_HUB'); omitting it
+assumes 'APIGEE'. Possible values: ["APIGEE", "API_HUB"]`,
+			},
 			"create_time": {
 				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `The timestamp at which this profile was created.`,
+			},
+			"google_defined": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Whether the security profile is Google-defined or user-defined.`,
 			},
 			"name": {
 				Type:     schema.TypeString,
@@ -201,6 +241,12 @@ func resourceApigeeSecurityProfileV2Create(d *schema.ResourceData, meta interfac
 		return err
 	} else if v, ok := d.GetOkExists("profile_assessment_configs"); !tpgresource.IsEmptyValue(reflect.ValueOf(profileAssessmentConfigsProp)) && (ok || !reflect.DeepEqual(v, profileAssessmentConfigsProp)) {
 		obj["profileAssessmentConfigs"] = profileAssessmentConfigsProp
+	}
+	riskAssessmentTypeProp, err := expandApigeeSecurityProfileV2RiskAssessmentType(d.Get("risk_assessment_type"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("risk_assessment_type"); !tpgresource.IsEmptyValue(reflect.ValueOf(riskAssessmentTypeProp)) && (ok || !reflect.DeepEqual(v, riskAssessmentTypeProp)) {
+		obj["riskAssessmentType"] = riskAssessmentTypeProp
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"{{org_id}}/securityProfilesV2?security_profile_v2_id={{profile_id}}")
@@ -263,6 +309,12 @@ func resourceApigeeSecurityProfileV2Read(d *schema.ResourceData, meta interface{
 	}
 
 	headers := make(http.Header)
+	if d.Get("risk_assessment_type") == "API_HUB" {
+		url, err = transport_tpg.AddQueryParams(url, map[string]string{"riskAssessmentType": "API_HUB"})
+		if err != nil {
+			return err
+		}
+	}
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
 		Config:    config,
 		Method:    "GET",
@@ -358,6 +410,12 @@ func resourceApigeeSecurityProfileV2Update(d *schema.ResourceData, meta interfac
 		return err
 	}
 
+	if d.Get("risk_assessment_type") == "API_HUB" {
+		// risk_assessment_type is immutable so it is omitted from the generated
+		// update payload, but the API routes PATCH to API Hub based on this field.
+		obj["riskAssessmentType"] = "API_HUB"
+	}
+
 	// err == nil indicates that the billing_project value was found
 	if bp, err := tpgresource.GetBillingProject(d, config); err == nil {
 		billingProject = bp
@@ -416,6 +474,12 @@ func resourceApigeeSecurityProfileV2Delete(d *schema.ResourceData, meta interfac
 	}
 
 	headers := make(http.Header)
+	if d.Get("risk_assessment_type") == "API_HUB" {
+		url, err = transport_tpg.AddQueryParams(url, map[string]string{"riskAssessmentType": "API_HUB"})
+		if err != nil {
+			return err
+		}
+	}
 
 	log.Printf("[DEBUG] Deleting SecurityProfileV2 %q", d.Id())
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
@@ -439,26 +503,12 @@ func resourceApigeeSecurityProfileV2Delete(d *schema.ResourceData, meta interfac
 func resourceApigeeSecurityProfileV2Import(d *schema.ResourceData, meta interface{}) ([]*schema.ResourceData, error) {
 	config := meta.(*transport_tpg.Config)
 
-	// current import_formats cannot import fields with forward slashes in their value
-	if err := tpgresource.ParseImportId([]string{"(?P<name>.+)"}, d, config); err != nil {
+	if err := tpgresource.ParseImportId([]string{
+		"^(?P<org_id>organizations/[^/]+)/securityProfilesV2/(?P<profile_id>[^/]+)/(?P<risk_assessment_type>APIGEE|API_HUB)$",
+		"^(?P<org_id>organizations/[^/]+)/securityProfilesV2/(?P<profile_id>[^/]+)$",
+		"^(?P<org_id>organizations/[^/]+)/(?P<profile_id>[^/]+)$",
+	}, d, config); err != nil {
 		return nil, err
-	}
-
-	nameParts := strings.Split(d.Get("name").(string), "/")
-	if len(nameParts) == 4 {
-		// `organizations/{{org_name}}/securityProfileV2/{{profile_id}}`
-		orgId := fmt.Sprintf("organizations/%s", nameParts[1])
-		if err := d.Set("org_id", orgId); err != nil {
-			return nil, fmt.Errorf("Error setting org_id: %s", err)
-		}
-		if err := d.Set("profile_id", nameParts[3]); err != nil {
-			return nil, fmt.Errorf("Error setting profile_id: %s", err)
-		}
-	} else {
-		return nil, fmt.Errorf(
-			"Saw %s when the name is expected to have shape %s",
-			d.Get("name"),
-			"organizations/{{org_name}}/securityProfileV2/{{name}}")
 	}
 
 	// Replace import id for the resource id
@@ -490,6 +540,7 @@ func flattenApigeeSecurityProfileV2ProfileAssessmentConfigs(v interface{}, d *sc
 		transformed = append(transformed, map[string]interface{}{
 			"assessment": k,
 			"weight":     flattenApigeeSecurityProfileV2ProfileAssessmentConfigsWeight(original["weight"], d, config),
+			"include":    flattenApigeeSecurityProfileV2ProfileAssessmentConfigsInclude(original["include"], d, config),
 		})
 	}
 	return transformed
@@ -498,11 +549,36 @@ func flattenApigeeSecurityProfileV2ProfileAssessmentConfigsWeight(v interface{},
 	return v
 }
 
+func flattenApigeeSecurityProfileV2ProfileAssessmentConfigsInclude(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["gateway_types"] =
+		flattenApigeeSecurityProfileV2ProfileAssessmentConfigsIncludeGatewayTypes(original["gatewayTypes"], d, config)
+	return []interface{}{transformed}
+}
+func flattenApigeeSecurityProfileV2ProfileAssessmentConfigsIncludeGatewayTypes(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenApigeeSecurityProfileV2CreateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
 func flattenApigeeSecurityProfileV2UpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenApigeeSecurityProfileV2GoogleDefined(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenApigeeSecurityProfileV2RiskAssessmentType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -526,6 +602,13 @@ func expandApigeeSecurityProfileV2ProfileAssessmentConfigs(v interface{}, d tpgr
 			transformed["weight"] = transformedWeight
 		}
 
+		transformedInclude, err := expandApigeeSecurityProfileV2ProfileAssessmentConfigsInclude(original["include"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedInclude); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["include"] = transformedInclude
+		}
+
 		transformedAssessment, err := tpgresource.ExpandString(original["assessment"], d, config)
 		if err != nil {
 			return nil, err
@@ -536,6 +619,36 @@ func expandApigeeSecurityProfileV2ProfileAssessmentConfigs(v interface{}, d tpgr
 }
 
 func expandApigeeSecurityProfileV2ProfileAssessmentConfigsWeight(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandApigeeSecurityProfileV2ProfileAssessmentConfigsInclude(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedGatewayTypes, err := expandApigeeSecurityProfileV2ProfileAssessmentConfigsIncludeGatewayTypes(original["gateway_types"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGatewayTypes); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["gatewayTypes"] = transformedGatewayTypes
+	}
+
+	return transformed, nil
+}
+
+func expandApigeeSecurityProfileV2ProfileAssessmentConfigsIncludeGatewayTypes(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandApigeeSecurityProfileV2RiskAssessmentType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -555,6 +668,12 @@ func ResourceApigeeSecurityProfileV2Flatten(d *schema.ResourceData, meta interfa
 		return fmt.Errorf("Error reading SecurityProfileV2: %s", err)
 	}
 	if err = d.Set("update_time", flattenApigeeSecurityProfileV2UpdateTime(res["updateTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading SecurityProfileV2: %s", err)
+	}
+	if err = d.Set("google_defined", flattenApigeeSecurityProfileV2GoogleDefined(res["googleDefined"], d, config)); err != nil {
+		return fmt.Errorf("Error reading SecurityProfileV2: %s", err)
+	}
+	if err = d.Set("risk_assessment_type", flattenApigeeSecurityProfileV2RiskAssessmentType(res["riskAssessmentType"], d, config)); err != nil {
 		return fmt.Errorf("Error reading SecurityProfileV2: %s", err)
 	}
 
