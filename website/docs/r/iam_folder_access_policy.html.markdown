@@ -236,10 +236,20 @@ The following arguments are supported:
 
 * `service` - (Required) The identifier for this object. Format specified above.
 
+* `description` -
+  (Optional)
+  Description of the expression. This is a longer text which describes the
+  expression, e.g. when hovered over it in a UI.
+
 * `expression` -
   (Optional)
   Textual representation of an expression in Common Expression Language
   syntax.
+
+* `title` -
+  (Optional)
+  Title for the expression, i.e. a short string describing its purpose.
+  This can be used e.g. in UIs which allow to enter the expression.
 
 <a name="nested_details_rules_operation"></a>The `operation` block supports:
 
