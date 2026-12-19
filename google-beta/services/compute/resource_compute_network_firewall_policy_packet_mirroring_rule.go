@@ -53,6 +53,8 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+const ComputeNetworkFirewallPolicyPacketMirroringRuleApiVersion = "2026-11-01"
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -374,7 +376,7 @@ func resourceComputeNetworkFirewallPolicyPacketMirroringRuleCreate(d *schema.Res
 		obj["disabled"] = disabledProp
 	}
 
-	url, err := tpgresource.ReplaceVarsForId(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/firewallPolicies/{{firewall_policy}}/addPacketMirroringRule")
+	url, err := tpgresource.ReplaceVarsForId(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/firewallPolicies/{{firewall_policy}}/addPacketMirroringRule")
 	if err != nil {
 		return err
 	}
@@ -395,14 +397,15 @@ func resourceComputeNetworkFirewallPolicyPacketMirroringRuleCreate(d *schema.Res
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutCreate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutCreate),
+		Headers:    headers,
+		ApiVersion: ComputeNetworkFirewallPolicyPacketMirroringRuleApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating NetworkFirewallPolicyPacketMirroringRule: %s", err)
@@ -459,7 +462,7 @@ func resourceComputeNetworkFirewallPolicyPacketMirroringRuleRead(d *schema.Resou
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVarsForId(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/firewallPolicies/{{firewall_policy}}/getPacketMirroringRule?priority={{priority}}")
+	url, err := tpgresource.ReplaceVarsForId(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/firewallPolicies/{{firewall_policy}}/getPacketMirroringRule?priority={{priority}}")
 	if err != nil {
 		return err
 	}
@@ -479,12 +482,13 @@ func resourceComputeNetworkFirewallPolicyPacketMirroringRuleRead(d *schema.Resou
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Headers:   headers,
+		Config:     config,
+		Method:     "GET",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Headers:    headers,
+		ApiVersion: ComputeNetworkFirewallPolicyPacketMirroringRuleApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputeNetworkFirewallPolicyPacketMirroringRule %q", d.Id()))
@@ -652,7 +656,7 @@ func resourceComputeNetworkFirewallPolicyPacketMirroringRuleUpdate(d *schema.Res
 		obj["disabled"] = disabledProp
 	}
 
-	url, err := tpgresource.ReplaceVarsForId(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/firewallPolicies/{{firewall_policy}}/patchPacketMirroringRule?priority={{priority}}")
+	url, err := tpgresource.ReplaceVarsForId(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/firewallPolicies/{{firewall_policy}}/patchPacketMirroringRule?priority={{priority}}")
 	if err != nil {
 		return err
 	}
@@ -666,14 +670,15 @@ func resourceComputeNetworkFirewallPolicyPacketMirroringRuleUpdate(d *schema.Res
 	}
 
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutUpdate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutUpdate),
+		Headers:    headers,
+		ApiVersion: ComputeNetworkFirewallPolicyPacketMirroringRuleApiVersion,
 	})
 
 	if err != nil {
@@ -714,7 +719,7 @@ func resourceComputeNetworkFirewallPolicyPacketMirroringRuleDelete(d *schema.Res
 		return fmt.Errorf("Error fetching project for NetworkFirewallPolicyPacketMirroringRule: %s", err)
 	}
 	billingProject = strings.TrimPrefix(project, "projects/")
-	url, err := tpgresource.ReplaceVarsForId(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/firewallPolicies/{{firewall_policy}}/removePacketMirroringRule?priority={{priority}}")
+	url, err := tpgresource.ReplaceVarsForId(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/firewallPolicies/{{firewall_policy}}/removePacketMirroringRule?priority={{priority}}")
 	if err != nil {
 		return err
 	}
@@ -730,14 +735,15 @@ func resourceComputeNetworkFirewallPolicyPacketMirroringRuleDelete(d *schema.Res
 
 	log.Printf("[DEBUG] Deleting NetworkFirewallPolicyPacketMirroringRule %q", d.Id())
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutDelete),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutDelete),
+		Headers:    headers,
+		ApiVersion: ComputeNetworkFirewallPolicyPacketMirroringRuleApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "NetworkFirewallPolicyPacketMirroringRule")
