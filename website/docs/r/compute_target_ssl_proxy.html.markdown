@@ -53,8 +53,8 @@ resource "google_compute_target_ssl_proxy" "default" {
 
 resource "google_compute_ssl_certificate" "default" {
   name        = "default-cert"
-  private_key = file("path/to/private.key")
-  certificate = file("path/to/certificate.crt")
+  private_key = file("/path/to/private.key")
+  certificate = file("/path/to/certificate.crt")
 }
 
 resource "google_compute_backend_service" "default" {
