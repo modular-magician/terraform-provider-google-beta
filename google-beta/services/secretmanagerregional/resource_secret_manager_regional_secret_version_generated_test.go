@@ -151,7 +151,6 @@ func TestAccSecretManagerRegionalRegionalSecretVersion_regionalSecretVersionWith
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"data":          "./test-fixtures/binary-file.pfx",
 		"secret_id":     "tf-test-regional-secret-version-base64-write-only" + randomSuffix,
 		"random_suffix": randomSuffix,
 	}
@@ -186,7 +185,7 @@ resource "google_secret_manager_regional_secret_version" "regional-secret-versio
 
   is_secret_data_base64  = true
   secret_data_wo_version = 1
-  secret_data_wo         = filebase64("%{data}")
+  secret_data_wo         = filebase64("../../test-fixtures/binary-file.pfx")
 }
 `, context)
 }
@@ -197,7 +196,6 @@ func TestAccSecretManagerRegionalRegionalSecretVersion_regionalSecretVersionWith
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"data":          "./test-fixtures/binary-file.pfx",
 		"secret_id":     "tf-test-secret-version" + randomSuffix,
 		"random_suffix": randomSuffix,
 	}
@@ -229,7 +227,7 @@ resource "google_secret_manager_regional_secret" "secret-basic" {
 
 resource "google_secret_manager_regional_secret_version" "regional_secret_version_base64" {
   secret = google_secret_manager_regional_secret.secret-basic.id
-  secret_data = filebase64("%{data}")
+  secret_data = filebase64("../../test-fixtures/binary-file.pfx")
   is_secret_data_base64 = true
 }
 `, context)
@@ -378,12 +376,19 @@ func testAccCheckSecretManagerRegionalRegionalSecretVersionDestroyProducer(t *te
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(secretmanagerregional.Product, config)+"{{name}}")
+			baseUrl := transport_tpg.BaseUrl(secretmanagerregional.Product, config)
+			if strings.Contains(baseUrl, "{{location}}") {
+				regionalVal, err := tpgresource.ReplaceVarsForTest(config, rs, "{{location}}")
+				if err != nil {
+					return err
+				}
+				if regionalVal == "" {
+					return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", baseUrl)
+				}
+			}
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, baseUrl+"{{name}}")
 			if err != nil {
 				return err
-			}
-			if strings.Contains(url, "{{location}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 			}
 
 			billingProject := ""

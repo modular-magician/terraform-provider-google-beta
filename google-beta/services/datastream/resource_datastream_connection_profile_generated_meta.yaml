@@ -68,7 +68,9 @@ fields:
     - api_field: postgresqlProfile.sslConfig.serverAndClientVerification.caCertificate
     - api_field: postgresqlProfile.sslConfig.serverAndClientVerification.clientCertificate
     - api_field: postgresqlProfile.sslConfig.serverAndClientVerification.clientKey
+    - api_field: postgresqlProfile.sslConfig.serverAndClientVerification.serverCertificateHostname
     - api_field: postgresqlProfile.sslConfig.serverVerification.caCertificate
+    - api_field: postgresqlProfile.sslConfig.serverVerification.serverCertificateHostname
     - api_field: postgresqlProfile.username
     - api_field: privateConnectivity.privateConnection
     - api_field: salesforceProfile.domain
@@ -90,5 +92,20 @@ fields:
     - api_field: sqlServerProfile.username
     - field: terraform_labels
       provider_only: true
+    - api_field: workdayProfile.host
+    - api_field: workdayProfile.oauthRefreshTokenCredentials.oauthClientCredentials.clientId
+    - api_field: workdayProfile.oauthRefreshTokenCredentials.oauthClientCredentials.clientSecret.rawValue
+    - api_field: workdayProfile.oauthRefreshTokenCredentials.oauthClientCredentials.clientSecret.rawValue
+      field: workday_profile.oauth_refresh_token_credentials.oauth_client_credentials.client_secret.raw_value_wo
+    - field: workday_profile.oauth_refresh_token_credentials.oauth_client_credentials.client_secret.raw_value_wo_version
+      provider_only: true
+    - api_field: workdayProfile.oauthRefreshTokenCredentials.oauthClientCredentials.clientSecret.secretVersion
+    - api_field: workdayProfile.oauthRefreshTokenCredentials.refreshToken.rawValue
+    - api_field: workdayProfile.oauthRefreshTokenCredentials.refreshToken.rawValue
+      field: workday_profile.oauth_refresh_token_credentials.refresh_token.raw_value_wo
+    - field: workday_profile.oauth_refresh_token_credentials.refresh_token.raw_value_wo_version
+      provider_only: true
+    - api_field: workdayProfile.oauthRefreshTokenCredentials.refreshToken.secretVersion
+    - api_field: workdayProfile.tenant
     - field: deletion_policy
       provider_only: true

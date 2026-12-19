@@ -231,6 +231,13 @@ MAX_NAME_LENGTH = 256`,
 					},
 				},
 			},
+			"environment_allowed_for_all_users": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				ForceNew: true,
+				Description: `If set to true, automatically assigns the new environment to all
+existing users and API keys.`,
+			},
 			"instance_uri": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -380,6 +387,12 @@ func resourceChronicleEnvironmentCreate(d *schema.ResourceData, meta interface{}
 		return err
 	} else if v, ok := d.GetOkExists("weight"); !tpgresource.IsEmptyValue(reflect.ValueOf(weightProp)) && (ok || !reflect.DeepEqual(v, weightProp)) {
 		obj["weight"] = weightProp
+	}
+	environmentAllowedForAllUsersProp, err := expandChronicleEnvironmentEnvironmentAllowedForAllUsers(d.Get("environment_allowed_for_all_users"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("environment_allowed_for_all_users"); !tpgresource.IsEmptyValue(reflect.ValueOf(environmentAllowedForAllUsersProp)) && (ok || !reflect.DeepEqual(v, environmentAllowedForAllUsersProp)) {
+		obj["environmentAllowedForAllUsers"] = environmentAllowedForAllUsersProp
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/instances/{{instance}}/environments")
@@ -1102,6 +1115,10 @@ func expandChronicleEnvironmentParallelInstance(v interface{}, d tpgresource.Ter
 }
 
 func expandChronicleEnvironmentWeight(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandChronicleEnvironmentEnvironmentAllowedForAllUsers(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
