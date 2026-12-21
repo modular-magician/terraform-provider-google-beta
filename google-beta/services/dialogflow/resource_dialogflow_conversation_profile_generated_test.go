@@ -84,6 +84,28 @@ func TestAccDialogflowConversationProfile_dialogflowConversationProfileBasicExam
 		"random_suffix":               randomSuffix,
 	}
 
+	context_2 := map[string]interface{}{
+		"end_of_speech_sensitivity":   "END_SENSITIVITY_HIGH",
+		"prefix_padding_ms":           800,
+		"profanity_filter":            true,
+		"profile_name":                "tf-test-dialogflow-profile" + randomSuffix,
+		"silence_duration_ms":         2000,
+		"start_of_speech_sensitivity": "START_SENSITIVITY_HIGH",
+		"use_gemini_asr":              false,
+		"random_suffix":               randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"end_of_speech_sensitivity":   "END_SENSITIVITY_HIGH",
+		"prefix_padding_ms":           800,
+		"profanity_filter":            nil,
+		"profile_name":                "tf-test-dialogflow-profile" + randomSuffix,
+		"silence_duration_ms":         2000,
+		"start_of_speech_sensitivity": "START_SENSITIVITY_HIGH",
+		"use_gemini_asr":              false,
+		"random_suffix":               randomSuffix,
+	}
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -106,6 +128,46 @@ func TestAccDialogflowConversationProfile_dialogflowConversationProfileBasicExam
 			},
 			{
 				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileBasicExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_conversation_profile.basic_profile", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.basic_profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+			{
+				ResourceName:       "google_dialogflow_conversation_profile.basic_profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileBasicExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_conversation_profile.basic_profile", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.basic_profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+			{
+				ResourceName:       "google_dialogflow_conversation_profile.basic_profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileBasicExample(context_3),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction("google_dialogflow_conversation_profile.basic_profile", plancheck.ResourceActionUpdate),
@@ -272,6 +334,131 @@ resource "google_ces_app" "ces_app_for_agent" {
   display_name = "my-app"
   time_zone_settings {
     time_zone = "America/Los_Angeles"
+  }
+}
+`, context)
+}
+
+func TestAccDialogflowConversationProfile_dialogflowConversationProfileSalesforceLiveAgentExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"button_id":       "573f4123456XXXX",
+		"deployment_id":   "572f4123456XXXX",
+		"endpoint_domain": "d.la4-c2-phx.salesforceliveagent.com",
+		"organization_id": "00Df1234561XY2Z",
+		"profile_name":    "tf-test-dialogflow-profile-salesforce" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"button_id":       "573f4987654YYYY",
+		"deployment_id":   "572f4987654YYYY",
+		"endpoint_domain": "d.la1-c1-iad.salesforceliveagent.com",
+		"organization_id": "00Df9876543AB1C",
+		"profile_name":    "tf-test-dialogflow-profile-salesforce" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"profile_name":  "tf-test-dialogflow-profile-salesforce" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDialogflowConversationProfileDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileSalesforceLiveAgentExample(context),
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.salesforce_profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+			{
+				ResourceName:       "google_dialogflow_conversation_profile.salesforce_profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileSalesforceLiveAgentExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_conversation_profile.salesforce_profile", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.salesforce_profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+			{
+				ResourceName:       "google_dialogflow_conversation_profile.salesforce_profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileSalesforceLiveAgentUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_conversation_profile.salesforce_profile", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.salesforce_profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+			{
+				ResourceName:       "google_dialogflow_conversation_profile.salesforce_profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDialogflowConversationProfile_dialogflowConversationProfileSalesforceLiveAgentExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_conversation_profile" "salesforce_profile" {
+  display_name  = "%{profile_name}"
+  location      = "global"
+  language_code = "en-US"
+  human_agent_handoff_config {
+    salesforce_live_agent_config {
+      organization_id = "%{organization_id}"
+      deployment_id   = "%{deployment_id}"
+      button_id       = "%{button_id}"
+      endpoint_domain = "%{endpoint_domain}"
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowConversationProfile_dialogflowConversationProfileSalesforceLiveAgentUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_conversation_profile" "salesforce_profile" {
+  display_name  = "%{profile_name}"
+  location      = "global"
+  language_code = "en-US"
+  human_agent_handoff_config {
+    live_person_config {
+      account_number = "12345"
+    }
   }
 }
 `, context)

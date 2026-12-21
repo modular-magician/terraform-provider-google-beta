@@ -27,11 +27,13 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/dialogflowcx"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/secretmanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -188,6 +190,810 @@ resource "google_dialogflow_cx_environment" "development" {
 `, context)
 }
 
+func TestAccDialogflowCXEnvironment_dialogflowcxEnvironmentWebhookOverridesExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent" + randomSuffix,
+		"secret_1":      "tf-test-dfcx-secret1" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent" + randomSuffix,
+		"secret_1":      "tf-test-dfcx-secret1" + randomSuffix,
+		"secret_2":      "tf-test-dfcx-secret2" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent" + randomSuffix,
+		"secret_1":      "tf-test-dfcx-secret1" + randomSuffix,
+		"secret_2":      "tf-test-dfcx-secret2" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent" + randomSuffix,
+		"secret_1":      "tf-test-dfcx-secret1" + randomSuffix,
+		"secret_2":      "tf-test-dfcx-secret2" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent" + randomSuffix,
+		"secret_1":      "tf-test-dfcx-secret1" + randomSuffix,
+		"secret_2":      "tf-test-dfcx-secret2" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_5 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent" + randomSuffix,
+		"secret_1":      "tf-test-dfcx-secret1" + randomSuffix,
+		"secret_2":      "tf-test-dfcx-secret2" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_6 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent" + randomSuffix,
+		"secret_1":      "tf-test-dfcx-secret1" + randomSuffix,
+		"secret_2":      "tf-test-dfcx-secret2" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDialogflowCXEnvironmentDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDialogflowCXEnvironment_dialogflowcxEnvironmentWebhookOverridesFullExample(context),
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_environment.development",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"parent", "webhook_config.0.webhook_overrides.0.generic_web_service.0.oauth_config.0.client_secret"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_environment.development",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXEnvironment_dialogflowcxEnvironmentWebhookOverridesUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_environment.development", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_environment.development",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"parent", "webhook_config.0.webhook_overrides.0.generic_web_service.0.oauth_config.0.client_secret"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_environment.development",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXEnvironment_dialogflowcxEnvironmentWebhookOverridesOauthSecretExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_environment.development", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_environment.development",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_environment.development",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXEnvironment_dialogflowcxEnvironmentWebhookOverridesOauthSecretUpdateExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_environment.development", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_environment.development",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_environment.development",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXEnvironment_dialogflowcxEnvironmentWebhookOverridesUnsetOauthSecretExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_environment.development", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_environment.development",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"parent", "webhook_config.0.webhook_overrides.1.generic_web_service.0.oauth_config.0.client_secret"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_environment.development",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXEnvironment_dialogflowcxEnvironmentWebhookOverridesUnsetOauthExample(context_5),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_environment.development", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_environment.development",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_environment.development",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXEnvironment_dialogflowcxEnvironmentWebhookOverridesUnsetWebhookConfigExample(context_6),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_environment.development", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_environment.development",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_environment.development",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDialogflowCXEnvironment_dialogflowcxEnvironmentWebhookOverridesFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name             = "%{agent_name}"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["fr", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Example description."
+}
+
+resource "google_dialogflow_cx_version" "version_1" {
+  parent       = google_dialogflow_cx_agent.agent.start_flow
+  display_name = "1.0.0"
+  description  = "version 1.0.0"
+}
+
+resource "google_dialogflow_cx_webhook" "webhook_1" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Webhook 1"
+  generic_web_service {
+    uri = "https://example.googleapis.com"
+  }
+}
+
+resource "google_dialogflow_cx_webhook" "webhook_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Webhook 2"
+  generic_web_service {
+    uri = "https://example.googleapis.com"
+  }
+}
+
+resource "google_secret_manager_secret" "secret_1" {
+  secret_id = "%{secret_1}"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version_1" {
+  secret      = google_secret_manager_secret.secret_1.id
+  secret_data = "example-secret-1"
+}
+
+resource "google_dialogflow_cx_environment" "development" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Development"
+  description  = "Development Environment"
+  version_configs {
+    version = google_dialogflow_cx_version.version_1.id
+  }
+  webhook_config {
+    webhook_overrides {
+      name         = google_dialogflow_cx_webhook.webhook_1.id
+      display_name = "Flexible Webhook Override"
+      timeout      = "10s"
+      disabled     = true
+      generic_web_service {
+        uri              = "https://example.googleapis.com/v1"
+        allowed_ca_certs = ["BQA="]
+        webhook_type     = "FLEXIBLE"
+        http_method      = "POST"
+        request_body     = "{\"example-key\": \"example-value\"}"
+        parameter_mapping = {
+          "example-parameter" = "examplePath"
+        }
+        request_headers = {
+          "example-key" = "example-value"
+        }
+        secret_version_for_username_password = google_secret_manager_secret_version.secret_version_1.name
+        secret_versions_for_request_headers {
+          key            = "secret-header-1"
+          secret_version = google_secret_manager_secret_version.secret_version_1.name
+        }
+        service_agent_auth = "ID_TOKEN"
+        oauth_config {
+          client_id      = "example-client-id"
+          client_secret  = "example-client-secret"
+          token_endpoint = "https://example.com/token"
+          scopes         = ["example-scope"]
+        }
+      }
+    }
+    webhook_overrides {
+      name         = google_dialogflow_cx_webhook.webhook_2.id
+      display_name = "Standard Webhook Override"
+      generic_web_service {
+        uri          = "https://example.googleapis.com/v2"
+        webhook_type = "STANDARD"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXEnvironment_dialogflowcxEnvironmentWebhookOverridesUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name             = "%{agent_name}"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["fr", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Example description."
+}
+
+resource "google_dialogflow_cx_version" "version_1" {
+  parent       = google_dialogflow_cx_agent.agent.start_flow
+  display_name = "1.0.0"
+  description  = "version 1.0.0"
+}
+
+resource "google_dialogflow_cx_webhook" "webhook_1" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Webhook 1"
+  generic_web_service {
+    uri = "https://example.googleapis.com"
+  }
+}
+
+resource "google_dialogflow_cx_webhook" "webhook_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Webhook 2"
+  generic_web_service {
+    uri = "https://example.googleapis.com"
+  }
+}
+
+resource "google_secret_manager_secret" "secret_1" {
+  secret_id = "%{secret_1}"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version_1" {
+  secret      = google_secret_manager_secret.secret_1.id
+  secret_data = "example-secret-1"
+}
+
+resource "google_secret_manager_secret" "secret_2" {
+  secret_id = "%{secret_2}"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version_2" {
+  secret      = google_secret_manager_secret.secret_2.id
+  secret_data = "example-secret-2"
+}
+
+resource "google_dialogflow_cx_environment" "development" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Development"
+  description  = "Development Environment"
+  version_configs {
+    version = google_dialogflow_cx_version.version_1.id
+  }
+  webhook_config {
+    webhook_overrides {
+      name         = google_dialogflow_cx_webhook.webhook_2.id
+      display_name = "Flexible Webhook Override Updated"
+      timeout      = "20s"
+      disabled     = false
+      generic_web_service {
+        uri              = "https://example.googleapis.com/v1-updated"
+        allowed_ca_certs = ["BQA=", "BQE="]
+        webhook_type     = "FLEXIBLE"
+        http_method      = "PUT"
+        request_body     = "{\"example-key\": \"updated-value\"}"
+        parameter_mapping = {
+          "example-parameter" = "updatedPath"
+        }
+        request_headers = {
+          "example-key" = "updated-value"
+        }
+        secret_version_for_username_password = google_secret_manager_secret_version.secret_version_2.name
+        secret_versions_for_request_headers {
+          key            = "secret-header-2"
+          secret_version = google_secret_manager_secret_version.secret_version_2.name
+        }
+        service_agent_auth = "ACCESS_TOKEN"
+        oauth_config {
+          client_id      = "updated-client-id"
+          client_secret  = "updated-client-secret"
+          token_endpoint = "https://example.com/token-updated"
+          scopes         = ["updated-scope"]
+        }
+      }
+    }
+    webhook_overrides {
+      name         = google_dialogflow_cx_webhook.webhook_1.id
+      display_name = "Standard Webhook Override Updated"
+      generic_web_service {
+        uri          = "https://example.googleapis.com/v2-updated"
+        webhook_type = "STANDARD"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXEnvironment_dialogflowcxEnvironmentWebhookOverridesOauthSecretExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name             = "%{agent_name}"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["fr", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Example description."
+}
+
+resource "google_dialogflow_cx_version" "version_1" {
+  parent       = google_dialogflow_cx_agent.agent.start_flow
+  display_name = "1.0.0"
+  description  = "version 1.0.0"
+}
+
+resource "google_dialogflow_cx_webhook" "webhook_1" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Webhook 1"
+  generic_web_service {
+    uri = "https://example.googleapis.com"
+  }
+}
+
+resource "google_dialogflow_cx_webhook" "webhook_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Webhook 2"
+  generic_web_service {
+    uri = "https://example.googleapis.com"
+  }
+}
+
+resource "google_secret_manager_secret" "secret_1" {
+  secret_id = "%{secret_1}"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version_1" {
+  secret      = google_secret_manager_secret.secret_1.id
+  secret_data = "example-secret-1"
+}
+
+resource "google_secret_manager_secret" "secret_2" {
+  secret_id = "%{secret_2}"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version_2" {
+  secret      = google_secret_manager_secret.secret_2.id
+  secret_data = "example-secret-2"
+}
+
+resource "google_dialogflow_cx_environment" "development" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Development"
+  description  = "Development Environment"
+  version_configs {
+    version = google_dialogflow_cx_version.version_1.id
+  }
+  webhook_config {
+    webhook_overrides {
+      name     = google_dialogflow_cx_webhook.webhook_2.id
+      disabled = true
+      generic_web_service {
+        uri          = "https://example.googleapis.com/v1-updated"
+        webhook_type = "STANDARD"
+        oauth_config {
+          client_id                        = "updated-client-id"
+          secret_version_for_client_secret = google_secret_manager_secret_version.secret_version_1.name
+          token_endpoint                   = "https://example.com/token-updated"
+        }
+      }
+    }
+    webhook_overrides {
+      name = google_dialogflow_cx_webhook.webhook_1.id
+      generic_web_service {
+        uri = "https://example.googleapis.com/v2-updated"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXEnvironment_dialogflowcxEnvironmentWebhookOverridesOauthSecretUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name             = "%{agent_name}"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["fr", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Example description."
+}
+
+resource "google_dialogflow_cx_version" "version_1" {
+  parent       = google_dialogflow_cx_agent.agent.start_flow
+  display_name = "1.0.0"
+  description  = "version 1.0.0"
+}
+
+resource "google_dialogflow_cx_webhook" "webhook_1" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Webhook 1"
+  generic_web_service {
+    uri = "https://example.googleapis.com"
+  }
+}
+
+resource "google_dialogflow_cx_webhook" "webhook_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Webhook 2"
+  generic_web_service {
+    uri = "https://example.googleapis.com"
+  }
+}
+
+resource "google_secret_manager_secret" "secret_1" {
+  secret_id = "%{secret_1}"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version_1" {
+  secret      = google_secret_manager_secret.secret_1.id
+  secret_data = "example-secret-1"
+}
+
+resource "google_secret_manager_secret" "secret_2" {
+  secret_id = "%{secret_2}"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version_2" {
+  secret      = google_secret_manager_secret.secret_2.id
+  secret_data = "example-secret-2"
+}
+
+resource "google_dialogflow_cx_environment" "development" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Development"
+  description  = "Development Environment"
+  version_configs {
+    version = google_dialogflow_cx_version.version_1.id
+  }
+  webhook_config {
+    webhook_overrides {
+      name = google_dialogflow_cx_webhook.webhook_2.id
+      generic_web_service {
+        uri = "https://example.googleapis.com/v1-updated"
+        oauth_config {
+          client_id                        = "updated-client-id"
+          secret_version_for_client_secret = google_secret_manager_secret_version.secret_version_2.name
+          token_endpoint                   = "https://example.com/token-updated"
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXEnvironment_dialogflowcxEnvironmentWebhookOverridesUnsetOauthSecretExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name             = "%{agent_name}"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["fr", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Example description."
+}
+
+resource "google_dialogflow_cx_version" "version_1" {
+  parent       = google_dialogflow_cx_agent.agent.start_flow
+  display_name = "1.0.0"
+  description  = "version 1.0.0"
+}
+
+resource "google_dialogflow_cx_webhook" "webhook_1" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Webhook 1"
+  generic_web_service {
+    uri = "https://example.googleapis.com"
+  }
+}
+
+resource "google_dialogflow_cx_webhook" "webhook_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Webhook 2"
+  generic_web_service {
+    uri = "https://example.googleapis.com"
+  }
+}
+
+resource "google_secret_manager_secret" "secret_1" {
+  secret_id = "%{secret_1}"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version_1" {
+  secret      = google_secret_manager_secret.secret_1.id
+  secret_data = "example-secret-1"
+}
+
+resource "google_secret_manager_secret" "secret_2" {
+  secret_id = "%{secret_2}"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version_2" {
+  secret      = google_secret_manager_secret.secret_2.id
+  secret_data = "example-secret-2"
+}
+
+resource "google_dialogflow_cx_environment" "development" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Development"
+  description  = "Development Environment"
+  version_configs {
+    version = google_dialogflow_cx_version.version_1.id
+  }
+  webhook_config {
+    webhook_overrides {
+      name = google_dialogflow_cx_webhook.webhook_1.id
+      generic_web_service {
+        uri = "https://example.googleapis.com/v2-updated"
+      }
+    }
+    webhook_overrides {
+      name = google_dialogflow_cx_webhook.webhook_2.id
+      generic_web_service {
+        uri = "https://example.googleapis.com/v1-updated"
+        oauth_config {
+          client_id      = "updated-client-id"
+          client_secret  = "second-index-client-secret"
+          token_endpoint = "https://example.com/token-updated"
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXEnvironment_dialogflowcxEnvironmentWebhookOverridesUnsetOauthExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name             = "%{agent_name}"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["fr", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Example description."
+}
+
+resource "google_dialogflow_cx_version" "version_1" {
+  parent       = google_dialogflow_cx_agent.agent.start_flow
+  display_name = "1.0.0"
+  description  = "version 1.0.0"
+}
+
+resource "google_dialogflow_cx_webhook" "webhook_1" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Webhook 1"
+  generic_web_service {
+    uri = "https://example.googleapis.com"
+  }
+}
+
+resource "google_dialogflow_cx_webhook" "webhook_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Webhook 2"
+  generic_web_service {
+    uri = "https://example.googleapis.com"
+  }
+}
+
+resource "google_secret_manager_secret" "secret_1" {
+  secret_id = "%{secret_1}"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version_1" {
+  secret      = google_secret_manager_secret.secret_1.id
+  secret_data = "example-secret-1"
+}
+
+resource "google_secret_manager_secret" "secret_2" {
+  secret_id = "%{secret_2}"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version_2" {
+  secret      = google_secret_manager_secret.secret_2.id
+  secret_data = "example-secret-2"
+}
+
+resource "google_dialogflow_cx_environment" "development" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Development"
+  description  = "Development Environment"
+  version_configs {
+    version = google_dialogflow_cx_version.version_1.id
+  }
+  webhook_config {
+    webhook_overrides {
+      name = google_dialogflow_cx_webhook.webhook_1.id
+      generic_web_service {
+        uri = "https://example.googleapis.com/v2-updated"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXEnvironment_dialogflowcxEnvironmentWebhookOverridesUnsetWebhookConfigExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name             = "%{agent_name}"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["fr", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Example description."
+}
+
+resource "google_dialogflow_cx_version" "version_1" {
+  parent       = google_dialogflow_cx_agent.agent.start_flow
+  display_name = "1.0.0"
+  description  = "version 1.0.0"
+}
+
+resource "google_dialogflow_cx_webhook" "webhook_1" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Webhook 1"
+  generic_web_service {
+    uri = "https://example.googleapis.com"
+  }
+}
+
+resource "google_dialogflow_cx_webhook" "webhook_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Webhook 2"
+  generic_web_service {
+    uri = "https://example.googleapis.com"
+  }
+}
+
+resource "google_secret_manager_secret" "secret_1" {
+  secret_id = "%{secret_1}"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version_1" {
+  secret      = google_secret_manager_secret.secret_1.id
+  secret_data = "example-secret-1"
+}
+
+resource "google_secret_manager_secret" "secret_2" {
+  secret_id = "%{secret_2}"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version_2" {
+  secret      = google_secret_manager_secret.secret_2.id
+  secret_data = "example-secret-2"
+}
+
+resource "google_dialogflow_cx_environment" "development" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Development"
+  description  = "Development Environment"
+  version_configs {
+    version = google_dialogflow_cx_version.version_1.id
+  }
+}
+`, context)
+}
+
 func testAccCheckDialogflowCXEnvironmentDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -203,12 +1009,26 @@ func testAccCheckDialogflowCXEnvironmentDestroyProducer(t *testing.T) func(s *te
 			if err != nil {
 				return err
 			}
-			if strings.Contains(url, "{{location}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
+
+			location := ""
+			if parts := regexp.MustCompile(`locations\/([^\/]+)\/`).FindStringSubmatch(rs.Primary.Attributes["parent"]); parts != nil {
+				location = parts[1]
+			} else {
+				return fmt.Errorf(
+					"Saw %s when the parent is expected to contain location %s",
+					rs.Primary.Attributes["parent"],
+					"projects/{{project}}/locations/{{location}}/...",
+				)
+			}
+
+			if strings.HasPrefix(url, "https://-dialogflow.googleapis.com/v3/") ||
+				strings.HasPrefix(url, "https://-dialogflow."+config.UniverseDomain+"/v3/") ||
+				strings.HasPrefix(url, "https://-dialogflow.googleapis.com/v3beta1/") ||
+				strings.HasPrefix(url, "https://-dialogflow."+config.UniverseDomain+"/v3beta1/") {
+				url = strings.Replace(url, "https://-dialogflow", fmt.Sprintf("https://%s-dialogflow", location), 1)
 			}
 
 			billingProject := ""
-
 			if config.BillingProject != "" {
 				billingProject = config.BillingProject
 			}

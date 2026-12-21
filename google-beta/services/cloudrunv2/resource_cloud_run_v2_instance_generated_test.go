@@ -452,6 +452,9 @@ resource "google_cloud_run_v2_instance" "default" {
         }
       }
     }
+    readiness_probe {
+      http_get {}
+    }
   }
 }
 `, context)
@@ -558,6 +561,309 @@ resource "google_cloud_run_v2_instance" "default" {
       grpc {
         port    = 8080
         service = "my-service"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccCloudRunV2Instance_cloudrunv2InstanceMulticontainerExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cloud_run_instance_name": "tf-test-cloudrun-instance" + randomSuffix,
+		"depends_on":              "[\"hello-2\"]",
+		"readiness_path":          "/",
+		"readiness_port":          8080,
+		"startup_cpu_boost":       true,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"cloud_run_instance_name": "tf-test-cloudrun-instance" + randomSuffix,
+		"depends_on":              "[\"hello-2\", \"hello-3\"]",
+		"readiness_path":          "/ready",
+		"readiness_port":          8081,
+		"startup_cpu_boost":       false,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"cloud_run_instance_name": "tf-test-cloudrun-instance" + randomSuffix,
+		"grpc_service":            "my-service",
+		"readiness_port":          8080,
+		"startup_cpu_boost":       true,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"cloud_run_instance_name": "tf-test-cloudrun-instance" + randomSuffix,
+		"grpc_service":            "my-other-service",
+		"readiness_port":          8081,
+		"startup_cpu_boost":       nil,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"cloud_run_instance_name": "tf-test-cloudrun-instance" + randomSuffix,
+		"grpc_service":            nil,
+		"readiness_port":          8081,
+		"startup_cpu_boost":       nil,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_5 := map[string]interface{}{
+		"cloud_run_instance_name": "tf-test-cloudrun-instance" + randomSuffix,
+		"depends_on":              nil,
+		"readiness_path":          "/",
+		"readiness_port":          8080,
+		"startup_cpu_boost":       nil,
+		"random_suffix":           randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCloudRunV2InstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCloudRunV2Instance_cloudrunv2InstanceMulticontainerExample(context),
+			},
+			{
+				ResourceName:            "google_cloud_run_v2_instance.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "conditions", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_cloud_run_v2_instance.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudRunV2Instance_cloudrunv2InstanceMulticontainerExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_run_v2_instance.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloud_run_v2_instance.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "conditions", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_cloud_run_v2_instance.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudRunV2Instance_cloudrunv2InstanceMulticontainerUpdateExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_run_v2_instance.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloud_run_v2_instance.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "conditions", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_cloud_run_v2_instance.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudRunV2Instance_cloudrunv2InstanceMulticontainerUpdateExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_run_v2_instance.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloud_run_v2_instance.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "conditions", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_cloud_run_v2_instance.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudRunV2Instance_cloudrunv2InstanceMulticontainerUpdateExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_run_v2_instance.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloud_run_v2_instance.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "conditions", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_cloud_run_v2_instance.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudRunV2Instance_cloudrunv2InstanceMulticontainerExample(context_5),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_run_v2_instance.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloud_run_v2_instance.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "conditions", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_cloud_run_v2_instance.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCloudRunV2Instance_cloudrunv2InstanceMulticontainerExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloud_run_v2_instance" "default" {
+  name     = "%{cloud_run_instance_name}"
+  location = "us-west4"
+
+  containers {
+    name       = "hello-1"
+    image      = "us-docker.pkg.dev/cloudrun/container/hello"
+    depends_on = %{depends_on}
+    ports {
+      container_port = 8080
+    }
+    resources {
+      limits = {
+        cpu    = "1"
+        memory = "512Mi"
+      }
+      startup_cpu_boost = %{startup_cpu_boost}
+    }
+    readiness_probe {
+      timeout_seconds   = 1
+      period_seconds    = 5
+      failure_threshold = 3
+      http_get {
+        path = "%{readiness_path}"
+        port = %{readiness_port}
+      }
+    }
+  }
+  containers {
+    name  = "hello-2"
+    image = "us-docker.pkg.dev/cloudrun/container/hello"
+    env {
+      name  = "PORT"
+      value = "8081"
+    }
+    startup_probe {
+      http_get {
+        path = "/"
+        port = 8081
+      }
+    }
+  }
+  containers {
+    name  = "hello-3"
+    image = "us-docker.pkg.dev/cloudrun/container/hello"
+    env {
+      name  = "PORT"
+      value = "8082"
+    }
+    startup_probe {
+      http_get {
+        path = "/"
+        port = 8082
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccCloudRunV2Instance_cloudrunv2InstanceMulticontainerUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloud_run_v2_instance" "default" {
+  name     = "%{cloud_run_instance_name}"
+  location = "us-west4"
+
+  containers {
+    name  = "hello-1"
+    image = "us-docker.pkg.dev/cloudrun/container/hello"
+    ports {
+      container_port = 8080
+    }
+    resources {
+      limits = {
+        cpu    = "1"
+        memory = "512Mi"
+      }
+      startup_cpu_boost = %{startup_cpu_boost}
+    }
+    readiness_probe {
+      timeout_seconds   = 2
+      period_seconds    = 10
+      failure_threshold = 2
+      grpc {
+        port    = %{readiness_port}
+        service = "%{grpc_service}"
+      }
+    }
+  }
+  containers {
+    name  = "hello-2"
+    image = "us-docker.pkg.dev/cloudrun/container/hello"
+    env {
+      name  = "PORT"
+      value = "8081"
+    }
+    startup_probe {
+      http_get {
+        path = "/"
+        port = 8081
+      }
+    }
+  }
+  containers {
+    name  = "hello-3"
+    image = "us-docker.pkg.dev/cloudrun/container/hello"
+    env {
+      name  = "PORT"
+      value = "8082"
+    }
+    startup_probe {
+      http_get {
+        path = "/"
+        port = 8082
       }
     }
   }
