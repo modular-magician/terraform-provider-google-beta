@@ -128,6 +128,147 @@ resource "google_bigquery_dataset" "bq_dataset" {
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=healthcare_fhir_store_deidentified_stream_config&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Healthcare Fhir Store Deidentified Stream Config
+
+
+```hcl
+# Before adding a deidentified_store_destination, grant roles/healthcare.fhirResourceEditor
+# on the destination store to your project's Cloud Healthcare Service Agent
+# (service-PROJECT_NUMBER@gcp-sa-healthcare.iam.gserviceaccount.com).
+resource "google_healthcare_fhir_store" "default" {
+  name    = "example-fhir-store"
+  dataset = google_healthcare_dataset.dataset.id
+  version = "R4"
+
+  stream_configs {
+    resource_types = ["Patient"]
+    deidentified_store_destination {
+      store = google_healthcare_fhir_store.destination.id
+      config {
+        fhir {
+          default_keep_extensions = true
+          field_metadata_list {
+            paths  = ["Patient.name"]
+            action = "TRANSFORM"
+          }
+        }
+      }
+    }
+  }
+}
+
+resource "google_healthcare_fhir_store" "destination" {
+  name                          = "example-dest-fhir-store"
+  dataset                       = google_healthcare_dataset.dataset.id
+  version                       = "R4"
+  enable_update_create          = true
+  disable_referential_integrity = true
+}
+
+resource "google_healthcare_dataset" "dataset" {
+  name     = "example-dataset"
+  location = "us-central1"
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=healthcare_fhir_store_deidentified_stream_config_text&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Healthcare Fhir Store Deidentified Stream Config Text
+
+
+```hcl
+# Before adding a deidentified_store_destination with KMS-wrapped text transformations,
+# grant roles/healthcare.fhirResourceEditor on the destination store and
+# roles/cloudkms.cryptoKeyDecrypter on the KMS key to your project's Cloud Healthcare
+# Service Agent (service-PROJECT_NUMBER@gcp-sa-healthcare.iam.gserviceaccount.com).
+resource "google_healthcare_fhir_store" "default" {
+  name    = "example-fhir-store"
+  dataset = google_healthcare_dataset.dataset.id
+  version = "R4"
+
+  stream_configs {
+    resource_types = ["Patient"]
+    deidentified_store_destination {
+      store = google_healthcare_fhir_store.destination.id
+      config {
+        fhir {
+          default_keep_extensions = true
+          field_metadata_list {
+            paths  = ["Patient.name"]
+            action = "INSPECT_AND_TRANSFORM"
+          }
+        }
+        text {
+          transformations {
+            info_types = ["EMAIL_ADDRESS"]
+            character_mask_config {
+              masking_character = "#"
+            }
+          }
+          transformations {
+            info_types = ["PERSON_NAME"]
+            crypto_hash_config {
+              kms_wrapped {
+                crypto_key  = data.google_kms_crypto_key.cryptokey.id
+                wrapped_key = "MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI="
+              }
+            }
+          }
+          transformations {
+            info_types = ["DATE"]
+            date_shift_config {
+              kms_wrapped {
+                crypto_key  = data.google_kms_crypto_key.cryptokey.id
+                wrapped_key = "YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXoxMjM0NTY="
+              }
+            }
+          }
+          transformations {
+            info_types = ["PHONE_NUMBER"]
+            redact_config {}
+          }
+          transformations {
+            info_types = ["STREET_ADDRESS"]
+            replace_with_info_type_config {}
+          }
+        }
+      }
+    }
+  }
+}
+
+resource "google_healthcare_fhir_store" "destination" {
+  name                          = "example-dest-fhir-store"
+  dataset                       = google_healthcare_dataset.dataset.id
+  version                       = "R4"
+  enable_update_create          = true
+  disable_referential_integrity = true
+}
+
+resource "google_healthcare_dataset" "dataset" {
+  name     = "example-dataset"
+  location = "us-central1"
+}
+
+data "google_kms_key_ring" "keyring" {
+  name     = "my-keyring"
+  location = "us-central1"
+}
+
+data "google_kms_crypto_key" "cryptokey" {
+  name     = "my-key"
+  key_ring = data.google_kms_key_ring.keyring.id
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
   <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=healthcare_fhir_store_notification_configs&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
     <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
   </a>
@@ -377,9 +518,10 @@ The following arguments are supported:
   A list of streaming configs that configure the destinations of streaming export for every resource mutation in
   this FHIR store. Each store is allowed to have up to 10 streaming configs. After a new config is added, the next
   resource mutation is streamed to the new location in addition to the existing ones. When a location is removed
-  from the list, the server stops streaming to that location. Before adding a new config, you must add the required
-  bigquery.dataEditor role to your project's Cloud Healthcare Service Agent service account. Some lag (typically on
-  the order of dozens of seconds) is expected before the results show up in the streaming destination.
+  from the list, the server stops streaming to that location. Before adding a new BigQuery streaming config, you
+  must add the required bigquery.dataEditor role to your project's Cloud Healthcare Service Agent service account.
+  Some lag (typically on the order of dozens of seconds) is expected before the results show up in the streaming
+  destination.
   Structure is [documented below](#nested_stream_configs).
 
 * `default_search_handling_strict` -
@@ -495,13 +637,28 @@ The following arguments are supported:
   an empty list as an intent to stream all the supported resource types in this FHIR store.
 
 * `bigquery_destination` -
-  (Required)
+  (Optional)
   The destination BigQuery structure that contains both the dataset location and corresponding schema config.
   The output is organized in one table per resource type. The server reuses the existing tables (if any) that
   are named after the resource types, e.g. "Patient", "Observation". When there is no existing table for a given
   resource type, the server attempts to create one.
-  See the [streaming config reference](https://cloud.google.com/healthcare/docs/reference/rest/v1beta1/projects.locations.datasets.fhirStores#streamconfig) for more details.
+  Mutually exclusive with `deidentified_store_destination`.
+  See the [streaming config reference](https://cloud.google.com/healthcare/docs/reference/rest/v1/projects.locations.datasets.fhirStores#streamconfig) for more details.
   Structure is [documented below](#nested_stream_configs_bigquery_destination).
+
+* `deidentified_store_destination` -
+  (Optional)
+  The destination FHIR store for de-identified resources. Not supported for R5 stores.
+  After this field is added, all subsequent creates, updates, and patches to the source store will be
+  de-identified using the provided configuration and applied to the destination store. Resources deleted
+  from the source store will be deleted from the destination store. Importing resources to the source store
+  will not trigger streaming.
+  Before adding this config, you must grant the `healthcare.fhirResources.update` and
+  `healthcare.fhirResources.delete` permissions on the destination store to your project's Cloud Healthcare
+  Service Agent service account. The destination store must have `enable_update_create` and
+  `disable_referential_integrity` set to true.
+  Mutually exclusive with `bigquery_destination`.
+  Structure is [documented below](#nested_stream_configs_deidentified_store_destination).
 
 
 <a name="nested_stream_configs_bigquery_destination"></a>The `bigquery_destination` block supports:
@@ -551,6 +708,171 @@ The following arguments are supported:
 * `expiration_ms` -
   (Optional)
   Number of milliseconds for which to keep the storage for a partition.
+
+<a name="nested_stream_configs_deidentified_store_destination"></a>The `deidentified_store_destination` block supports:
+
+* `store` -
+  (Required)
+  The full resource name of a Cloud Healthcare FHIR store, for example,
+  `projects/{project_id}/locations/{location_id}/datasets/{dataset_id}/fhirStores/{fhir_store_id}`.
+
+* `config` -
+  (Optional)
+  The configuration to use when de-identifying resources that are added to this store.
+  Structure is [documented below](#nested_stream_configs_deidentified_store_destination_config).
+
+
+<a name="nested_stream_configs_deidentified_store_destination_config"></a>The `config` block supports:
+
+* `fhir` -
+  (Optional)
+  Configures de-id of application/FHIR content.
+  Structure is [documented below](#nested_stream_configs_deidentified_store_destination_config_fhir).
+
+* `text` -
+  (Optional)
+  Configures de-identification of text wherever it is found in the source store.
+  Structure is [documented below](#nested_stream_configs_deidentified_store_destination_config_text).
+
+
+<a name="nested_stream_configs_deidentified_store_destination_config_fhir"></a>The `fhir` block supports:
+
+* `default_keep_extensions` -
+  (Optional)
+  The behaviour for handling FHIR extensions that aren't otherwise specified for
+  de-identification. If true, all extensions are preserved during de-identification by default.
+  If false or unspecified, all extensions are removed during de-identification by default.
+
+* `field_metadata_list` -
+  (Optional)
+  Specifies FHIR paths to match and how to transform them. Any field that is not matched by a
+  FieldMetadata is passed through to the output dataset unmodified. All extensions will be
+  processed according to `default_keep_extensions`.
+  Structure is [documented below](#nested_stream_configs_deidentified_store_destination_config_fhir_field_metadata_list).
+
+
+<a name="nested_stream_configs_deidentified_store_destination_config_fhir_field_metadata_list"></a>The `field_metadata_list` block supports:
+
+* `paths` -
+  (Optional)
+  List of paths to FHIR fields to be redacted. Each path is a period-separated list where
+  each component is either a field name or FHIR type name, for example: Patient, HumanName.
+
+* `action` -
+  (Optional)
+  Deidentify action for one field.
+  Possible values are: `TRANSFORM`, `INSPECT_AND_TRANSFORM`, `DO_NOT_TRANSFORM`.
+
+<a name="nested_stream_configs_deidentified_store_destination_config_text"></a>The `text` block supports:
+
+* `transformations` -
+  (Optional)
+  The transformations to apply to the detected data.
+  Structure is [documented below](#nested_stream_configs_deidentified_store_destination_config_text_transformations).
+
+
+<a name="nested_stream_configs_deidentified_store_destination_config_text_transformations"></a>The `transformations` block supports:
+
+* `info_types` -
+  (Optional)
+  InfoTypes to apply this transformation to. If this is not specified, the
+  transformation applies to any info_type.
+
+* `redact_config` -
+  (Optional)
+  Config for text redaction. Default behaviour is erase. For example,
+  "My name is Jane." becomes "My name is .".
+  Only one of `redact_config`, `character_mask_config`, `date_shift_config`,
+  `crypto_hash_config`, or `replace_with_info_type_config` may be specified.
+
+* `character_mask_config` -
+  (Optional)
+  Config for character mask. Mask a string by replacing its characters with a
+  fixed character.
+  Only one of `redact_config`, `character_mask_config`, `date_shift_config`,
+  `crypto_hash_config`, or `replace_with_info_type_config` may be specified.
+  Structure is [documented below](#nested_stream_configs_deidentified_store_destination_config_text_transformations_character_mask_config).
+
+* `date_shift_config` -
+  (Optional)
+  Config for date shift. Shift a date forward or backward in time by a random
+  amount which is consistent for a given patient and crypto key combination.
+  Only one of `redact_config`, `character_mask_config`, `date_shift_config`,
+  `crypto_hash_config`, or `replace_with_info_type_config` may be specified.
+  Structure is [documented below](#nested_stream_configs_deidentified_store_destination_config_text_transformations_date_shift_config).
+
+* `crypto_hash_config` -
+  (Optional)
+  Config for crypto hash. Pseudonymization method that generates surrogates via
+  cryptographic hashing using SHA-256. Outputs a base64-encoded representation of
+  the hashed output.
+  Only one of `redact_config`, `character_mask_config`, `date_shift_config`,
+  `crypto_hash_config`, or `replace_with_info_type_config` may be specified.
+  Structure is [documented below](#nested_stream_configs_deidentified_store_destination_config_text_transformations_crypto_hash_config).
+
+* `replace_with_info_type_config` -
+  (Optional)
+  Config for replace with InfoType. When using the `INSPECT_AND_TRANSFORM`
+  action, each match is replaced with the name of the info_type. For example,
+  "My name is Jane" becomes "My name is [PERSON_NAME].". The `TRANSFORM` action
+  is equivalent to redacting.
+  Only one of `redact_config`, `character_mask_config`, `date_shift_config`,
+  `crypto_hash_config`, or `replace_with_info_type_config` may be specified.
+
+
+<a name="nested_stream_configs_deidentified_store_destination_config_text_transformations_character_mask_config"></a>The `character_mask_config` block supports:
+
+* `masking_character` -
+  (Optional)
+  Character to mask the sensitive values. If not supplied, defaults to "*".
+
+<a name="nested_stream_configs_deidentified_store_destination_config_text_transformations_date_shift_config"></a>The `date_shift_config` block supports:
+
+* `kms_wrapped` -
+  (Optional)
+  KMS wrapped key. Include to use an existing data crypto key wrapped by KMS.
+  The wrapped key must be a 128-, 192-, or 256-bit key. The key must grant the
+  Cloud IAM permission `cloudkms.cryptoKeyVersions.useToDecrypt` to the
+  project's Cloud Healthcare Service Agent service account. If not set, a
+  default key is generated for each de-identify operation.
+  Structure is [documented below](#nested_stream_configs_deidentified_store_destination_config_text_transformations_date_shift_config_kms_wrapped).
+
+
+<a name="nested_stream_configs_deidentified_store_destination_config_text_transformations_date_shift_config_kms_wrapped"></a>The `kms_wrapped` block supports:
+
+* `wrapped_key` -
+  (Required)
+  The wrapped data crypto key.
+  A base64-encoded string.
+
+* `crypto_key` -
+  (Required)
+  The resource name of the KMS CryptoKey to use for unwrapping. For example,
+  `projects/{project_id}/locations/{location_id}/keyRings/{keyring}/cryptoKeys/{key}`.
+
+<a name="nested_stream_configs_deidentified_store_destination_config_text_transformations_crypto_hash_config"></a>The `crypto_hash_config` block supports:
+
+* `kms_wrapped` -
+  (Optional)
+  KMS wrapped key. Include to use an existing data crypto key wrapped by KMS.
+  The wrapped key must be a 128-, 192-, or 256-bit key. The key must grant the
+  Cloud IAM permission `cloudkms.cryptoKeyVersions.useToDecrypt` to the
+  project's Cloud Healthcare Service Agent service account. If not set, a
+  default key is generated for each de-identify operation.
+  Structure is [documented below](#nested_stream_configs_deidentified_store_destination_config_text_transformations_crypto_hash_config_kms_wrapped).
+
+
+<a name="nested_stream_configs_deidentified_store_destination_config_text_transformations_crypto_hash_config_kms_wrapped"></a>The `kms_wrapped` block supports:
+
+* `wrapped_key` -
+  (Required)
+  The wrapped data crypto key.
+  A base64-encoded string.
+
+* `crypto_key` -
+  (Required)
+  The resource name of the KMS CryptoKey to use for unwrapping. For example,
+  `projects/{project_id}/locations/{location_id}/keyRings/{keyring}/cryptoKeys/{key}`.
 
 <a name="nested_notification_configs"></a>The `notification_configs` block supports:
 
