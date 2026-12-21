@@ -1141,9 +1141,11 @@ The following arguments are supported:
   Structure is [documented below](#nested_max_stream_duration).
 
 * `network_pass_through_lb_traffic_policy` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional, [Beta](../guides/provider_versions.html.markdown), Deprecated)
   Configures traffic steering properties of internal passthrough Network Load Balancers.
   Structure is [documented below](#nested_network_pass_through_lb_traffic_policy).
+
+  ~> **Warning:** `network_pass_through_lb_traffic_policy` is deprecated and will be removed in a future major release. This field is only supported on regional internal passthrough Network Load Balancers; use `google_compute_region_backend_service` instead.
 
 * `dynamic_forwarding` -
   (Optional)
@@ -1969,13 +1971,13 @@ The following arguments are supported:
 <a name="nested_network_pass_through_lb_traffic_policy_zonal_affinity"></a>The `zonal_affinity` block supports:
 
 * `spillover` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   This field indicates whether zonal affinity is enabled or not.
   Default value is `ZONAL_AFFINITY_DISABLED`.
   Possible values are: `ZONAL_AFFINITY_DISABLED`, `ZONAL_AFFINITY_SPILL_CROSS_ZONE`, `ZONAL_AFFINITY_STAY_WITHIN_ZONE`.
 
 * `spillover_ratio` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   The value of the field must be in [0, 1]. When the ratio of the count of healthy backend endpoints in a zone
   to the count of backend endpoints in that same zone is equal to or above this threshold, the load balancer
   distributes new connections to all healthy endpoints in the local zone only. When the ratio of the count
@@ -2004,11 +2006,11 @@ The following arguments are supported:
 <a name="nested_dynamic_forwarding_forward_proxy"></a>The `forward_proxy` block supports:
 
 * `enabled` -
-  (Required, [Beta](../guides/provider_versions.html.markdown))
+  (Required)
   A boolean flag enabling dynamic forwarding proxy.
 
 * `proxy_mode` -
-  (Required, [Beta](../guides/provider_versions.html.markdown))
+  (Required)
   Determines the dynamic forwarding proxy mode
   Possible values are: `DIRECT_FORWARDING`, `CLOUD_RUN`.
 

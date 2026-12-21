@@ -15,6 +15,7 @@ fields:
     - api_field: launchStage
     - api_field: metadata.ingestDelay
     - api_field: metadata.samplePeriod
+    - api_field: metadata.timeSeriesResourceHierarchyLevel
     - api_field: metricKind
     - api_field: monitoredResourceTypes
     - api_field: name
