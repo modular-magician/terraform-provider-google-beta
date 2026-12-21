@@ -740,7 +740,7 @@ Expects the format "projects/<Project ID>/locations/<Location ID>/topics/<Topic 
 						"live_person_config": {
 							Type:        schema.TypeList,
 							Optional:    true,
-							Description: `Config for using LivePerson.`,
+							Description: `Config for using LivePerson. Mutually exclusive with 'salesforce_live_agent_config'.`,
 							MaxItems:    1,
 							Elem: &schema.Resource{
 								Schema: map[string]*schema.Schema{
@@ -751,6 +751,41 @@ Expects the format "projects/<Project ID>/locations/<Location ID>/topics/<Topic 
 									},
 								},
 							},
+							ConflictsWith: []string{"human_agent_handoff_config.0.salesforce_live_agent_config"},
+						},
+						"salesforce_live_agent_config": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `Config for using Salesforce Live Agent. Mutually exclusive with 'live_person_config'.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"button_id": {
+										Type:        schema.TypeString,
+										Required:    true,
+										Description: `Live Agent chat button ID.`,
+									},
+									"deployment_id": {
+										Type:        schema.TypeString,
+										Required:    true,
+										Description: `Live Agent deployment ID.`,
+									},
+									"endpoint_domain": {
+										Type:     schema.TypeString,
+										Required: true,
+										Description: `Domain of the Live Agent endpoint for this agent. You can find
+the endpoint URL in the 'Live Agent settings' page. For example if the URL
+has the form 'https://d.la4-c2-phx.salesforceliveagent.com/...',
+you should fill in 'd.la4-c2-phx.salesforceliveagent.com'.`,
+									},
+									"organization_id": {
+										Type:        schema.TypeString,
+										Required:    true,
+										Description: `The organization ID of the Salesforce account.`,
+									},
+								},
+							},
+							ConflictsWith: []string{"human_agent_handoff_config.0.live_person_config"},
 						},
 					},
 				},
@@ -2422,6 +2457,8 @@ func flattenDialogflowConversationProfileHumanAgentHandoffConfig(v interface{}, 
 	transformed := make(map[string]interface{})
 	transformed["live_person_config"] =
 		flattenDialogflowConversationProfileHumanAgentHandoffConfigLivePersonConfig(original["livePersonConfig"], d, config)
+	transformed["salesforce_live_agent_config"] =
+		flattenDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfig(original["salesforceLiveAgentConfig"], d, config)
 	return []interface{}{transformed}
 }
 func flattenDialogflowConversationProfileHumanAgentHandoffConfigLivePersonConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2438,6 +2475,41 @@ func flattenDialogflowConversationProfileHumanAgentHandoffConfigLivePersonConfig
 	return []interface{}{transformed}
 }
 func flattenDialogflowConversationProfileHumanAgentHandoffConfigLivePersonConfigAccountNumber(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["organization_id"] =
+		flattenDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigOrganizationId(original["organizationId"], d, config)
+	transformed["deployment_id"] =
+		flattenDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigDeploymentId(original["deploymentId"], d, config)
+	transformed["button_id"] =
+		flattenDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigButtonId(original["buttonId"], d, config)
+	transformed["endpoint_domain"] =
+		flattenDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigEndpointDomain(original["endpointDomain"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigOrganizationId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigDeploymentId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigButtonId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigEndpointDomain(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -3995,6 +4067,13 @@ func expandDialogflowConversationProfileHumanAgentHandoffConfig(v interface{}, d
 		transformed["livePersonConfig"] = transformedLivePersonConfig
 	}
 
+	transformedSalesforceLiveAgentConfig, err := expandDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfig(original["salesforce_live_agent_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSalesforceLiveAgentConfig); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["salesforceLiveAgentConfig"] = transformedSalesforceLiveAgentConfig
+	}
+
 	return transformed, nil
 }
 
@@ -4021,6 +4100,65 @@ func expandDialogflowConversationProfileHumanAgentHandoffConfigLivePersonConfig(
 }
 
 func expandDialogflowConversationProfileHumanAgentHandoffConfigLivePersonConfigAccountNumber(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedOrganizationId, err := expandDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigOrganizationId(original["organization_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedOrganizationId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["organizationId"] = transformedOrganizationId
+	}
+
+	transformedDeploymentId, err := expandDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigDeploymentId(original["deployment_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDeploymentId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["deploymentId"] = transformedDeploymentId
+	}
+
+	transformedButtonId, err := expandDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigButtonId(original["button_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedButtonId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["buttonId"] = transformedButtonId
+	}
+
+	transformedEndpointDomain, err := expandDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigEndpointDomain(original["endpoint_domain"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEndpointDomain); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["endpointDomain"] = transformedEndpointDomain
+	}
+
+	return transformed, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigOrganizationId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigDeploymentId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigButtonId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigEndpointDomain(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
