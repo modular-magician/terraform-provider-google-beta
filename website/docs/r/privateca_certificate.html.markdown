@@ -276,7 +276,7 @@ resource "google_privateca_certificate" "default" {
   certificate_authority = google_privateca_certificate_authority.default.certificate_authority_id
   name = "my-certificate"
   lifetime = "860s"
-  pem_csr = file("test-fixtures/rsa_csr.pem")
+  pem_csr = file("/path/to/rsa_csr.pem")
   certificate_template = google_privateca_certificate_template.default.id
 }
 ```
@@ -344,7 +344,7 @@ resource "google_privateca_certificate" "default" {
   certificate_authority = google_privateca_certificate_authority.default.certificate_authority_id
   name = "my-certificate"
   lifetime = "860s"
-  pem_csr = file("test-fixtures/rsa_csr.pem")
+  pem_csr = file("/path/to/rsa_csr.pem")
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
@@ -438,7 +438,7 @@ resource "google_privateca_certificate" "default" {
     }
     public_key {
       format = "PEM"
-      key = filebase64("test-fixtures/rsa_public.pem")
+      key = filebase64("/path/to/rsa_public.pem")
     }
   }
   // Certificates require an authority to exist in the pool, though they don't
@@ -540,7 +540,7 @@ resource "google_privateca_certificate" "default" {
     }
     public_key {
       format = "PEM"
-      key = filebase64("test-fixtures/rsa_public.pem")
+      key = filebase64("/path/to/rsa_public.pem")
     }
   }
   // Certificates require an authority to exist in the pool, though they don't
@@ -631,7 +631,7 @@ resource "google_privateca_certificate" "default" {
     }
     public_key {
       format = "PEM"
-      key = filebase64("test-fixtures/rsa_public.pem")
+      key = filebase64("/path/to/rsa_public.pem")
     }
   }
   // Certificates require an authority to exist in the pool, though they don't
@@ -748,7 +748,7 @@ resource "google_privateca_certificate" "default" {
     }
     public_key {
       format = "PEM"
-      key = filebase64("test-fixtures/rsa_public.pem")
+      key = filebase64("/path/to/rsa_public.pem")
     }
   }
 }
