@@ -580,6 +580,11 @@ The following arguments are supported:
   (Optional)
   HTTP path on the container to send health checks to.
 
+* `invoke_route_prefix` -
+  (Optional)
+  Invoke route prefix for the custom container. "/*" is the only supported value right now. By setting this field, any non-root route on this model will be accessible with invoke http call eg: "/invoke/foo/bar", however the PredictionService.Invoke RPC is not supported yet.
+  Only one of `predict_route` or `invoke_route_prefix` can be set, and we default to using `predict_route` if this field is not set. If this field is set, the Model can only be deployed to dedicated endpoint.
+
 * `env` -
   (Optional)
   List of environment variables to be set in the container.
@@ -612,6 +617,11 @@ The following arguments are supported:
   (Optional)
   Specification for Kubernetes readiness probe.
   Structure is [documented below](#nested_model_to_upload_container_spec_health_probe).
+
+* `liveness_probe` -
+  (Optional)
+  Specification for Kubernetes liveness probe.
+  Structure is [documented below](#nested_model_to_upload_container_spec_liveness_probe).
 
 
 <a name="nested_model_to_upload_container_spec_env"></a>The `env` block supports:
@@ -679,6 +689,116 @@ The following arguments are supported:
 * `command` -
   (Optional)
   Command is the command line to execute inside the container.
+
+<a name="nested_model_to_upload_container_spec_liveness_probe"></a>The `liveness_probe` block supports:
+
+* `exec` -
+  (Optional)
+  ExecAction specifies a command to execute.
+  Structure is [documented below](#nested_model_to_upload_container_spec_liveness_probe_exec).
+
+* `http_get` -
+  (Optional)
+  HttpGetAction describes an action based on HTTP Get requests.
+  Structure is [documented below](#nested_model_to_upload_container_spec_liveness_probe_http_get).
+
+* `grpc` -
+  (Optional)
+  GrpcAction checks the health of a container using a gRPC service.
+  Structure is [documented below](#nested_model_to_upload_container_spec_liveness_probe_grpc).
+
+* `tcp_socket` -
+  (Optional)
+  TcpSocketAction probes the health of a container by opening a TCP socket connection.
+  Structure is [documented below](#nested_model_to_upload_container_spec_liveness_probe_tcp_socket).
+
+* `period_seconds` -
+  (Optional)
+  How often (in seconds) to perform the probe. Defaults to 10 seconds. Minimum value is 1.
+  Maps to Kubernetes probe argument 'periodSeconds'.
+
+* `timeout_seconds` -
+  (Optional)
+  Number of seconds after which the probe times out. Defaults to 1 second. Minimum value is 1.
+  Maps to Kubernetes probe argument 'timeoutSeconds'.
+
+* `failure_threshold` -
+  (Optional)
+  Number of consecutive failures before the probe is considered failed. Defaults to 3. Minimum value is 1.
+  Maps to Kubernetes probe argument 'failureThreshold'.
+
+* `success_threshold` -
+  (Optional)
+  Number of consecutive successes before the probe is considered successful. Defaults to 1. Minimum value is 1.
+  Maps to Kubernetes probe argument 'successThreshold'.
+
+* `initial_delay_seconds` -
+  (Optional)
+  Number of seconds to wait before starting the probe. Defaults to 0. Minimum value is 0.
+  Maps to Kubernetes probe argument 'initialDelaySeconds'.
+
+
+<a name="nested_model_to_upload_container_spec_liveness_probe_exec"></a>The `exec` block supports:
+
+* `command` -
+  (Optional)
+  Command is the command line to execute inside the container, the working directory for the command is root ('/') in the container's filesystem.
+  The command is simply exec'd, it is not run inside a shell, so traditional shell instructions ('|', etc) won't work. To use a shell, you need to explicitly call out to that shell. Exit status of 0 is treated as live/healthy and non-zero is unhealthy.
+
+<a name="nested_model_to_upload_container_spec_liveness_probe_http_get"></a>The `http_get` block supports:
+
+* `path` -
+  (Optional)
+  Path to access on the HTTP server.
+
+* `port` -
+  (Required)
+  Number of the port to access on the container. Number must be in the range 1 to 65535.
+
+* `host` -
+  (Optional)
+  Host name to connect to, defaults to the model serving container's IP. You probably want to set "Host" in `http_headers` instead.
+
+* `scheme` -
+  (Optional)
+  Scheme to use for connecting to the host. Defaults to HTTP. Acceptable values are "HTTP" or "HTTPS".
+
+* `http_headers` -
+  (Optional)
+  Custom headers to set in the request. HTTP allows repeated headers.
+  Structure is [documented below](#nested_model_to_upload_container_spec_liveness_probe_http_get_http_headers).
+
+
+<a name="nested_model_to_upload_container_spec_liveness_probe_http_get_http_headers"></a>The `http_headers` block supports:
+
+* `name` -
+  (Required)
+  The header field name. This will be canonicalized upon output, so case-variant names will be understood as the same header.
+
+* `value` -
+  (Optional)
+  The header field value.
+
+<a name="nested_model_to_upload_container_spec_liveness_probe_grpc"></a>The `grpc` block supports:
+
+* `port` -
+  (Required)
+  Port number of the gRPC service. Number must be in the range 1 to 65535.
+
+* `service` -
+  (Optional)
+  Service is the name of the service to place in the gRPC HealthCheckRequest (see https://github.com/grpc/grpc/blob/master/doc/health-checking.md).
+  If this is not specified, the default behavior is defined by gRPC.
+
+<a name="nested_model_to_upload_container_spec_liveness_probe_tcp_socket"></a>The `tcp_socket` block supports:
+
+* `port` -
+  (Required)
+  Number of the port to access on the container. Number must be in the range 1 to 65535.
+
+* `host` -
+  (Optional)
+  Host name to connect to, defaults to the model serving container's IP.
 
 <a name="nested_model_to_upload_encryption_spec"></a>The `encryption_spec` block supports:
 
@@ -757,7 +877,7 @@ This resource provides the following
 [Timeouts](https://developer.hashicorp.com/terraform/plugin/sdkv2/resources/retries-and-customizable-timeouts) configuration options:
 
 - `create` - Default is 30 minutes.
-- `update` - Default is 0 minutes.
+- `update` - Default is 30 minutes.
 - `delete` - Default is 30 minutes.
 
 ## Import

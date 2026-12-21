@@ -1360,6 +1360,7 @@ func flattenVmwareengineClusterDatastoreMountConfig(v interface{}, d *schema.Res
 			"nfs_version":       flattenVmwareengineClusterDatastoreMountConfigNfsVersion(original["nfsVersion"], d, config),
 			"access_mode":       flattenVmwareengineClusterDatastoreMountConfigAccessMode(original["accessMode"], d, config),
 			"servers":           flattenVmwareengineClusterDatastoreMountConfigServers(original["servers"], d, config),
+			"ignore_colocation": flattenVmwareengineClusterDatastoreMountConfigIgnoreColocation(original["ignoreColocation"], d, config),
 		})
 	}
 	return transformed
@@ -1446,7 +1447,7 @@ func flattenVmwareengineClusterDatastoreMountConfigServers(v interface{}, d *sch
 }
 
 func flattenVmwareengineClusterDatastoreMountConfigIgnoreColocation(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return d.Get("datastore_mount_config.0.ignore_colocation")
+	return v
 }
 
 func expandVmwareengineClusterNodeTypeConfigs(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]interface{}, error) {

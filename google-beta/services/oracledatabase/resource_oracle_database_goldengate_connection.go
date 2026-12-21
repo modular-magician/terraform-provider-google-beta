@@ -4438,7 +4438,7 @@ func flattenOracleDatabaseGoldengateConnectionPropertiesKafkaConnectionPropertie
 }
 
 func flattenOracleDatabaseGoldengateConnectionPropertiesKafkaConnectionPropertiesBootstrapServersPrivateIpAddress(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return d.Get("properties.0.kafka_connection_properties.0.bootstrap_servers.0.private_ip_address")
+	return v
 }
 
 func flattenOracleDatabaseGoldengateConnectionPropertiesKafkaConnectionPropertiesClusterId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {

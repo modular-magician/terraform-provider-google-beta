@@ -6425,7 +6425,20 @@ func flattenComputeUrlMapPathMatcherPathRuleRouteActionCachePolicyDefaultTtlSeco
 }
 
 func flattenComputeUrlMapPathMatcherPathRuleRouteActionCachePolicyDefaultTtlNanos(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return d.Get("path_matcher.0.path_rule.0.route_action.0.cache_policy.0.default_ttl.0.nanos")
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
 }
 
 func flattenComputeUrlMapPathMatcherPathRuleRouteActionCachePolicyMaxTtl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -6448,7 +6461,20 @@ func flattenComputeUrlMapPathMatcherPathRuleRouteActionCachePolicyMaxTtlSeconds(
 }
 
 func flattenComputeUrlMapPathMatcherPathRuleRouteActionCachePolicyMaxTtlNanos(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return d.Get("path_matcher.0.path_rule.0.route_action.0.cache_policy.0.max_ttl.0.nanos")
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
 }
 
 func flattenComputeUrlMapPathMatcherPathRuleRouteActionCachePolicyClientTtl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -6471,7 +6497,20 @@ func flattenComputeUrlMapPathMatcherPathRuleRouteActionCachePolicyClientTtlSecon
 }
 
 func flattenComputeUrlMapPathMatcherPathRuleRouteActionCachePolicyClientTtlNanos(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return d.Get("path_matcher.0.path_rule.0.route_action.0.cache_policy.0.client_ttl.0.nanos")
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
 }
 
 func flattenComputeUrlMapPathMatcherPathRuleRouteActionCachePolicyRequestCoalescing(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -6539,7 +6578,20 @@ func flattenComputeUrlMapPathMatcherPathRuleRouteActionCachePolicyNegativeCachin
 }
 
 func flattenComputeUrlMapPathMatcherPathRuleRouteActionCachePolicyNegativeCachingPolicyTtlNanos(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return d.Get("path_matcher.0.path_rule.0.route_action.0.cache_policy.0.negative_caching_policy.0.ttl.0.nanos")
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
 }
 
 func flattenComputeUrlMapPathMatcherPathRuleRouteActionCachePolicyCacheBypassRequestHeaderNames(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -6566,7 +6618,20 @@ func flattenComputeUrlMapPathMatcherPathRuleRouteActionCachePolicyServeWhileStal
 }
 
 func flattenComputeUrlMapPathMatcherPathRuleRouteActionCachePolicyServeWhileStaleNanos(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return d.Get("path_matcher.0.path_rule.0.route_action.0.cache_policy.0.serve_while_stale.0.nanos")
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
 }
 
 func flattenComputeUrlMapPathMatcherPathRuleRouteActionCachePolicyCacheKeyPolicy(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -7716,7 +7781,20 @@ func flattenComputeUrlMapPathMatcherRouteRulesRouteActionCachePolicyDefaultTtlSe
 }
 
 func flattenComputeUrlMapPathMatcherRouteRulesRouteActionCachePolicyDefaultTtlNanos(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return d.Get("path_matcher.0.route_rules.0.route_action.0.cache_policy.0.default_ttl.0.nanos")
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
 }
 
 func flattenComputeUrlMapPathMatcherRouteRulesRouteActionCachePolicyMaxTtl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -7739,7 +7817,20 @@ func flattenComputeUrlMapPathMatcherRouteRulesRouteActionCachePolicyMaxTtlSecond
 }
 
 func flattenComputeUrlMapPathMatcherRouteRulesRouteActionCachePolicyMaxTtlNanos(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return d.Get("path_matcher.0.route_rules.0.route_action.0.cache_policy.0.max_ttl.0.nanos")
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
 }
 
 func flattenComputeUrlMapPathMatcherRouteRulesRouteActionCachePolicyClientTtl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -7762,7 +7853,20 @@ func flattenComputeUrlMapPathMatcherRouteRulesRouteActionCachePolicyClientTtlSec
 }
 
 func flattenComputeUrlMapPathMatcherRouteRulesRouteActionCachePolicyClientTtlNanos(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return d.Get("path_matcher.0.route_rules.0.route_action.0.cache_policy.0.client_ttl.0.nanos")
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
 }
 
 func flattenComputeUrlMapPathMatcherRouteRulesRouteActionCachePolicyRequestCoalescing(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -7830,7 +7934,20 @@ func flattenComputeUrlMapPathMatcherRouteRulesRouteActionCachePolicyNegativeCach
 }
 
 func flattenComputeUrlMapPathMatcherRouteRulesRouteActionCachePolicyNegativeCachingPolicyTtlNanos(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return d.Get("path_matcher.0.route_rules.0.route_action.0.cache_policy.0.negative_caching_policy.0.ttl.0.nanos")
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
 }
 
 func flattenComputeUrlMapPathMatcherRouteRulesRouteActionCachePolicyCacheBypassRequestHeaderNames(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -7857,7 +7974,20 @@ func flattenComputeUrlMapPathMatcherRouteRulesRouteActionCachePolicyServeWhileSt
 }
 
 func flattenComputeUrlMapPathMatcherRouteRulesRouteActionCachePolicyServeWhileStaleNanos(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return d.Get("path_matcher.0.route_rules.0.route_action.0.cache_policy.0.serve_while_stale.0.nanos")
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
 }
 
 func flattenComputeUrlMapPathMatcherRouteRulesRouteActionCachePolicyCacheKeyPolicy(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -8774,7 +8904,20 @@ func flattenComputeUrlMapPathMatcherDefaultRouteActionCachePolicyDefaultTtlSecon
 }
 
 func flattenComputeUrlMapPathMatcherDefaultRouteActionCachePolicyDefaultTtlNanos(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return d.Get("path_matcher.0.default_route_action.0.cache_policy.0.default_ttl.0.nanos")
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
 }
 
 func flattenComputeUrlMapPathMatcherDefaultRouteActionCachePolicyMaxTtl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -8797,7 +8940,20 @@ func flattenComputeUrlMapPathMatcherDefaultRouteActionCachePolicyMaxTtlSeconds(v
 }
 
 func flattenComputeUrlMapPathMatcherDefaultRouteActionCachePolicyMaxTtlNanos(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return d.Get("path_matcher.0.default_route_action.0.cache_policy.0.max_ttl.0.nanos")
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
 }
 
 func flattenComputeUrlMapPathMatcherDefaultRouteActionCachePolicyClientTtl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -8820,7 +8976,20 @@ func flattenComputeUrlMapPathMatcherDefaultRouteActionCachePolicyClientTtlSecond
 }
 
 func flattenComputeUrlMapPathMatcherDefaultRouteActionCachePolicyClientTtlNanos(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return d.Get("path_matcher.0.default_route_action.0.cache_policy.0.client_ttl.0.nanos")
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
 }
 
 func flattenComputeUrlMapPathMatcherDefaultRouteActionCachePolicyRequestCoalescing(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -8888,7 +9057,20 @@ func flattenComputeUrlMapPathMatcherDefaultRouteActionCachePolicyNegativeCaching
 }
 
 func flattenComputeUrlMapPathMatcherDefaultRouteActionCachePolicyNegativeCachingPolicyTtlNanos(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return d.Get("path_matcher.0.default_route_action.0.cache_policy.0.negative_caching_policy.0.ttl.0.nanos")
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
 }
 
 func flattenComputeUrlMapPathMatcherDefaultRouteActionCachePolicyCacheBypassRequestHeaderNames(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -8915,7 +9097,20 @@ func flattenComputeUrlMapPathMatcherDefaultRouteActionCachePolicyServeWhileStale
 }
 
 func flattenComputeUrlMapPathMatcherDefaultRouteActionCachePolicyServeWhileStaleNanos(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return d.Get("path_matcher.0.default_route_action.0.cache_policy.0.serve_while_stale.0.nanos")
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
 }
 
 func flattenComputeUrlMapPathMatcherDefaultRouteActionCachePolicyCacheKeyPolicy(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -9926,7 +10121,20 @@ func flattenComputeUrlMapDefaultRouteActionCachePolicyNegativeCachingPolicyTtlSe
 }
 
 func flattenComputeUrlMapDefaultRouteActionCachePolicyNegativeCachingPolicyTtlNanos(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return d.Get("default_route_action.0.cache_policy.0.negative_caching_policy.0.ttl.0.nanos")
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
 }
 
 func flattenComputeUrlMapDefaultRouteActionCachePolicyCacheBypassRequestHeaderNames(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
