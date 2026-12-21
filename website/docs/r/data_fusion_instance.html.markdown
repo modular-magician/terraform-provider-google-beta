@@ -316,7 +316,7 @@ The following arguments are supported:
 
 * `enable_rbac` -
   (Optional)
-  Option to enable granular role-based access control.
+  Option to enable granular role-based access control. Enabled by default on Cloud Data Fusion 6.11.2 and later.
 
 * `labels` -
   (Optional)

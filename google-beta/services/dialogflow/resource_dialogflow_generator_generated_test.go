@@ -126,8 +126,14 @@ func TestAccDialogflowGenerator_dialogflowGeneratorAgentCoachingExample(t *testi
 	}
 
 	context_2 := map[string]interface{}{
-		"enable_deduping":      false,
+		"enable_deduping":      true,
 		"similarity_threshold": nil,
+		"random_suffix":        randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"enable_deduping":      nil,
+		"similarity_threshold": "0.5",
 		"random_suffix":        randomSuffix,
 	}
 
@@ -173,6 +179,26 @@ func TestAccDialogflowGenerator_dialogflowGeneratorAgentCoachingExample(t *testi
 			},
 			{
 				Config: testAccDialogflowGenerator_dialogflowGeneratorAgentCoachingExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_generator.agent_coaching_generator", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_generator.agent_coaching_generator",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_dialogflow_generator.agent_coaching_generator",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowGenerator_dialogflowGeneratorAgentCoachingExample(context_3),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction("google_dialogflow_generator.agent_coaching_generator", plancheck.ResourceActionUpdate),

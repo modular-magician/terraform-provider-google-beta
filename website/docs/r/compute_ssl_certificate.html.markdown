@@ -52,8 +52,8 @@ values will be stored in the raw state as plain text: `certificate`, `private_ke
 resource "google_compute_ssl_certificate" "default" {
   name_prefix = "my-certificate-"
   description = "a description"
-  private_key = file("path/to/private.key")
-  certificate = file("path/to/certificate.crt")
+  private_key = file("/path/to/private.key")
+  certificate = file("/path/to/certificate.crt")
 
   lifecycle {
     create_before_destroy = true
@@ -73,9 +73,9 @@ resource "google_compute_ssl_certificate" "default" {
 resource "google_compute_ssl_certificate" "default" {
   name_prefix            = "my-certificate-"
   description            = "a description"
-  private_key_wo         = file("path/to/private.key")
-  private_key_wo_version = parseint(filesha256("path/to/private.key"),16) % pow(2,32)
-  certificate            = file("path/to/certificate.crt")
+  private_key_wo         = file("/path/to/private.key")
+  private_key_wo_version = parseint(filesha256("/path/to/private.key"),16) % pow(2,32)
+  certificate            = file("/path/to/certificate.crt")
 
   lifecycle {
     create_before_destroy = true
@@ -97,8 +97,8 @@ resource "google_compute_ssl_certificate" "default" {
   # The name will contain 8 random hex digits,
   # e.g. "my-certificate-48ab27cd2a"
   name        = random_id.certificate.hex
-  private_key = file("path/to/private.key")
-  certificate = file("path/to/certificate.crt")
+  private_key = file("/path/to/private.key")
+  certificate = file("/path/to/certificate.crt")
 
   lifecycle {
     create_before_destroy = true
@@ -111,8 +111,8 @@ resource "random_id" "certificate" {
 
   # For security, do not expose raw certificate values in the output
   keepers = {
-    private_key = filebase64sha256("path/to/private.key")
-    certificate = filebase64sha256("path/to/certificate.crt")
+    private_key = filebase64sha256("/path/to/private.key")
+    certificate = filebase64sha256("/path/to/certificate.crt")
   }
 }
 ```
@@ -138,8 +138,8 @@ resource "random_id" "certificate" {
 
 resource "google_compute_ssl_certificate" "default" {
   name_prefix = "my-certificate-"
-  private_key = file("path/to/private.key")
-  certificate = file("path/to/certificate.crt")
+  private_key = file("/path/to/private.key")
+  certificate = file("/path/to/certificate.crt")
 
   lifecycle {
     create_before_destroy = true
