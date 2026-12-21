@@ -71,6 +71,8 @@ func TestAccComputeTargetHttpsProxy_targetHttpsProxyBasicExample(t *testing.T) {
 		"random_suffix":           randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/targetHttpsProxies", compute.ComputeTargetHttpsProxyApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -163,6 +165,8 @@ func TestAccComputeTargetHttpsProxy_targetHttpsProxyHttpKeepAliveTimeoutExample(
 		"url_map_name":            "tf-test-url-map" + randomSuffix,
 		"random_suffix":           randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/targetHttpsProxies", compute.ComputeTargetHttpsProxyApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -260,6 +264,8 @@ func TestAccComputeTargetHttpsProxy_targetHttpsProxyMtlsExample(t *testing.T) {
 		"random_suffix":           randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/targetHttpsProxies", compute.ComputeTargetHttpsProxyApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
@@ -306,10 +312,10 @@ resource "google_certificate_manager_trust_config" "default" {
 
   trust_stores {
     trust_anchors {
-      pem_certificate = file("test-fixtures/ca_cert.pem")
+      pem_certificate = file("../../test-fixtures/cert.pem")
     }
     intermediate_cas {
-      pem_certificate = file("test-fixtures/ca_cert.pem")
+      pem_certificate = file("../../test-fixtures/cert.pem")
     }
   }
 
@@ -394,6 +400,8 @@ func TestAccComputeTargetHttpsProxy_targetHttpsProxyCertificateManagerCertificat
 		"random_suffix":                        randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/targetHttpsProxies", compute.ComputeTargetHttpsProxyApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -431,8 +439,8 @@ resource "google_certificate_manager_certificate" "default" {
   name              = "%{certificate_manager_certificate_name}"
   scope             = "ALL_REGIONS"
   self_managed {
-    pem_certificate = file("test-fixtures/cert.pem")
-    pem_private_key = file("test-fixtures/private-key.pem")                                                                                                                
+    pem_certificate = file("../../test-fixtures/cert.pem")
+    pem_private_key = file("../../test-fixtures/private-key.pem")                                                                                                                
   }
 }
 
@@ -481,6 +489,8 @@ func TestAccComputeTargetHttpsProxy_targetHttpsProxyFingerprintExample(t *testin
 		"url_map_name":            "tf-test-url-map" + randomSuffix,
 		"random_suffix":           randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/targetHttpsProxies", compute.ComputeTargetHttpsProxyApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -577,7 +587,7 @@ func testAccCheckComputeTargetHttpsProxyDestroyProducer(t *testing.T) func(s *te
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/global/targetHttpsProxies/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/global/targetHttpsProxies/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -589,11 +599,12 @@ func testAccCheckComputeTargetHttpsProxyDestroyProducer(t *testing.T) func(s *te
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeTargetHttpsProxyApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeTargetHttpsProxy still exists at %s", url)
