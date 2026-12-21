@@ -72,6 +72,8 @@ func TestAccComputeExternalVpnGateway_externalVpnGatewayExample(t *testing.T) {
 		"random_suffix":         randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/externalVpnGateways", compute.ComputeExternalVpnGatewayApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -212,6 +214,8 @@ func TestAccComputeExternalVpnGateway_onlyExternalVpnGatewayFullExample(t *testi
 		"random_suffix":         randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/externalVpnGateways", compute.ComputeExternalVpnGatewayApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -264,7 +268,7 @@ func testAccCheckComputeExternalVpnGatewayDestroyProducer(t *testing.T) func(s *
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/global/externalVpnGateways/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/global/externalVpnGateways/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -276,11 +280,12 @@ func testAccCheckComputeExternalVpnGatewayDestroyProducer(t *testing.T) func(s *
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeExternalVpnGatewayApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeExternalVpnGateway still exists at %s", url)
