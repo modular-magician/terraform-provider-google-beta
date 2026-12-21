@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -245,6 +246,14 @@ func TestAccNetworkManagementVpcFlowLogsConfig_networkManagementVpcFlowLogsConfi
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
+		"connection_logging":      "CONNECTION_LOGGING_ENABLED",
+		"network_name":            "tf-test-basic-network-test-network" + randomSuffix,
+		"vpc_flow_logs_config_id": "tf-test-basic-network-test-id" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"connection_logging":      "CONNECTION_LOGGING_DISABLED",
 		"network_name":            "tf-test-basic-network-test-network" + randomSuffix,
 		"vpc_flow_logs_config_id": "tf-test-basic-network-test-id" + randomSuffix,
 		"random_suffix":           randomSuffix,
@@ -257,6 +266,26 @@ func TestAccNetworkManagementVpcFlowLogsConfig_networkManagementVpcFlowLogsConfi
 		Steps: []resource.TestStep{
 			{
 				Config: testAccNetworkManagementVpcFlowLogsConfig_networkManagementVpcFlowLogsConfigNetworkBasicExample(context),
+			},
+			{
+				ResourceName:            "google_network_management_vpc_flow_logs_config.network-test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels", "vpc_flow_logs_config_id"},
+			},
+			{
+				ResourceName:       "google_network_management_vpc_flow_logs_config.network-test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkManagementVpcFlowLogsConfig_networkManagementVpcFlowLogsConfigNetworkBasicExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_management_vpc_flow_logs_config.network-test", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_network_management_vpc_flow_logs_config.network-test",
@@ -283,6 +312,7 @@ resource "google_network_management_vpc_flow_logs_config" "network-test" {
   vpc_flow_logs_config_id = "%{vpc_flow_logs_config_id}"
   location                = "global"
   network                 = "projects/${data.google_project.project.number}/global/networks/${google_compute_network.network.name}"
+  connection_logging      = "%{connection_logging}"
 }
 
 resource "google_compute_network" "network" {
