@@ -68,6 +68,8 @@ func TestAccComputeRegionTargetTcpProxy_regionTargetTcpProxyBasicExample(t *test
 		"random_suffix":                randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/targetTcpProxies", compute.ComputeRegionTargetTcpProxyApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -133,6 +135,8 @@ func TestAccComputeRegionTargetTcpProxy_regionTargetTcpProxyBackendlessExample(t
 		"random_suffix":                randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/targetTcpProxies", compute.ComputeRegionTargetTcpProxyApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -179,6 +183,8 @@ func TestAccComputeRegionTargetTcpProxy_regionTargetTcpProxyTlsRouteExample(t *t
 		"tls_route_name":               "tf-test-tls-route-check" + randomSuffix,
 		"random_suffix":                randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/targetTcpProxies", compute.ComputeRegionTargetTcpProxyApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -265,7 +271,7 @@ func testAccCheckComputeRegionTargetTcpProxyDestroyProducer(t *testing.T) func(s
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/targetTcpProxies/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/targetTcpProxies/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -277,11 +283,12 @@ func testAccCheckComputeRegionTargetTcpProxyDestroyProducer(t *testing.T) func(s
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeRegionTargetTcpProxyApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeRegionTargetTcpProxy still exists at %s", url)

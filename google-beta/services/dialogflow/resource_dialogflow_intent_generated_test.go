@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -136,6 +137,373 @@ resource "google_dialogflow_intent" "full_intent" {
   input_context_names = ["projects/${google_project.agent_project.project_id}/agent/sessions/-/contexts/some_id"]
   events = ["some_event"]
   default_response_platforms = ["FACEBOOK","SLACK"]
+}
+`, context)
+}
+
+func TestAccDialogflowIntent_dialogflowIntentParametersAndTrainingPhrasesExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"billing_acct":  envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":        envvar.GetTestOrgFromEnv(t),
+		"agent_name":    "tf-test-dialogflow-agent" + randomSuffix,
+		"intent_name":   "tf-test-params-intent" + randomSuffix,
+		"project_id":    "tf-test-my-proj" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"billing_acct":  envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":        envvar.GetTestOrgFromEnv(t),
+		"agent_name":    "tf-test-dialogflow-agent" + randomSuffix,
+		"intent_name":   "tf-test-params-intent" + randomSuffix,
+		"is_list":       false,
+		"mandatory":     false,
+		"project_id":    "tf-test-my-proj" + randomSuffix,
+		"user_defined":  false,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"billing_acct":  envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":        envvar.GetTestOrgFromEnv(t),
+		"agent_name":    "tf-test-dialogflow-agent" + randomSuffix,
+		"intent_name":   "tf-test-params-intent" + randomSuffix,
+		"is_list":       true,
+		"mandatory":     true,
+		"project_id":    "tf-test-my-proj" + randomSuffix,
+		"user_defined":  true,
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"billing_acct":  envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":        envvar.GetTestOrgFromEnv(t),
+		"agent_name":    "tf-test-dialogflow-agent" + randomSuffix,
+		"intent_name":   "tf-test-params-intent" + randomSuffix,
+		"project_id":    "tf-test-my-proj" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"billing_acct":  envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":        envvar.GetTestOrgFromEnv(t),
+		"agent_name":    "tf-test-dialogflow-agent" + randomSuffix,
+		"intent_name":   "tf-test-params-intent" + randomSuffix,
+		"project_id":    "tf-test-my-proj" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		CheckDestroy: testAccCheckDialogflowIntentDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDialogflowIntent_dialogflowIntentParametersAndTrainingPhrasesExample(context),
+			},
+			{
+				ResourceName:      "google_dialogflow_intent.intent_with_params",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_dialogflow_intent.intent_with_params",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowIntent_dialogflowIntentParametersAndTrainingPhrasesUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_intent.intent_with_params", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_dialogflow_intent.intent_with_params",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_dialogflow_intent.intent_with_params",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowIntent_dialogflowIntentParametersAndTrainingPhrasesUpdateExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_intent.intent_with_params", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_dialogflow_intent.intent_with_params",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_dialogflow_intent.intent_with_params",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowIntent_dialogflowIntentParametersAndTrainingPhrasesUnsetFieldsExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_intent.intent_with_params", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_dialogflow_intent.intent_with_params",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_dialogflow_intent.intent_with_params",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowIntent_dialogflowIntentParametersAndTrainingPhrasesUnsetBlocksExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_intent.intent_with_params", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_dialogflow_intent.intent_with_params",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_dialogflow_intent.intent_with_params",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDialogflowIntent_dialogflowIntentParametersAndTrainingPhrasesExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "%{project_id}"
+  name            = "%{project_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_acct}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_project_service" "dialogflow" {
+  project = google_project.project.project_id
+  service = "dialogflow.googleapis.com"
+}
+
+resource "time_sleep" "wait_enable_service_api" {
+  depends_on      = [google_project_service.dialogflow]
+  create_duration = "30s"
+}
+
+resource "google_dialogflow_agent" "basic_agent" {
+  project               = google_project.project.project_id
+  display_name          = "%{agent_name}"
+  default_language_code = "en"
+  time_zone             = "America/New_York"
+  depends_on            = [time_sleep.wait_enable_service_api]
+}
+
+resource "google_dialogflow_intent" "intent_with_params" {
+  depends_on   = [google_dialogflow_agent.basic_agent]
+  project      = google_project.project.project_id
+  display_name = "%{intent_name}"
+
+  parameters {
+    name                     = "550e8400-e29b-41d4-a716-446655440000"
+    display_name             = "city"
+    value                    = "$city"
+    default_value            = "New York"
+    entity_type_display_name = "@sys.geo-city"
+    mandatory                = true
+    prompts                  = ["Which city?", "Please provide a city."]
+    is_list                  = true
+  }
+
+  parameters {
+    display_name = "notes"
+  }
+
+  training_phrases {
+    type              = "EXAMPLE"
+    times_added_count = 1
+    parts {
+      text = "Book a flight to "
+    }
+    parts {
+      text         = "New York"
+      entity_type  = "@sys.geo-city"
+      alias        = "city"
+      user_defined = true
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowIntent_dialogflowIntentParametersAndTrainingPhrasesUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "%{project_id}"
+  name            = "%{project_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_acct}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_project_service" "dialogflow" {
+  project = google_project.project.project_id
+  service = "dialogflow.googleapis.com"
+}
+
+resource "time_sleep" "wait_enable_service_api" {
+  depends_on      = [google_project_service.dialogflow]
+  create_duration = "30s"
+}
+
+resource "google_dialogflow_agent" "basic_agent" {
+  project               = google_project.project.project_id
+  display_name          = "%{agent_name}"
+  default_language_code = "en"
+  time_zone             = "America/New_York"
+  depends_on            = [time_sleep.wait_enable_service_api]
+}
+
+resource "google_dialogflow_intent" "intent_with_params" {
+  depends_on   = [google_dialogflow_agent.basic_agent]
+  project      = google_project.project.project_id
+  display_name = "%{intent_name}"
+
+  parameters {
+    name                     = "550e8400-e29b-41d4-a716-446655440001"
+    display_name             = "destination"
+    value                    = "$destination"
+    default_value            = "San Francisco"
+    entity_type_display_name = "@sys.any"
+    mandatory                = %{mandatory}
+    prompts                  = ["What is your destination?"]
+    is_list                  = %{is_list}
+  }
+
+  training_phrases {
+    type              = "EXAMPLE"
+    times_added_count = 2
+    parts {
+      text = "Fly me to "
+    }
+    parts {
+      text         = "San Francisco"
+      entity_type  = "@sys.any"
+      alias        = "destination"
+      user_defined = %{user_defined}
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowIntent_dialogflowIntentParametersAndTrainingPhrasesUnsetFieldsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "%{project_id}"
+  name            = "%{project_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_acct}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_project_service" "dialogflow" {
+  project = google_project.project.project_id
+  service = "dialogflow.googleapis.com"
+}
+
+resource "time_sleep" "wait_enable_service_api" {
+  depends_on      = [google_project_service.dialogflow]
+  create_duration = "30s"
+}
+
+resource "google_dialogflow_agent" "basic_agent" {
+  project               = google_project.project.project_id
+  display_name          = "%{agent_name}"
+  default_language_code = "en"
+  time_zone             = "America/New_York"
+  depends_on            = [time_sleep.wait_enable_service_api]
+}
+
+resource "google_dialogflow_intent" "intent_with_params" {
+  depends_on   = [google_dialogflow_agent.basic_agent]
+  project      = google_project.project.project_id
+  display_name = "%{intent_name}"
+
+  parameters {
+    display_name = "destination"
+  }
+
+  training_phrases {
+    type = "TEMPLATE"
+    parts {
+      text = "Hello world"
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowIntent_dialogflowIntentParametersAndTrainingPhrasesUnsetBlocksExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "%{project_id}"
+  name            = "%{project_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_acct}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_project_service" "dialogflow" {
+  project = google_project.project.project_id
+  service = "dialogflow.googleapis.com"
+}
+
+resource "time_sleep" "wait_enable_service_api" {
+  depends_on      = [google_project_service.dialogflow]
+  create_duration = "30s"
+}
+
+resource "google_dialogflow_agent" "basic_agent" {
+  project               = google_project.project.project_id
+  display_name          = "%{agent_name}"
+  default_language_code = "en"
+  time_zone             = "America/New_York"
+  depends_on            = [time_sleep.wait_enable_service_api]
+}
+
+resource "google_dialogflow_intent" "intent_with_params" {
+  depends_on   = [google_dialogflow_agent.basic_agent]
+  project      = google_project.project.project_id
+  display_name = "%{intent_name}"
 }
 `, context)
 }
