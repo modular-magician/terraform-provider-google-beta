@@ -215,10 +215,10 @@ resource "google_certificate_manager_trust_config" "default" {
 
   trust_stores {
     trust_anchors {
-      pem_certificate = file("test-fixtures/ca_cert.pem")
+      pem_certificate = file("/path/to/cert.pem")
     }
     intermediate_cas {
-      pem_certificate = file("test-fixtures/ca_cert.pem")
+      pem_certificate = file("/path/to/cert.pem")
     }
   }
 }

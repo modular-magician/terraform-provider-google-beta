@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -926,6 +927,61 @@ func TestAccCloudRunService_cloudRunServiceSandboxExample(t *testing.T) {
 		"random_suffix":          randomSuffix,
 	}
 
+	context_1 := map[string]interface{}{
+		"args":                   "[\"-c\", \"echo hello\"]",
+		"cloud_run_service_name": "tf-test-cloudrun-srv" + randomSuffix,
+		"command":                "[\"/bin/sh\"]",
+		"env_name":               "ENV_VAR_1",
+		"env_value":              "value1",
+		"mount_path":             "/mnt/shared",
+		"sandbox_image":          "us-docker.pkg.dev/cloudrun/container/hello",
+		"sandbox_name":           "sandbox-1",
+		"sub_path":               "sub1",
+		"volume_name":            "empty-dir-volume",
+		"working_dir":            "/mnt/app",
+		"random_suffix":          randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"args":                   "[\"-c\", \"echo goodbye\"]",
+		"cloud_run_service_name": "tf-test-cloudrun-srv" + randomSuffix,
+		"command":                "[\"/bin/bash\"]",
+		"env_name":               "ENV_VAR_2",
+		"env_value":              "value2",
+		"mount_path":             "/mnt/shared-updated",
+		"sandbox_image":          "gcr.io/cloudrun/hello",
+		"sandbox_name":           "sandbox-2",
+		"sub_path":               "sub2",
+		"volume_name":            "empty-dir-volume-2",
+		"working_dir":            "/tmp",
+		"random_suffix":          randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"args":                   nil,
+		"cloud_run_service_name": "tf-test-cloudrun-srv" + randomSuffix,
+		"command":                nil,
+		"env_name":               "ENV_VAR_2",
+		"env_value":              nil,
+		"mount_path":             "/mnt/shared-updated",
+		"sandbox_image":          "gcr.io/cloudrun/hello",
+		"sandbox_name":           "sandbox-2",
+		"sub_path":               nil,
+		"volume_name":            "empty-dir-volume-2",
+		"working_dir":            nil,
+		"random_suffix":          randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"cloud_run_service_name": "tf-test-cloudrun-srv" + randomSuffix,
+		"random_suffix":          randomSuffix,
+	}
+
+	context_5 := map[string]interface{}{
+		"cloud_run_service_name": "tf-test-cloudrun-srv" + randomSuffix,
+		"random_suffix":          randomSuffix,
+	}
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -933,6 +989,106 @@ func TestAccCloudRunService_cloudRunServiceSandboxExample(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudRunService_cloudRunServiceSandboxExample(context),
+			},
+			{
+				ResourceName:            "google_cloud_run_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "metadata.0.annotations", "metadata.0.labels", "metadata.0.terraform_labels", "name"},
+			},
+			{
+				ResourceName:       "google_cloud_run_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudRunService_cloudRunServiceSandboxTemplatesExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_run_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloud_run_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "metadata.0.annotations", "metadata.0.labels", "metadata.0.terraform_labels", "name"},
+			},
+			{
+				ResourceName:       "google_cloud_run_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudRunService_cloudRunServiceSandboxTemplatesExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_run_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloud_run_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "metadata.0.annotations", "metadata.0.labels", "metadata.0.terraform_labels", "name"},
+			},
+			{
+				ResourceName:       "google_cloud_run_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudRunService_cloudRunServiceSandboxTemplatesExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_run_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloud_run_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "metadata.0.annotations", "metadata.0.labels", "metadata.0.terraform_labels", "name"},
+			},
+			{
+				ResourceName:       "google_cloud_run_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudRunService_cloudRunServiceSandboxTemplatesUnsetBlocksExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_run_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloud_run_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "metadata.0.annotations", "metadata.0.labels", "metadata.0.terraform_labels", "name"},
+			},
+			{
+				ResourceName:       "google_cloud_run_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudRunService_cloudRunServiceSandboxExample(context_5),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_run_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_cloud_run_service.default",
@@ -967,6 +1123,85 @@ resource "google_cloud_run_service" "default" {
       containers {
         image = "gcr.io/cloudrun/hello"
         sandbox_launcher = true
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccCloudRunService_cloudRunServiceSandboxTemplatesExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloud_run_service" "default" {
+  name     = "%{cloud_run_service_name}"
+  location = "us-central1"
+
+  metadata {
+    annotations = {
+      "run.googleapis.com/launch-stage" = "BETA"
+    }
+  }
+
+  template {
+    spec {
+      containers {
+        image            = "gcr.io/cloudrun/hello"
+        sandbox_launcher = true
+      }
+      sandboxes {
+        templates {
+          name        = "%{sandbox_name}"
+          image       = "%{sandbox_image}"
+          command     = %{command}
+          args        = %{args}
+          working_dir = "%{working_dir}"
+          env {
+            name  = "%{env_name}"
+            value = "%{env_value}"
+          }
+          volume_mounts {
+            name       = "%{volume_name}"
+            mount_path = "%{mount_path}"
+            sub_path   = "%{sub_path}"
+          }
+        }
+      }
+      volumes {
+        name = "%{volume_name}"
+        empty_dir {
+          medium     = "Memory"
+          size_limit = "128Mi"
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccCloudRunService_cloudRunServiceSandboxTemplatesUnsetBlocksExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloud_run_service" "default" {
+  name     = "%{cloud_run_service_name}"
+  location = "us-central1"
+
+  metadata {
+    annotations = {
+      "run.googleapis.com/launch-stage" = "BETA"
+    }
+  }
+
+  template {
+    spec {
+      containers {
+        image            = "gcr.io/cloudrun/hello"
+        sandbox_launcher = true
+      }
+      sandboxes {
+        templates {
+          name  = "sandbox-2"
+          image = "gcr.io/cloudrun/hello"
+        }
       }
     }
   }
