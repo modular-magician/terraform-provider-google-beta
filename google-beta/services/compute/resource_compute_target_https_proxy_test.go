@@ -326,7 +326,7 @@ resource "google_certificate_manager_trust_config" "trust_config" {
   location = "global"
 
   allowlisted_certificates  {
-    pem_certificate = file("test-fixtures/cert.pem")
+    pem_certificate = file("../../test-fixtures/cert.pem")
   }
 }
 
@@ -554,7 +554,7 @@ resource "google_certificate_manager_trust_config" "trust_config" {
   location = "global"
 
   allowlisted_certificates  {
-    pem_certificate = file("test-fixtures/cert.pem")
+    pem_certificate = file("../../test-fixtures/cert.pem")
   }
 }
 
