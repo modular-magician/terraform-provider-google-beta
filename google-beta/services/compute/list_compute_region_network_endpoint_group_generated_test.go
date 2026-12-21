@@ -50,7 +50,7 @@ func TestAccComputeRegionNetworkEndpointGroupListQuery_generated(t *testing.T) {
 	context := map[string]interface{}{
 		"bucket_name":   "tf-test-cloudfunctions-function-example-bucket" + randomSuffix,
 		"neg_name":      "tf-test-function-neg" + randomSuffix,
-		"zip_path":      acctest.CreateZIPArchiveForCloudFunctionSource(t, "./test-fixtures/http_trigger.js"),
+		"zip_path":      acctest.CreateZIPArchiveForCloudFunctionSource(t, "../../test-fixtures/http_trigger.js"),
 		"region":        envvar.GetTestRegionFromEnv(),
 		"project":       envvar.GetTestProjectFromEnv(),
 		"random_suffix": randomSuffix,

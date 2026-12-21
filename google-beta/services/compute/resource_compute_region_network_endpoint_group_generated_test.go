@@ -66,7 +66,7 @@ func TestAccComputeRegionNetworkEndpointGroup_regionNetworkEndpointGroupFunction
 	context := map[string]interface{}{
 		"bucket_name":   "tf-test-cloudfunctions-function-example-bucket" + randomSuffix,
 		"neg_name":      "tf-test-function-neg" + randomSuffix,
-		"zip_path":      acctest.CreateZIPArchiveForCloudFunctionSource(t, "./test-fixtures/http_trigger.js"),
+		"zip_path":      acctest.CreateZIPArchiveForCloudFunctionSource(t, "../../test-fixtures/http_trigger.js"),
 		"random_suffix": randomSuffix,
 	}
 
@@ -307,7 +307,7 @@ resource "google_storage_bucket" "appengine_neg" {
 resource "google_storage_bucket_object" "appengine_neg" {
   name   = "hello-world.zip"
   bucket = google_storage_bucket.appengine_neg.name
-  source = "./test-fixtures/hello-world.zip"
+  source = "../../test-fixtures/hello-world.zip"
 }
 `, context)
 }
