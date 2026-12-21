@@ -10,6 +10,21 @@ fields:
     - api_field: basicService.serviceLabels
     - api_field: basicService.serviceType
     - api_field: displayName
+    - api_field: gkeNamespace.clusterName
+    - api_field: gkeNamespace.location
+    - api_field: gkeNamespace.namespaceName
+    - api_field: gkeNamespace.projectId
+    - api_field: gkeService.clusterName
+    - api_field: gkeService.location
+    - api_field: gkeService.namespaceName
+    - api_field: gkeService.projectId
+    - api_field: gkeService.serviceName
+    - api_field: gkeWorkload.clusterName
+    - api_field: gkeWorkload.location
+    - api_field: gkeWorkload.namespaceName
+    - api_field: gkeWorkload.projectId
+    - api_field: gkeWorkload.topLevelControllerName
+    - api_field: gkeWorkload.topLevelControllerType
     - api_field: name
     - field: service_id
       provider_only: true

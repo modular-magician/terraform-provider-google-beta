@@ -61,6 +61,10 @@ fields:
     - api_field: humanAgentAssistantConfig.notificationConfig.messageFormat
     - api_field: humanAgentAssistantConfig.notificationConfig.topic
     - api_field: humanAgentHandoffConfig.livePersonConfig.accountNumber
+    - api_field: humanAgentHandoffConfig.salesforceLiveAgentConfig.buttonId
+    - api_field: humanAgentHandoffConfig.salesforceLiveAgentConfig.deploymentId
+    - api_field: humanAgentHandoffConfig.salesforceLiveAgentConfig.endpointDomain
+    - api_field: humanAgentHandoffConfig.salesforceLiveAgentConfig.organizationId
     - api_field: languageCode
     - field: location
       provider_only: true

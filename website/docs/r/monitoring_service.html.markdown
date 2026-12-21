@@ -63,6 +63,72 @@ resource "google_monitoring_service" "my_service" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=monitoring_service_gke_namespace&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Monitoring Service Gke Namespace
+
+
+```hcl
+resource "google_monitoring_service" "my_service" {
+  service_id   = "my-gke-namespace-service"
+  display_name = "My GKE Namespace Service"
+
+  gke_namespace {
+    location       = "us-central1"
+    cluster_name   = "my-cluster"
+    namespace_name = "my-namespace"
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=monitoring_service_gke_workload&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Monitoring Service Gke Workload
+
+
+```hcl
+resource "google_monitoring_service" "my_service" {
+  service_id   = "my-gke-workload-service"
+  display_name = "My GKE Workload Service"
+
+  gke_workload {
+    location                  = "us-central1"
+    cluster_name              = "my-cluster"
+    namespace_name            = "my-namespace"
+    top_level_controller_type = "Deployment"
+    top_level_controller_name = "my-workload"
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=monitoring_service_gke_service&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Monitoring Service Gke Service
+
+
+```hcl
+resource "google_monitoring_service" "my_service" {
+  service_id   = "my-gke-service"
+  display_name = "My GKE Service"
+
+  gke_service {
+    location       = "us-central1"
+    cluster_name   = "my-cluster"
+    namespace_name = "my-namespace"
+    service_name   = "my-k8s-service"
+  }
+}
+```
 
 ## Argument Reference
 
@@ -95,6 +161,26 @@ The following arguments are supported:
   https://cloud.google.com/stackdriver/docs/solutions/slo-monitoring/api/api-structures#basic-svc-w-basic-sli
   Structure is [documented below](#nested_basic_service).
 
+* `gke_namespace` -
+  (Optional)
+  Type used for GKE Namespaces. The field names correspond to the resource
+  metadata labels on monitored resources that fall under a namespace (for
+  example, `k8s_container` or `k8s_pod`).
+  Structure is [documented below](#nested_gke_namespace).
+
+* `gke_workload` -
+  (Optional)
+  Type used for GKE Workloads (Deployment, StatefulSet, etc). The field names
+  correspond to the metadata labels on monitored resources that fall under a
+  workload (for example, `k8s_container` or `k8s_pod`).
+  Structure is [documented below](#nested_gke_workload).
+
+* `gke_service` -
+  (Optional)
+  Type used for GKE Services (the Kubernetes concept of a service). The field
+  names correspond to the resource labels on `k8s_service` monitored resources.
+  Structure is [documented below](#nested_gke_service).
+
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
 
@@ -117,6 +203,78 @@ The following arguments are supported:
   (Optional)
   Labels that specify the resource that emits the monitoring data
   which is used for SLO reporting of this `Service`.
+
+<a name="nested_gke_namespace"></a>The `gke_namespace` block supports:
+
+* `project_id` -
+  (Output)
+  The project this resource lives in. For legacy services migrated from the
+  `Custom` type, this may be a distinct project from the one parenting the
+  service itself.
+
+* `location` -
+  (Required)
+  The location of the parent cluster. This may be a zone or region.
+
+* `cluster_name` -
+  (Required)
+  The name of the parent cluster.
+
+* `namespace_name` -
+  (Required)
+  The name of this namespace.
+
+<a name="nested_gke_workload"></a>The `gke_workload` block supports:
+
+* `project_id` -
+  (Output)
+  The project this resource lives in. For legacy services migrated from the
+  `Custom` type, this may be a distinct project from the one parenting the
+  service itself.
+
+* `location` -
+  (Required)
+  The location of the parent cluster. This may be a zone or region.
+
+* `cluster_name` -
+  (Required)
+  The name of the parent cluster.
+
+* `namespace_name` -
+  (Required)
+  The name of the parent namespace.
+
+* `top_level_controller_type` -
+  (Required)
+  The type of this workload (for example, "Deployment" or "DaemonSet").
+
+* `top_level_controller_name` -
+  (Required)
+  The name of this workload.
+
+<a name="nested_gke_service"></a>The `gke_service` block supports:
+
+* `project_id` -
+  (Output)
+  The project this resource lives in. For legacy services migrated from the
+  `Custom` type, this may be a distinct project from the one parenting the
+  service itself.
+
+* `location` -
+  (Required)
+  The location of the parent cluster. This may be a zone or region.
+
+* `cluster_name` -
+  (Required)
+  The name of the parent cluster.
+
+* `namespace_name` -
+  (Required)
+  The name of the parent namespace.
+
+* `service_name` -
+  (Required)
+  The name of this service.
 
 ## Attributes Reference
 

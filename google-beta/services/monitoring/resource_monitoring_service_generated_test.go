@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -104,6 +105,193 @@ resource "google_monitoring_service" "my_service" {
     service_labels = {
       module_id = "another-module-id"
     }
+  }
+}
+`, context)
+}
+
+func TestAccMonitoringGenericService_monitoringServiceGkeNamespaceExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cluster_name":   "tf-test-my-cluster" + randomSuffix,
+		"display_name":   "My GKE Namespace Service",
+		"namespace_name": "tf-test-my-namespace" + randomSuffix,
+		"service_id":     "tf-test-my-gke-namespace-service" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"cluster_name":   "tf-test-my-cluster" + randomSuffix,
+		"display_name":   "My Updated GKE Namespace Service",
+		"namespace_name": "tf-test-my-namespace" + randomSuffix,
+		"service_id":     "tf-test-my-gke-namespace-service" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckMonitoringGenericServiceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccMonitoringGenericService_monitoringServiceGkeNamespaceExample(context),
+			},
+			{
+				ResourceName:            "google_monitoring_service.my_service",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"service_id"},
+			},
+			{
+				ResourceName:       "google_monitoring_service.my_service",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccMonitoringGenericService_monitoringServiceGkeNamespaceExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_monitoring_service.my_service", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_monitoring_service.my_service",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"service_id"},
+			},
+			{
+				ResourceName:       "google_monitoring_service.my_service",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccMonitoringGenericService_monitoringServiceGkeNamespaceExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_monitoring_service" "my_service" {
+  service_id   = "%{service_id}"
+  display_name = "%{display_name}"
+
+  gke_namespace {
+    location       = "us-central1"
+    cluster_name   = "%{cluster_name}"
+    namespace_name = "%{namespace_name}"
+  }
+}
+`, context)
+}
+
+func TestAccMonitoringGenericService_monitoringServiceGkeWorkloadExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cluster_name":   "tf-test-my-cluster" + randomSuffix,
+		"namespace_name": "tf-test-my-namespace" + randomSuffix,
+		"service_id":     "tf-test-my-gke-workload-service" + randomSuffix,
+		"workload_name":  "tf-test-my-workload" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckMonitoringGenericServiceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccMonitoringGenericService_monitoringServiceGkeWorkloadExample(context),
+			},
+			{
+				ResourceName:            "google_monitoring_service.my_service",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"service_id"},
+			},
+			{
+				ResourceName:       "google_monitoring_service.my_service",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccMonitoringGenericService_monitoringServiceGkeWorkloadExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_monitoring_service" "my_service" {
+  service_id   = "%{service_id}"
+  display_name = "My GKE Workload Service"
+
+  gke_workload {
+    location                  = "us-central1"
+    cluster_name              = "%{cluster_name}"
+    namespace_name            = "%{namespace_name}"
+    top_level_controller_type = "Deployment"
+    top_level_controller_name = "%{workload_name}"
+  }
+}
+`, context)
+}
+
+func TestAccMonitoringGenericService_monitoringServiceGkeServiceExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cluster_name":     "tf-test-my-cluster" + randomSuffix,
+		"k8s_service_name": "tf-test-my-k8s-service" + randomSuffix,
+		"namespace_name":   "tf-test-my-namespace" + randomSuffix,
+		"service_id":       "tf-test-my-gke-service" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckMonitoringGenericServiceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccMonitoringGenericService_monitoringServiceGkeServiceExample(context),
+			},
+			{
+				ResourceName:            "google_monitoring_service.my_service",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"service_id"},
+			},
+			{
+				ResourceName:       "google_monitoring_service.my_service",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccMonitoringGenericService_monitoringServiceGkeServiceExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_monitoring_service" "my_service" {
+  service_id   = "%{service_id}"
+  display_name = "My GKE Service"
+
+  gke_service {
+    location       = "us-central1"
+    cluster_name   = "%{cluster_name}"
+    namespace_name = "%{namespace_name}"
+    service_name   = "%{k8s_service_name}"
   }
 }
 `, context)

@@ -144,6 +144,7 @@ service ID.`,
 			},
 			"basic_service": {
 				Type:     schema.TypeList,
+				Computed: true,
 				Optional: true,
 				ForceNew: true,
 				Description: `A well-known service type, defined by its service type and service labels.
@@ -168,11 +169,149 @@ APP_ENGINE service type`,
 						},
 					},
 				},
+				ConflictsWith: []string{"gke_namespace", "gke_service", "gke_workload"},
 			},
 			"display_name": {
 				Type:        schema.TypeString,
 				Optional:    true,
 				Description: `Name used for UI elements listing this Service.`,
+			},
+			"gke_namespace": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Optional: true,
+				ForceNew: true,
+				Description: `Type used for GKE Namespaces. The field names correspond to the resource
+metadata labels on monitored resources that fall under a namespace (for
+example, 'k8s_container' or 'k8s_pod').`,
+				MaxItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"cluster_name": {
+							Type:        schema.TypeString,
+							Required:    true,
+							ForceNew:    true,
+							Description: `The name of the parent cluster.`,
+						},
+						"location": {
+							Type:        schema.TypeString,
+							Required:    true,
+							ForceNew:    true,
+							Description: `The location of the parent cluster. This may be a zone or region.`,
+						},
+						"namespace_name": {
+							Type:        schema.TypeString,
+							Required:    true,
+							ForceNew:    true,
+							Description: `The name of this namespace.`,
+						},
+						"project_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `The project this resource lives in. For legacy services migrated from the
+'Custom' type, this may be a distinct project from the one parenting the
+service itself.`,
+						},
+					},
+				},
+				ConflictsWith: []string{"basic_service", "gke_service", "gke_workload"},
+			},
+			"gke_service": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Optional: true,
+				ForceNew: true,
+				Description: `Type used for GKE Services (the Kubernetes concept of a service). The field
+names correspond to the resource labels on 'k8s_service' monitored resources.`,
+				MaxItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"cluster_name": {
+							Type:        schema.TypeString,
+							Required:    true,
+							ForceNew:    true,
+							Description: `The name of the parent cluster.`,
+						},
+						"location": {
+							Type:        schema.TypeString,
+							Required:    true,
+							ForceNew:    true,
+							Description: `The location of the parent cluster. This may be a zone or region.`,
+						},
+						"namespace_name": {
+							Type:        schema.TypeString,
+							Required:    true,
+							ForceNew:    true,
+							Description: `The name of the parent namespace.`,
+						},
+						"service_name": {
+							Type:        schema.TypeString,
+							Required:    true,
+							ForceNew:    true,
+							Description: `The name of this service.`,
+						},
+						"project_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `The project this resource lives in. For legacy services migrated from the
+'Custom' type, this may be a distinct project from the one parenting the
+service itself.`,
+						},
+					},
+				},
+				ConflictsWith: []string{"basic_service", "gke_namespace", "gke_workload"},
+			},
+			"gke_workload": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Optional: true,
+				ForceNew: true,
+				Description: `Type used for GKE Workloads (Deployment, StatefulSet, etc). The field names
+correspond to the metadata labels on monitored resources that fall under a
+workload (for example, 'k8s_container' or 'k8s_pod').`,
+				MaxItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"cluster_name": {
+							Type:        schema.TypeString,
+							Required:    true,
+							ForceNew:    true,
+							Description: `The name of the parent cluster.`,
+						},
+						"location": {
+							Type:        schema.TypeString,
+							Required:    true,
+							ForceNew:    true,
+							Description: `The location of the parent cluster. This may be a zone or region.`,
+						},
+						"namespace_name": {
+							Type:        schema.TypeString,
+							Required:    true,
+							ForceNew:    true,
+							Description: `The name of the parent namespace.`,
+						},
+						"top_level_controller_name": {
+							Type:        schema.TypeString,
+							Required:    true,
+							ForceNew:    true,
+							Description: `The name of this workload.`,
+						},
+						"top_level_controller_type": {
+							Type:        schema.TypeString,
+							Required:    true,
+							ForceNew:    true,
+							Description: `The type of this workload (for example, "Deployment" or "DaemonSet").`,
+						},
+						"project_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `The project this resource lives in. For legacy services migrated from the
+'Custom' type, this may be a distinct project from the one parenting the
+service itself.`,
+						},
+					},
+				},
+				ConflictsWith: []string{"basic_service", "gke_namespace", "gke_service"},
 			},
 			"user_labels": {
 				Type:     schema.TypeMap,
@@ -255,6 +394,24 @@ func resourceMonitoringGenericServiceCreate(d *schema.ResourceData, meta interfa
 		return err
 	} else if v, ok := d.GetOkExists("basic_service"); !tpgresource.IsEmptyValue(reflect.ValueOf(basicServiceProp)) && (ok || !reflect.DeepEqual(v, basicServiceProp)) {
 		obj["basicService"] = basicServiceProp
+	}
+	gkeNamespaceProp, err := expandMonitoringGenericServiceGkeNamespace(d.Get("gke_namespace"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("gke_namespace"); !tpgresource.IsEmptyValue(reflect.ValueOf(gkeNamespaceProp)) && (ok || !reflect.DeepEqual(v, gkeNamespaceProp)) {
+		obj["gkeNamespace"] = gkeNamespaceProp
+	}
+	gkeWorkloadProp, err := expandMonitoringGenericServiceGkeWorkload(d.Get("gke_workload"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("gke_workload"); !tpgresource.IsEmptyValue(reflect.ValueOf(gkeWorkloadProp)) && (ok || !reflect.DeepEqual(v, gkeWorkloadProp)) {
+		obj["gkeWorkload"] = gkeWorkloadProp
+	}
+	gkeServiceProp, err := expandMonitoringGenericServiceGkeService(d.Get("gke_service"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("gke_service"); !tpgresource.IsEmptyValue(reflect.ValueOf(gkeServiceProp)) && (ok || !reflect.DeepEqual(v, gkeServiceProp)) {
+		obj["gkeService"] = gkeServiceProp
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"v3/projects/{{project}}/services?serviceId={{service_id}}")
@@ -641,6 +798,129 @@ func flattenMonitoringGenericServiceBasicServiceServiceLabels(v interface{}, d *
 	return v
 }
 
+func flattenMonitoringGenericServiceGkeNamespace(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["project_id"] =
+		flattenMonitoringGenericServiceGkeNamespaceProjectId(original["projectId"], d, config)
+	transformed["location"] =
+		flattenMonitoringGenericServiceGkeNamespaceLocation(original["location"], d, config)
+	transformed["cluster_name"] =
+		flattenMonitoringGenericServiceGkeNamespaceClusterName(original["clusterName"], d, config)
+	transformed["namespace_name"] =
+		flattenMonitoringGenericServiceGkeNamespaceNamespaceName(original["namespaceName"], d, config)
+	return []interface{}{transformed}
+}
+func flattenMonitoringGenericServiceGkeNamespaceProjectId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMonitoringGenericServiceGkeNamespaceLocation(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMonitoringGenericServiceGkeNamespaceClusterName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMonitoringGenericServiceGkeNamespaceNamespaceName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMonitoringGenericServiceGkeWorkload(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["project_id"] =
+		flattenMonitoringGenericServiceGkeWorkloadProjectId(original["projectId"], d, config)
+	transformed["location"] =
+		flattenMonitoringGenericServiceGkeWorkloadLocation(original["location"], d, config)
+	transformed["cluster_name"] =
+		flattenMonitoringGenericServiceGkeWorkloadClusterName(original["clusterName"], d, config)
+	transformed["namespace_name"] =
+		flattenMonitoringGenericServiceGkeWorkloadNamespaceName(original["namespaceName"], d, config)
+	transformed["top_level_controller_type"] =
+		flattenMonitoringGenericServiceGkeWorkloadTopLevelControllerType(original["topLevelControllerType"], d, config)
+	transformed["top_level_controller_name"] =
+		flattenMonitoringGenericServiceGkeWorkloadTopLevelControllerName(original["topLevelControllerName"], d, config)
+	return []interface{}{transformed}
+}
+func flattenMonitoringGenericServiceGkeWorkloadProjectId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMonitoringGenericServiceGkeWorkloadLocation(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMonitoringGenericServiceGkeWorkloadClusterName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMonitoringGenericServiceGkeWorkloadNamespaceName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMonitoringGenericServiceGkeWorkloadTopLevelControllerType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMonitoringGenericServiceGkeWorkloadTopLevelControllerName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMonitoringGenericServiceGkeService(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["project_id"] =
+		flattenMonitoringGenericServiceGkeServiceProjectId(original["projectId"], d, config)
+	transformed["location"] =
+		flattenMonitoringGenericServiceGkeServiceLocation(original["location"], d, config)
+	transformed["cluster_name"] =
+		flattenMonitoringGenericServiceGkeServiceClusterName(original["clusterName"], d, config)
+	transformed["namespace_name"] =
+		flattenMonitoringGenericServiceGkeServiceNamespaceName(original["namespaceName"], d, config)
+	transformed["service_name"] =
+		flattenMonitoringGenericServiceGkeServiceServiceName(original["serviceName"], d, config)
+	return []interface{}{transformed}
+}
+func flattenMonitoringGenericServiceGkeServiceProjectId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMonitoringGenericServiceGkeServiceLocation(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMonitoringGenericServiceGkeServiceClusterName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMonitoringGenericServiceGkeServiceNamespaceName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMonitoringGenericServiceGkeServiceServiceName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandMonitoringGenericServiceDisplayName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -700,6 +980,216 @@ func expandMonitoringGenericServiceBasicServiceServiceLabels(v interface{}, d tp
 	return m, nil
 }
 
+func expandMonitoringGenericServiceGkeNamespace(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedProjectId, err := expandMonitoringGenericServiceGkeNamespaceProjectId(original["project_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProjectId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["projectId"] = transformedProjectId
+	}
+
+	transformedLocation, err := expandMonitoringGenericServiceGkeNamespaceLocation(original["location"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedLocation); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["location"] = transformedLocation
+	}
+
+	transformedClusterName, err := expandMonitoringGenericServiceGkeNamespaceClusterName(original["cluster_name"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedClusterName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["clusterName"] = transformedClusterName
+	}
+
+	transformedNamespaceName, err := expandMonitoringGenericServiceGkeNamespaceNamespaceName(original["namespace_name"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedNamespaceName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["namespaceName"] = transformedNamespaceName
+	}
+
+	return transformed, nil
+}
+
+func expandMonitoringGenericServiceGkeNamespaceProjectId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandMonitoringGenericServiceGkeNamespaceLocation(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandMonitoringGenericServiceGkeNamespaceClusterName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandMonitoringGenericServiceGkeNamespaceNamespaceName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandMonitoringGenericServiceGkeWorkload(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedProjectId, err := expandMonitoringGenericServiceGkeWorkloadProjectId(original["project_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProjectId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["projectId"] = transformedProjectId
+	}
+
+	transformedLocation, err := expandMonitoringGenericServiceGkeWorkloadLocation(original["location"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedLocation); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["location"] = transformedLocation
+	}
+
+	transformedClusterName, err := expandMonitoringGenericServiceGkeWorkloadClusterName(original["cluster_name"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedClusterName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["clusterName"] = transformedClusterName
+	}
+
+	transformedNamespaceName, err := expandMonitoringGenericServiceGkeWorkloadNamespaceName(original["namespace_name"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedNamespaceName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["namespaceName"] = transformedNamespaceName
+	}
+
+	transformedTopLevelControllerType, err := expandMonitoringGenericServiceGkeWorkloadTopLevelControllerType(original["top_level_controller_type"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTopLevelControllerType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["topLevelControllerType"] = transformedTopLevelControllerType
+	}
+
+	transformedTopLevelControllerName, err := expandMonitoringGenericServiceGkeWorkloadTopLevelControllerName(original["top_level_controller_name"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTopLevelControllerName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["topLevelControllerName"] = transformedTopLevelControllerName
+	}
+
+	return transformed, nil
+}
+
+func expandMonitoringGenericServiceGkeWorkloadProjectId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandMonitoringGenericServiceGkeWorkloadLocation(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandMonitoringGenericServiceGkeWorkloadClusterName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandMonitoringGenericServiceGkeWorkloadNamespaceName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandMonitoringGenericServiceGkeWorkloadTopLevelControllerType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandMonitoringGenericServiceGkeWorkloadTopLevelControllerName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandMonitoringGenericServiceGkeService(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedProjectId, err := expandMonitoringGenericServiceGkeServiceProjectId(original["project_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProjectId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["projectId"] = transformedProjectId
+	}
+
+	transformedLocation, err := expandMonitoringGenericServiceGkeServiceLocation(original["location"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedLocation); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["location"] = transformedLocation
+	}
+
+	transformedClusterName, err := expandMonitoringGenericServiceGkeServiceClusterName(original["cluster_name"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedClusterName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["clusterName"] = transformedClusterName
+	}
+
+	transformedNamespaceName, err := expandMonitoringGenericServiceGkeServiceNamespaceName(original["namespace_name"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedNamespaceName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["namespaceName"] = transformedNamespaceName
+	}
+
+	transformedServiceName, err := expandMonitoringGenericServiceGkeServiceServiceName(original["service_name"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedServiceName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["serviceName"] = transformedServiceName
+	}
+
+	return transformed, nil
+}
+
+func expandMonitoringGenericServiceGkeServiceProjectId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandMonitoringGenericServiceGkeServiceLocation(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandMonitoringGenericServiceGkeServiceClusterName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandMonitoringGenericServiceGkeServiceNamespaceName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandMonitoringGenericServiceGkeServiceServiceName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func ResourceMonitoringGenericServiceFlatten(d *schema.ResourceData, meta interface{}, res map[string]interface{}, config *transport_tpg.Config, project string, userAgent string, billingProject string, url string, headers http.Header) error {
 	var err error
 
@@ -716,6 +1206,15 @@ func ResourceMonitoringGenericServiceFlatten(d *schema.ResourceData, meta interf
 		return fmt.Errorf("Error reading GenericService: %s", err)
 	}
 	if err = d.Set("basic_service", flattenMonitoringGenericServiceBasicService(res["basicService"], d, config)); err != nil {
+		return fmt.Errorf("Error reading GenericService: %s", err)
+	}
+	if err = d.Set("gke_namespace", flattenMonitoringGenericServiceGkeNamespace(res["gkeNamespace"], d, config)); err != nil {
+		return fmt.Errorf("Error reading GenericService: %s", err)
+	}
+	if err = d.Set("gke_workload", flattenMonitoringGenericServiceGkeWorkload(res["gkeWorkload"], d, config)); err != nil {
+		return fmt.Errorf("Error reading GenericService: %s", err)
+	}
+	if err = d.Set("gke_service", flattenMonitoringGenericServiceGkeService(res["gkeService"], d, config)); err != nil {
 		return fmt.Errorf("Error reading GenericService: %s", err)
 	}
 
