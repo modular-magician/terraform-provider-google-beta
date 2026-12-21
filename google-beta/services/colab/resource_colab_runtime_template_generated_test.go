@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -34,6 +35,7 @@ import (
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/colab"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/kms"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -263,6 +265,209 @@ resource "google_colab_runtime_template" "runtime-template" {
 `, context)
 }
 
+func TestAccColabRuntimeTemplate_colabRuntimeTemplateGpuPartitionExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"display_name":          "Runtime template GPU partition",
+		"release_name":          "py312",
+		"runtime_template_name": "tf-test-colab-runtime-template" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"display_name":          "Runtime template GPU partition updated",
+		"release_name":          "py311",
+		"runtime_template_name": "tf-test-colab-runtime-template" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckColabRuntimeTemplateDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccColabRuntimeTemplate_colabRuntimeTemplateGpuPartitionExample(context),
+			},
+			{
+				ResourceName:            "google_colab_runtime_template.runtime-template",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_colab_runtime_template.runtime-template",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccColabRuntimeTemplate_colabRuntimeTemplateGpuPartitionUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_colab_runtime_template.runtime-template", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_colab_runtime_template.runtime-template",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_colab_runtime_template.runtime-template",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccColabRuntimeTemplate_colabRuntimeTemplateGpuPartitionExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_colab_runtime_template" "runtime-template" {
+  name                  = "%{runtime_template_name}"
+  display_name          = "%{display_name}"
+  location              = "us-central1"
+  notebook_runtime_type = "USER_DEFINED"
+
+  machine_spec {
+    machine_type       = "a2-highgpu-1g"
+    accelerator_type   = "NVIDIA_TESLA_A100"
+    accelerator_count  = 1
+    gpu_partition_size = "1g.5gb"
+  }
+
+  network_spec {
+    enable_internet_access = true
+  }
+
+  idle_shutdown_config {
+    idle_timeout           = "1800s"
+    idle_shutdown_disabled = false
+  }
+
+  reservation_affinity {
+    consume_reservation_type = "RESERVATION_ANY"
+  }
+
+  software_config {
+    colab_image {
+      release_name = "%{release_name}"
+    }
+  }
+}
+`, context)
+}
+
+func testAccColabRuntimeTemplate_colabRuntimeTemplateGpuPartitionUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_colab_runtime_template" "runtime-template" {
+  name                  = "%{runtime_template_name}"
+  display_name          = "%{display_name}"
+  location              = "us-central1"
+  notebook_runtime_type = "USER_DEFINED"
+
+  machine_spec {
+    machine_type       = "a2-highgpu-1g"
+    accelerator_type   = "NVIDIA_TESLA_A100"
+    accelerator_count  = 1
+    gpu_partition_size = "1g.5gb"
+  }
+
+  network_spec {
+    enable_internet_access = true
+  }
+
+  idle_shutdown_config {
+    idle_timeout           = "1800s"
+    idle_shutdown_disabled = false
+  }
+
+  reservation_affinity {
+    consume_reservation_type = "RESERVATION_ANY"
+  }
+
+  software_config {
+    colab_image {
+      release_name = "%{release_name}"
+    }
+  }
+}
+`, context)
+}
+
+func TestAccColabRuntimeTemplate_colabRuntimeTemplateTpuAndReservationExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"reservation_name":      "tf-test-my-reservation" + randomSuffix,
+		"runtime_template_name": "tf-test-colab-runtime-template" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckColabRuntimeTemplateDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccColabRuntimeTemplate_colabRuntimeTemplateTpuAndReservationExample(context),
+			},
+			{
+				ResourceName:            "google_colab_runtime_template.runtime-template",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_colab_runtime_template.runtime-template",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccColabRuntimeTemplate_colabRuntimeTemplateTpuAndReservationExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_colab_runtime_template" "runtime-template" {
+  name         = "%{runtime_template_name}"
+  display_name = "Runtime template TPU and reservation"
+  location     = "us-central1"
+
+  machine_spec {
+    machine_type = "e2-standard-4"
+    tpu_topology = "2x2x1"
+  }
+
+  network_spec {
+    enable_internet_access = true
+  }
+
+  idle_shutdown_config {
+    idle_shutdown_disabled = true
+  }
+
+  reservation_affinity {
+    consume_reservation_type = "RESERVATION_SPECIFIC"
+    key                      = "compute.googleapis.com/reservation-name"
+    values                   = ["projects/${data.google_project.project.project_id}/zones/us-central1-a/reservations/%{reservation_name}"]
+  }
+}
+`, context)
+}
+
 func testAccCheckColabRuntimeTemplateDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -274,12 +479,19 @@ func testAccCheckColabRuntimeTemplateDestroyProducer(t *testing.T) func(s *terra
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(colab.Product, config)+"projects/{{project}}/locations/{{location}}/notebookRuntimeTemplates/{{name}}")
+			baseUrl := transport_tpg.BaseUrl(colab.Product, config)
+			if strings.Contains(baseUrl, "{{location}}") {
+				regionalVal, err := tpgresource.ReplaceVarsForTest(config, rs, "{{location}}")
+				if err != nil {
+					return err
+				}
+				if regionalVal == "" {
+					return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", baseUrl)
+				}
+			}
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, baseUrl+"projects/{{project}}/locations/{{location}}/notebookRuntimeTemplates/{{name}}")
 			if err != nil {
 				return err
-			}
-			if strings.Contains(url, "{{location}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 			}
 
 			billingProject := ""
