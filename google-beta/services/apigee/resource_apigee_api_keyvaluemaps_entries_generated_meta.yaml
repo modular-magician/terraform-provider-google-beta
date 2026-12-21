@@ -1,0 +1,17 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_apigee_api_keyvaluemaps_entries
+generation_type: mmv1
+source_file: products/apigee/ApiKeyvaluemapsEntries.yaml
+api_service_name: apigee.googleapis.com
+api_version: v1
+api_resource_type_kind: KeyValueEntry
+api_variant_patterns:
+    - organizations/{organization}/apis/{api}/keyvaluemaps/{keyvaluemap}/entries/{entry}
+fields:
+    - field: api_keyvaluemap_id
+      provider_only: true
+    - api_field: name
+    - api_field: value
+    - field: deletion_policy
+      provider_only: true

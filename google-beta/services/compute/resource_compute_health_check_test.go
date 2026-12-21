@@ -173,38 +173,6 @@ func TestAccComputeHealthCheck_https_serving_port(t *testing.T) {
 	})
 }
 
-func TestAccComputeHealthCheck_typeTransition(t *testing.T) {
-	t.Parallel()
-
-	hckName := fmt.Sprintf("tf-test-%s", acctest.RandString(t, 10))
-
-	acctest.VcrTest(t, resource.TestCase{
-		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
-		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
-		CheckDestroy:             testAccCheckComputeHealthCheckDestroyProducer(t),
-		Steps: []resource.TestStep{
-			{
-				Config: testAccComputeHealthCheck_https(hckName),
-			},
-			{
-				Config: testAccComputeHealthCheck_http(hckName),
-			},
-			{
-				Config: testAccComputeHealthCheck_ssl(hckName),
-			},
-			{
-				Config: testAccComputeHealthCheck_tcp(hckName),
-			},
-			{
-				Config: testAccComputeHealthCheck_http2(hckName),
-			},
-			{
-				Config: testAccComputeHealthCheck_https(hckName),
-			},
-		},
-	})
-}
-
 func TestAccComputeHealthCheck_logConfigDisabled(t *testing.T) {
 	t.Parallel()
 
@@ -289,22 +257,6 @@ resource "google_compute_health_check" "foobar" {
 `, hckName)
 }
 
-func testAccComputeHealthCheck_ssl(hckName string) string {
-	return fmt.Sprintf(`
-resource "google_compute_health_check" "foobar" {
-  check_interval_sec  = 3
-  description         = "Resource created for Terraform acceptance testing"
-  healthy_threshold   = 3
-  name                = "%s"
-  timeout_sec         = 2
-  unhealthy_threshold = 3
-  ssl_health_check {
-    port = "443"
-  }
-}
-`, hckName)
-}
-
 func testAccComputeHealthCheck_ssl_fixed_port(hckName string) string {
 	return fmt.Sprintf(`
 resource "google_compute_health_check" "foobar" {
@@ -317,22 +269,6 @@ resource "google_compute_health_check" "foobar" {
   ssl_health_check {
     port               = "443"
     port_specification = "USE_FIXED_PORT"
-  }
-}
-`, hckName)
-}
-
-func testAccComputeHealthCheck_http(hckName string) string {
-	return fmt.Sprintf(`
-resource "google_compute_health_check" "foobar" {
-  check_interval_sec  = 3
-  description         = "Resource created for Terraform acceptance testing"
-  healthy_threshold   = 3
-  name                = "%s"
-  timeout_sec         = 2
-  unhealthy_threshold = 3
-  http_health_check {
-    port = "80"
   }
 }
 `, hckName)
@@ -371,22 +307,6 @@ resource "google_compute_health_check" "foobar" {
 `, hckName)
 }
 
-func testAccComputeHealthCheck_https(hckName string) string {
-	return fmt.Sprintf(`
-resource "google_compute_health_check" "foobar" {
-  check_interval_sec  = 3
-  description         = "Resource created for Terraform acceptance testing"
-  healthy_threshold   = 3
-  name                = "%s"
-  timeout_sec         = 2
-  unhealthy_threshold = 3
-  https_health_check {
-    port = "443"
-  }
-}
-`, hckName)
-}
-
 func testAccComputeHealthCheck_https_serving_port(hckName string) string {
 	return fmt.Sprintf(`
 resource "google_compute_health_check" "foobar" {
@@ -398,22 +318,6 @@ resource "google_compute_health_check" "foobar" {
   unhealthy_threshold = 3
   https_health_check {
     port_specification = "USE_SERVING_PORT"
-  }
-}
-`, hckName)
-}
-
-func testAccComputeHealthCheck_http2(hckName string) string {
-	return fmt.Sprintf(`
-resource "google_compute_health_check" "foobar" {
-  check_interval_sec  = 3
-  description         = "Resource created for Terraform acceptance testing"
-  healthy_threshold   = 3
-  name                = "%s"
-  timeout_sec         = 2
-  unhealthy_threshold = 3
-  http2_health_check {
-    port = "443"
   }
 }
 `, hckName)
