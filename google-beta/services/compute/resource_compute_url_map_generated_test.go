@@ -662,6 +662,27 @@ func TestAccComputeUrlMap_urlMapHeaderBasedRoutingExample(t *testing.T) {
 	context := map[string]interface{}{
 		"default_backend_service_name":   "tf-test-default" + randomSuffix,
 		"health_check_name":              "tf-test-health-check" + randomSuffix,
+		"route_rule_description":         "route rule for service a",
+		"service_a_backend_service_name": "tf-test-service-a" + randomSuffix,
+		"service_b_backend_service_name": "tf-test-service-b" + randomSuffix,
+		"url_map_name":                   "tf-test-urlmap" + randomSuffix,
+		"random_suffix":                  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"default_backend_service_name":   "tf-test-default" + randomSuffix,
+		"health_check_name":              "tf-test-health-check" + randomSuffix,
+		"route_rule_description":         "updated route rule for service a",
+		"service_a_backend_service_name": "tf-test-service-a" + randomSuffix,
+		"service_b_backend_service_name": "tf-test-service-b" + randomSuffix,
+		"url_map_name":                   "tf-test-urlmap" + randomSuffix,
+		"random_suffix":                  randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"default_backend_service_name":   "tf-test-default" + randomSuffix,
+		"health_check_name":              "tf-test-health-check" + randomSuffix,
+		"route_rule_description":         nil,
 		"service_a_backend_service_name": "tf-test-service-a" + randomSuffix,
 		"service_b_backend_service_name": "tf-test-service-b" + randomSuffix,
 		"url_map_name":                   "tf-test-urlmap" + randomSuffix,
@@ -675,6 +696,46 @@ func TestAccComputeUrlMap_urlMapHeaderBasedRoutingExample(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccComputeUrlMap_urlMapHeaderBasedRoutingExample(context),
+			},
+			{
+				ResourceName:            "google_compute_url_map.urlmap",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"default_route_action.0.cache_policy.0.client_ttl.0.nanos", "default_route_action.0.cache_policy.0.default_ttl.0.nanos", "default_route_action.0.cache_policy.0.max_ttl.0.nanos", "default_route_action.0.cache_policy.0.serve_while_stale.0.nanos", "default_service"},
+			},
+			{
+				ResourceName:       "google_compute_url_map.urlmap",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeUrlMap_urlMapHeaderBasedRoutingExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_url_map.urlmap", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_url_map.urlmap",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"default_route_action.0.cache_policy.0.client_ttl.0.nanos", "default_route_action.0.cache_policy.0.default_ttl.0.nanos", "default_route_action.0.cache_policy.0.max_ttl.0.nanos", "default_route_action.0.cache_policy.0.serve_while_stale.0.nanos", "default_service"},
+			},
+			{
+				ResourceName:       "google_compute_url_map.urlmap",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeUrlMap_urlMapHeaderBasedRoutingExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_url_map.urlmap", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_compute_url_map.urlmap",
@@ -709,8 +770,9 @@ resource "google_compute_url_map" "urlmap" {
     default_service = google_compute_backend_service.default.id
 
     route_rules {
-      priority = 1
-      service = google_compute_backend_service.service-a.id
+      priority    = 1
+      description = "%{route_rule_description}"
+      service     = google_compute_backend_service.service-a.id
       match_rules {
         prefix_match = "/"
         ignore_case = true
