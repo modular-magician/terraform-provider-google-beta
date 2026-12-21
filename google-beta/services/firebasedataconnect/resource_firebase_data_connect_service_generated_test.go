@@ -27,12 +27,14 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/firebasedataconnect"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/sql"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -170,6 +172,329 @@ resource "google_firebase_data_connect_service" "default" {
   deletion_policy = "FORCE"
 
   depends_on = [google_project_service.fdc]
+}
+`, context)
+}
+
+func TestAccFirebaseDataConnectService_firebasedataconnectServiceSchemasExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_id":    envvar.GetTestProjectFromEnv(),
+		"database_a":    "tf_test_fdc_db_a" + randomSuffix,
+		"instance_a":    "tf-test-fdc-instance-a" + randomSuffix,
+		"service_id":    "tf-test-example-service" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_id":        envvar.GetTestProjectFromEnv(),
+		"database_a":        "tf_test_fdc_db_a" + randomSuffix,
+		"database_b":        "tf_test_fdc_db_b" + randomSuffix,
+		"instance_a":        "tf-test-fdc-instance-a" + randomSuffix,
+		"instance_b":        "tf-test-fdc-instance-b" + randomSuffix,
+		"pg_schema":         "custom_schema",
+		"schema_migration":  nil,
+		"schema_validation": "NONE",
+		"service_id":        "tf-test-example-service" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"project_id":        envvar.GetTestProjectFromEnv(),
+		"database_a":        "tf_test_fdc_db_a" + randomSuffix,
+		"database_b":        "tf_test_fdc_db_b" + randomSuffix,
+		"instance_a":        "tf-test-fdc-instance-a" + randomSuffix,
+		"instance_b":        "tf-test-fdc-instance-b" + randomSuffix,
+		"pg_schema":         nil,
+		"schema_migration":  nil,
+		"schema_validation": "COMPATIBLE",
+		"service_id":        "tf-test-example-service" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"project_id":        envvar.GetTestProjectFromEnv(),
+		"database_a":        "tf_test_fdc_db_a" + randomSuffix,
+		"database_b":        "tf_test_fdc_db_b" + randomSuffix,
+		"instance_a":        "tf-test-fdc-instance-a" + randomSuffix,
+		"instance_b":        "tf-test-fdc-instance-b" + randomSuffix,
+		"pg_schema":         nil,
+		"schema_migration":  nil,
+		"schema_validation": nil,
+		"service_id":        "tf-test-example-service" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"project_id":        envvar.GetTestProjectFromEnv(),
+		"database_a":        "tf_test_fdc_db_a" + randomSuffix,
+		"database_b":        "tf_test_fdc_db_b" + randomSuffix,
+		"instance_a":        "tf-test-fdc-instance-a" + randomSuffix,
+		"instance_b":        "tf-test-fdc-instance-b" + randomSuffix,
+		"pg_schema":         nil,
+		"schema_migration":  nil,
+		"schema_validation": "STRICT",
+		"service_id":        "tf-test-example-service" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_5 := map[string]interface{}{
+		"project_id":        envvar.GetTestProjectFromEnv(),
+		"database_a":        "tf_test_fdc_db_a" + randomSuffix,
+		"database_b":        "tf_test_fdc_db_b" + randomSuffix,
+		"instance_a":        "tf-test-fdc-instance-a" + randomSuffix,
+		"instance_b":        "tf-test-fdc-instance-b" + randomSuffix,
+		"pg_schema":         nil,
+		"schema_migration":  "MIGRATE_COMPATIBLE",
+		"schema_validation": nil,
+		"service_id":        "tf-test-example-service" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckFirebaseDataConnectServiceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccFirebaseDataConnectService_firebasedataconnectServiceSchemasExample(context),
+			},
+			{
+				ResourceName:            "google_firebase_data_connect_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "deletion_policy", "labels", "location", "service_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_firebase_data_connect_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccFirebaseDataConnectService_firebasedataconnectServiceSchemasUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_firebase_data_connect_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_firebase_data_connect_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "deletion_policy", "labels", "location", "service_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_firebase_data_connect_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccFirebaseDataConnectService_firebasedataconnectServiceSchemasUpdateExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_firebase_data_connect_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_firebase_data_connect_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "deletion_policy", "labels", "location", "service_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_firebase_data_connect_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccFirebaseDataConnectService_firebasedataconnectServiceSchemasUpdateExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_firebase_data_connect_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_firebase_data_connect_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "deletion_policy", "labels", "location", "service_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_firebase_data_connect_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccFirebaseDataConnectService_firebasedataconnectServiceSchemasUpdateExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_firebase_data_connect_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_firebase_data_connect_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "deletion_policy", "labels", "location", "service_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_firebase_data_connect_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccFirebaseDataConnectService_firebasedataconnectServiceSchemasUpdateExample(context_5),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_firebase_data_connect_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_firebase_data_connect_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "deletion_policy", "labels", "location", "service_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_firebase_data_connect_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccFirebaseDataConnectService_firebasedataconnectServiceSchemasExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+# Create a Cloud SQL PostgreSQL instance
+resource "google_sql_database_instance" "instance_a" {
+  project             = "%{project_id}"
+  name                = "%{instance_a}"
+  database_version    = "POSTGRES_15"
+  region              = "us-east1"
+  deletion_protection = false
+
+  settings {
+    tier = "db-f1-micro"
+    database_flags {
+      name  = "cloudsql.iam_authentication"
+      value = "on"
+    }
+  }
+}
+
+# Create a PostgreSQL database
+resource "google_sql_database" "database_a" {
+  project  = "%{project_id}"
+  name     = "%{database_a}"
+  instance = google_sql_database_instance.instance_a.name
+}
+
+# Create a Firebase Data Connect service with a schema datasource
+resource "google_firebase_data_connect_service" "default" {
+  project         = "%{project_id}"
+  location        = "us-east1"
+  service_id      = "%{service_id}"
+  deletion_policy = "FORCE"
+
+  schemas {
+    datasources {
+      postgresql {
+        database         = google_sql_database.database_a.name
+        schema           = "public"
+        schema_migration = "MIGRATE_COMPATIBLE"
+        cloud_sql {
+          instance = "projects/%{project_id}/locations/us-east1/instances/${google_sql_database_instance.instance_a.name}"
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccFirebaseDataConnectService_firebasedataconnectServiceSchemasUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+# First Cloud SQL PostgreSQL instance (retained during switch)
+resource "google_sql_database_instance" "instance_a" {
+  project             = "%{project_id}"
+  name                = "%{instance_a}"
+  database_version    = "POSTGRES_15"
+  region              = "us-east1"
+  deletion_protection = false
+
+  settings {
+    tier = "db-f1-micro"
+    database_flags {
+      name  = "cloudsql.iam_authentication"
+      value = "on"
+    }
+  }
+}
+
+resource "google_sql_database" "database_a" {
+  project  = "%{project_id}"
+  name     = "%{database_a}"
+  instance = google_sql_database_instance.instance_a.name
+}
+
+# Second Cloud SQL PostgreSQL instance for testing in-place updates
+resource "google_sql_database_instance" "instance_b" {
+  project             = "%{project_id}"
+  name                = "%{instance_b}"
+  database_version    = "POSTGRES_15"
+  region              = "us-east1"
+  deletion_protection = false
+
+  settings {
+    tier = "db-f1-micro"
+    database_flags {
+      name  = "cloudsql.iam_authentication"
+      value = "on"
+    }
+  }
+}
+
+resource "google_sql_database" "database_b" {
+  project  = "%{project_id}"
+  name     = "%{database_b}"
+  instance = google_sql_database_instance.instance_b.name
+}
+
+# Update Firebase Data Connect service schema datasource
+resource "google_firebase_data_connect_service" "default" {
+  project         = "%{project_id}"
+  location        = "us-east1"
+  service_id      = "%{service_id}"
+  deletion_policy = "FORCE"
+
+  schemas {
+    datasources {
+      postgresql {
+        database          = google_sql_database.database_b.name
+        schema            = "%{pg_schema}"
+        schema_validation = "%{schema_validation}"
+        schema_migration  = "%{schema_migration}"
+        cloud_sql {
+          instance = "projects/%{project_id}/locations/us-east1/instances/${google_sql_database_instance.instance_b.name}"
+        }
+      }
+    }
+  }
 }
 `, context)
 }

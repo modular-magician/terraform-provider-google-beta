@@ -27,12 +27,14 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/datastream"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/secretmanager"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/sql"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
@@ -78,7 +80,7 @@ func TestAccDatastreamConnectionProfile_datastreamConnectionProfileBasicExample(
 				ResourceName:            "google_datastream_connection_profile.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "postgresql_profile.0.ssl_config.0.server_and_client_verification", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.oracle_asm_config.0.password", "oracle_profile.0.oracle_ssl_config.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
 			},
 			{
 				ResourceName:       "google_datastream_connection_profile.default",
@@ -140,7 +142,7 @@ func TestAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresqlPri
 				ResourceName:            "google_datastream_connection_profile.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "postgresql_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.oracle_asm_config.0.password", "oracle_profile.0.oracle_ssl_config.0.ca_certificate", "postgresql_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
 			},
 			{
 				ResourceName:       "google_datastream_connection_profile.default",
@@ -310,7 +312,7 @@ func TestAccDatastreamConnectionProfile_datastreamConnectionProfileFullExample(t
 				ResourceName:            "google_datastream_connection_profile.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "postgresql_profile.0.ssl_config.0.server_and_client_verification", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.oracle_asm_config.0.password", "oracle_profile.0.oracle_ssl_config.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
 			},
 			{
 				ResourceName:       "google_datastream_connection_profile.default",
@@ -368,7 +370,7 @@ func TestAccDatastreamConnectionProfile_datastreamStreamPostgresqlSslconfigServe
 				ResourceName:            "google_datastream_connection_profile.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "postgresql_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.oracle_asm_config.0.password", "oracle_profile.0.oracle_ssl_config.0.ca_certificate", "postgresql_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
 			},
 			{
 				ResourceName:       "google_datastream_connection_profile.default",
@@ -476,7 +478,7 @@ func TestAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresSecre
 				ResourceName:            "google_datastream_connection_profile.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "postgresql_profile.0.ssl_config.0.server_and_client_verification", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.oracle_asm_config.0.password", "oracle_profile.0.oracle_ssl_config.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
 			},
 			{
 				ResourceName:       "google_datastream_connection_profile.default",
@@ -504,6 +506,997 @@ resource "google_datastream_connection_profile" "default" {
         secret_manager_stored_password = "projects/fake-project/secrets/fake-secret/versions/1"
         database = "fake-database"
     }
+}
+`, context)
+}
+
+func TestAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresqlSslServerVerificationExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"connection_profile_id":       "tf-test-pg-ssl-sv" + randomSuffix,
+		"server_certificate_hostname": nil,
+		"random_suffix":               randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"connection_profile_id":       "tf-test-pg-ssl-sv" + randomSuffix,
+		"server_certificate_hostname": "pg-server.example.com",
+		"random_suffix":               randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"connection_profile_id":       "tf-test-pg-ssl-sv" + randomSuffix,
+		"server_certificate_hostname": "pg-server-updated.example.com",
+		"random_suffix":               randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"connection_profile_id":       "tf-test-pg-ssl-sv" + randomSuffix,
+		"server_certificate_hostname": nil,
+		"random_suffix":               randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDatastreamConnectionProfileDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresqlSslServerVerificationExample(context),
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.oracle_asm_config.0.password", "oracle_profile.0.oracle_ssl_config.0.ca_certificate", "postgresql_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresqlSslServerVerificationExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_datastream_connection_profile.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.oracle_asm_config.0.password", "oracle_profile.0.oracle_ssl_config.0.ca_certificate", "postgresql_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresqlSslServerVerificationExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_datastream_connection_profile.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.oracle_asm_config.0.password", "oracle_profile.0.oracle_ssl_config.0.ca_certificate", "postgresql_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresqlSslServerVerificationExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_datastream_connection_profile.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.oracle_asm_config.0.password", "oracle_profile.0.oracle_ssl_config.0.ca_certificate", "postgresql_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresqlSslServerVerificationExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_datastream_connection_profile" "default" {
+  display_name              = "PostgreSQL SSL server verification"
+  location                  = "us-central1"
+  connection_profile_id     = "%{connection_profile_id}"
+  create_without_validation = true
+
+  postgresql_profile {
+    hostname = "1.1.1.1"
+    port     = 5432
+    username = "user"
+    password = "password"
+    database = "db"
+    ssl_config {
+      server_verification {
+        ca_certificate              = file("../../test-fixtures/cert.pem")
+        server_certificate_hostname = "%{server_certificate_hostname}"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresqlSslServerAndClientVerificationExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"connection_profile_id":       "tf-test-pg-ssl-sacv" + randomSuffix,
+		"server_certificate_hostname": nil,
+		"random_suffix":               randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"connection_profile_id":       "tf-test-pg-ssl-sacv" + randomSuffix,
+		"server_certificate_hostname": "pg-mutual.example.com",
+		"random_suffix":               randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"connection_profile_id":       "tf-test-pg-ssl-sacv" + randomSuffix,
+		"server_certificate_hostname": "pg-mutual-updated.example.com",
+		"random_suffix":               randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"connection_profile_id":       "tf-test-pg-ssl-sacv" + randomSuffix,
+		"server_certificate_hostname": nil,
+		"random_suffix":               randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDatastreamConnectionProfileDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresqlSslServerAndClientVerificationExample(context),
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.oracle_asm_config.0.password", "oracle_profile.0.oracle_ssl_config.0.ca_certificate", "postgresql_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresqlSslServerAndClientVerificationExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_datastream_connection_profile.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.oracle_asm_config.0.password", "oracle_profile.0.oracle_ssl_config.0.ca_certificate", "postgresql_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresqlSslServerAndClientVerificationExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_datastream_connection_profile.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.oracle_asm_config.0.password", "oracle_profile.0.oracle_ssl_config.0.ca_certificate", "postgresql_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresqlSslServerAndClientVerificationExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_datastream_connection_profile.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.oracle_asm_config.0.password", "oracle_profile.0.oracle_ssl_config.0.ca_certificate", "postgresql_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDatastreamConnectionProfile_datastreamConnectionProfilePostgresqlSslServerAndClientVerificationExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_datastream_connection_profile" "default" {
+  display_name              = "PostgreSQL SSL server and client verification"
+  location                  = "us-central1"
+  connection_profile_id     = "%{connection_profile_id}"
+  create_without_validation = true
+
+  postgresql_profile {
+    hostname = "1.1.1.1"
+    port     = 5432
+    username = "user"
+    password = "password"
+    database = "db"
+    ssl_config {
+      server_and_client_verification {
+        client_certificate          = file("../../test-fixtures/cert.pem")
+        client_key                  = file("../../test-fixtures/private-key.pem")
+        ca_certificate              = file("../../test-fixtures/cert.pem")
+        server_certificate_hostname = "%{server_certificate_hostname}"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccDatastreamConnectionProfile_datastreamConnectionProfileWorkdayExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"client_id":                    "my-client-id-1",
+		"client_secret_raw":            nil,
+		"client_secret_raw_wo":         nil,
+		"client_secret_raw_wo_version": nil,
+		"client_secret_version":        "google_secret_manager_secret_version.secret_v1.name",
+		"connection_profile_id":        "tf-test-wd-profile" + randomSuffix,
+		"host":                         "wd3-impl-services1.workday.com",
+		"refresh_token_raw":            nil,
+		"refresh_token_raw_wo":         nil,
+		"refresh_token_raw_wo_version": nil,
+		"refresh_token_version":        "google_secret_manager_secret_version.secret_v1.name",
+		"secret_id":                    "tf-test-wd-secret" + randomSuffix,
+		"tenant":                       "my_tenant_1",
+		"random_suffix":                randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"client_id":                    "my-client-id-2",
+		"client_secret_raw":            nil,
+		"client_secret_raw_wo":         nil,
+		"client_secret_raw_wo_version": nil,
+		"client_secret_version":        "google_secret_manager_secret_version.secret_v2.name",
+		"connection_profile_id":        "tf-test-wd-profile" + randomSuffix,
+		"host":                         "wd5-impl-services1.workday.com",
+		"refresh_token_raw":            nil,
+		"refresh_token_raw_wo":         nil,
+		"refresh_token_raw_wo_version": nil,
+		"refresh_token_version":        "google_secret_manager_secret_version.secret_v2.name",
+		"secret_id":                    "tf-test-wd-secret" + randomSuffix,
+		"tenant":                       "my_tenant_2",
+		"random_suffix":                randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"client_id":                    "my-client-id-2",
+		"client_secret_raw":            "my-client-secret-1",
+		"client_secret_raw_wo":         nil,
+		"client_secret_raw_wo_version": nil,
+		"client_secret_version":        nil,
+		"connection_profile_id":        "tf-test-wd-profile" + randomSuffix,
+		"host":                         "wd5-impl-services1.workday.com",
+		"refresh_token_raw":            "my-refresh-token-1",
+		"refresh_token_raw_wo":         nil,
+		"refresh_token_raw_wo_version": nil,
+		"refresh_token_version":        nil,
+		"secret_id":                    "tf-test-wd-secret" + randomSuffix,
+		"tenant":                       "my_tenant_2",
+		"random_suffix":                randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"client_id":                    "my-client-id-2",
+		"client_secret_raw":            "my-client-secret-2",
+		"client_secret_raw_wo":         nil,
+		"client_secret_raw_wo_version": nil,
+		"client_secret_version":        nil,
+		"connection_profile_id":        "tf-test-wd-profile" + randomSuffix,
+		"host":                         "wd5-impl-services1.workday.com",
+		"refresh_token_raw":            "my-refresh-token-2",
+		"refresh_token_raw_wo":         nil,
+		"refresh_token_raw_wo_version": nil,
+		"refresh_token_version":        nil,
+		"secret_id":                    "tf-test-wd-secret" + randomSuffix,
+		"tenant":                       "my_tenant_2",
+		"random_suffix":                randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"client_id":                    "my-client-id-2",
+		"client_secret_raw":            nil,
+		"client_secret_raw_wo":         "my-wo-client-secret-1",
+		"client_secret_raw_wo_version": 1,
+		"client_secret_version":        nil,
+		"connection_profile_id":        "tf-test-wd-profile" + randomSuffix,
+		"host":                         "wd5-impl-services1.workday.com",
+		"refresh_token_raw":            nil,
+		"refresh_token_raw_wo":         "my-wo-refresh-token-1",
+		"refresh_token_raw_wo_version": 1,
+		"refresh_token_version":        nil,
+		"secret_id":                    "tf-test-wd-secret" + randomSuffix,
+		"tenant":                       "my_tenant_2",
+		"random_suffix":                randomSuffix,
+	}
+
+	context_5 := map[string]interface{}{
+		"client_id":                    "my-client-id-2",
+		"client_secret_raw":            nil,
+		"client_secret_raw_wo":         "my-wo-client-secret-1",
+		"client_secret_raw_wo_version": 1,
+		"client_secret_version":        nil,
+		"connection_profile_id":        "tf-test-wd-profile" + randomSuffix,
+		"host":                         "wd3-impl-services1.workday.com",
+		"refresh_token_raw":            nil,
+		"refresh_token_raw_wo":         "my-wo-refresh-token-1",
+		"refresh_token_raw_wo_version": 1,
+		"refresh_token_version":        nil,
+		"secret_id":                    "tf-test-wd-secret" + randomSuffix,
+		"tenant":                       "my_tenant_2",
+		"random_suffix":                randomSuffix,
+	}
+
+	context_6 := map[string]interface{}{
+		"client_id":                    "my-client-id-2",
+		"client_secret_raw":            nil,
+		"client_secret_raw_wo":         "my-wo-client-secret-2",
+		"client_secret_raw_wo_version": 2,
+		"client_secret_version":        nil,
+		"connection_profile_id":        "tf-test-wd-profile" + randomSuffix,
+		"host":                         "wd3-impl-services1.workday.com",
+		"refresh_token_raw":            nil,
+		"refresh_token_raw_wo":         "my-wo-refresh-token-2",
+		"refresh_token_raw_wo_version": 2,
+		"refresh_token_version":        nil,
+		"secret_id":                    "tf-test-wd-secret" + randomSuffix,
+		"tenant":                       "my_tenant_2",
+		"random_suffix":                randomSuffix,
+	}
+
+	context_7 := map[string]interface{}{
+		"client_id":                    "my-client-id-2",
+		"client_secret_raw":            nil,
+		"client_secret_raw_wo":         nil,
+		"client_secret_raw_wo_version": nil,
+		"client_secret_version":        "google_secret_manager_secret_version.secret_v2.name",
+		"connection_profile_id":        "tf-test-wd-profile" + randomSuffix,
+		"host":                         "wd3-impl-services1.workday.com",
+		"refresh_token_raw":            nil,
+		"refresh_token_raw_wo":         nil,
+		"refresh_token_raw_wo_version": nil,
+		"refresh_token_version":        "google_secret_manager_secret_version.secret_v2.name",
+		"secret_id":                    "tf-test-wd-secret" + randomSuffix,
+		"tenant":                       "my_tenant_2",
+		"random_suffix":                randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDatastreamConnectionProfileDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfileWorkdayExample(context),
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.oracle_asm_config.0.password", "oracle_profile.0.oracle_ssl_config.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfileWorkdayExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_datastream_connection_profile.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.oracle_asm_config.0.password", "oracle_profile.0.oracle_ssl_config.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfileWorkdayExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_datastream_connection_profile.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.oracle_asm_config.0.password", "oracle_profile.0.oracle_ssl_config.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfileWorkdayExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_datastream_connection_profile.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.oracle_asm_config.0.password", "oracle_profile.0.oracle_ssl_config.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfileWorkdayExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_datastream_connection_profile.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.oracle_asm_config.0.password", "oracle_profile.0.oracle_ssl_config.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfileWorkdayExample(context_5),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_datastream_connection_profile.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.oracle_asm_config.0.password", "oracle_profile.0.oracle_ssl_config.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfileWorkdayExample(context_6),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_datastream_connection_profile.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.oracle_asm_config.0.password", "oracle_profile.0.oracle_ssl_config.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfileWorkdayExample(context_7),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_datastream_connection_profile.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.oracle_asm_config.0.password", "oracle_profile.0.oracle_ssl_config.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDatastreamConnectionProfile_datastreamConnectionProfileWorkdayExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_secret" "secret" {
+  secret_id = "%{secret_id}"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_v1" {
+  secret      = google_secret_manager_secret.secret.id
+  secret_data = "my-secret-value-1"
+}
+
+resource "google_secret_manager_secret_version" "secret_v2" {
+  secret      = google_secret_manager_secret.secret.id
+  secret_data = "my-secret-value-2"
+}
+
+resource "google_datastream_connection_profile" "default" {
+  display_name              = "Workday connection profile"
+  location                  = "us-central1"
+  connection_profile_id     = "%{connection_profile_id}"
+  create_without_validation = true
+
+  workday_profile {
+    host   = "%{host}"
+    tenant = "%{tenant}"
+    oauth_refresh_token_credentials {
+      oauth_client_credentials {
+        client_id = "%{client_id}"
+        client_secret {
+          raw_value            = "%{client_secret_raw}"
+          raw_value_wo         = "%{client_secret_raw_wo}"
+          raw_value_wo_version = "%{client_secret_raw_wo_version}"
+          secret_version = %{client_secret_version}
+        }
+      }
+      refresh_token {
+        raw_value            = "%{refresh_token_raw}"
+        raw_value_wo         = "%{refresh_token_raw_wo}"
+        raw_value_wo_version = "%{refresh_token_raw_wo_version}"
+        secret_version = %{refresh_token_version}
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccDatastreamConnectionProfile_datastreamConnectionProfileOracleAsmAndSslExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"connection_profile_id": "tf-test-my-profile" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"connection_profile_id": "tf-test-my-profile" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"connection_profile_id": "tf-test-my-profile" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"connection_profile_id": "tf-test-my-profile" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"connection_profile_id": "tf-test-my-profile" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	context_5 := map[string]interface{}{
+		"connection_profile_id": "tf-test-my-profile" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDatastreamConnectionProfileDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfileOracleAsmAndSslExample(context),
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.oracle_asm_config.0.password", "oracle_profile.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfileOracleAsmAndSslUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_datastream_connection_profile.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.oracle_asm_config.0.password", "oracle_profile.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfileOracleAsmAndSslSwitchSecretExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_datastream_connection_profile.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.oracle_asm_config.0.password", "oracle_profile.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfileOracleAsmAndSslUpdateSecretExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_datastream_connection_profile.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.oracle_asm_config.0.password", "oracle_profile.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfileOracleAsmAndSslUnsetSslExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_datastream_connection_profile.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.oracle_asm_config.0.password", "oracle_profile.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatastreamConnectionProfile_datastreamConnectionProfileOracleAsmAndSslUnsetAsmExample(context_5),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_datastream_connection_profile.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_datastream_connection_profile.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "create_without_validation", "labels", "location", "mongodb_profile.0.password", "mongodb_profile.0.secret_manager_stored_password", "mongodb_profile.0.ssl_config.0.ca_certificate", "mongodb_profile.0.ssl_config.0.client_certificate", "mongodb_profile.0.ssl_config.0.client_key", "mongodb_profile.0.ssl_config.0.secret_manager_stored_client_key", "oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.oracle_asm_config.0.password", "oracle_profile.0.oracle_ssl_config.0.ca_certificate", "oracle_profile.0.password", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate", "postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_key", "postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate", "terraform_labels", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
+			},
+			{
+				ResourceName:       "google_datastream_connection_profile.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDatastreamConnectionProfile_datastreamConnectionProfileOracleAsmAndSslExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_datastream_connection_profile" "default" {
+  display_name              = "Oracle Source With ASM And SSL"
+  location                  = "us-central1"
+  connection_profile_id     = "%{connection_profile_id}"
+  create_without_validation = true
+
+  oracle_profile {
+    hostname         = "10.0.0.1"
+    port             = 1521
+    username         = "oracle-user"
+    password         = "oracle-password"
+    database_service = "ORCL"
+
+    oracle_ssl_config {
+      ca_certificate                        = file("../../test-fixtures/cert.pem")
+      server_certificate_distinguished_name = "CN=db1.example.com,OU=IT,O=Example,C=US"
+    }
+
+    oracle_asm_config {
+      hostname    = "10.0.0.2"
+      port        = 1522
+      username    = "asm-user"
+      password    = "asm-password"
+      asm_service = "+ASM1"
+
+      connection_attributes = {
+        attr1 = "val1"
+      }
+
+      oracle_ssl_config {
+        ca_certificate                        = file("../../test-fixtures/cert.pem")
+        server_certificate_distinguished_name = "CN=asm1.example.com,OU=IT,O=Example,C=US"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDatastreamConnectionProfile_datastreamConnectionProfileOracleAsmAndSslUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_datastream_connection_profile" "default" {
+  display_name              = "Oracle Source With ASM And SSL"
+  location                  = "us-central1"
+  connection_profile_id     = "%{connection_profile_id}"
+  create_without_validation = true
+
+  oracle_profile {
+    hostname         = "10.0.0.1"
+    port             = 1521
+    username         = "oracle-user"
+    password         = "oracle-password"
+    database_service = "ORCL"
+
+    oracle_ssl_config {
+      ca_certificate                        = file("test-fixtures/ca-cert-2.pem")
+      server_certificate_distinguished_name = "CN=db2.example.com,OU=IT,O=Example,C=US"
+    }
+
+    oracle_asm_config {
+      hostname    = "10.0.0.3"
+      port        = 1523
+      username    = "asm-user-updated"
+      password    = "asm-password-updated"
+      asm_service = "+ASM2"
+
+      connection_attributes = {
+        attr1 = "val2"
+        attr2 = "val3"
+      }
+
+      oracle_ssl_config {
+        ca_certificate                        = file("test-fixtures/ca-cert-2.pem")
+        server_certificate_distinguished_name = "CN=asm2.example.com,OU=IT,O=Example,C=US"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDatastreamConnectionProfile_datastreamConnectionProfileOracleAsmAndSslSwitchSecretExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_datastream_connection_profile" "default" {
+  display_name              = "Oracle Source With ASM And SSL"
+  location                  = "us-central1"
+  connection_profile_id     = "%{connection_profile_id}"
+  create_without_validation = true
+
+  oracle_profile {
+    hostname         = "10.0.0.1"
+    port             = 1521
+    username         = "oracle-user"
+    password         = "oracle-password"
+    database_service = "ORCL"
+
+    oracle_ssl_config {
+      server_certificate_distinguished_name = "CN=db2.example.com,OU=IT,O=Example,C=US"
+    }
+
+    oracle_asm_config {
+      hostname                       = "10.0.0.3"
+      port                           = 1523
+      username                       = "asm-user-updated"
+      secret_manager_stored_password = "projects/fake-project/secrets/fake-secret/versions/1"
+      asm_service                    = "+ASM2"
+
+      oracle_ssl_config {
+        server_certificate_distinguished_name = "CN=asm2.example.com,OU=IT,O=Example,C=US"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDatastreamConnectionProfile_datastreamConnectionProfileOracleAsmAndSslUpdateSecretExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_datastream_connection_profile" "default" {
+  display_name              = "Oracle Source With ASM And SSL"
+  location                  = "us-central1"
+  connection_profile_id     = "%{connection_profile_id}"
+  create_without_validation = true
+
+  oracle_profile {
+    hostname         = "10.0.0.1"
+    port             = 1521
+    username         = "oracle-user"
+    password         = "oracle-password"
+    database_service = "ORCL"
+
+    oracle_ssl_config {
+      ca_certificate = file("../../test-fixtures/cert.pem")
+    }
+
+    oracle_asm_config {
+      hostname                       = "10.0.0.3"
+      port                           = 1523
+      username                       = "asm-user-updated"
+      secret_manager_stored_password = "projects/fake-project/secrets/fake-secret/versions/2"
+      asm_service                    = "+ASM2"
+
+      oracle_ssl_config {
+        ca_certificate = file("../../test-fixtures/cert.pem")
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDatastreamConnectionProfile_datastreamConnectionProfileOracleAsmAndSslUnsetSslExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_datastream_connection_profile" "default" {
+  display_name              = "Oracle Source With ASM And SSL"
+  location                  = "us-central1"
+  connection_profile_id     = "%{connection_profile_id}"
+  create_without_validation = true
+
+  oracle_profile {
+    hostname         = "10.0.0.1"
+    port             = 1521
+    username         = "oracle-user"
+    password         = "oracle-password"
+    database_service = "ORCL"
+
+    oracle_asm_config {
+      hostname    = "10.0.0.3"
+      port        = 1523
+      username    = "asm-user-updated"
+      password    = "asm-password-updated"
+      asm_service = "+ASM2"
+    }
+  }
+}
+`, context)
+}
+
+func testAccDatastreamConnectionProfile_datastreamConnectionProfileOracleAsmAndSslUnsetAsmExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_datastream_connection_profile" "default" {
+  display_name              = "Oracle Source With ASM And SSL"
+  location                  = "us-central1"
+  connection_profile_id     = "%{connection_profile_id}"
+  create_without_validation = true
+
+  oracle_profile {
+    hostname         = "10.0.0.1"
+    port             = 1521
+    username         = "oracle-user"
+    password         = "oracle-password"
+    database_service = "ORCL"
+  }
 }
 `, context)
 }

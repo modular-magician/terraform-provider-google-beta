@@ -42,6 +42,8 @@ func init() {
 	s.Dependencies = []string{
 		"google_vmwareengine_private_cloud",
 		"google_vmwareengine_network_policy",
+		"google_vmwareengine_private_connection",
+		"google_vmwareengine_network_peering",
 	}
 
 	// Register the sweeper
@@ -62,13 +64,15 @@ func listAndActionVmwareengineNetwork(action sweeper.ResourceAction) error {
 	t := &testing.T{}
 	billingId := envvar.GetTestBillingAccountFromEnv(t)
 	// Build URL substitution maps individually to ensure proper formatting
-	intermediateValues := make([]map[string]string, 3)
+	intermediateValues := make([]map[string]string, 4)
 	intermediateValues[0] = map[string]string{}
 	intermediateValues[0]["region"] = "global"
 	intermediateValues[1] = map[string]string{}
-	intermediateValues[1]["region"] = "southamerica-west1"
+	intermediateValues[1]["region"] = "us-central1"
 	intermediateValues[2] = map[string]string{}
-	intermediateValues[2]["region"] = "me-west1"
+	intermediateValues[2]["region"] = "southamerica-west1"
+	intermediateValues[3] = map[string]string{}
+	intermediateValues[3]["region"] = "me-west1"
 
 	// Create configs from intermediate values
 	for _, values := range intermediateValues {

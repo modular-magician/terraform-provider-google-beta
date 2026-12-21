@@ -286,6 +286,18 @@ The following arguments are supported:
   Configuration for Managed Connection Pool.
   Structure is [documented below](#nested_connection_pool_config).
 
+* `data_api_access` -
+  (Optional)
+  Controls whether the Data API is enabled for this instance.
+  When enabled, this allows authorized users to connect to the instance
+  from the public internet using the `executeSql` API, even for private IP
+  instances.
+  If this is not specified, the data API is enabled by default for Google
+  internal services like AlloyDB Studio. Disable it explicitly to disallow
+  Google internal services as well.
+  Default value is `DEFAULT_DATA_API_ENABLED_FOR_GOOGLE_CLOUD_SERVICES`.
+  Possible values are: `DEFAULT_DATA_API_ENABLED_FOR_GOOGLE_CLOUD_SERVICES`, `DISABLED`, `ENABLED`.
+
 * `deletion_policy` - (Optional) Whether Terraform will be prevented from destroying the resource. Defaults to DELETE.
 	When a 'terraform destroy' or 'terraform apply' would delete the resource,
 	the command will fail if this field is set to "PREVENT" in Terraform state.
@@ -489,6 +501,12 @@ The following arguments are supported:
   SSL mode. Specifies client-server SSL/TLS connection behavior.
   Possible values are: `ENCRYPTED_ONLY`, `ALLOW_UNENCRYPTED_AND_ENCRYPTED`.
 
+* `ca_source` -
+  (Optional)
+  Certificate Authority (CA) source. Only CA_SOURCE_MANAGED is supported currently, and is the default value.
+  Default value is `CA_SOURCE_MANAGED`.
+  Possible values are: `CA_SOURCE_MANAGED`.
+
 <a name="nested_psc_instance_config"></a>The `psc_instance_config` block supports:
 
 * `service_attachment_link` -
@@ -652,6 +670,26 @@ The following arguments are supported:
 * `pooler_count` -
   (Output)
   The number of running poolers per instance.
+
+* `authproxy_pooler_count` -
+  (Output)
+  The number of running AuthProxy poolers per instance.
+
+* `pooler_scaling_type` -
+  (Optional)
+  The scaling type of the regular pooler.
+  If set to `POOLER_MACHINE_SIZED`, the number of poolers will be automatically determined by the service based on the VM size.
+  `POOLER_NONE` is disallowed for regular connection pool when connection pooling is enabled.
+  `POOLER_MANUAL_OVERRIDE` keeps the pooler count unchanged no matter the machine size; this value can only be set manually by an internal user.
+  Possible values are: `POOLER_NONE`, `POOLER_MACHINE_SIZED`, `POOLER_MANUAL_OVERRIDE`.
+
+* `authproxy_pooler_scaling_type` -
+  (Optional)
+  The scaling type of the AuthProxy pooler.
+  If set to `POOLER_MACHINE_SIZED`, the number of poolers will be automatically determined by the service based on the VM size.
+  `POOLER_NONE` can be used to disable AuthProxy pooler.
+  `POOLER_MANUAL_OVERRIDE` keeps the pooler count unchanged no matter the machine size; this value can only be set manually by an internal user.
+  Possible values are: `POOLER_NONE`, `POOLER_MACHINE_SIZED`, `POOLER_MANUAL_OVERRIDE`.
 
 * `flags` -
   (Optional)
