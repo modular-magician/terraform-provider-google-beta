@@ -27,11 +27,14 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/spanner"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/tags"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -76,7 +79,7 @@ func TestAccSpannerInstance_spannerInstanceBasicExample(t *testing.T) {
 				ResourceName:            "google_spanner_instance.example",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"config", "labels", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"config", "labels", "tags", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_spanner_instance.example",
@@ -125,7 +128,7 @@ func TestAccSpannerInstance_spannerInstanceProcessingUnitsExample(t *testing.T) 
 				ResourceName:            "google_spanner_instance.example",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"config", "labels", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"config", "labels", "tags", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_spanner_instance.example",
@@ -172,7 +175,7 @@ func TestAccSpannerInstance_spannerInstanceMultiRegionalExample(t *testing.T) {
 				ResourceName:            "google_spanner_instance.example",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"config", "labels", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"config", "labels", "tags", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_spanner_instance.example",
@@ -193,6 +196,203 @@ resource "google_spanner_instance" "example" {
   labels = {
     "foo" = "bar"
   }
+}
+`, context)
+}
+
+func TestAccSpannerInstance_spannerInstanceFreeInstanceExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":          envvar.GetTestOrgFromEnv(t),
+		"expire_behavior": "FREE_TO_PROVISIONED",
+		"instance_name":   "tf-test-free-inst" + randomSuffix,
+		"project_id":      "tf-test-spanner-fi" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":          envvar.GetTestOrgFromEnv(t),
+		"expire_behavior": "REMOVE_AFTER_GRACE_PERIOD",
+		"instance_name":   "tf-test-free-inst" + randomSuffix,
+		"project_id":      "tf-test-spanner-fi" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		CheckDestroy: testAccCheckSpannerInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSpannerInstance_spannerInstanceFreeInstanceExample(context),
+			},
+			{
+				ResourceName:            "google_spanner_instance.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"config", "labels", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_spanner_instance.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSpannerInstance_spannerInstanceFreeInstanceExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_spanner_instance.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_spanner_instance.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"config", "labels", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_spanner_instance.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSpannerInstance_spannerInstanceFreeInstanceExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "%{project_id}"
+  name            = "%{project_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
+
+resource "time_sleep" "wait_60_seconds" {
+  create_duration = "60s"
+  depends_on      = [google_project.project]
+}
+
+resource "google_project_service" "spanner" {
+  project    = google_project.project.project_id
+  service    = "spanner.googleapis.com"
+  depends_on = [time_sleep.wait_60_seconds]
+}
+
+resource "google_spanner_instance" "example" {
+  project       = google_project.project.project_id
+  name          = "%{instance_name}"
+  config        = "regional-us-central1"
+  display_name  = "%{instance_name}"
+  instance_type = "FREE_INSTANCE"
+  free_instance_metadata {
+    expire_behavior = "%{expire_behavior}"
+  }
+  depends_on = [google_project_service.spanner]
+}
+`, context)
+}
+
+func TestAccSpannerInstance_spannerInstanceTagsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"display_name":  "Spanner Tags Instance",
+		"instance_name": "tf-test-tags-inst" + randomSuffix,
+		"tag_key":       tags.BootstrapSharedTestProjectTagKey(t, "spanner-instance-tagkey", nil),
+		"tag_value":     tags.BootstrapSharedTestProjectTagValue(t, "spanner-instance-tagvalue", tags.BootstrapSharedTestProjectTagKey(t, "spanner-instance-tagkey", nil)),
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"display_name":  "Spanner Tags Updated",
+		"instance_name": "tf-test-tags-inst" + randomSuffix,
+		"tag_key":       tags.BootstrapSharedTestProjectTagKey(t, "spanner-instance-tagkey", nil),
+		"tag_value":     tags.BootstrapSharedTestProjectTagValue(t, "spanner-instance-tagvalue", tags.BootstrapSharedTestProjectTagKey(t, "spanner-instance-tagkey", nil)),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSpannerInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSpannerInstance_spannerInstanceTagsExample(context),
+			},
+			{
+				ResourceName:            "google_spanner_instance.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"config", "labels", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_spanner_instance.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSpannerInstance_spannerInstanceTagsExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_spanner_instance.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_spanner_instance.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"config", "labels", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_spanner_instance.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSpannerInstance_spannerInstanceTagsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_spanner_instance" "example" {
+  name             = "%{instance_name}"
+  config           = "regional-us-central1"
+  display_name     = "%{display_name}"
+  processing_units = 100
+  edition          = "ENTERPRISE"
+  tags = {
+    (data.google_tags_tag_key.tag_key.namespaced_name) = data.google_tags_tag_value.tag_value.short_name
+  }
+}
+
+data "google_project" "project" {}
+
+data "google_tags_tag_key" "tag_key" {
+  parent     = data.google_project.project.id
+  short_name = "%{tag_key}"
+}
+
+data "google_tags_tag_value" "tag_value" {
+  parent     = data.google_tags_tag_key.tag_key.id
+  short_name = "%{tag_value}"
 }
 `, context)
 }
