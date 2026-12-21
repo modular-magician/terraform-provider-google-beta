@@ -66,7 +66,7 @@ func TestAccComputeRegionNetworkEndpointGroup_regionNetworkEndpointGroupFunction
 	context := map[string]interface{}{
 		"bucket_name":   "tf-test-cloudfunctions-function-example-bucket" + randomSuffix,
 		"neg_name":      "tf-test-function-neg" + randomSuffix,
-		"zip_path":      acctest.CreateZIPArchiveForCloudFunctionSource(t, "./test-fixtures/http_trigger.js"),
+		"zip_path":      acctest.CreateZIPArchiveForCloudFunctionSource(t, "../../test-fixtures/http_trigger.js"),
 		"random_suffix": randomSuffix,
 	}
 
@@ -82,7 +82,7 @@ func TestAccComputeRegionNetworkEndpointGroup_regionNetworkEndpointGroupFunction
 				ResourceName:            "google_compute_region_network_endpoint_group.function_neg",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"network", "psc_data.0.producer_port", "region", "subnetwork"},
+				ImportStateVerifyIgnore: []string{"annotations", "network", "psc_data.0.producer_port", "region", "subnetwork"},
 			},
 			{
 				ResourceName:       "google_compute_region_network_endpoint_group.function_neg",
@@ -154,7 +154,7 @@ func TestAccComputeRegionNetworkEndpointGroup_regionNetworkEndpointGroupCloudrun
 				ResourceName:            "google_compute_region_network_endpoint_group.cloudrun_neg",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"network", "psc_data.0.producer_port", "region", "subnetwork"},
+				ImportStateVerifyIgnore: []string{"annotations", "network", "psc_data.0.producer_port", "region", "subnetwork"},
 			},
 			{
 				ResourceName:       "google_compute_region_network_endpoint_group.cloudrun_neg",
@@ -220,7 +220,7 @@ func TestAccComputeRegionNetworkEndpointGroup_regionNetworkEndpointGroupAppengin
 				ResourceName:            "google_compute_region_network_endpoint_group.appengine_neg",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"network", "psc_data.0.producer_port", "region", "subnetwork"},
+				ImportStateVerifyIgnore: []string{"annotations", "network", "psc_data.0.producer_port", "region", "subnetwork"},
 			},
 			{
 				ResourceName:       "google_compute_region_network_endpoint_group.appengine_neg",
@@ -307,7 +307,7 @@ resource "google_storage_bucket" "appengine_neg" {
 resource "google_storage_bucket_object" "appengine_neg" {
   name   = "hello-world.zip"
   bucket = google_storage_bucket.appengine_neg.name
-  source = "./test-fixtures/hello-world.zip"
+  source = "../../test-fixtures/hello-world.zip"
 }
 `, context)
 }
@@ -334,7 +334,7 @@ func TestAccComputeRegionNetworkEndpointGroup_regionNetworkEndpointGroupAppengin
 				ResourceName:            "google_compute_region_network_endpoint_group.appengine_neg",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"network", "psc_data.0.producer_port", "region", "subnetwork"},
+				ImportStateVerifyIgnore: []string{"annotations", "network", "psc_data.0.producer_port", "region", "subnetwork"},
 			},
 			{
 				ResourceName:       "google_compute_region_network_endpoint_group.appengine_neg",
@@ -381,7 +381,7 @@ func TestAccComputeRegionNetworkEndpointGroup_regionNetworkEndpointGroupPscExamp
 				ResourceName:            "google_compute_region_network_endpoint_group.psc_neg",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"network", "psc_data.0.producer_port", "region", "subnetwork"},
+				ImportStateVerifyIgnore: []string{"annotations", "network", "psc_data.0.producer_port", "region", "subnetwork"},
 			},
 			{
 				ResourceName:       "google_compute_region_network_endpoint_group.psc_neg",
@@ -434,7 +434,7 @@ func TestAccComputeRegionNetworkEndpointGroup_regionNetworkEndpointGroupPscServi
 				ResourceName:            "google_compute_region_network_endpoint_group.psc_neg_service_attachment",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"network", "psc_data.0.producer_port", "region", "subnetwork"},
+				ImportStateVerifyIgnore: []string{"annotations", "network", "psc_data.0.producer_port", "region", "subnetwork"},
 			},
 			{
 				ResourceName:       "google_compute_region_network_endpoint_group.psc_neg_service_attachment",
@@ -542,7 +542,7 @@ func TestAccComputeRegionNetworkEndpointGroup_regionNetworkEndpointGroupInternet
 				ResourceName:            "google_compute_region_network_endpoint_group.region_network_endpoint_group_internet_ip_port",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"network", "psc_data.0.producer_port", "region", "subnetwork"},
+				ImportStateVerifyIgnore: []string{"annotations", "network", "psc_data.0.producer_port", "region", "subnetwork"},
 			},
 			{
 				ResourceName:       "google_compute_region_network_endpoint_group.region_network_endpoint_group_internet_ip_port",
@@ -562,6 +562,10 @@ resource "google_compute_region_network_endpoint_group" "region_network_endpoint
   network               = google_compute_network.default.id
 
   network_endpoint_type = "INTERNET_IP_PORT"
+  default_port          = 80
+  annotations = {
+    "example-key" = "example-value"
+  }
 }
 
 resource "google_compute_network" "default" {
@@ -593,7 +597,7 @@ func TestAccComputeRegionNetworkEndpointGroup_regionNetworkEndpointGroupInternet
 				ResourceName:            "google_compute_region_network_endpoint_group.region_network_endpoint_group_internet_fqdn_port",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"network", "psc_data.0.producer_port", "region", "subnetwork"},
+				ImportStateVerifyIgnore: []string{"annotations", "network", "psc_data.0.producer_port", "region", "subnetwork"},
 			},
 			{
 				ResourceName:       "google_compute_region_network_endpoint_group.region_network_endpoint_group_internet_fqdn_port",
@@ -645,7 +649,7 @@ func TestAccComputeRegionNetworkEndpointGroup_regionNetworkEndpointGroupPortmapE
 				ResourceName:            "google_compute_region_network_endpoint_group.region_network_endpoint_group_portmap",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"network", "psc_data.0.producer_port", "region", "subnetwork"},
+				ImportStateVerifyIgnore: []string{"annotations", "network", "psc_data.0.producer_port", "region", "subnetwork"},
 			},
 			{
 				ResourceName:       "google_compute_region_network_endpoint_group.region_network_endpoint_group_portmap",
