@@ -34,6 +34,8 @@ import (
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/bigquery"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/bigqueryconnection"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/cloudfunctions2"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/storage"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -353,6 +355,104 @@ resource "google_bigquery_routine" "sproc" {
 `, context)
 }
 
+func TestAccBigQueryRoutine_bigqueryRoutineAggregateFunctionExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"dataset_id":      "tf_test_dataset_id" + randomSuffix,
+		"definition_body": "SUM(x) + y",
+		"is_aggregate":    false,
+		"routine_id":      "tf_test_routine_id" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"dataset_id":      "tf_test_dataset_id" + randomSuffix,
+		"definition_body": "SUM(x) + SUM(y)",
+		"is_aggregate":    true,
+		"routine_id":      "tf_test_routine_id" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"dataset_id":      "tf_test_dataset_id" + randomSuffix,
+		"definition_body": "SUM(x) + SUM(y)",
+		"is_aggregate":    nil,
+		"routine_id":      "tf_test_routine_id" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigQueryRoutineDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigQueryRoutine_bigqueryRoutineAggregateFunctionExample(context),
+			},
+			{
+				ResourceName:      "google_bigquery_routine.aggregate_function",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccBigQueryRoutine_bigqueryRoutineAggregateFunctionExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_routine.aggregate_function", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_bigquery_routine.aggregate_function",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccBigQueryRoutine_bigqueryRoutineAggregateFunctionExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_routine.aggregate_function", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_bigquery_routine.aggregate_function",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func testAccBigQueryRoutine_bigqueryRoutineAggregateFunctionExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "test" {
+  dataset_id = "%{dataset_id}"
+}
+
+resource "google_bigquery_routine" "aggregate_function" {
+  dataset_id      = google_bigquery_dataset.test.dataset_id
+  routine_id      = "%{routine_id}"
+  routine_type    = "AGGREGATE_FUNCTION"
+  language        = "SQL"
+  definition_body = "%{definition_body}"
+  arguments {
+    name      = "x"
+    data_type = "{\"typeKind\" :  \"INT64\"}"
+  }
+  arguments {
+    name         = "y"
+    data_type    = "{\"typeKind\" :  \"INT64\"}"
+    is_aggregate = %{is_aggregate}
+  }
+  return_type = "{\"typeKind\" :  \"INT64\"}"
+}
+`, context)
+}
+
 func TestAccBigQueryRoutine_bigqueryRoutinePysparkExample(t *testing.T) {
 	t.Parallel()
 
@@ -611,7 +711,7 @@ func TestAccBigQueryRoutine_bigqueryRoutinePythonFunctionExample(t *testing.T) {
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
-		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
 		CheckDestroy:             testAccCheckBigQueryRoutineDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
@@ -629,12 +729,10 @@ func TestAccBigQueryRoutine_bigqueryRoutinePythonFunctionExample(t *testing.T) {
 func testAccBigQueryRoutine_bigqueryRoutinePythonFunctionExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_bigquery_dataset" "test" {
-  provider = google-beta
   dataset_id = "%{dataset_id}"
 }
 
 resource "google_bigquery_routine" "python_function" {
-  provider = google-beta
   dataset_id = google_bigquery_dataset.test.dataset_id
   routine_id = "%{routine_id}"
   routine_type = "SCALAR_FUNCTION"
@@ -662,6 +760,697 @@ resource "google_bigquery_routine" "python_function" {
     container_request_concurrency = "1"
   }
 
+}
+`, context)
+}
+
+func TestAccBigQueryRoutine_bigqueryRoutineSparkJarUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"connection_id": "tf_test_connection_id" + randomSuffix,
+		"dataset_id":    "tf_test_dataset_id" + randomSuffix,
+		"routine_id":    "tf_test_routine_id" + randomSuffix,
+		"strict_mode":   false,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"connection_updated_id": "tf_test_connection_updated_id" + randomSuffix,
+		"dataset_id":            "tf_test_dataset_id" + randomSuffix,
+		"routine_id":            "tf_test_routine_id" + randomSuffix,
+		"strict_mode":           true,
+		"random_suffix":         randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"connection_updated_id": "tf_test_connection_updated_id" + randomSuffix,
+		"dataset_id":            "tf_test_dataset_id" + randomSuffix,
+		"routine_id":            "tf_test_routine_id" + randomSuffix,
+		"strict_mode":           nil,
+		"random_suffix":         randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigQueryRoutineDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigQueryRoutine_bigqueryRoutineSparkJarInitialExample(context),
+			},
+			{
+				ResourceName:      "google_bigquery_routine.spark_jar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccBigQueryRoutine_bigqueryRoutineSparkJarUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_routine.spark_jar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_bigquery_routine.spark_jar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccBigQueryRoutine_bigqueryRoutineSparkJarUpdateExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_routine.spark_jar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_bigquery_routine.spark_jar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func testAccBigQueryRoutine_bigqueryRoutineSparkJarInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "test" {
+  dataset_id = "%{dataset_id}"
+}
+
+resource "google_bigquery_connection" "test" {
+  connection_id = "%{connection_id}"
+  location      = "US"
+  spark {}
+}
+
+resource "google_bigquery_routine" "spark_jar" {
+  dataset_id      = google_bigquery_dataset.test.dataset_id
+  routine_id      = "%{routine_id}"
+  routine_type    = "PROCEDURE"
+  language        = "SCALA"
+  definition_body = ""
+  strict_mode     = %{strict_mode}
+  spark_options {
+    connection      = google_bigquery_connection.test.name
+    runtime_version = "2.0"
+    main_class      = "com.google.test.jar.MainClass"
+    jar_uris        = ["gs://test-bucket/testjar_spark_spark3.jar"]
+  }
+}
+`, context)
+}
+
+func testAccBigQueryRoutine_bigqueryRoutineSparkJarUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "test" {
+  dataset_id = "%{dataset_id}"
+}
+
+resource "google_bigquery_connection" "test_updated" {
+  connection_id = "%{connection_updated_id}"
+  location      = "US"
+  spark {}
+}
+
+resource "google_bigquery_routine" "spark_jar" {
+  dataset_id      = google_bigquery_dataset.test.dataset_id
+  routine_id      = "%{routine_id}"
+  routine_type    = "PROCEDURE"
+  language        = "SCALA"
+  definition_body = ""
+  strict_mode     = %{strict_mode}
+  spark_options {
+    connection      = google_bigquery_connection.test_updated.name
+    runtime_version = "2.1"
+    container_image = "gcr.io/my-project-id/my-spark-image:latest"
+    main_class      = "com.google.test.jar.MainClassUpdated"
+    jar_uris        = ["gs://test-bucket/uberjar_spark_spark3_updated.jar"]
+    properties = {
+      "spark.dataproc.scaling.version"            = "2",
+      "spark.reducer.fetchMigratedShuffle.enabled" = "true",
+    }
+  }
+}
+`, context)
+}
+
+func TestAccBigQueryRoutine_bigqueryRoutineRemoteFunctionUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":   randomSuffix + "-gcf-source",
+		"connection_id": "tf_test_connection_id" + randomSuffix,
+		"dataset_id":    "tf_test_dataset_id" + randomSuffix,
+		"routine_id":    "tf_test_routine_id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"bucket_name":    randomSuffix + "-gcf-source",
+		"connection2_id": "tf_test_connection2_id" + randomSuffix,
+		"dataset_id":     "tf_test_dataset_id" + randomSuffix,
+		"routine_id":     "tf_test_routine_id" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigQueryRoutineDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigQueryRoutine_bigqueryRoutineRemoteFunctionTestExample(context),
+			},
+			{
+				ResourceName:      "google_bigquery_routine.remote_function_routine",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccBigQueryRoutine_bigqueryRoutineRemoteFunctionTestUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_routine.remote_function_routine", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_bigquery_routine.remote_function_routine",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func testAccBigQueryRoutine_bigqueryRoutineRemoteFunctionTestExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "default" {
+  name                        = "%{bucket_name}"
+  location                    = "US"
+  uniform_bucket_level_access = true
+}
+
+resource "google_storage_bucket_object" "object" {
+  name   = "function-source.zip"
+  bucket = google_storage_bucket.default.name
+  source = "../../test-fixtures/function-source.zip"
+}
+
+resource "google_cloudfunctions2_function" "default" {
+  name        = "function-v2-0"
+  location    = "us-central1"
+  description = "a new function"
+
+  build_config {
+    runtime     = "nodejs24"
+    entry_point = "helloHttp"
+    source {
+      storage_source {
+        bucket = google_storage_bucket.default.name
+        object = google_storage_bucket_object.object.name
+      }
+    }
+  }
+
+  service_config {
+    max_instance_count = 1
+    available_memory   = "256M"
+    timeout_seconds    = 60
+  }
+}
+
+resource "google_bigquery_connection" "test" {
+  connection_id = "%{connection_id}"
+  location      = "US"
+  cloud_resource {}
+}
+
+resource "google_bigquery_dataset" "test" {
+  dataset_id = "%{dataset_id}"
+}
+
+resource "google_bigquery_routine" "remote_function_routine" {
+  dataset_id      = google_bigquery_dataset.test.dataset_id
+  routine_id      = "%{routine_id}"
+  routine_type    = "SCALAR_FUNCTION"
+  definition_body = ""
+
+  return_type = "{\"typeKind\" :  \"STRING\"}"
+
+  remote_function_options {
+    endpoint          = google_cloudfunctions2_function.default.service_config[0].uri
+    connection        = google_bigquery_connection.test.name
+    max_batching_rows = "10"
+    user_defined_context = {
+      "z" = "1.5",
+    }
+  }
+}
+`, context)
+}
+
+func testAccBigQueryRoutine_bigqueryRoutineRemoteFunctionTestUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "default" {
+  name                        = "%{bucket_name}"
+  location                    = "US"
+  uniform_bucket_level_access = true
+}
+
+resource "google_storage_bucket_object" "object" {
+  name   = "function-source.zip"
+  bucket = google_storage_bucket.default.name
+  source = "../../test-fixtures/function-source.zip"
+}
+
+resource "google_cloudfunctions2_function" "default2" {
+  name        = "function-v2-1"
+  location    = "us-central1"
+  description = "a new new function"
+
+  build_config {
+    runtime     = "nodejs24"
+    entry_point = "helloHttp"
+    source {
+      storage_source {
+        bucket = google_storage_bucket.default.name
+        object = google_storage_bucket_object.object.name
+      }
+    }
+  }
+
+  service_config {
+    max_instance_count = 1
+    available_memory   = "256M"
+    timeout_seconds    = 60
+  }
+}
+
+resource "google_bigquery_connection" "test2" {
+  connection_id = "%{connection2_id}"
+  location      = "US"
+  cloud_resource {}
+}
+
+resource "google_bigquery_dataset" "test" {
+  dataset_id = "%{dataset_id}"
+}
+
+resource "google_bigquery_routine" "remote_function_routine" {
+  dataset_id      = google_bigquery_dataset.test.dataset_id
+  routine_id      = "%{routine_id}"
+  routine_type    = "SCALAR_FUNCTION"
+  definition_body = ""
+
+  return_type = "{\"typeKind\" :  \"STRING\"}"
+
+  remote_function_options {
+    endpoint          = google_cloudfunctions2_function.default2.service_config[0].uri
+    connection        = google_bigquery_connection.test2.name
+    max_batching_rows = "5"
+    user_defined_context = {
+      "z" = "1.2",
+      "w" = "test",
+    }
+  }
+}
+`, context)
+}
+
+func TestAccBigQueryRoutine_bigqueryRoutinePythonFunctionUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":   "tf-test-bucket-" + randomSuffix,
+		"connection_id": "tf_test_connection_id" + randomSuffix,
+		"dataset_id":    "tf_test_dataset_id" + randomSuffix,
+		"routine_id":    "tf_test_routine_id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"bucket_name":   "tf-test-bucket-" + randomSuffix,
+		"connection_id": "tf_test_connection_id" + randomSuffix,
+		"dataset_id":    "tf_test_dataset_id" + randomSuffix,
+		"routine_id":    "tf_test_routine_id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"bucket_name":   "tf-test-bucket-" + randomSuffix,
+		"connection_id": "tf_test_connection_id" + randomSuffix,
+		"dataset_id":    "tf_test_dataset_id" + randomSuffix,
+		"routine_id":    "tf_test_routine_id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		CheckDestroy: testAccCheckBigQueryRoutineDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigQueryRoutine_bigqueryRoutinePythonFunctionInitialExample(context),
+			},
+			{
+				ResourceName:      "google_bigquery_routine.python_function",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccBigQueryRoutine_bigqueryRoutinePythonFunctionUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_routine.python_function", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_bigquery_routine.python_function",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccBigQueryRoutine_bigqueryRoutinePythonFunctionUpdateVolumeMountsExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_routine.python_function", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_bigquery_routine.python_function",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func testAccBigQueryRoutine_bigqueryRoutinePythonFunctionInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "test" {
+  provider   = google-beta
+  dataset_id = "%{dataset_id}"
+}
+
+resource "google_bigquery_connection" "test" {
+  provider      = google-beta
+  connection_id = "%{connection_id}"
+  location      = "US"
+  cloud_resource {}
+}
+
+resource "google_storage_bucket" "test" {
+  provider                    = google-beta
+  name                        = "%{bucket_name}"
+  location                    = "US"
+  force_destroy               = true
+  uniform_bucket_level_access = true
+}
+
+resource "time_sleep" "wait_60_seconds" {
+  depends_on      = [google_bigquery_connection.test]
+  create_duration = "60s"
+}
+
+resource "google_storage_bucket_iam_member" "test" {
+  depends_on = [time_sleep.wait_60_seconds]
+  provider   = google-beta
+  bucket     = google_storage_bucket.test.name
+  role       = "roles/storage.objectViewer"
+  member     = "serviceAccount:${google_bigquery_connection.test.cloud_resource[0].service_account_id}"
+}
+
+resource "google_bigquery_routine" "python_function" {
+  provider     = google-beta
+  dataset_id   = google_bigquery_dataset.test.dataset_id
+  routine_id   = "%{routine_id}"
+  routine_type = "SCALAR_FUNCTION"
+  language     = "PYTHON"
+  arguments {
+    name      = "x"
+    data_type = "{\"typeKind\" :  \"FLOAT64\"}"
+  }
+  arguments {
+    name      = "y"
+    data_type = "{\"typeKind\" :  \"FLOAT64\"}"
+  }
+  definition_body = <<-EOS
+    def multiply(x, y):
+      return x * y
+  EOS
+  return_type = "{\"typeKind\" :  \"FLOAT64\"}"
+  python_options {
+    entry_point = "multiply"
+  }
+  external_runtime_options {
+    runtime_version = "python-3.11"
+  }
+}
+`, context)
+}
+
+func testAccBigQueryRoutine_bigqueryRoutinePythonFunctionUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "test" {
+  provider   = google-beta
+  dataset_id = "%{dataset_id}"
+}
+
+resource "google_bigquery_connection" "test" {
+  provider      = google-beta
+  connection_id = "%{connection_id}"
+  location      = "US"
+  cloud_resource {}
+}
+
+resource "google_storage_bucket" "test" {
+  provider                    = google-beta
+  name                        = "%{bucket_name}"
+  location                    = "US"
+  force_destroy               = true
+  uniform_bucket_level_access = true
+}
+
+resource "time_sleep" "wait_60_seconds" {
+  depends_on      = [google_bigquery_connection.test]
+  create_duration = "60s"
+}
+
+resource "google_storage_bucket_iam_member" "test" {
+  depends_on = [time_sleep.wait_60_seconds]
+  provider   = google-beta
+  bucket     = google_storage_bucket.test.name
+  role       = "roles/storage.objectViewer"
+  member     = "serviceAccount:${google_bigquery_connection.test.cloud_resource[0].service_account_id}"
+}
+
+resource "google_bigquery_routine" "python_function" {
+  provider     = google-beta
+  dataset_id   = google_bigquery_dataset.test.dataset_id
+  routine_id   = "%{routine_id}"
+  routine_type = "SCALAR_FUNCTION"
+  language     = "PYTHON"
+  arguments {
+    name      = "x"
+    data_type = "{\"typeKind\" :  \"FLOAT64\"}"
+  }
+  arguments {
+    name      = "y"
+    data_type = "{\"typeKind\" :  \"FLOAT64\"}"
+  }
+  definition_body = <<-EOS
+    def multiply(x, y):
+      return x * y
+  EOS
+  return_type = "{\"typeKind\" :  \"FLOAT64\"}"
+  python_options {
+    entry_point = "multiply"
+    packages    = ["requests"]
+  }
+  external_runtime_options {
+    container_memory              = "512Mi"
+    container_cpu                 = 1
+    runtime_connection            = google_bigquery_connection.test.name
+    runtime_version               = "python-3.11"
+    max_batching_rows             = "10"
+    container_request_concurrency = "1"
+    volume_mounts {
+      source_path = "gs://${google_storage_bucket.test.name}"
+      mount_path  = "/mnt/data"
+    }
+  }
+
+  depends_on = [google_storage_bucket_iam_member.test]
+}
+`, context)
+}
+
+func testAccBigQueryRoutine_bigqueryRoutinePythonFunctionUpdateVolumeMountsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "test" {
+  provider   = google-beta
+  dataset_id = "%{dataset_id}"
+}
+
+resource "google_bigquery_connection" "test" {
+  provider      = google-beta
+  connection_id = "%{connection_id}"
+  location      = "US"
+  cloud_resource {}
+}
+
+resource "google_storage_bucket" "test" {
+  provider                    = google-beta
+  name                        = "%{bucket_name}"
+  location                    = "US"
+  force_destroy               = true
+  uniform_bucket_level_access = true
+}
+
+resource "time_sleep" "wait_60_seconds" {
+  depends_on      = [google_bigquery_connection.test]
+  create_duration = "60s"
+}
+
+resource "google_storage_bucket_iam_member" "test" {
+  depends_on = [time_sleep.wait_60_seconds]
+  provider   = google-beta
+  bucket     = google_storage_bucket.test.name
+  role       = "roles/storage.objectViewer"
+  member     = "serviceAccount:${google_bigquery_connection.test.cloud_resource[0].service_account_id}"
+}
+
+resource "google_bigquery_routine" "python_function" {
+  provider     = google-beta
+  dataset_id   = google_bigquery_dataset.test.dataset_id
+  routine_id   = "%{routine_id}"
+  routine_type = "SCALAR_FUNCTION"
+  language     = "PYTHON"
+  arguments {
+    name      = "x"
+    data_type = "{\"typeKind\" :  \"FLOAT64\"}"
+  }
+  arguments {
+    name      = "y"
+    data_type = "{\"typeKind\" :  \"FLOAT64\"}"
+  }
+  definition_body = <<-EOS
+    def multiply(x, y):
+      return x * y
+  EOS
+  return_type = "{\"typeKind\" :  \"FLOAT64\"}"
+  python_options {
+    entry_point = "multiply"
+    packages    = ["requests"]
+  }
+  external_runtime_options {
+    container_memory              = "512Mi"
+    container_cpu                 = 1
+    runtime_connection            = google_bigquery_connection.test.name
+    runtime_version               = "python-3.11"
+    max_batching_rows             = "10"
+    container_request_concurrency = "1"
+    volume_mounts {
+      source_path = "gs://${google_storage_bucket.test.name}/subfolder"
+      mount_path  = "/mnt/data_updated"
+    }
+  }
+
+  depends_on = [google_storage_bucket_iam_member.test]
+}
+`, context)
+}
+
+func TestAccBigQueryRoutine_bigqueryRoutineTableTypeUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"dataset_id":    "tf_test_dataset_id" + randomSuffix,
+		"routine_id":    "tf_test_routine_id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"dataset_id":    "tf_test_dataset_id" + randomSuffix,
+		"routine_id":    "tf_test_routine_id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigQueryRoutineDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigQueryRoutine_bigqueryRoutineTableTypeExample(context),
+			},
+			{
+				ResourceName:      "google_bigquery_routine.sproc",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccBigQueryRoutine_bigqueryRoutineTableTypeUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_routine.sproc", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_bigquery_routine.sproc",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func testAccBigQueryRoutine_bigqueryRoutineTableTypeUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "test" {
+  dataset_id = "%{dataset_id}"
+}
+
+resource "google_bigquery_routine" "sproc" {
+  dataset_id      = google_bigquery_dataset.test.dataset_id
+  routine_id      = "%{routine_id}"
+  routine_type    = "TABLE_VALUED_FUNCTION"
+  language        = "SQL"
+  description     = "Gets every row from a table."
+  definition_body = "SELECT * FROM t1"
+
+  arguments {
+    name          = "t1"
+    argument_kind = "FIXED_TABLE"
+    table_type {
+      columns {
+        name = "year1"
+        type = "{\"typeKind\" :  \"INT64\"}"
+      }
+      columns {
+        name = "year2"
+        type = "{\"typeKind\" :  \"INT64\"}"
+      }
+    }
+  }
 }
 `, context)
 }
