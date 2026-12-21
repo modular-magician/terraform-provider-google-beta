@@ -320,7 +320,7 @@ variable_declarations {
   }
 
   client_certificate_settings {
-    tls_certificate = file("test-fixtures/cert.pem")
+    tls_certificate = file("../../test-fixtures/cert.pem")
     private_key = google_secret_manager_secret_version.fake_secret_version.name
   }
 
@@ -537,6 +537,406 @@ variable_declarations {
   }
 
   # Root agent should not be specified when creating an app
+}
+`, context)
+}
+
+func TestAccCESApp_cesAppDashboardSettingsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"app_id":            "tf-test-app-id" + randomSuffix,
+		"default_dashboard": "projects/fake-project/locations/us/dashboards/example-dashboard",
+		"display_name":      "tf-test-my-app-dashboard-settings" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"app_id":            "tf-test-app-id" + randomSuffix,
+		"default_dashboard": "projects/fake-project/locations/us/dashboards/updated-dashboard",
+		"display_name":      "tf-test-my-app-dashboard-settings" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"app_id":        "tf-test-app-id" + randomSuffix,
+		"display_name":  "tf-test-my-app-dashboard-settings" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCESAppDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCESApp_cesAppDashboardSettingsExample(context),
+			},
+			{
+				ResourceName:            "google_ces_app.ces_app_dashboard_settings",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id", "location"},
+			},
+			{
+				ResourceName:       "google_ces_app.ces_app_dashboard_settings",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESApp_cesAppDashboardSettingsExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_app.ces_app_dashboard_settings", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_app.ces_app_dashboard_settings",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id", "location"},
+			},
+			{
+				ResourceName:       "google_ces_app.ces_app_dashboard_settings",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESApp_cesAppDashboardSettingsUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_app.ces_app_dashboard_settings", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_app.ces_app_dashboard_settings",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id", "location"},
+			},
+			{
+				ResourceName:       "google_ces_app.ces_app_dashboard_settings",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCESApp_cesAppDashboardSettingsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "ces_app_dashboard_settings" {
+  app_id       = "%{app_id}"
+  location     = "us"
+  display_name = "%{display_name}"
+
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+
+  dashboard_settings {
+    default_dashboard = "%{default_dashboard}"
+  }
+}
+`, context)
+}
+
+func testAccCESApp_cesAppDashboardSettingsUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "ces_app_dashboard_settings" {
+  app_id       = "%{app_id}"
+  location     = "us"
+  display_name = "%{display_name}"
+
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+`, context)
+}
+
+func TestAccCESApp_cesAppExtendedSettingsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"app_id":                     "tf-test-app-extended-id" + randomSuffix,
+		"display_name":               "tf-test-my-app-extended" + randomSuffix,
+		"eval_gcs_bucket":            "gs://fake-eval-audio-recordings",
+		"eval_gcs_path_prefix":       "eval/prefix-1/$session",
+		"instagram_account_id":       123456789012345,
+		"max_items":                  10,
+		"maximum":                    "10.5",
+		"min_items":                  1,
+		"minimum":                    0,
+		"noise_suppression_level":    "low",
+		"unredacted_gcs_bucket":      "gs://fake-unredacted-audio-recordings",
+		"unredacted_gcs_path_prefix": "unredacted/prefix-1/$session",
+		"random_suffix":              randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"app_id":                     "tf-test-app-extended-id" + randomSuffix,
+		"display_name":               "tf-test-my-app-extended" + randomSuffix,
+		"eval_gcs_bucket":            "gs://fake-eval-audio-recordings-updated",
+		"eval_gcs_path_prefix":       "eval/prefix-2/$session",
+		"instagram_account_id":       987654321098765,
+		"max_items":                  20,
+		"maximum":                    0,
+		"min_items":                  2,
+		"minimum":                    "-2.5",
+		"noise_suppression_level":    "high",
+		"unredacted_gcs_bucket":      "gs://fake-unredacted-audio-recordings-updated",
+		"unredacted_gcs_path_prefix": "unredacted/prefix-2/$session",
+		"random_suffix":              randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"app_id":                     "tf-test-app-extended-id" + randomSuffix,
+		"display_name":               "tf-test-my-app-extended" + randomSuffix,
+		"eval_gcs_bucket":            "gs://fake-eval-audio-recordings-updated",
+		"eval_gcs_path_prefix":       nil,
+		"instagram_account_id":       987654321098765,
+		"max_items":                  nil,
+		"maximum":                    nil,
+		"min_items":                  nil,
+		"minimum":                    nil,
+		"noise_suppression_level":    nil,
+		"unredacted_gcs_bucket":      "gs://fake-unredacted-audio-recordings-updated",
+		"unredacted_gcs_path_prefix": nil,
+		"random_suffix":              randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"app_id":                     "tf-test-app-extended-id" + randomSuffix,
+		"display_name":               "tf-test-my-app-extended" + randomSuffix,
+		"eval_gcs_bucket":            nil,
+		"eval_gcs_path_prefix":       "eval/prefix-2/$session",
+		"instagram_account_id":       987654321098765,
+		"max_items":                  nil,
+		"maximum":                    nil,
+		"min_items":                  nil,
+		"minimum":                    nil,
+		"noise_suppression_level":    nil,
+		"unredacted_gcs_bucket":      nil,
+		"unredacted_gcs_path_prefix": "unredacted/prefix-2/$session",
+		"random_suffix":              randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"app_id":        "tf-test-app-extended-id" + randomSuffix,
+		"display_name":  "tf-test-my-app-extended" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCESAppDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCESApp_cesAppExtendedSettingsExample(context),
+			},
+			{
+				ResourceName:            "google_ces_app.ces_app_extended_settings",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id", "location"},
+			},
+			{
+				ResourceName:       "google_ces_app.ces_app_extended_settings",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESApp_cesAppExtendedSettingsExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_app.ces_app_extended_settings", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_app.ces_app_extended_settings",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id", "location"},
+			},
+			{
+				ResourceName:       "google_ces_app.ces_app_extended_settings",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESApp_cesAppExtendedSettingsExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_app.ces_app_extended_settings", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_app.ces_app_extended_settings",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id", "location"},
+			},
+			{
+				ResourceName:       "google_ces_app.ces_app_extended_settings",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESApp_cesAppExtendedSettingsExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_app.ces_app_extended_settings", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_app.ces_app_extended_settings",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id", "location"},
+			},
+			{
+				ResourceName:       "google_ces_app.ces_app_extended_settings",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESApp_cesAppExtendedSettingsUnsetBlocksExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_app.ces_app_extended_settings", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_app.ces_app_extended_settings",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id", "location"},
+			},
+			{
+				ResourceName:       "google_ces_app.ces_app_extended_settings",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCESApp_cesAppExtendedSettingsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "ces_app_extended_settings" {
+  app_id       = "%{app_id}"
+  location     = "us"
+  display_name = "%{display_name}"
+
+  logging_settings {
+    conversation_logging_settings {
+      disable_conversation_logging = true
+    }
+
+    evaluation_audio_recording_config {
+      gcs_bucket      = "%{eval_gcs_bucket}"
+      gcs_path_prefix = "%{eval_gcs_path_prefix}"
+    }
+
+    unredacted_audio_recording_config {
+      gcs_bucket      = "%{unredacted_gcs_bucket}"
+      gcs_path_prefix = "%{unredacted_gcs_path_prefix}"
+    }
+  }
+
+  variable_declarations {
+    name        = "items_list"
+    description = "Array variable with item count constraints"
+    schema {
+      type      = "ARRAY"
+      min_items = %{min_items}
+      max_items = %{max_items}
+    }
+  }
+
+  variable_declarations {
+    name        = "score"
+    description = "Number variable with value bounds"
+    schema {
+      type    = "NUMBER"
+      minimum = %{minimum}
+      maximum = %{maximum}
+    }
+  }
+
+  default_channel_profile {
+    channel_type            = "WEB_UI"
+    profile_id              = "profile-id"
+    noise_suppression_level = "%{noise_suppression_level}"
+    instagram_config {
+      instagram_account_id = "%{instagram_account_id}"
+    }
+  }
+
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+`, context)
+}
+
+func testAccCESApp_cesAppExtendedSettingsUnsetBlocksExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "ces_app_extended_settings" {
+  app_id       = "%{app_id}"
+  location     = "us"
+  display_name = "%{display_name}"
+
+  logging_settings {
+    conversation_logging_settings {
+      disable_conversation_logging = true
+    }
+  }
+
+  variable_declarations {
+    name        = "items_list"
+    description = "Array variable with item count constraints"
+    schema {
+      type = "ARRAY"
+    }
+  }
+
+  variable_declarations {
+    name        = "score"
+    description = "Number variable with value bounds"
+    schema {
+      type = "NUMBER"
+    }
+  }
+
+  default_channel_profile {
+    channel_type = "WEB_UI"
+    profile_id   = "profile-id"
+  }
+
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
 }
 `, context)
 }
