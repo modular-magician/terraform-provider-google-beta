@@ -13,8 +13,12 @@ fields:
       provider_only: true
     - api_field: metageneration
     - api_field: name
-    - api_field: rapidCacheConfig.policies.ingestOnWrite
-    - api_field: rapidCacheConfig.policies.rapidCacheId
+    - api_field: rapidCacheConfig.policies.key
+      field: rapid_cache_config.policies.rapid_cache_id
+    - api_field: rapidCacheConfig.policies.value.rapidCacheId
+      field: rapid_cache_config.policies.rapid_cache_id
+    - api_field: rapidCacheConfig.policies.value.ingestOnWrite
+      field: rapid_cache_config.policies.ingest_on_write
     - api_field: updateTime
     - api_field: selfLink
     - field: deletion_policy
