@@ -30,6 +30,15 @@ To get more information about Connection, see:
 * How-to Guides
     * [Official Documentation](https://cloud.google.com/integration-connectors/docs/createconnection)
 
+~> **Warning:** All arguments including the following potentially sensitive
+values will be stored in the raw state as plain text: `eventing_config.listener_auth_config.oauth2_auth_code_flow.auth_code`, `eventing_config.listener_auth_config.oauth2_auth_code_flow.pkce_verifier`, `eventing_config.listener_auth_config.oauth2_auth_code_flow_google_managed.auth_code`, `eua_oauth_auth_config.oauth2_auth_code_flow.auth_code`, `eua_oauth_auth_config.oauth2_auth_code_flow.pkce_verifier`.
+[Read more about sensitive data in state](https://developer.hashicorp.com/terraform/language/manage-sensitive-data).
+
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=integration_connectors_connection_basic&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
 
 ## Example Usage - Integration Connectors Connection Basic
 
@@ -41,6 +50,7 @@ data "google_project" "test_project" {
 resource "google_integration_connectors_connection" "pubsubconnection" {
   name     = "test-pubsub"
   location = "us-central1"
+  service_account = "${data.google_project.test_project.number}-compute@developer.gserviceaccount.com"
   connector_version = "projects/${data.google_project.test_project.project_id}/locations/global/providers/gcp/connectors/pubsub/versions/1"
   description = "tf created description"
   config_variable {
@@ -53,6 +63,11 @@ resource "google_integration_connectors_connection" "pubsubconnection" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=integration_connectors_connection_advanced&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
 
 ## Example Usage - Integration Connectors Connection Advanced
 
@@ -165,6 +180,7 @@ resource "google_integration_connectors_connection" "zendeskconnection" {
   }
   log_config {
     enabled = true
+    level   = "DEBUG"
   }
   node_config {
     min_node_count = 2
@@ -386,6 +402,15 @@ The following arguments are supported:
   (Optional)
   Traffic shaping configuration for the connection. Client specifies the throttling configuration for Connector API calls.
   Structure is [documented below](#nested_traffic_shaping_configs).
+
+* `eua_oauth_auth_config` -
+  (Optional)
+  Additional OAuth 2.0 auth config for End User Authentication (EUA).
+  If the connection is configured using non-OAuth authentication but OAuth
+  needs to be used for EUA, this field can be populated with the OAuth config.
+  Only `OAUTH2_AUTH_CODE_FLOW` auth type is supported, and `auth_override_enabled`
+  must be set to `true`.
+  Structure is [documented below](#nested_eua_oauth_auth_config).
 
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
@@ -869,6 +894,11 @@ The following arguments are supported:
   authConfig for Eventing Configuration.
   Structure is [documented below](#nested_eventing_config_auth_config).
 
+* `listener_auth_config` -
+  (Optional)
+  Auth details for the event listener.
+  Structure is [documented below](#nested_eventing_config_listener_auth_config).
+
 * `additional_variable` -
   (Optional)
   List containing additional auth configs.
@@ -895,6 +925,23 @@ The following arguments are supported:
   (Optional)
   Data enrichment configuration.
   Structure is [documented below](#nested_eventing_config_enrichment_config).
+
+* `proxy_destination_config` -
+  (Optional)
+  Proxy for Eventing auto-registration.
+  Structure is [documented below](#nested_eventing_config_proxy_destination_config).
+
+* `private_connectivity_enabled` -
+  (Optional)
+  Private Connectivity Enabled.
+
+* `events_listener_ingress_endpoint` -
+  (Optional)
+  Ingress endpoint of the event listener. This is used only when private connectivity is enabled.
+
+* `private_connectivity_allowlisted_projects` -
+  (Optional)
+  List of projects to be allowlisted for the service attachment created in the tenant project for eventing ingress supported only for connectors with private connectivity enabled.
 
 
 <a name="nested_eventing_config_registration_destination_config"></a>The `registration_destination_config` block supports:
@@ -1012,6 +1059,271 @@ The following arguments are supported:
   The resource name of the secret version in the format,
   format as: projects/*/secrets/*/versions/*.
 
+<a name="nested_eventing_config_listener_auth_config"></a>The `listener_auth_config` block supports:
+
+* `auth_type` -
+  (Optional)
+  The type of authentication configured.
+  Possible values include: `USER_PASSWORD`, `OAUTH2_JWT_BEARER`, `OAUTH2_CLIENT_CREDENTIALS`, `SSH_PUBLIC_KEY`, `OAUTH2_AUTH_CODE_FLOW`, `GOOGLE_AUTHENTICATION`, `OAUTH2_AUTH_CODE_FLOW_GOOGLE_MANAGED`.
+
+* `additional_variables` -
+  (Optional)
+  List containing additional auth configs.
+  Structure is [documented below](#nested_eventing_config_listener_auth_config_additional_variables).
+
+* `auth_key` -
+  (Optional)
+  Identifier key for auth config.
+
+* `user_password` -
+  (Optional)
+  User password for authentication.
+  Structure is [documented below](#nested_eventing_config_listener_auth_config_user_password).
+
+* `oauth2_jwt_bearer` -
+  (Optional)
+  OAuth2 JWT Bearer for authentication.
+  Structure is [documented below](#nested_eventing_config_listener_auth_config_oauth2_jwt_bearer).
+
+* `oauth2_client_credentials` -
+  (Optional)
+  OAuth2 Client Credentials for authentication.
+  Structure is [documented below](#nested_eventing_config_listener_auth_config_oauth2_client_credentials).
+
+* `ssh_public_key` -
+  (Optional)
+  SSH Public Key for authentication.
+  Structure is [documented below](#nested_eventing_config_listener_auth_config_ssh_public_key).
+
+* `oauth2_auth_code_flow` -
+  (Optional)
+  Parameters to support OAuth 2.0 Auth Code Grant authentication.
+  Structure is [documented below](#nested_eventing_config_listener_auth_config_oauth2_auth_code_flow).
+
+* `oauth2_auth_code_flow_google_managed` -
+  (Optional)
+  Parameters to support OAuth 2.0 Auth Code Grant authentication using Google-provided OAuth client.
+  Structure is [documented below](#nested_eventing_config_listener_auth_config_oauth2_auth_code_flow_google_managed).
+
+
+<a name="nested_eventing_config_listener_auth_config_additional_variables"></a>The `additional_variables` block supports:
+
+* `key` -
+  (Required)
+  Key for the config variable.
+
+* `int_value` -
+  (Optional)
+  Integer value of the config variable.
+
+* `string_value` -
+  (Optional)
+  String value of the config variable.
+
+* `bool_value` -
+  (Optional)
+  Boolean value of the config variable.
+
+* `secret_value` -
+  (Optional)
+  Secret value of the config variable.
+  Structure is [documented below](#nested_eventing_config_listener_auth_config_additional_variables_secret_value).
+
+* `encryption_key_value` -
+  (Optional)
+  Encryption key value of the config variable.
+  Structure is [documented below](#nested_eventing_config_listener_auth_config_additional_variables_encryption_key_value).
+
+
+<a name="nested_eventing_config_listener_auth_config_additional_variables_secret_value"></a>The `secret_value` block supports:
+
+* `secret_version` -
+  (Required)
+  The resource name of the secret version in the format
+  `projects/*/secrets/*/versions/*`.
+
+<a name="nested_eventing_config_listener_auth_config_additional_variables_encryption_key_value"></a>The `encryption_key_value` block supports:
+
+* `type` -
+  (Optional)
+  Type of encryption key.
+  Possible values are: `GOOGLE_MANAGED`, `CUSTOMER_MANAGED`.
+
+* `kms_key_name` -
+  (Optional)
+  The KMS key name with which the content of the operation is encrypted.
+  The expected format is `projects/*/locations/*/keyRings/*/cryptoKeys/*`.
+  Will be empty string if Google-managed.
+
+<a name="nested_eventing_config_listener_auth_config_user_password"></a>The `user_password` block supports:
+
+* `username` -
+  (Optional)
+  Username for authentication.
+
+* `password` -
+  (Optional)
+  Secret version reference containing the password.
+  Structure is [documented below](#nested_eventing_config_listener_auth_config_user_password_password).
+
+
+<a name="nested_eventing_config_listener_auth_config_user_password_password"></a>The `password` block supports:
+
+* `secret_version` -
+  (Required)
+  The resource name of the secret version in the format
+  `projects/*/secrets/*/versions/*`.
+
+<a name="nested_eventing_config_listener_auth_config_oauth2_jwt_bearer"></a>The `oauth2_jwt_bearer` block supports:
+
+* `client_key` -
+  (Optional)
+  Secret version reference containing a PKCS#8 PEM-encoded private key associated with the client certificate.
+  This private key is used to sign JWTs for the jwt-bearer authorization grant.
+  Specified in the format `projects/*/secrets/*/versions/*`.
+  Structure is [documented below](#nested_eventing_config_listener_auth_config_oauth2_jwt_bearer_client_key).
+
+* `jwt_claims` -
+  (Optional)
+  JWT claims used for the jwt-bearer authorization grant.
+  Structure is [documented below](#nested_eventing_config_listener_auth_config_oauth2_jwt_bearer_jwt_claims).
+
+
+<a name="nested_eventing_config_listener_auth_config_oauth2_jwt_bearer_client_key"></a>The `client_key` block supports:
+
+* `secret_version` -
+  (Required)
+  The resource name of the secret version in the format
+  `projects/*/secrets/*/versions/*`.
+
+<a name="nested_eventing_config_listener_auth_config_oauth2_jwt_bearer_jwt_claims"></a>The `jwt_claims` block supports:
+
+* `issuer` -
+  (Optional)
+  Value for the "iss" claim.
+
+* `subject` -
+  (Optional)
+  Value for the "sub" claim.
+
+* `audience` -
+  (Optional)
+  Value for the "aud" claim.
+
+<a name="nested_eventing_config_listener_auth_config_oauth2_client_credentials"></a>The `oauth2_client_credentials` block supports:
+
+* `client_id` -
+  (Optional)
+  The client identifier.
+
+* `client_secret` -
+  (Optional)
+  Secret version reference containing the client secret.
+  Structure is [documented below](#nested_eventing_config_listener_auth_config_oauth2_client_credentials_client_secret).
+
+
+<a name="nested_eventing_config_listener_auth_config_oauth2_client_credentials_client_secret"></a>The `client_secret` block supports:
+
+* `secret_version` -
+  (Required)
+  The resource name of the secret version in the format
+  `projects/*/secrets/*/versions/*`.
+
+<a name="nested_eventing_config_listener_auth_config_ssh_public_key"></a>The `ssh_public_key` block supports:
+
+* `username` -
+  (Optional)
+  The user account used to authenticate.
+
+* `ssh_client_cert` -
+  (Optional)
+  SSH client cert. It should contain both public and private key.
+  Structure is [documented below](#nested_eventing_config_listener_auth_config_ssh_public_key_ssh_client_cert).
+
+* `cert_type` -
+  (Optional)
+  Format of SSH client cert.
+
+* `ssh_client_cert_pass` -
+  (Optional)
+  Password (passphrase) for SSH client certificate if it has one.
+  Structure is [documented below](#nested_eventing_config_listener_auth_config_ssh_public_key_ssh_client_cert_pass).
+
+
+<a name="nested_eventing_config_listener_auth_config_ssh_public_key_ssh_client_cert"></a>The `ssh_client_cert` block supports:
+
+* `secret_version` -
+  (Required)
+  The resource name of the secret version in the format
+  `projects/*/secrets/*/versions/*`.
+
+<a name="nested_eventing_config_listener_auth_config_ssh_public_key_ssh_client_cert_pass"></a>The `ssh_client_cert_pass` block supports:
+
+* `secret_version` -
+  (Required)
+  The resource name of the secret version in the format
+  `projects/*/secrets/*/versions/*`.
+
+<a name="nested_eventing_config_listener_auth_config_oauth2_auth_code_flow"></a>The `oauth2_auth_code_flow` block supports:
+
+* `auth_code` -
+  (Optional)
+  Authorization code to be exchanged for access and refresh tokens.
+  **Note**: This property is sensitive and will not be displayed in the plan.
+
+* `pkce_verifier` -
+  (Optional)
+  PKCE verifier to be used during the auth code exchange.
+  **Note**: This property is sensitive and will not be displayed in the plan.
+
+* `redirect_uri` -
+  (Optional)
+  Redirect URI to be provided during the auth code exchange.
+
+* `client_id` -
+  (Optional)
+  Client ID for user-provided OAuth app.
+
+* `client_secret` -
+  (Optional)
+  Client secret for user-provided OAuth app.
+  Structure is [documented below](#nested_eventing_config_listener_auth_config_oauth2_auth_code_flow_client_secret).
+
+* `scopes` -
+  (Optional)
+  Scopes the connection will request when the user performs the auth code flow.
+
+* `enable_pkce` -
+  (Optional)
+  Whether to enable PKCE when the user performs the auth code flow.
+
+* `auth_uri` -
+  (Optional)
+  Auth URL for Authorization Code Flow.
+
+
+<a name="nested_eventing_config_listener_auth_config_oauth2_auth_code_flow_client_secret"></a>The `client_secret` block supports:
+
+* `secret_version` -
+  (Required)
+  The resource name of the secret version in the format
+  `projects/*/secrets/*/versions/*`.
+
+<a name="nested_eventing_config_listener_auth_config_oauth2_auth_code_flow_google_managed"></a>The `oauth2_auth_code_flow_google_managed` block supports:
+
+* `auth_code` -
+  (Optional)
+  Authorization code to be exchanged for access and refresh tokens.
+  **Note**: This property is sensitive and will not be displayed in the plan.
+
+* `redirect_uri` -
+  (Optional)
+  Redirect URI to be provided during the auth code exchange.
+
+* `scopes` -
+  (Required)
+  Scopes the connection will request when the user performs the auth code flow.
+
 <a name="nested_eventing_config_additional_variable"></a>The `additional_variable` block supports:
 
 * `key` -
@@ -1076,6 +1388,28 @@ The following arguments are supported:
   (Optional)
   Append ACL to the event.
 
+<a name="nested_eventing_config_proxy_destination_config"></a>The `proxy_destination_config` block supports:
+
+* `key` -
+  (Optional)
+  The key is the destination identifier that is supported by the Connector.
+
+* `destinations` -
+  (Optional)
+  The destinations for the key.
+  Structure is [documented below](#nested_eventing_config_proxy_destination_config_destinations).
+
+
+<a name="nested_eventing_config_proxy_destination_config_destinations"></a>The `destinations` block supports:
+
+* `host` -
+  (Optional)
+  For publicly routable host.
+
+* `port` -
+  (Optional)
+  The port is the target port number that is accepted by the destination.
+
 <a name="nested_traffic_shaping_configs"></a>The `traffic_shaping_configs` block supports:
 
 * `quota_limit` -
@@ -1086,6 +1420,122 @@ The following arguments are supported:
   (Required)
   Specifies the duration over which the API call quota limits are calculated.
   A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.5s".
+
+<a name="nested_eua_oauth_auth_config"></a>The `eua_oauth_auth_config` block supports:
+
+* `auth_type` -
+  (Required)
+  The type of authentication configured. Only `OAUTH2_AUTH_CODE_FLOW` is supported for EUA OAuth auth config.
+  Possible values are: `OAUTH2_AUTH_CODE_FLOW`.
+
+* `additional_variables` -
+  (Optional)
+  List containing additional auth configs. At most one value field may be set per variable.
+  Structure is [documented below](#nested_eua_oauth_auth_config_additional_variables).
+
+* `auth_key` -
+  (Optional)
+  Identifier key for auth config.
+
+* `oauth2_auth_code_flow` -
+  (Optional)
+  Parameters to support OAuth 2.0 Auth Code Grant authentication.
+  Structure is [documented below](#nested_eua_oauth_auth_config_oauth2_auth_code_flow).
+
+
+<a name="nested_eua_oauth_auth_config_additional_variables"></a>The `additional_variables` block supports:
+
+* `key` -
+  (Required)
+  Key for the config variable.
+
+* `int_value` -
+  (Optional)
+  Integer value of the config variable.
+
+* `string_value` -
+  (Optional)
+  String value of the config variable.
+
+* `bool_value` -
+  (Optional)
+  Boolean value of the config variable.
+
+* `secret_value` -
+  (Optional)
+  Secret value of the config variable.
+  Structure is [documented below](#nested_eua_oauth_auth_config_additional_variables_secret_value).
+
+* `encryption_key_value` -
+  (Optional)
+  Encryption key value of the config variable.
+  Structure is [documented below](#nested_eua_oauth_auth_config_additional_variables_encryption_key_value).
+
+
+<a name="nested_eua_oauth_auth_config_additional_variables_secret_value"></a>The `secret_value` block supports:
+
+* `secret_version` -
+  (Required)
+  The resource name of the secret version in the format
+  `projects/*/secrets/*/versions/*`.
+
+<a name="nested_eua_oauth_auth_config_additional_variables_encryption_key_value"></a>The `encryption_key_value` block supports:
+
+* `type` -
+  (Optional)
+  Type of encryption key.
+  Possible values are: `GOOGLE_MANAGED`, `CUSTOMER_MANAGED`.
+
+* `kms_key_name` -
+  (Optional)
+  The KMS key name with which the content of the operation is encrypted.
+  The expected format is `projects/*/locations/*/keyRings/*/cryptoKeys/*`.
+  Will be empty string if Google-managed.
+
+<a name="nested_eua_oauth_auth_config_oauth2_auth_code_flow"></a>The `oauth2_auth_code_flow` block supports:
+
+* `auth_code` -
+  (Optional)
+  Authorization code to be exchanged for access and refresh tokens.
+  **Note**: This property is sensitive and will not be displayed in the plan.
+
+* `pkce_verifier` -
+  (Optional)
+  PKCE verifier to be used during the auth code exchange.
+  **Note**: This property is sensitive and will not be displayed in the plan.
+
+* `redirect_uri` -
+  (Optional)
+  Redirect URI to be provided during the auth code exchange.
+
+* `client_id` -
+  (Optional)
+  Client ID for user-provided OAuth app.
+
+* `client_secret` -
+  (Optional)
+  Client secret for user-provided OAuth app.
+  Structure is [documented below](#nested_eua_oauth_auth_config_oauth2_auth_code_flow_client_secret).
+
+* `scopes` -
+  (Optional)
+  Scopes the connection will request when the user performs the auth code flow.
+
+* `enable_pkce` -
+  (Optional)
+  Whether to enable PKCE when the user performs the auth code flow.
+
+* `auth_uri` -
+  (Optional)
+  Auth URL for Authorization Code Flow.
+
+
+<a name="nested_eua_oauth_auth_config_oauth2_auth_code_flow_client_secret"></a>The `client_secret` block supports:
+
+* `secret_version` -
+  (Required)
+  The resource name of the secret version in the format
+  `projects/*/secrets/*/versions/*`.
 
 ## Attributes Reference
 
