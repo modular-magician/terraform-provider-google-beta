@@ -39,6 +39,7 @@ func TestAccNetappBackupVault_NetappBackupVaultExample_update(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetappBackupVaultDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccNetappBackupVault_NetappBackupVaultExample_basic(context),
@@ -94,6 +95,7 @@ func TestAccNetappBackupVault_withKmsConfig(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetappBackupVaultDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccNetappBackupVault_withKmsConfigExample(context),
