@@ -158,6 +158,7 @@ resource "google_network_management_vpc_flow_logs_config" "network-test" {
   vpc_flow_logs_config_id = "basic-network-test-id"
   location                = "global"
   network                 = "projects/${data.google_project.project.number}/global/networks/${google_compute_network.network.name}"
+  connection_logging      = "CONNECTION_LOGGING_ENABLED"
 }
 
 resource "google_compute_network" "network" {
@@ -249,6 +250,14 @@ The following arguments are supported:
 * `filter_expr` -
   (Optional)
   Optional. Export filter used to define which VPC Flow Logs should be logged.
+
+* `connection_logging` -
+  (Optional)
+  Configures whether connection logging is enabled for VPC Flow Logs.
+  Connection logging is supported for network and subnet target resources, and is
+  not supported for VPN tunnel or Interconnect attachment target resources.
+  Default value is CONNECTION_LOGGING_DISABLED.
+  Possible values are: `CONNECTION_LOGGING_ENABLED`, `CONNECTION_LOGGING_DISABLED`.
 
 * `interconnect_attachment` -
   (Optional)

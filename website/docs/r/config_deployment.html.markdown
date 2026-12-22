@@ -146,6 +146,12 @@ The following arguments are supported:
   Input variables for the Terraform blueprint.
   Structure is [documented below](#nested_terraform_blueprint_input_values).
 
+* `external_values` -
+  (Optional)
+  Map of input variable names in this blueprint to configurations
+  for importing values from external sources.
+  Structure is [documented below](#nested_terraform_blueprint_external_values).
+
 
 <a name="nested_terraform_blueprint_git_source"></a>The `git_source` block supports:
 
@@ -168,6 +174,29 @@ The following arguments are supported:
 * `input_value` -
   (Required)
   The value of the variable.
+
+<a name="nested_terraform_blueprint_external_values"></a>The `external_values` block supports:
+
+* `variable_name` - (Required) The identifier for this object. Format specified above.
+
+* `deployment_source` -
+  (Required)
+  A source from a Deployment.
+  Structure is [documented below](#nested_terraform_blueprint_external_values_deployment_source).
+
+
+<a name="nested_terraform_blueprint_external_values_deployment_source"></a>The `deployment_source` block supports:
+
+* `deployment` -
+  (Required)
+  The resource name of the source Deployment to import the output from.
+  Format: `projects/{project}/locations/{location}/deployments/{deployment}`
+  The source deployment must be in the same project and location.
+
+* `output_name` -
+  (Required)
+  The name of the output variable in the source deployment's latest
+  successfully applied revision.
 
 <a name="nested_provider_config"></a>The `provider_config` block supports:
 
