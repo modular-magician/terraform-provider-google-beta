@@ -75,9 +75,15 @@ fields:
     - api_field: documentation.mimeType
     - api_field: documentation.subject
     - api_field: enabled
+    - api_field: mutationRecord.mutateTime
+    - api_field: mutationRecord.mutatedBy
     - api_field: name
     - api_field: notificationChannels
     - api_field: severity
     - api_field: userLabels
+    - api_field: validity.code
+    - api_field: validity.details
+      json: true
+    - api_field: validity.message
     - field: deletion_policy
       provider_only: true
