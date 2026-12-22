@@ -39,6 +39,7 @@ func TestAccStorageInsightsDatasetConfigExample_update_scope(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckStorageInsightsDatasetConfigDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccStorageInsightsDatasetConfigExample_update_project(context),
@@ -147,6 +148,7 @@ func TestAccStorageInsightsDatasetConfigExample_update_filters(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckStorageInsightsDatasetConfigDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccStorageInsightsDatasetConfigExample_full_filters(context),
@@ -187,6 +189,7 @@ func TestAccStorageInsightsDatasetConfigExample_update_link(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckStorageInsightsDatasetConfigDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccStorageInsightsDatasetConfigExample_full_link(context),

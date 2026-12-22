@@ -21,6 +21,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/cloudrunv2"
@@ -34,7 +35,25 @@ func TestAccCloudRunV2Job_cloudrunv2JobFullUpdate(t *testing.T) {
 	t.Parallel()
 
 	context := map[string]interface{}{
-		"random_suffix": acctest.RandString(t, 10),
+		"random_suffix":           acctest.RandString(t, 10),
+		"base_image_uri":          "us-central1-docker.pkg.dev/serverless-runtimes/google-22/runtimes/nodejs22",
+		"startup_cpu_boost":       false,
+		"template_client":         "template-client-update",
+		"template_client_version": "template-client-version-update",
+	}
+	contextUnsetBaseImageUri := map[string]interface{}{
+		"random_suffix":           context["random_suffix"],
+		"base_image_uri":          nil,
+		"startup_cpu_boost":       true,
+		"template_client":         "template-client-update",
+		"template_client_version": "template-client-version-update",
+	}
+	contextUnsetStartupCpuBoost := map[string]interface{}{
+		"random_suffix":           context["random_suffix"],
+		"base_image_uri":          nil,
+		"startup_cpu_boost":       nil,
+		"template_client":         nil,
+		"template_client_version": nil,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -53,6 +72,39 @@ func TestAccCloudRunV2Job_cloudrunv2JobFullUpdate(t *testing.T) {
 			},
 			{
 				Config: testAccCloudRunV2Job_cloudrunv2JobFullUpdate(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_run_v2_job.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloud_run_v2_job.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "launch_stage", "labels", "terraform_labels", "annotations", "deletion_protection"},
+			},
+			{
+				Config: testAccCloudRunV2Job_cloudrunv2JobFullUpdate(contextUnsetBaseImageUri),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_run_v2_job.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloud_run_v2_job.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "launch_stage", "labels", "terraform_labels", "annotations", "deletion_protection"},
+			},
+			{
+				Config: testAccCloudRunV2Job_cloudrunv2JobFullUpdate(contextUnsetStartupCpuBoost),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_run_v2_job.default", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_cloud_run_v2_job.default",
@@ -89,6 +141,8 @@ func testAccCloudRunV2Job_cloudrunv2JobFull(context map[string]interface{}) stri
       parallelism = 4
       task_count = 4
       delay_execution = false
+      client = "template-client-1"
+      client_version = "template-client-version-1"
       template {
         timeout = "300s"
         service_account = google_service_account.service_account.email
@@ -96,6 +150,7 @@ func testAccCloudRunV2Job_cloudrunv2JobFull(context map[string]interface{}) stri
         containers {
           name = "container-1"
           image = "us-docker.pkg.dev/cloudrun/container/hello"
+          base_image_uri = "us-central1-docker.pkg.dev/serverless-runtimes/google-22-full/runtimes/nodejs22"
           args = ["https://cloud.google.com/run", "www.google.com"]
           command = ["/bin/echo"]
           env {
@@ -115,6 +170,7 @@ func testAccCloudRunV2Job_cloudrunv2JobFull(context map[string]interface{}) stri
               cpu = "4"
               memory = "2Gi"
             }
+            startup_cpu_boost = true
           }
         }
         max_retries = 5
@@ -164,6 +220,8 @@ resource "google_cloud_run_v2_job" "default" {
     parallelism = 2
     task_count = 8
     delay_execution = true
+    client = "%{template_client}"
+    client_version = "%{template_client_version}"
     template {
       timeout = "500s"
       service_account = google_service_account.service_account.email
@@ -171,6 +229,7 @@ resource "google_cloud_run_v2_job" "default" {
       containers {
         name = "container-update"
         image = "us-docker.pkg.dev/cloudrun/container/hello"
+        base_image_uri = "%{base_image_uri}"
         args = ["https://cloud.google.com/run"]
         command = ["printenv"]
         env {
@@ -190,6 +249,7 @@ resource "google_cloud_run_v2_job" "default" {
             cpu = "2"
             memory = "8Gi"
           }
+          startup_cpu_boost = %{startup_cpu_boost}
         }
       }
       vpc_access{

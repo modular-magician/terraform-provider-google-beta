@@ -188,6 +188,11 @@ func ResourceCloudRunV2Job() *schema.Resource {
 														Type: schema.TypeString,
 													},
 												},
+												"base_image_uri": {
+													Type:        schema.TypeString,
+													Optional:    true,
+													Description: `Base image for this container. If set, it indicates that the job is enrolled into automatic base image update.`,
+												},
 												"command": {
 													Type:        schema.TypeList,
 													Optional:    true,
@@ -251,6 +256,11 @@ If omitted, a port number will be chosen and passed to the container through the
 																Optional:    true,
 																Description: `Only memory, CPU, and nvidia.com/gpu are supported. Use key 'cpu' for CPU limit, 'memory' for memory limit, 'nvidia.com/gpu' for gpu limit. Note: The only supported values for CPU are '1', '2', '4', '6', and '8'. Setting 4 CPU requires at least 2Gi of memory, setting 6 or more CPU requires at least 4Gi of memory. The values of the map is string form of the 'quantity' k8s type: https://github.com/kubernetes/kubernetes/blob/master/staging/src/k8s.io/apimachinery/pkg/api/resource/quantity.go`,
 																Elem:        &schema.Schema{Type: schema.TypeString},
+															},
+															"startup_cpu_boost": {
+																Type:        schema.TypeBool,
+																Optional:    true,
+																Description: `Determines whether CPU should be boosted on startup of a new container instance above the requested CPU threshold, this can help reduce cold-start latency.`,
 															},
 														},
 													},
@@ -415,6 +425,25 @@ Must be smaller than periodSeconds.`,
 													Type:        schema.TypeString,
 													Optional:    true,
 													Description: `Container's working directory. If not specified, the container runtime's default will be used, which might be configured in the container image.`,
+												},
+												"build_info": {
+													Type:        schema.TypeList,
+													Computed:    true,
+													Description: `The build info of the container image.`,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"function_target": {
+																Type:        schema.TypeString,
+																Computed:    true,
+																Description: `Entry point of the function when the image is a Cloud Run function.`,
+															},
+															"source_location": {
+																Type:        schema.TypeString,
+																Computed:    true,
+																Description: `Source code location of the image.`,
+															},
+														},
+													},
 												},
 											},
 										},
@@ -807,6 +836,16 @@ All system annotations in v1 now have a corresponding field in v2 ExecutionTempl
 
 This field follows Kubernetes annotations' namespacing, limits, and rules.`,
 							Elem: &schema.Schema{Type: schema.TypeString},
+						},
+						"client": {
+							Type:        schema.TypeString,
+							Optional:    true,
+							Description: `Arbitrary identifier for the API client.`,
+						},
+						"client_version": {
+							Type:        schema.TypeString,
+							Optional:    true,
+							Description: `Arbitrary version identifier for the API client.`,
 						},
 						"delay_execution": {
 							Type:        schema.TypeBool,
@@ -1882,6 +1921,10 @@ func flattenCloudRunV2JobTemplate(v interface{}, d *schema.ResourceData, config 
 		flattenCloudRunV2JobTemplateTaskCount(original["taskCount"], d, config)
 	transformed["delay_execution"] =
 		flattenCloudRunV2JobTemplateDelayExecution(original["delayExecution"], d, config)
+	transformed["client"] =
+		flattenCloudRunV2JobTemplateClient(original["client"], d, config)
+	transformed["client_version"] =
+		flattenCloudRunV2JobTemplateClientVersion(original["clientVersion"], d, config)
 	transformed["template"] =
 		flattenCloudRunV2JobTemplateTemplate(original["template"], d, config)
 	return []interface{}{transformed}
@@ -1929,6 +1972,14 @@ func flattenCloudRunV2JobTemplateTaskCount(v interface{}, d *schema.ResourceData
 }
 
 func flattenCloudRunV2JobTemplateDelayExecution(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunV2JobTemplateClient(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunV2JobTemplateClientVersion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1993,6 +2044,8 @@ func flattenCloudRunV2JobTemplateTemplateContainers(v interface{}, d *schema.Res
 			"working_dir":      flattenCloudRunV2JobTemplateTemplateContainersWorkingDir(original["workingDir"], d, config),
 			"depends_on":       flattenCloudRunV2JobTemplateTemplateContainersDependsOn(original["dependsOn"], d, config),
 			"startup_probe":    flattenCloudRunV2JobTemplateTemplateContainersStartupProbe(original["startupProbe"], d, config),
+			"base_image_uri":   flattenCloudRunV2JobTemplateTemplateContainersBaseImageUri(original["baseImageUri"], d, config),
+			"build_info":       flattenCloudRunV2JobTemplateTemplateContainersBuildInfo(original["buildInfo"], d, config),
 		})
 	}
 	return transformed
@@ -2089,9 +2142,15 @@ func flattenCloudRunV2JobTemplateTemplateContainersResources(v interface{}, d *s
 	transformed := make(map[string]interface{})
 	transformed["limits"] =
 		flattenCloudRunV2JobTemplateTemplateContainersResourcesLimits(original["limits"], d, config)
+	transformed["startup_cpu_boost"] =
+		flattenCloudRunV2JobTemplateTemplateContainersResourcesStartupCpuBoost(original["startupCpuBoost"], d, config)
 	return []interface{}{transformed}
 }
 func flattenCloudRunV2JobTemplateTemplateContainersResourcesLimits(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunV2JobTemplateTemplateContainersResourcesStartupCpuBoost(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2394,6 +2453,33 @@ func flattenCloudRunV2JobTemplateTemplateContainersStartupProbeGrpcPort(v interf
 }
 
 func flattenCloudRunV2JobTemplateTemplateContainersStartupProbeGrpcService(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunV2JobTemplateTemplateContainersBaseImageUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunV2JobTemplateTemplateContainersBuildInfo(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["function_target"] =
+		flattenCloudRunV2JobTemplateTemplateContainersBuildInfoFunctionTarget(original["functionTarget"], d, config)
+	transformed["source_location"] =
+		flattenCloudRunV2JobTemplateTemplateContainersBuildInfoSourceLocation(original["sourceLocation"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCloudRunV2JobTemplateTemplateContainersBuildInfoFunctionTarget(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunV2JobTemplateTemplateContainersBuildInfoSourceLocation(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -3184,6 +3270,20 @@ func expandCloudRunV2JobTemplate(v interface{}, d tpgresource.TerraformResourceD
 		transformed["delayExecution"] = transformedDelayExecution
 	}
 
+	transformedClient, err := expandCloudRunV2JobTemplateClient(original["client"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedClient); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["client"] = transformedClient
+	}
+
+	transformedClientVersion, err := expandCloudRunV2JobTemplateClientVersion(original["client_version"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedClientVersion); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["clientVersion"] = transformedClientVersion
+	}
+
 	transformedTemplate, err := expandCloudRunV2JobTemplateTemplate(original["template"], d, config)
 	if err != nil {
 		return nil, err
@@ -3225,6 +3325,14 @@ func expandCloudRunV2JobTemplateTaskCount(v interface{}, d tpgresource.Terraform
 }
 
 func expandCloudRunV2JobTemplateDelayExecution(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunV2JobTemplateClient(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunV2JobTemplateClientVersion(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -3424,6 +3532,20 @@ func expandCloudRunV2JobTemplateTemplateContainers(v interface{}, d tpgresource.
 			transformed["startupProbe"] = transformedStartupProbe
 		}
 
+		transformedBaseImageUri, err := expandCloudRunV2JobTemplateTemplateContainersBaseImageUri(original["base_image_uri"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedBaseImageUri); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["baseImageUri"] = transformedBaseImageUri
+		}
+
+		transformedBuildInfo, err := expandCloudRunV2JobTemplateTemplateContainersBuildInfo(original["build_info"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedBuildInfo); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["buildInfo"] = transformedBuildInfo
+		}
+
 		req = append(req, transformed)
 	}
 	return req, nil
@@ -3571,6 +3693,13 @@ func expandCloudRunV2JobTemplateTemplateContainersResources(v interface{}, d tpg
 		transformed["limits"] = transformedLimits
 	}
 
+	transformedStartupCpuBoost, err := expandCloudRunV2JobTemplateTemplateContainersResourcesStartupCpuBoost(original["startup_cpu_boost"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedStartupCpuBoost); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["startupCpuBoost"] = transformedStartupCpuBoost
+	}
+
 	return transformed, nil
 }
 
@@ -3583,6 +3712,10 @@ func expandCloudRunV2JobTemplateTemplateContainersResourcesLimits(v interface{},
 		m[k] = val.(string)
 	}
 	return m, nil
+}
+
+func expandCloudRunV2JobTemplateTemplateContainersResourcesStartupCpuBoost(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
 }
 
 func expandCloudRunV2JobTemplateTemplateContainersPorts(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -3927,6 +4060,47 @@ func expandCloudRunV2JobTemplateTemplateContainersStartupProbeGrpcPort(v interfa
 }
 
 func expandCloudRunV2JobTemplateTemplateContainersStartupProbeGrpcService(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunV2JobTemplateTemplateContainersBaseImageUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunV2JobTemplateTemplateContainersBuildInfo(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedFunctionTarget, err := expandCloudRunV2JobTemplateTemplateContainersBuildInfoFunctionTarget(original["function_target"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedFunctionTarget); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["functionTarget"] = transformedFunctionTarget
+	}
+
+	transformedSourceLocation, err := expandCloudRunV2JobTemplateTemplateContainersBuildInfoSourceLocation(original["source_location"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSourceLocation); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["sourceLocation"] = transformedSourceLocation
+	}
+
+	return transformed, nil
+}
+
+func expandCloudRunV2JobTemplateTemplateContainersBuildInfoFunctionTarget(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunV2JobTemplateTemplateContainersBuildInfoSourceLocation(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 

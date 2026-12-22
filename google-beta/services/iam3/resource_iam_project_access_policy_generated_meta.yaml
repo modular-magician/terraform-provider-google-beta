@@ -15,8 +15,12 @@ fields:
     - api_field: createTime
     - api_field: details.rules.conditions.key
       field: details.rules.conditions.service
+    - api_field: details.rules.conditions.value.description
+      field: details.rules.conditions.description
     - api_field: details.rules.conditions.value.expression
       field: details.rules.conditions.expression
+    - api_field: details.rules.conditions.value.title
+      field: details.rules.conditions.title
     - api_field: details.rules.description
     - api_field: details.rules.effect
     - api_field: details.rules.excludedPrincipals
