@@ -211,6 +211,18 @@ and will need to be explicitly approved to start.`,
 					},
 				},
 			},
+			"autodetect": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				Description: `Autodetect build configuration. The following precedence is used (case insensitive):
+1. cloudbuild.yaml
+2. cloudbuild.yml
+3. cloudbuild.json
+4. Dockerfile
+
+Currently only available for GitHub App Triggers.`,
+				AtLeastOneOf: []string{"autodetect", "build", "filename", "git_file_source"},
+			},
 			"bitbucket_server_trigger_config": {
 				Type:        schema.TypeList,
 				Optional:    true,
@@ -360,6 +372,12 @@ remainder will be used as arguments.`,
 											Type: schema.TypeString,
 										},
 									},
+									"automap_substitutions": {
+										Type:     schema.TypeBool,
+										Optional: true,
+										Description: `Option to include built-in and custom substitutions as env variables for this build step.
+This option will override the global option in BuildOption.`,
+									},
 									"dir": {
 										Type:     schema.TypeString,
 										Optional: true,
@@ -399,6 +417,30 @@ The elements are of the form "KEY=VALUE" for the environment variable
 										Optional: true,
 										Description: `Unique identifier for this build step, used in 'wait_for' to
 reference this build step as a dependency.`,
+									},
+									"results": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `Declaration of results for this build step.`,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"name": {
+													Type:        schema.TypeString,
+													Required:    true,
+													Description: `The name of the result.`,
+												},
+												"attestation_content": {
+													Type:        schema.TypeString,
+													Optional:    true,
+													Description: `The content of the attestation to be generated.`,
+												},
+												"attestation_type": {
+													Type:        schema.TypeString,
+													Optional:    true,
+													Description: `The type of attestation to be generated.`,
+												},
+											},
+										},
 									},
 									"script": {
 										Type:     schema.TypeString,
@@ -475,6 +517,43 @@ have completed successfully.`,
 										Elem: &schema.Schema{
 											Type: schema.TypeString,
 										},
+									},
+									"exit_code": {
+										Type:        schema.TypeInt,
+										Computed:    true,
+										Description: `Return code from running the step.`,
+									},
+									"pull_timing": {
+										Type:        schema.TypeList,
+										Computed:    true,
+										Description: `Stores timing information for pulling this build step's builder image only.`,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"end_time": {
+													Type:     schema.TypeString,
+													Computed: true,
+													Description: `End of time span.
+
+A timestamp in RFC3339 UTC "Zulu" format, with nanosecond resolution and up to
+nine fractional digits. Examples: "2014-10-02T15:01:23Z" and "2014-10-02T15:01:23.045123456Z".`,
+												},
+												"start_time": {
+													Type:     schema.TypeString,
+													Computed: true,
+													Description: `Start of time span.
+
+A timestamp in RFC3339 UTC "Zulu" format, with nanosecond resolution and up to
+nine fractional digits. Examples: "2014-10-02T15:01:23Z" and "2014-10-02T15:01:23.045123456Z".`,
+												},
+											},
+										},
+									},
+									"status": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `Status of the build step. At this time, build step status is
+only updated on build completion; step status is not updated in real-time
+as the build progresses.`,
 									},
 								},
 							},
@@ -685,6 +764,100 @@ by at least one build step.`,
 								},
 							},
 						},
+						"dependencies": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `Dependencies that the Cloud Build worker will fetch before executing user steps.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"empty": {
+										Type:        schema.TypeBool,
+										Optional:    true,
+										Description: `If set to true disable all dependency fetching (ignoring the default source as well).`,
+									},
+									"generic_artifact": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `Represents a generic artifact as a build dependency.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"dest_path": {
+													Type:        schema.TypeString,
+													Required:    true,
+													Description: `Where the artifact files should be placed on the worker.`,
+												},
+												"resource": {
+													Type:     schema.TypeString,
+													Required: true,
+													Description: `The location to download the artifact files from.
+Ex: 'projects/p1/locations/us/repositories/r1/packages/p1/versions/v1'.`,
+												},
+											},
+										},
+									},
+									"git_source": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `Represents a git repository as a build dependency.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"dest_path": {
+													Type:        schema.TypeString,
+													Required:    true,
+													Description: `Where should the files be placed on the worker.`,
+												},
+												"repository": {
+													Type:        schema.TypeList,
+													Required:    true,
+													Description: `The kind of repo (url or dev connect).`,
+													MaxItems:    1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"developer_connect": {
+																Type:     schema.TypeString,
+																Optional: true,
+																Description: `The Developer Connect Git repository link formatted as
+'projects/*/locations/*/connections/*/gitRepositoryLinks/*'.`,
+															},
+															"url": {
+																Type:        schema.TypeString,
+																Optional:    true,
+																Description: `Location of the Git repository.`,
+															},
+														},
+													},
+												},
+												"revision": {
+													Type:        schema.TypeString,
+													Required:    true,
+													Description: `The revision that we will fetch the repo at.`,
+												},
+												"depth": {
+													Type:        schema.TypeInt,
+													Optional:    true,
+													Description: `How much history should be fetched for the build (default 1, -1 for all history).`,
+												},
+												"fetch_tags": {
+													Type:     schema.TypeBool,
+													Optional: true,
+													Description: `True if remote tags should be fetched too (default false).
+Note: when depth is 1 (default), git fetch only retrieves tags pointing
+to commits within the shallow boundary. Set depth to -1 to fetch all
+historical tags.`,
+												},
+												"recurse_submodules": {
+													Type:        schema.TypeBool,
+													Optional:    true,
+													Description: `True if submodules should be fetched too (default false).`,
+												},
+											},
+										},
+									},
+								},
+							},
+						},
 						"images": {
 							Type:     schema.TypeList,
 							Optional: true,
@@ -709,6 +882,17 @@ Logs file names will be of the format ${logsBucket}/log-${build_id}.txt.`,
 							MaxItems:    1,
 							Elem: &schema.Resource{
 								Schema: map[string]*schema.Schema{
+									"automap_substitutions": {
+										Type:        schema.TypeBool,
+										Optional:    true,
+										Description: `Option to include built-in and custom substitutions as env variables for all build steps.`,
+									},
+									"default_logs_bucket_behavior": {
+										Type:         schema.TypeString,
+										Optional:     true,
+										ValidateFunc: verify.ValidateEnum([]string{"REGIONAL_USER_OWNED_BUCKET", "LEGACY_BUCKET", ""}),
+										Description:  `Option to specify how default logs buckets are setup. Possible values: ["REGIONAL_USER_OWNED_BUCKET", "LEGACY_BUCKET"]`,
+									},
 									"disk_size_gb": {
 										Type:     schema.TypeInt,
 										Optional: true,
@@ -724,6 +908,11 @@ is 1000GB; builds that request more than the maximum are rejected with an error.
 										Description: `Option to specify whether or not to apply bash style string operations to the substitutions.
 
 NOTE this is always enabled for triggered builds and cannot be overridden in the build configuration file.`,
+									},
+									"enable_structured_logging": {
+										Type:        schema.TypeBool,
+										Optional:    true,
+										Description: `Option to specify whether structured logging is enabled. If true, JSON-formatted logs are parsed as structured logs.`,
 									},
 									"env": {
 										Type:     schema.TypeList,
@@ -753,6 +942,37 @@ The elements are of the form "KEY=VALUE" for the environment variable "KEY" bein
 										Type:        schema.TypeString,
 										Optional:    true,
 										Description: `Compute Engine machine type on which to run the build.`,
+									},
+									"pool": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `Specification for execution on a 'WorkerPool'. See [running builds in a private pool](https://cloud.google.com/build/docs/private-pools/run-builds-in-private-pool) for more information.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"name": {
+													Type:     schema.TypeString,
+													Optional: true,
+													Description: `The 'WorkerPool' resource to execute the build on. You must have 'cloudbuild.workerpools.use' on the project hosting the WorkerPool.
+Format projects/{project}/locations/{location}/workerPools/{workerPoolId}`,
+												},
+												"resolved_worker_release": {
+													Type:        schema.TypeString,
+													Computed:    true,
+													Description: `Worker release resolved from the release channel.`,
+												},
+												"worker_release": {
+													Type:        schema.TypeString,
+													Computed:    true,
+													Description: `The release or release channel used to run the Build. This is set to the same value as 'PrivatePoolV1Config.WorkerConfig.worker_release' for the UI to easily access.`,
+												},
+											},
+										},
+									},
+									"pubsub_topic": {
+										Type:        schema.TypeString,
+										Optional:    true,
+										Description: `Option to specify the Pub/Sub topic to receive build status updates.`,
 									},
 									"ranked_machine_series": {
 										Type:     schema.TypeList,
@@ -846,6 +1066,11 @@ This field is experimental.`,
 Possible values are the release channels 'rapid', 'regular', or 'stable', or a specific
 release version such as 'legacy'.`,
 									},
+									"resolved_worker_release": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `Worker release resolved from the release channel.`,
+									},
 								},
 							},
 						},
@@ -885,10 +1110,99 @@ There can be at most 100 secret values across all of a build's secrets.`,
 							Optional: true,
 							Description: `The location of the source files to build.
 
-One of 'storageSource' or 'repoSource' must be provided.`,
+One of 'storage_source', 'repo_source', 'git_source', 'storage_source_manifest',
+'connected_repository', or 'developer_connect_config' must be provided.`,
 							MaxItems: 1,
 							Elem: &schema.Resource{
 								Schema: map[string]*schema.Schema{
+									"connected_repository": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `Location of the source in a 2nd-gen Google Cloud Build repository resource.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"repository": {
+													Type:     schema.TypeString,
+													Required: true,
+													Description: `Name of the Google Cloud Build repository, formatted as
+'projects/*/locations/*/connections/*/repositories/*'.`,
+												},
+												"revision": {
+													Type:     schema.TypeString,
+													Required: true,
+													Description: `The revision to fetch from the Git repository such as a branch, a tag, a commit SHA,
+or any Git ref.`,
+												},
+												"dir": {
+													Type:        schema.TypeString,
+													Optional:    true,
+													Description: `Directory, relative to the source root, in which to run the build.`,
+												},
+											},
+										},
+										ConflictsWith: []string{"build.0.source.0.developer_connect_config", "build.0.source.0.git_source", "build.0.source.0.repo_source", "build.0.source.0.storage_source", "build.0.source.0.storage_source_manifest"},
+									},
+									"developer_connect_config": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `This config defines the location of a source through Developer Connect.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"dir": {
+													Type:        schema.TypeString,
+													Required:    true,
+													Description: `Directory, relative to the source root, in which to run the build.`,
+												},
+												"git_repository_link": {
+													Type:     schema.TypeString,
+													Required: true,
+													Description: `The Developer Connect Git repository link, formatted as
+'projects/*/locations/*/connections/*/gitRepositoryLinks/*'.`,
+												},
+												"revision": {
+													Type:     schema.TypeString,
+													Required: true,
+													Description: `The revision to fetch from the Git repository such as a branch, a tag, a commit SHA,
+or any Git ref.`,
+												},
+											},
+										},
+										ConflictsWith: []string{"build.0.source.0.connected_repository", "build.0.source.0.git_source", "build.0.source.0.repo_source", "build.0.source.0.storage_source", "build.0.source.0.storage_source_manifest"},
+									},
+									"git_source": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `Location of the source in any accessible Git repository.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"url": {
+													Type:     schema.TypeString,
+													Required: true,
+													Description: `Location of the Git repo to build.
+This will be used as a 'git remote'.`,
+												},
+												"dir": {
+													Type:     schema.TypeString,
+													Optional: true,
+													Description: `Directory, relative to the source root, in which to run the build.
+This must be a relative path. If a step's 'dir' is specified and is an absolute path,
+this value is ignored for that step's execution.`,
+												},
+												"revision": {
+													Type:     schema.TypeString,
+													Optional: true,
+													Description: `The revision to fetch from the Git repository such as a branch, a tag, a commit SHA,
+or any Git ref. Cloud Build uses 'git fetch' to fetch the revision from the Git
+repository; therefore make sure that the string you provide for 'revision' is parsable
+by the command.`,
+												},
+											},
+										},
+										ConflictsWith: []string{"build.0.source.0.connected_repository", "build.0.source.0.developer_connect_config", "build.0.source.0.repo_source", "build.0.source.0.storage_source", "build.0.source.0.storage_source_manifest"},
+									},
 									"repo_source": {
 										Type:        schema.TypeList,
 										Optional:    true,
@@ -949,6 +1263,7 @@ described at https://github.com/google/re2/wiki/Syntax`,
 												},
 											},
 										},
+										ConflictsWith: []string{"build.0.source.0.connected_repository", "build.0.source.0.developer_connect_config", "build.0.source.0.git_source", "build.0.source.0.storage_source", "build.0.source.0.storage_source_manifest"},
 									},
 									"storage_source": {
 										Type:        schema.TypeList,
@@ -974,8 +1289,43 @@ This object must be a gzipped archive file (.tar.gz) containing source to build.
 													Description: `Google Cloud Storage generation for the object.
 If the generation is omitted, the latest generation will be used`,
 												},
+												"source_fetcher": {
+													Type:         schema.TypeString,
+													Optional:     true,
+													ValidateFunc: verify.ValidateEnum([]string{"GSUTIL", "GCS_FETCHER", ""}),
+													Description:  `Option to specify the tool to fetch the source file for the build. Possible values: ["GSUTIL", "GCS_FETCHER"]`,
+												},
 											},
 										},
+										ConflictsWith: []string{"build.0.source.0.connected_repository", "build.0.source.0.developer_connect_config", "build.0.source.0.git_source", "build.0.source.0.repo_source", "build.0.source.0.storage_source_manifest"},
+									},
+									"storage_source_manifest": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `Location of the source manifest in Cloud Storage.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"bucket": {
+													Type:        schema.TypeString,
+													Required:    true,
+													Description: `Cloud Storage bucket containing the source manifest.`,
+												},
+												"object": {
+													Type:     schema.TypeString,
+													Required: true,
+													Description: `Cloud Storage object containing the source manifest.
+This object must be a JSON file.`,
+												},
+												"generation": {
+													Type:     schema.TypeString,
+													Optional: true,
+													Description: `Cloud Storage generation for the object.
+If the generation is omitted, the latest generation will be used.`,
+												},
+											},
+										},
+										ConflictsWith: []string{"build.0.source.0.connected_repository", "build.0.source.0.developer_connect_config", "build.0.source.0.git_source", "build.0.source.0.repo_source", "build.0.source.0.storage_source"},
 									},
 								},
 							},
@@ -1006,7 +1356,7 @@ Default time is ten minutes (600s).`,
 						},
 					},
 				},
-				ExactlyOneOf: []string{"build", "filename", "git_file_source"},
+				AtLeastOneOf: []string{"autodetect", "build", "filename", "git_file_source"},
 			},
 			"description": {
 				Type:        schema.TypeString,
@@ -1089,13 +1439,20 @@ Default time is ten minutes (600s).`,
 				Optional:    true,
 				Description: `Whether the trigger is disabled or not. If true, the trigger will never result in a build.`,
 			},
+			"event_type": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ValidateFunc: verify.ValidateEnum([]string{"REPO", "WEBHOOK", "PUBSUB", "MANUAL", ""}),
+				Description: `EventType allows the user to explicitly set the type of event to which this BuildTrigger should respond.
+This field will be validated against the rest of the configuration if it is set. Possible values: ["REPO", "WEBHOOK", "PUBSUB", "MANUAL"]`,
+			},
 			"filename": {
 				Type:     schema.TypeString,
 				Optional: true,
 				Description: `Path, from the source root, to a file whose contents is used for the template.
 Either a filename or build template must be provided. Set this only when using trigger_template or github.
 When using Pub/Sub, Webhook or Manual set the file name using git_file_source instead.`,
-				ExactlyOneOf: []string{"build", "filename", "git_file_source"},
+				AtLeastOneOf: []string{"autodetect", "build", "filename", "git_file_source"},
 			},
 			"filter": {
 				Type:        schema.TypeString,
@@ -1154,7 +1511,7 @@ invocation originated is assumed to be the repo from which to read the specified
 						},
 					},
 				},
-				ExactlyOneOf: []string{"build", "filename", "git_file_source"},
+				AtLeastOneOf: []string{"autodetect", "build", "filename", "git_file_source"},
 			},
 			"github": {
 				Type:        schema.TypeList,
@@ -1563,6 +1920,11 @@ Only populated on get requests.`,
 				Computed:    true,
 				Description: `Time when the trigger was created.`,
 			},
+			"resource_name": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The 'Trigger' name with format: 'projects/{project}/locations/{location}/triggers/{trigger}', where {trigger} is a unique identifier generated by the service.`,
+			},
 			"trigger_id": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -1640,6 +2002,18 @@ func resourceCloudBuildTriggerCreate(d *schema.ResourceData, meta interface{}) e
 		return err
 	} else if v, ok := d.GetOkExists("include_build_logs"); !tpgresource.IsEmptyValue(reflect.ValueOf(includeBuildLogsProp)) && (ok || !reflect.DeepEqual(v, includeBuildLogsProp)) {
 		obj["includeBuildLogs"] = includeBuildLogsProp
+	}
+	eventTypeProp, err := expandCloudBuildTriggerEventType(d.Get("event_type"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("event_type"); !tpgresource.IsEmptyValue(reflect.ValueOf(eventTypeProp)) && (ok || !reflect.DeepEqual(v, eventTypeProp)) {
+		obj["eventType"] = eventTypeProp
+	}
+	autodetectProp, err := expandCloudBuildTriggerAutodetect(d.Get("autodetect"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("autodetect"); !tpgresource.IsEmptyValue(reflect.ValueOf(autodetectProp)) && (ok || !reflect.DeepEqual(v, autodetectProp)) {
+		obj["autodetect"] = autodetectProp
 	}
 	filenameProp, err := expandCloudBuildTriggerFilename(d.Get("filename"), d, config)
 	if err != nil {
@@ -1730,6 +2104,11 @@ func resourceCloudBuildTriggerCreate(d *schema.ResourceData, meta interface{}) e
 		return err
 	} else if v, ok := d.GetOkExists("developer_connect_event_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(developerConnectEventConfigProp)) && (ok || !reflect.DeepEqual(v, developerConnectEventConfigProp)) {
 		obj["developerConnectEventConfig"] = developerConnectEventConfigProp
+	}
+
+	obj, err = resourceCloudBuildTriggerEncoder(d, meta, obj)
+	if err != nil {
+		return err
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/triggers")
@@ -1991,6 +2370,18 @@ func resourceCloudBuildTriggerUpdate(d *schema.ResourceData, meta interface{}) e
 	} else if v, ok := d.GetOkExists("include_build_logs"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, includeBuildLogsProp)) {
 		obj["includeBuildLogs"] = includeBuildLogsProp
 	}
+	eventTypeProp, err := expandCloudBuildTriggerEventType(d.Get("event_type"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("event_type"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, eventTypeProp)) {
+		obj["eventType"] = eventTypeProp
+	}
+	autodetectProp, err := expandCloudBuildTriggerAutodetect(d.Get("autodetect"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("autodetect"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, autodetectProp)) {
+		obj["autodetect"] = autodetectProp
+	}
 	filenameProp, err := expandCloudBuildTriggerFilename(d.Get("filename"), d, config)
 	if err != nil {
 		return err
@@ -2080,6 +2471,11 @@ func resourceCloudBuildTriggerUpdate(d *schema.ResourceData, meta interface{}) e
 		return err
 	} else if v, ok := d.GetOkExists("developer_connect_event_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, developerConnectEventConfigProp)) {
 		obj["developerConnectEventConfig"] = developerConnectEventConfigProp
+	}
+
+	obj, err = resourceCloudBuildTriggerEncoder(d, meta, obj)
+	if err != nil {
+		return err
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/triggers/{{trigger_id}}")
@@ -2205,6 +2601,10 @@ func flattenCloudBuildTriggerTriggerId(v interface{}, d *schema.ResourceData, co
 	return v
 }
 
+func flattenCloudBuildTriggerResourceName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenCloudBuildTriggerName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -2234,6 +2634,14 @@ func flattenCloudBuildTriggerServiceAccount(v interface{}, d *schema.ResourceDat
 }
 
 func flattenCloudBuildTriggerIncludeBuildLogs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerEventType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerAutodetect(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2749,6 +3157,8 @@ func flattenCloudBuildTriggerBuild(v interface{}, d *schema.ResourceData, config
 	transformed := make(map[string]interface{})
 	transformed["source"] =
 		flattenCloudBuildTriggerBuildSource(original["source"], d, config)
+	transformed["dependencies"] =
+		flattenCloudBuildTriggerBuildDependencies(original["dependencies"], d, config)
 	transformed["tags"] =
 		flattenCloudBuildTriggerBuildTags(original["tags"], d, config)
 	transformed["images"] =
@@ -2786,6 +3196,14 @@ func flattenCloudBuildTriggerBuildSource(v interface{}, d *schema.ResourceData, 
 		flattenCloudBuildTriggerBuildSourceStorageSource(original["storageSource"], d, config)
 	transformed["repo_source"] =
 		flattenCloudBuildTriggerBuildSourceRepoSource(original["repoSource"], d, config)
+	transformed["git_source"] =
+		flattenCloudBuildTriggerBuildSourceGitSource(original["gitSource"], d, config)
+	transformed["storage_source_manifest"] =
+		flattenCloudBuildTriggerBuildSourceStorageSourceManifest(original["storageSourceManifest"], d, config)
+	transformed["connected_repository"] =
+		flattenCloudBuildTriggerBuildSourceConnectedRepository(original["connectedRepository"], d, config)
+	transformed["developer_connect_config"] =
+		flattenCloudBuildTriggerBuildSourceDeveloperConnectConfig(original["developerConnectConfig"], d, config)
 	return []interface{}{transformed}
 }
 func flattenCloudBuildTriggerBuildSourceStorageSource(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2803,6 +3221,8 @@ func flattenCloudBuildTriggerBuildSourceStorageSource(v interface{}, d *schema.R
 		flattenCloudBuildTriggerBuildSourceStorageSourceObject(original["object"], d, config)
 	transformed["generation"] =
 		flattenCloudBuildTriggerBuildSourceStorageSourceGeneration(original["generation"], d, config)
+	transformed["source_fetcher"] =
+		flattenCloudBuildTriggerBuildSourceStorageSourceSourceFetcher(original["sourceFetcher"], d, config)
 	return []interface{}{transformed}
 }
 func flattenCloudBuildTriggerBuildSourceStorageSourceBucket(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2814,6 +3234,10 @@ func flattenCloudBuildTriggerBuildSourceStorageSourceObject(v interface{}, d *sc
 }
 
 func flattenCloudBuildTriggerBuildSourceStorageSourceGeneration(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildSourceStorageSourceSourceFetcher(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2873,6 +3297,249 @@ func flattenCloudBuildTriggerBuildSourceRepoSourceTagName(v interface{}, d *sche
 }
 
 func flattenCloudBuildTriggerBuildSourceRepoSourceCommitSha(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildSourceGitSource(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["url"] =
+		flattenCloudBuildTriggerBuildSourceGitSourceUrl(original["url"], d, config)
+	transformed["dir"] =
+		flattenCloudBuildTriggerBuildSourceGitSourceDir(original["dir"], d, config)
+	transformed["revision"] =
+		flattenCloudBuildTriggerBuildSourceGitSourceRevision(original["revision"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCloudBuildTriggerBuildSourceGitSourceUrl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildSourceGitSourceDir(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildSourceGitSourceRevision(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildSourceStorageSourceManifest(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["bucket"] =
+		flattenCloudBuildTriggerBuildSourceStorageSourceManifestBucket(original["bucket"], d, config)
+	transformed["object"] =
+		flattenCloudBuildTriggerBuildSourceStorageSourceManifestObject(original["object"], d, config)
+	transformed["generation"] =
+		flattenCloudBuildTriggerBuildSourceStorageSourceManifestGeneration(original["generation"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCloudBuildTriggerBuildSourceStorageSourceManifestBucket(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildSourceStorageSourceManifestObject(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildSourceStorageSourceManifestGeneration(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildSourceConnectedRepository(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["repository"] =
+		flattenCloudBuildTriggerBuildSourceConnectedRepositoryRepository(original["repository"], d, config)
+	transformed["dir"] =
+		flattenCloudBuildTriggerBuildSourceConnectedRepositoryDir(original["dir"], d, config)
+	transformed["revision"] =
+		flattenCloudBuildTriggerBuildSourceConnectedRepositoryRevision(original["revision"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCloudBuildTriggerBuildSourceConnectedRepositoryRepository(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildSourceConnectedRepositoryDir(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildSourceConnectedRepositoryRevision(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildSourceDeveloperConnectConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["git_repository_link"] =
+		flattenCloudBuildTriggerBuildSourceDeveloperConnectConfigGitRepositoryLink(original["gitRepositoryLink"], d, config)
+	transformed["dir"] =
+		flattenCloudBuildTriggerBuildSourceDeveloperConnectConfigDir(original["dir"], d, config)
+	transformed["revision"] =
+		flattenCloudBuildTriggerBuildSourceDeveloperConnectConfigRevision(original["revision"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCloudBuildTriggerBuildSourceDeveloperConnectConfigGitRepositoryLink(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildSourceDeveloperConnectConfigDir(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildSourceDeveloperConnectConfigRevision(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildDependencies(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"empty":            flattenCloudBuildTriggerBuildDependenciesEmpty(original["empty"], d, config),
+			"git_source":       flattenCloudBuildTriggerBuildDependenciesGitSource(original["gitSource"], d, config),
+			"generic_artifact": flattenCloudBuildTriggerBuildDependenciesGenericArtifact(original["genericArtifact"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenCloudBuildTriggerBuildDependenciesEmpty(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildDependenciesGitSource(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["repository"] =
+		flattenCloudBuildTriggerBuildDependenciesGitSourceRepository(original["repository"], d, config)
+	transformed["revision"] =
+		flattenCloudBuildTriggerBuildDependenciesGitSourceRevision(original["revision"], d, config)
+	transformed["recurse_submodules"] =
+		flattenCloudBuildTriggerBuildDependenciesGitSourceRecurseSubmodules(original["recurseSubmodules"], d, config)
+	transformed["depth"] =
+		flattenCloudBuildTriggerBuildDependenciesGitSourceDepth(original["depth"], d, config)
+	transformed["dest_path"] =
+		flattenCloudBuildTriggerBuildDependenciesGitSourceDestPath(original["destPath"], d, config)
+	transformed["fetch_tags"] =
+		flattenCloudBuildTriggerBuildDependenciesGitSourceFetchTags(original["fetchTags"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCloudBuildTriggerBuildDependenciesGitSourceRepository(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["url"] =
+		flattenCloudBuildTriggerBuildDependenciesGitSourceRepositoryUrl(original["url"], d, config)
+	transformed["developer_connect"] =
+		flattenCloudBuildTriggerBuildDependenciesGitSourceRepositoryDeveloperConnect(original["developerConnect"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCloudBuildTriggerBuildDependenciesGitSourceRepositoryUrl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildDependenciesGitSourceRepositoryDeveloperConnect(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildDependenciesGitSourceRevision(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildDependenciesGitSourceRecurseSubmodules(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildDependenciesGitSourceDepth(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenCloudBuildTriggerBuildDependenciesGitSourceDestPath(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildDependenciesGitSourceFetchTags(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildDependenciesGenericArtifact(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["resource"] =
+		flattenCloudBuildTriggerBuildDependenciesGenericArtifactResource(original["resource"], d, config)
+	transformed["dest_path"] =
+		flattenCloudBuildTriggerBuildDependenciesGenericArtifactDestPath(original["destPath"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCloudBuildTriggerBuildDependenciesGenericArtifactResource(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildDependenciesGenericArtifactDestPath(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2983,20 +3650,25 @@ func flattenCloudBuildTriggerBuildStep(v interface{}, d *schema.ResourceData, co
 			continue
 		}
 		transformed = append(transformed, map[string]interface{}{
-			"name":             flattenCloudBuildTriggerBuildStepName(original["name"], d, config),
-			"args":             flattenCloudBuildTriggerBuildStepArgs(original["args"], d, config),
-			"env":              flattenCloudBuildTriggerBuildStepEnv(original["env"], d, config),
-			"id":               flattenCloudBuildTriggerBuildStepId(original["id"], d, config),
-			"entrypoint":       flattenCloudBuildTriggerBuildStepEntrypoint(original["entrypoint"], d, config),
-			"dir":              flattenCloudBuildTriggerBuildStepDir(original["dir"], d, config),
-			"secret_env":       flattenCloudBuildTriggerBuildStepSecretEnv(original["secretEnv"], d, config),
-			"timeout":          flattenCloudBuildTriggerBuildStepTimeout(original["timeout"], d, config),
-			"timing":           flattenCloudBuildTriggerBuildStepTiming(original["timing"], d, config),
-			"volumes":          flattenCloudBuildTriggerBuildStepVolumes(original["volumes"], d, config),
-			"wait_for":         flattenCloudBuildTriggerBuildStepWaitFor(original["waitFor"], d, config),
-			"script":           flattenCloudBuildTriggerBuildStepScript(original["script"], d, config),
-			"allow_failure":    flattenCloudBuildTriggerBuildStepAllowFailure(original["allowFailure"], d, config),
-			"allow_exit_codes": flattenCloudBuildTriggerBuildStepAllowExitCodes(original["allowExitCodes"], d, config),
+			"name":                  flattenCloudBuildTriggerBuildStepName(original["name"], d, config),
+			"args":                  flattenCloudBuildTriggerBuildStepArgs(original["args"], d, config),
+			"env":                   flattenCloudBuildTriggerBuildStepEnv(original["env"], d, config),
+			"id":                    flattenCloudBuildTriggerBuildStepId(original["id"], d, config),
+			"entrypoint":            flattenCloudBuildTriggerBuildStepEntrypoint(original["entrypoint"], d, config),
+			"dir":                   flattenCloudBuildTriggerBuildStepDir(original["dir"], d, config),
+			"secret_env":            flattenCloudBuildTriggerBuildStepSecretEnv(original["secretEnv"], d, config),
+			"timeout":               flattenCloudBuildTriggerBuildStepTimeout(original["timeout"], d, config),
+			"timing":                flattenCloudBuildTriggerBuildStepTiming(original["timing"], d, config),
+			"volumes":               flattenCloudBuildTriggerBuildStepVolumes(original["volumes"], d, config),
+			"wait_for":              flattenCloudBuildTriggerBuildStepWaitFor(original["waitFor"], d, config),
+			"script":                flattenCloudBuildTriggerBuildStepScript(original["script"], d, config),
+			"allow_failure":         flattenCloudBuildTriggerBuildStepAllowFailure(original["allowFailure"], d, config),
+			"allow_exit_codes":      flattenCloudBuildTriggerBuildStepAllowExitCodes(original["allowExitCodes"], d, config),
+			"automap_substitutions": flattenCloudBuildTriggerBuildStepAutomapSubstitutions(original["automapSubstitutions"], d, config),
+			"exit_code":             flattenCloudBuildTriggerBuildStepExitCode(original["exitCode"], d, config),
+			"pull_timing":           flattenCloudBuildTriggerBuildStepPullTiming(original["pullTiming"], d, config),
+			"results":               flattenCloudBuildTriggerBuildStepResults(original["results"], d, config),
+			"status":                flattenCloudBuildTriggerBuildStepStatus(original["status"], d, config),
 		})
 	}
 	return transformed
@@ -3078,6 +3750,87 @@ func flattenCloudBuildTriggerBuildStepAllowFailure(v interface{}, d *schema.Reso
 }
 
 func flattenCloudBuildTriggerBuildStepAllowExitCodes(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildStepAutomapSubstitutions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildStepExitCode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenCloudBuildTriggerBuildStepPullTiming(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["start_time"] =
+		flattenCloudBuildTriggerBuildStepPullTimingStartTime(original["startTime"], d, config)
+	transformed["end_time"] =
+		flattenCloudBuildTriggerBuildStepPullTimingEndTime(original["endTime"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCloudBuildTriggerBuildStepPullTimingStartTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildStepPullTimingEndTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildStepResults(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"name":                flattenCloudBuildTriggerBuildStepResultsName(original["name"], d, config),
+			"attestation_content": flattenCloudBuildTriggerBuildStepResultsAttestationContent(original["attestationContent"], d, config),
+			"attestation_type":    flattenCloudBuildTriggerBuildStepResultsAttestationType(original["attestationType"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenCloudBuildTriggerBuildStepResultsName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildStepResultsAttestationContent(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildStepResultsAttestationType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildStepStatus(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -3290,6 +4043,18 @@ func flattenCloudBuildTriggerBuildOptions(v interface{}, d *schema.ResourceData,
 		flattenCloudBuildTriggerBuildOptionsSecretEnv(original["secretEnv"], d, config)
 	transformed["volumes"] =
 		flattenCloudBuildTriggerBuildOptionsVolumes(original["volumes"], d, config)
+	transformed["automap_substitutions"] =
+		flattenCloudBuildTriggerBuildOptionsAutomapSubstitutions(original["automapSubstitutions"], d, config)
+	transformed["default_logs_bucket_behavior"] =
+		flattenCloudBuildTriggerBuildOptionsDefaultLogsBucketBehavior(original["defaultLogsBucketBehavior"], d, config)
+	transformed["enable_structured_logging"] =
+		flattenCloudBuildTriggerBuildOptionsEnableStructuredLogging(original["enableStructuredLogging"], d, config)
+	transformed["pool"] =
+		flattenCloudBuildTriggerBuildOptionsPool(original["pool"], d, config)
+	transformed["pubsub_topic"] =
+		flattenCloudBuildTriggerBuildOptionsPubsubTopic(original["pubsubTopic"], d, config)
+	transformed["resolved_worker_release"] =
+		flattenCloudBuildTriggerBuildOptionsResolvedWorkerRelease(original["resolvedWorkerRelease"], d, config)
 	return []interface{}{transformed}
 }
 func flattenCloudBuildTriggerBuildOptionsSourceProvenanceHash(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -3382,6 +4147,55 @@ func flattenCloudBuildTriggerBuildOptionsVolumesName(v interface{}, d *schema.Re
 }
 
 func flattenCloudBuildTriggerBuildOptionsVolumesPath(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildOptionsAutomapSubstitutions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildOptionsDefaultLogsBucketBehavior(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildOptionsEnableStructuredLogging(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildOptionsPool(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["name"] =
+		flattenCloudBuildTriggerBuildOptionsPoolName(original["name"], d, config)
+	transformed["worker_release"] =
+		flattenCloudBuildTriggerBuildOptionsPoolWorkerRelease(original["workerRelease"], d, config)
+	transformed["resolved_worker_release"] =
+		flattenCloudBuildTriggerBuildOptionsPoolResolvedWorkerRelease(original["resolvedWorkerRelease"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCloudBuildTriggerBuildOptionsPoolName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildOptionsPoolWorkerRelease(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildOptionsPoolResolvedWorkerRelease(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildOptionsPubsubTopic(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildOptionsResolvedWorkerRelease(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -3502,6 +4316,14 @@ func expandCloudBuildTriggerServiceAccount(v interface{}, d tpgresource.Terrafor
 }
 
 func expandCloudBuildTriggerIncludeBuildLogs(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerEventType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerAutodetect(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -4379,6 +5201,13 @@ func expandCloudBuildTriggerBuild(v interface{}, d tpgresource.TerraformResource
 		transformed["source"] = transformedSource
 	}
 
+	transformedDependencies, err := expandCloudBuildTriggerBuildDependencies(original["dependencies"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDependencies); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["dependencies"] = transformedDependencies
+	}
+
 	transformedTags, err := expandCloudBuildTriggerBuildTags(original["tags"], d, config)
 	if err != nil {
 		return nil, err
@@ -4485,6 +5314,34 @@ func expandCloudBuildTriggerBuildSource(v interface{}, d tpgresource.TerraformRe
 		transformed["repoSource"] = transformedRepoSource
 	}
 
+	transformedGitSource, err := expandCloudBuildTriggerBuildSourceGitSource(original["git_source"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGitSource); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["gitSource"] = transformedGitSource
+	}
+
+	transformedStorageSourceManifest, err := expandCloudBuildTriggerBuildSourceStorageSourceManifest(original["storage_source_manifest"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedStorageSourceManifest); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["storageSourceManifest"] = transformedStorageSourceManifest
+	}
+
+	transformedConnectedRepository, err := expandCloudBuildTriggerBuildSourceConnectedRepository(original["connected_repository"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedConnectedRepository); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["connectedRepository"] = transformedConnectedRepository
+	}
+
+	transformedDeveloperConnectConfig, err := expandCloudBuildTriggerBuildSourceDeveloperConnectConfig(original["developer_connect_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDeveloperConnectConfig); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["developerConnectConfig"] = transformedDeveloperConnectConfig
+	}
+
 	return transformed, nil
 }
 
@@ -4521,6 +5378,13 @@ func expandCloudBuildTriggerBuildSourceStorageSource(v interface{}, d tpgresourc
 		transformed["generation"] = transformedGeneration
 	}
 
+	transformedSourceFetcher, err := expandCloudBuildTriggerBuildSourceStorageSourceSourceFetcher(original["source_fetcher"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSourceFetcher); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["sourceFetcher"] = transformedSourceFetcher
+	}
+
 	return transformed, nil
 }
 
@@ -4533,6 +5397,10 @@ func expandCloudBuildTriggerBuildSourceStorageSourceObject(v interface{}, d tpgr
 }
 
 func expandCloudBuildTriggerBuildSourceStorageSourceGeneration(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildSourceStorageSourceSourceFetcher(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -4643,6 +5511,392 @@ func expandCloudBuildTriggerBuildSourceRepoSourceTagName(v interface{}, d tpgres
 }
 
 func expandCloudBuildTriggerBuildSourceRepoSourceCommitSha(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildSourceGitSource(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedUrl, err := expandCloudBuildTriggerBuildSourceGitSourceUrl(original["url"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedUrl); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["url"] = transformedUrl
+	}
+
+	transformedDir, err := expandCloudBuildTriggerBuildSourceGitSourceDir(original["dir"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDir); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["dir"] = transformedDir
+	}
+
+	transformedRevision, err := expandCloudBuildTriggerBuildSourceGitSourceRevision(original["revision"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRevision); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["revision"] = transformedRevision
+	}
+
+	return transformed, nil
+}
+
+func expandCloudBuildTriggerBuildSourceGitSourceUrl(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildSourceGitSourceDir(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildSourceGitSourceRevision(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildSourceStorageSourceManifest(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedBucket, err := expandCloudBuildTriggerBuildSourceStorageSourceManifestBucket(original["bucket"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedBucket); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["bucket"] = transformedBucket
+	}
+
+	transformedObject, err := expandCloudBuildTriggerBuildSourceStorageSourceManifestObject(original["object"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedObject); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["object"] = transformedObject
+	}
+
+	transformedGeneration, err := expandCloudBuildTriggerBuildSourceStorageSourceManifestGeneration(original["generation"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGeneration); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["generation"] = transformedGeneration
+	}
+
+	return transformed, nil
+}
+
+func expandCloudBuildTriggerBuildSourceStorageSourceManifestBucket(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildSourceStorageSourceManifestObject(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildSourceStorageSourceManifestGeneration(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildSourceConnectedRepository(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedRepository, err := expandCloudBuildTriggerBuildSourceConnectedRepositoryRepository(original["repository"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRepository); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["repository"] = transformedRepository
+	}
+
+	transformedDir, err := expandCloudBuildTriggerBuildSourceConnectedRepositoryDir(original["dir"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDir); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["dir"] = transformedDir
+	}
+
+	transformedRevision, err := expandCloudBuildTriggerBuildSourceConnectedRepositoryRevision(original["revision"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRevision); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["revision"] = transformedRevision
+	}
+
+	return transformed, nil
+}
+
+func expandCloudBuildTriggerBuildSourceConnectedRepositoryRepository(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildSourceConnectedRepositoryDir(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildSourceConnectedRepositoryRevision(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildSourceDeveloperConnectConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedGitRepositoryLink, err := expandCloudBuildTriggerBuildSourceDeveloperConnectConfigGitRepositoryLink(original["git_repository_link"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGitRepositoryLink); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["gitRepositoryLink"] = transformedGitRepositoryLink
+	}
+
+	transformedDir, err := expandCloudBuildTriggerBuildSourceDeveloperConnectConfigDir(original["dir"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDir); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["dir"] = transformedDir
+	}
+
+	transformedRevision, err := expandCloudBuildTriggerBuildSourceDeveloperConnectConfigRevision(original["revision"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRevision); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["revision"] = transformedRevision
+	}
+
+	return transformed, nil
+}
+
+func expandCloudBuildTriggerBuildSourceDeveloperConnectConfigGitRepositoryLink(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildSourceDeveloperConnectConfigDir(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildSourceDeveloperConnectConfigRevision(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildDependencies(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedEmpty, err := expandCloudBuildTriggerBuildDependenciesEmpty(original["empty"], d, config)
+		if err != nil {
+			return nil, err
+		} else {
+			transformed["empty"] = transformedEmpty
+		}
+
+		transformedGitSource, err := expandCloudBuildTriggerBuildDependenciesGitSource(original["git_source"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedGitSource); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["gitSource"] = transformedGitSource
+		}
+
+		transformedGenericArtifact, err := expandCloudBuildTriggerBuildDependenciesGenericArtifact(original["generic_artifact"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedGenericArtifact); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["genericArtifact"] = transformedGenericArtifact
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandCloudBuildTriggerBuildDependenciesEmpty(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildDependenciesGitSource(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedRepository, err := expandCloudBuildTriggerBuildDependenciesGitSourceRepository(original["repository"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRepository); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["repository"] = transformedRepository
+	}
+
+	transformedRevision, err := expandCloudBuildTriggerBuildDependenciesGitSourceRevision(original["revision"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRevision); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["revision"] = transformedRevision
+	}
+
+	transformedRecurseSubmodules, err := expandCloudBuildTriggerBuildDependenciesGitSourceRecurseSubmodules(original["recurse_submodules"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRecurseSubmodules); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["recurseSubmodules"] = transformedRecurseSubmodules
+	}
+
+	transformedDepth, err := expandCloudBuildTriggerBuildDependenciesGitSourceDepth(original["depth"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDepth); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["depth"] = transformedDepth
+	}
+
+	transformedDestPath, err := expandCloudBuildTriggerBuildDependenciesGitSourceDestPath(original["dest_path"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDestPath); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["destPath"] = transformedDestPath
+	}
+
+	transformedFetchTags, err := expandCloudBuildTriggerBuildDependenciesGitSourceFetchTags(original["fetch_tags"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedFetchTags); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["fetchTags"] = transformedFetchTags
+	}
+
+	return transformed, nil
+}
+
+func expandCloudBuildTriggerBuildDependenciesGitSourceRepository(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedUrl, err := expandCloudBuildTriggerBuildDependenciesGitSourceRepositoryUrl(original["url"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedUrl); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["url"] = transformedUrl
+	}
+
+	transformedDeveloperConnect, err := expandCloudBuildTriggerBuildDependenciesGitSourceRepositoryDeveloperConnect(original["developer_connect"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDeveloperConnect); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["developerConnect"] = transformedDeveloperConnect
+	}
+
+	return transformed, nil
+}
+
+func expandCloudBuildTriggerBuildDependenciesGitSourceRepositoryUrl(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildDependenciesGitSourceRepositoryDeveloperConnect(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildDependenciesGitSourceRevision(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildDependenciesGitSourceRecurseSubmodules(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildDependenciesGitSourceDepth(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildDependenciesGitSourceDestPath(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildDependenciesGitSourceFetchTags(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildDependenciesGenericArtifact(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedResource, err := expandCloudBuildTriggerBuildDependenciesGenericArtifactResource(original["resource"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedResource); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["resource"] = transformedResource
+	}
+
+	transformedDestPath, err := expandCloudBuildTriggerBuildDependenciesGenericArtifactDestPath(original["dest_path"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDestPath); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["destPath"] = transformedDestPath
+	}
+
+	return transformed, nil
+}
+
+func expandCloudBuildTriggerBuildDependenciesGenericArtifactResource(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildDependenciesGenericArtifactDestPath(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -4897,6 +6151,41 @@ func expandCloudBuildTriggerBuildStep(v interface{}, d tpgresource.TerraformReso
 			transformed["allowExitCodes"] = transformedAllowExitCodes
 		}
 
+		transformedAutomapSubstitutions, err := expandCloudBuildTriggerBuildStepAutomapSubstitutions(original["automap_substitutions"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedAutomapSubstitutions); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["automapSubstitutions"] = transformedAutomapSubstitutions
+		}
+
+		transformedExitCode, err := expandCloudBuildTriggerBuildStepExitCode(original["exit_code"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedExitCode); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["exitCode"] = transformedExitCode
+		}
+
+		transformedPullTiming, err := expandCloudBuildTriggerBuildStepPullTiming(original["pull_timing"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedPullTiming); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["pullTiming"] = transformedPullTiming
+		}
+
+		transformedResults, err := expandCloudBuildTriggerBuildStepResults(original["results"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedResults); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["results"] = transformedResults
+		}
+
+		transformedStatus, err := expandCloudBuildTriggerBuildStepStatus(original["status"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedStatus); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["status"] = transformedStatus
+		}
+
 		req = append(req, transformed)
 	}
 	return req, nil
@@ -4991,6 +6280,106 @@ func expandCloudBuildTriggerBuildStepAllowFailure(v interface{}, d tpgresource.T
 }
 
 func expandCloudBuildTriggerBuildStepAllowExitCodes(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildStepAutomapSubstitutions(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildStepExitCode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildStepPullTiming(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedStartTime, err := expandCloudBuildTriggerBuildStepPullTimingStartTime(original["start_time"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedStartTime); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["startTime"] = transformedStartTime
+	}
+
+	transformedEndTime, err := expandCloudBuildTriggerBuildStepPullTimingEndTime(original["end_time"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEndTime); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["endTime"] = transformedEndTime
+	}
+
+	return transformed, nil
+}
+
+func expandCloudBuildTriggerBuildStepPullTimingStartTime(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildStepPullTimingEndTime(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildStepResults(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedName, err := expandCloudBuildTriggerBuildStepResultsName(original["name"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["name"] = transformedName
+		}
+
+		transformedAttestationContent, err := expandCloudBuildTriggerBuildStepResultsAttestationContent(original["attestation_content"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedAttestationContent); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["attestationContent"] = transformedAttestationContent
+		}
+
+		transformedAttestationType, err := expandCloudBuildTriggerBuildStepResultsAttestationType(original["attestation_type"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedAttestationType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["attestationType"] = transformedAttestationType
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandCloudBuildTriggerBuildStepResultsName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildStepResultsAttestationContent(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildStepResultsAttestationType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildStepStatus(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -5392,6 +6781,48 @@ func expandCloudBuildTriggerBuildOptions(v interface{}, d tpgresource.TerraformR
 		transformed["volumes"] = transformedVolumes
 	}
 
+	transformedAutomapSubstitutions, err := expandCloudBuildTriggerBuildOptionsAutomapSubstitutions(original["automap_substitutions"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedAutomapSubstitutions); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["automapSubstitutions"] = transformedAutomapSubstitutions
+	}
+
+	transformedDefaultLogsBucketBehavior, err := expandCloudBuildTriggerBuildOptionsDefaultLogsBucketBehavior(original["default_logs_bucket_behavior"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDefaultLogsBucketBehavior); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["defaultLogsBucketBehavior"] = transformedDefaultLogsBucketBehavior
+	}
+
+	transformedEnableStructuredLogging, err := expandCloudBuildTriggerBuildOptionsEnableStructuredLogging(original["enable_structured_logging"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEnableStructuredLogging); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["enableStructuredLogging"] = transformedEnableStructuredLogging
+	}
+
+	transformedPool, err := expandCloudBuildTriggerBuildOptionsPool(original["pool"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPool); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["pool"] = transformedPool
+	}
+
+	transformedPubsubTopic, err := expandCloudBuildTriggerBuildOptionsPubsubTopic(original["pubsub_topic"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPubsubTopic); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["pubsubTopic"] = transformedPubsubTopic
+	}
+
+	transformedResolvedWorkerRelease, err := expandCloudBuildTriggerBuildOptionsResolvedWorkerRelease(original["resolved_worker_release"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedResolvedWorkerRelease); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["resolvedWorkerRelease"] = transformedResolvedWorkerRelease
+	}
+
 	return transformed, nil
 }
 
@@ -5484,6 +6915,74 @@ func expandCloudBuildTriggerBuildOptionsVolumesName(v interface{}, d tpgresource
 }
 
 func expandCloudBuildTriggerBuildOptionsVolumesPath(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildOptionsAutomapSubstitutions(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildOptionsDefaultLogsBucketBehavior(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildOptionsEnableStructuredLogging(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildOptionsPool(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedName, err := expandCloudBuildTriggerBuildOptionsPoolName(original["name"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["name"] = transformedName
+	}
+
+	transformedWorkerRelease, err := expandCloudBuildTriggerBuildOptionsPoolWorkerRelease(original["worker_release"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedWorkerRelease); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["workerRelease"] = transformedWorkerRelease
+	}
+
+	transformedResolvedWorkerRelease, err := expandCloudBuildTriggerBuildOptionsPoolResolvedWorkerRelease(original["resolved_worker_release"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedResolvedWorkerRelease); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["resolvedWorkerRelease"] = transformedResolvedWorkerRelease
+	}
+
+	return transformed, nil
+}
+
+func expandCloudBuildTriggerBuildOptionsPoolName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildOptionsPoolWorkerRelease(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildOptionsPoolResolvedWorkerRelease(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildOptionsPubsubTopic(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildOptionsResolvedWorkerRelease(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -5632,6 +7131,25 @@ func expandCloudBuildTriggerDeveloperConnectEventConfigPushTag(v interface{}, d 
 
 func expandCloudBuildTriggerDeveloperConnectEventConfigPushInvertRegex(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
+}
+
+func resourceCloudBuildTriggerEncoder(d *schema.ResourceData, meta interface{}, obj map[string]interface{}) (map[string]interface{}, error) {
+	if build, ok := obj["build"].(map[string]interface{}); ok {
+		if deps, ok := build["dependencies"].([]interface{}); ok {
+			for _, raw := range deps {
+				dep, ok := raw.(map[string]interface{})
+				if !ok {
+					continue
+				}
+				_, hasGit := dep["gitSource"]
+				_, hasArtifact := dep["genericArtifact"]
+				if (hasGit || hasArtifact) && dep["empty"] == false {
+					delete(dep, "empty")
+				}
+			}
+		}
+	}
+	return obj, nil
 }
 
 func ResourceCloudBuildTriggerUpgradeV1(_ context.Context, rawState map[string]interface{}, meta interface{}) (map[string]interface{}, error) {
@@ -6620,6 +8138,9 @@ func ResourceCloudBuildTriggerFlatten(d *schema.ResourceData, meta interface{}, 
 	if err = d.Set("trigger_id", flattenCloudBuildTriggerTriggerId(res["id"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Trigger: %s", err)
 	}
+	if err = d.Set("resource_name", flattenCloudBuildTriggerResourceName(res["resourceName"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Trigger: %s", err)
+	}
 	if err = d.Set("name", flattenCloudBuildTriggerName(res["name"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Trigger: %s", err)
 	}
@@ -6642,6 +8163,12 @@ func ResourceCloudBuildTriggerFlatten(d *schema.ResourceData, meta interface{}, 
 		return fmt.Errorf("Error reading Trigger: %s", err)
 	}
 	if err = d.Set("include_build_logs", flattenCloudBuildTriggerIncludeBuildLogs(res["includeBuildLogs"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Trigger: %s", err)
+	}
+	if err = d.Set("event_type", flattenCloudBuildTriggerEventType(res["eventType"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Trigger: %s", err)
+	}
+	if err = d.Set("autodetect", flattenCloudBuildTriggerAutodetect(res["autodetect"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Trigger: %s", err)
 	}
 	if err = d.Set("filename", flattenCloudBuildTriggerFilename(res["filename"], d, config)); err != nil {
