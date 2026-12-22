@@ -8,10 +8,14 @@ api_version: v1
 api_resource_type_kind: Assignment
 fields:
     - api_field: assignee
+    - api_field: condition.description
+    - api_field: condition.expression
+    - api_field: condition.title
     - api_field: jobType
     - field: location
       provider_only: true
     - api_field: name
+    - api_field: precedence
     - api_field: principal
     - field: reservation
       provider_only: true
