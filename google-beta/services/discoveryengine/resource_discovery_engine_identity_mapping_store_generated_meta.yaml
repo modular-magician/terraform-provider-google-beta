@@ -1,0 +1,29 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_discovery_engine_identity_mapping_store
+generation_type: mmv1
+source_file: products/discoveryengine/IdentityMappingStore.yaml
+api_service_name: discoveryengine.googleapis.com
+api_version: v1
+api_resource_type_kind: IdentityMappingStore
+fields:
+    - api_field: cmekConfig.isDefault
+    - api_field: cmekConfig.kmsKey
+    - api_field: cmekConfig.kmsKeyVersion
+    - api_field: cmekConfig.lastRotationTimestampMicros
+    - api_field: cmekConfig.name
+    - api_field: cmekConfig.notebooklmState
+    - api_field: cmekConfig.singleRegionKeys.kmsKey
+    - api_field: cmekConfig.state
+    - field: cmek_config_name
+      provider_only: true
+    - field: disable_cmek
+      provider_only: true
+    - field: identity_mapping_store_id
+      provider_only: true
+    - api_field: kmsKeyName
+    - field: location
+      provider_only: true
+    - api_field: name
+    - field: deletion_policy
+      provider_only: true

@@ -1632,7 +1632,7 @@ func TestAccCloudRunV2Service_cloudrunv2ServiceFunctionExample_update(t *testing
 	t.Parallel()
 
 	context := map[string]interface{}{
-		"zip_path":      "./test-fixtures/function-source.zip",
+		"zip_path":      "../../test-fixtures/function-source.zip",
 		"random_suffix": acctest.RandString(t, 10),
 	}
 
