@@ -179,6 +179,11 @@ func FlattenDiskHTTP(disk map[string]interface{}, configDisk map[string]any, def
 		} else {
 			diskMap["disk_name"] = ""
 		}
+		if v, ok := initParams["architecture"]; ok {
+			diskMap["architecture"] = v
+		} else {
+			diskMap["architecture"] = ""
+		}
 		var diskLabels map[string]string
 		if lRaw, ok := initParams["labels"].(map[string]interface{}); ok {
 			diskLabels = make(map[string]string)
@@ -294,7 +299,6 @@ func FlattenDiskHTTP(disk map[string]interface{}, configDisk map[string]any, def
 		diskMap["type"] = ""
 	}
 	diskMap["guest_os_features"] = flattenComputeInstanceGuestOsFeatures(guestOsFeaturesSlice)
-	diskMap["architecture"] = configDisk["architecture"]
 
 	return diskMap, nil
 }
