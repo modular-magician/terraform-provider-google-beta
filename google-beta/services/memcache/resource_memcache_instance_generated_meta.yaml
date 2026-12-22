@@ -8,6 +8,7 @@ api_version: v1beta2
 api_resource_type_kind: Instance
 fields:
     - api_field: authorizedNetwork
+    - api_field: availableMaintenanceVersions
     - api_field: createTime
     - field: deletion_protection
       provider_only: true
@@ -15,6 +16,9 @@ fields:
     - api_field: displayName
     - field: effective_labels
       provider_only: true
+    - api_field: effectiveMaintenanceVersion
+    - api_field: instanceMessages.code
+    - api_field: instanceMessages.message
     - api_field: labels
     - api_field: maintenancePolicy.createTime
     - api_field: maintenancePolicy.description
@@ -28,9 +32,14 @@ fields:
     - api_field: maintenanceSchedule.endTime
     - api_field: maintenanceSchedule.scheduleDeadlineTime
     - api_field: maintenanceSchedule.startTime
+    - api_field: maintenanceVersion
     - api_field: memcacheFullVersion
     - api_field: memcacheNodes.host
+    - api_field: memcacheNodes.memcacheFullVersion
+    - api_field: memcacheNodes.memcacheVersion
     - api_field: memcacheNodes.nodeId
+    - api_field: memcacheNodes.parameters.id
+    - api_field: memcacheNodes.parameters.params
     - api_field: memcacheNodes.port
     - api_field: memcacheNodes.state
     - api_field: memcacheNodes.zone
@@ -47,8 +56,12 @@ fields:
     - field: region
       provider_only: true
     - api_field: reservedIpRangeId
+    - api_field: satisfiesPzi
+    - api_field: satisfiesPzs
+    - api_field: state
     - field: terraform_labels
       provider_only: true
+    - api_field: updateTime
     - api_field: zones
     - field: deletion_policy
       provider_only: true

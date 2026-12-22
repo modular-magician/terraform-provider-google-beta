@@ -186,6 +186,11 @@ The following arguments are supported:
   `MODEL_ENABLED`, or `MODEL_DISABLED`; see the [ModelState API reference](https://cloud.google.com/generative-ai-app-builder/docs/reference/rest/v1/projects.locations.collections.engines#modelstate)
   for details.
 
+* `session_config` -
+  (Optional)
+  Configurations for the session.
+  Structure is [documented below](#nested_session_config).
+
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
 
@@ -259,6 +264,25 @@ The following arguments are supported:
 * `disable_private_kg_query_ui_chips` -
   (Optional)
   Whether to disable the private KG for query UI chips.
+
+<a name="nested_session_config"></a>The `session_config` block supports:
+
+* `session_management_policy` -
+  (Optional)
+  Session management policy that defines who will manage the session.
+  Possible values are: `NOT_MANAGED`, `VERTEX_AI_MANAGED`.
+
+* `session_ttl` -
+  (Optional)
+  The TTL for the session. If unset, the default value is 60 days.
+  Structure is [documented below](#nested_session_config_session_ttl).
+
+
+<a name="nested_session_config_session_ttl"></a>The `session_ttl` block supports:
+
+* `days` -
+  (Optional)
+  Defines the number of days for session TTL.
 
 ## Attributes Reference
 
