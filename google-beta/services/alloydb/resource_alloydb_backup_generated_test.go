@@ -33,6 +33,7 @@ import (
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/alloydb"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/servicenetworking"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
@@ -196,6 +197,69 @@ resource "google_alloydb_instance" "default" {
 
 data "google_compute_network" "default" {
   name = "%{network_name}"
+}
+`, context)
+}
+
+func TestAccAlloydbBackup_alloydbBackupMandatoryFieldsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"alloydb_backup_id":     "tf-test-alloydb-backup" + randomSuffix,
+		"alloydb_cluster_name":  "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_cluster_pass":  "tf_test_cluster_secret" + randomSuffix,
+		"alloydb_instance_name": "tf-test-alloydb-instance" + randomSuffix,
+		"network_name":          servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"random_suffix":         randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAlloydbBackupDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAlloydbBackup_alloydbBackupMandatoryFieldsExample(context),
+			},
+		},
+	})
+}
+
+func testAccAlloydbBackup_alloydbBackupMandatoryFieldsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_backup" "default" {
+  backup_id    = "%{alloydb_backup_id}"
+  location     = "us-east1"
+  cluster_name = google_alloydb_cluster.default.name
+  depends_on   = [google_alloydb_instance.default]
+}
+
+resource "google_alloydb_cluster" "default" {
+  location   = "us-east1"
+  cluster_id = "%{alloydb_cluster_name}"
+  network_config {
+    network = data.google_compute_network.default.id
+  }
+
+  initial_user {
+    password = "%{alloydb_cluster_pass}"
+  }
+
+  deletion_protection = false
+}
+
+data "google_project" "project" {}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+resource "google_alloydb_instance" "default" {
+  cluster       = google_alloydb_cluster.default.name
+  instance_id   = "%{alloydb_instance_name}"
+  instance_type = "PRIMARY"
 }
 `, context)
 }
