@@ -5,9 +5,9 @@ generation_type: mmv1
 source_file: products/compute/RegionInstantSnapshot.yaml
 api_service_name: compute.googleapis.com
 api_version: beta
-api_resource_type_kind: RegionInstantSnapshot
+api_resource_type_kind: InstantSnapshot
 api_variant_patterns:
-    - projects/{project}/regions/{region}/instantSnapshots/{regionInstantSnapshot}
+    - projects/{project}/regions/{region}/instantSnapshots/{instantSnapshot}
 fields:
     - api_field: architecture
     - api_field: creationTimestamp
