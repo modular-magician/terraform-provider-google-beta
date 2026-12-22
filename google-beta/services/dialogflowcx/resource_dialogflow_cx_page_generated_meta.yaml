@@ -11,13 +11,31 @@ fields:
     - api_field: advancedSettings.dtmfSettings.finishDigit
     - api_field: advancedSettings.dtmfSettings.maxDigits
     - api_field: displayName
+    - api_field: entryFulfillment.advancedSettings.dtmfSettings.enabled
+    - api_field: entryFulfillment.advancedSettings.dtmfSettings.endpointingTimeoutDuration
+    - api_field: entryFulfillment.advancedSettings.dtmfSettings.finishDigit
+    - api_field: entryFulfillment.advancedSettings.dtmfSettings.interdigitTimeoutDuration
+    - api_field: entryFulfillment.advancedSettings.dtmfSettings.maxDigits
+    - api_field: entryFulfillment.advancedSettings.speechSettings.endpointerSensitivity
+    - api_field: entryFulfillment.advancedSettings.speechSettings.models
+    - api_field: entryFulfillment.advancedSettings.speechSettings.noSpeechTimeout
+    - api_field: entryFulfillment.advancedSettings.speechSettings.useTimeoutBasedEndpointing
+    - api_field: entryFulfillment.codeBlockFunction
     - api_field: entryFulfillment.conditionalCases.cases
       json: true
+    - api_field: entryFulfillment.enableGenerativeFallback
+    - api_field: entryFulfillment.generators.generator
+    - api_field: entryFulfillment.generators.inputParameters
+    - api_field: entryFulfillment.generators.outputParameter
     - api_field: entryFulfillment.messages.channel
     - api_field: entryFulfillment.messages.conversationSuccess.metadata
       json: true
+    - api_field: entryFulfillment.messages.knowledgeInfoCard
     - api_field: entryFulfillment.messages.liveAgentHandoff.metadata
       json: true
+    - api_field: entryFulfillment.messages.mixedAudio.segments.allowPlaybackInterruption
+    - api_field: entryFulfillment.messages.mixedAudio.segments.audio
+    - api_field: entryFulfillment.messages.mixedAudio.segments.uri
     - api_field: entryFulfillment.messages.outputAudioText.allowPlaybackInterruption
     - api_field: entryFulfillment.messages.outputAudioText.ssml
     - api_field: entryFulfillment.messages.outputAudioText.text
