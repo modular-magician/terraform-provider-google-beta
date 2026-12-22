@@ -250,6 +250,12 @@ In addition to the arguments listed above, the following computed attributes are
   Format:
   projects/{project}/locations/{location}/qaScorecards/{qa_scorecard}/revisions/{revision}/qaQuestions/{qa_question}
 
+* `satisfies_pzi` -
+  Whether this resource is zone isolated.
+
+* `satisfies_pzs` -
+  Whether this resource is zone separated.
+
 * `update_time` -
   The most recent time at which the question was updated.
 
