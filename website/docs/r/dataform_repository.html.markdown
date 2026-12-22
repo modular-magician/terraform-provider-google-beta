@@ -99,6 +99,57 @@ resource "google_dataform_repository" "dataform_repository" {
   ]
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=dataform_repository_containing_folder&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Dataform Repository Containing Folder
+
+
+```hcl
+resource "google_dataform_team_folder" "team_folder" {
+  region       = "us-central1"
+  display_name = "my-team-folder"
+}
+
+resource "google_dataform_repository" "dataform_repository" {
+  name                         = "dataform_repository"
+  region                       = "us-central1"
+  display_name                 = "dataform_repository"
+  containing_folder            = google_dataform_team_folder.team_folder.id
+  set_authenticated_user_admin = false
+
+  labels = {
+    "single-file-asset-type" = "sql"
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=dataform_repository_end_user_auth_config&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Dataform Repository End User Auth Config
+
+
+```hcl
+resource "google_dataform_repository" "dataform_repository" {
+  name                         = "dataform_repository"
+  region                       = "us-central1"
+  set_authenticated_user_admin = true
+
+  end_user_auth_config {
+    oauth_config {
+      additional_oauth_scopes = [
+        "https://www.googleapis.com/auth/drive.readonly",
+      ]
+    }
+  }
+}
+```
 
 ## Argument Reference
 
@@ -145,6 +196,21 @@ The following arguments are supported:
   **Note**: This field is non-authoritative, and will only manage the labels present in your configuration.
   Please refer to the field `effective_labels` for all of the labels present on the resource.
 
+* `containing_folder` -
+  (Optional)
+  The name of the containing folder of the repository.
+  The field is immutable and it can be modified via a MoveRepository operation.
+  Format: `projects/*/locations/*/folders/*` or `projects/*/locations/*/teamFolders/*`.
+
+* `end_user_auth_config` -
+  (Optional)
+  Includes configuration options for end user authentication.
+  Structure is [documented below](#nested_end_user_auth_config).
+
+* `set_authenticated_user_admin` -
+  (Optional)
+  If set to true, the authenticated user will be granted the roles/dataform.admin role on the created repository.
+
 * `region` -
   (Optional)
   A reference to the region
@@ -173,6 +239,11 @@ Possible values: `DELETE`, `FORCE`, 'PREVENT', 'ABANDON'. Defaults to `DELETE`.
 * `default_branch` -
   (Required)
   The Git remote's default branch name.
+
+* `effective_default_branch` -
+  (Output)
+  The Git remote's effective default branch name.
+  This is the default branch name of the Git remote if it is set, otherwise it is `main`.
 
 * `authentication_token_secret_version` -
   (Optional)
@@ -216,11 +287,42 @@ Possible values: `DELETE`, `FORCE`, 'PREVENT', 'ABANDON'. Defaults to `DELETE`.
   (Optional)
   The prefix that should be prepended to all table names.
 
+<a name="nested_end_user_auth_config"></a>The `end_user_auth_config` block supports:
+
+* `oauth_config` -
+  (Required)
+  OAuth configuration for repository end user authentication.
+  Structure is [documented below](#nested_end_user_auth_config_oauth_config).
+
+
+<a name="nested_end_user_auth_config_oauth_config"></a>The `oauth_config` block supports:
+
+* `additional_oauth_scopes` -
+  (Required)
+  Additional OAuth scopes to use for BigQuery executions.
+  Scopes always in use: `https://www.googleapis.com/auth/bigquery`.
+
 ## Attributes Reference
 
 In addition to the arguments listed above, the following computed attributes are exported:
 
 * `id` - an identifier for the resource with format `projects/{{project}}/locations/{{region}}/repositories/{{name}}`
+
+* `create_time` -
+  The timestamp of when the repository was created.
+
+* `data_encryption_state` -
+  A data encryption state of a Git repository if this Repository is protected by a KMS key.
+  Structure is [documented below](#nested_data_encryption_state).
+
+* `internal_metadata` -
+  All the metadata information that is used internally to serve the resource.
+  For example: timestamps, flags, status fields, etc. The format of this field is a JSON string.
+
+* `team_folder_name` -
+  The resource name of the TeamFolder that this Repository is associated with.
+  This should take the format: `projects/{project}/locations/{location}/teamFolders/{teamFolder}`.
+  If this is not set, the Repository is not associated with a TeamFolder.
 
 * `terraform_labels` -
   The combination of labels configured directly on the resource
@@ -229,6 +331,12 @@ In addition to the arguments listed above, the following computed attributes are
 * `effective_labels` -
   All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.
 
+
+<a name="nested_data_encryption_state"></a>The `data_encryption_state` block contains:
+
+* `kms_key_version_name` -
+  (Output)
+  The KMS key version name with which data of a resource is encrypted.
 
 ## Timeouts
 

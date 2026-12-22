@@ -32,6 +32,7 @@ import (
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/cloudbuild"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/kms"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/secretmanager"
@@ -916,6 +917,24 @@ resource "google_vertex_ai_reasoning_engine" "reasoning_engine" {
                     }
                   }
                 }
+                parts {
+                  tool_call {
+                    id        = "tc-1"
+                    tool_type = "GOOGLE_SEARCH_WEB"
+                    args = jsonencode({
+                      query = "pepperoni pizza"
+                    })
+                  }
+                }
+                parts {
+                  tool_response {
+                    id        = "tc-1"
+                    tool_type = "GOOGLE_SEARCH_WEB"
+                    response = jsonencode({
+                      result = "found pizza"
+                    })
+                  }
+                }
               }
             }
           }
@@ -1127,6 +1146,561 @@ resource "google_vertex_ai_reasoning_engine" "reasoning_engine" {
 `, context)
 }
 
+func TestAccVertexAIReasoningEngine_vertexAiReasoningEngineToolCallExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"name":               "tf-test-re-tool-call" + randomSuffix,
+		"tool_call_args":     "jsonencode({ query = \"pepperoni pizza\" })",
+		"tool_call_id":       "tc-1",
+		"tool_call_type":     "GOOGLE_SEARCH_WEB",
+		"tool_response_body": "jsonencode({ result = \"found pizza\" })",
+		"tool_response_id":   "tc-1",
+		"tool_response_type": "GOOGLE_SEARCH_WEB",
+		"random_suffix":      randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"name":               "tf-test-re-tool-call" + randomSuffix,
+		"tool_call_args":     "jsonencode({ url = \"https://example.com\" })",
+		"tool_call_id":       "tc-2",
+		"tool_call_type":     "URL_CONTEXT",
+		"tool_response_body": "jsonencode({ status = \"ok\" })",
+		"tool_response_id":   "tc-2",
+		"tool_response_type": "URL_CONTEXT",
+		"random_suffix":      randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"name":               "tf-test-re-tool-call" + randomSuffix,
+		"tool_call_args":     nil,
+		"tool_call_id":       "tc-2",
+		"tool_call_type":     nil,
+		"tool_response_body": nil,
+		"tool_response_id":   "tc-2",
+		"tool_response_type": nil,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"name":               "tf-test-re-tool-call" + randomSuffix,
+		"tool_call_args":     "jsonencode({ url = \"https://example.com\" })",
+		"tool_call_id":       nil,
+		"tool_call_type":     "URL_CONTEXT",
+		"tool_response_body": "jsonencode({ status = \"ok\" })",
+		"tool_response_id":   nil,
+		"tool_response_type": "URL_CONTEXT",
+		"random_suffix":      randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"name":          "tf-test-re-tool-call" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAIReasoningEngineDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAIReasoningEngine_vertexAiReasoningEngineToolCallExample(context),
+			},
+			{
+				ResourceName:            "google_vertex_ai_reasoning_engine.reasoning_engine",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"deletion_policy", "labels", "region", "spec.0.source_code_spec.0.inline_source", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_reasoning_engine.reasoning_engine",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccVertexAIReasoningEngine_vertexAiReasoningEngineToolCallExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vertex_ai_reasoning_engine.reasoning_engine", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_vertex_ai_reasoning_engine.reasoning_engine",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"deletion_policy", "labels", "region", "spec.0.source_code_spec.0.inline_source", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_reasoning_engine.reasoning_engine",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccVertexAIReasoningEngine_vertexAiReasoningEngineToolCallExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vertex_ai_reasoning_engine.reasoning_engine", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_vertex_ai_reasoning_engine.reasoning_engine",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"deletion_policy", "labels", "region", "spec.0.source_code_spec.0.inline_source", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_reasoning_engine.reasoning_engine",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccVertexAIReasoningEngine_vertexAiReasoningEngineToolCallExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vertex_ai_reasoning_engine.reasoning_engine", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_vertex_ai_reasoning_engine.reasoning_engine",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"deletion_policy", "labels", "region", "spec.0.source_code_spec.0.inline_source", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_reasoning_engine.reasoning_engine",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccVertexAIReasoningEngine_vertexAiReasoningEngineToolCallUnsetBlocksExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vertex_ai_reasoning_engine.reasoning_engine", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_vertex_ai_reasoning_engine.reasoning_engine",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"deletion_policy", "labels", "region", "spec.0.source_code_spec.0.inline_source", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_reasoning_engine.reasoning_engine",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVertexAIReasoningEngine_vertexAiReasoningEngineToolCallExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_reasoning_engine" "reasoning_engine" {
+  display_name = "%{name}"
+  description  = "Reasoning engine with tool call and tool response parts"
+  region       = "us-central1"
+
+  context_spec {
+    memory_bank_config {
+      customization_configs {
+        scope_keys = ["user_id"]
+        generate_memories_examples {
+          conversation_source {
+            events {
+              content {
+                role = "user"
+                parts {
+                  text = "Search for pepperoni pizza"
+                }
+                parts {
+                  tool_call {
+                    id        = "%{tool_call_id}"
+                    tool_type = "%{tool_call_type}"
+                    args      = %{tool_call_args}
+                  }
+                }
+                parts {
+                  tool_response {
+                    id        = "%{tool_response_id}"
+                    tool_type = "%{tool_response_type}"
+                    response  = %{tool_response_body}
+                  }
+                }
+              }
+            }
+          }
+          generated_memories {
+            fact = "User likes pepperoni pizza."
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccVertexAIReasoningEngine_vertexAiReasoningEngineToolCallUnsetBlocksExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_reasoning_engine" "reasoning_engine" {
+  display_name = "%{name}"
+  description  = "Reasoning engine with tool call and tool response parts"
+  region       = "us-central1"
+
+  context_spec {
+    memory_bank_config {
+      customization_configs {
+        scope_keys = ["user_id"]
+        generate_memories_examples {
+          conversation_source {
+            events {
+              content {
+                role = "user"
+                parts {
+                  text = "Search for pepperoni pizza"
+                }
+              }
+            }
+          }
+          generated_memories {
+            fact = "User likes pepperoni pizza."
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccVertexAIReasoningEngine_vertexAiReasoningEngineKeepAliveProbeExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"max_seconds":   1800,
+		"name":          "tf-test-re-keep-alive" + randomSuffix,
+		"path":          "/healthz",
+		"port":          8080,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"max_seconds":   3600,
+		"name":          "tf-test-re-keep-alive" + randomSuffix,
+		"path":          "/",
+		"port":          8081,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"max_seconds":   nil,
+		"name":          "tf-test-re-keep-alive" + randomSuffix,
+		"path":          "/",
+		"port":          nil,
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"name":          "tf-test-re-keep-alive" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"name":          "tf-test-re-keep-alive" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAIReasoningEngineDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAIReasoningEngine_vertexAiReasoningEngineKeepAliveProbeExample(context),
+			},
+			{
+				ResourceName:            "google_vertex_ai_reasoning_engine.reasoning_engine",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"deletion_policy", "labels", "region", "spec.0.source_code_spec.0.inline_source", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_reasoning_engine.reasoning_engine",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccVertexAIReasoningEngine_vertexAiReasoningEngineKeepAliveProbeExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vertex_ai_reasoning_engine.reasoning_engine", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_vertex_ai_reasoning_engine.reasoning_engine",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"deletion_policy", "labels", "region", "spec.0.source_code_spec.0.inline_source", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_reasoning_engine.reasoning_engine",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccVertexAIReasoningEngine_vertexAiReasoningEngineKeepAliveProbeExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vertex_ai_reasoning_engine.reasoning_engine", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_vertex_ai_reasoning_engine.reasoning_engine",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"deletion_policy", "labels", "region", "spec.0.source_code_spec.0.inline_source", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_reasoning_engine.reasoning_engine",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccVertexAIReasoningEngine_vertexAiReasoningEngineKeepAliveProbeEmptyExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vertex_ai_reasoning_engine.reasoning_engine", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_vertex_ai_reasoning_engine.reasoning_engine",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"deletion_policy", "labels", "region", "spec.0.source_code_spec.0.inline_source", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_reasoning_engine.reasoning_engine",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccVertexAIReasoningEngine_vertexAiReasoningEngineKeepAliveProbeUnsetExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vertex_ai_reasoning_engine.reasoning_engine", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_vertex_ai_reasoning_engine.reasoning_engine",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"deletion_policy", "labels", "region", "spec.0.source_code_spec.0.inline_source", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_reasoning_engine.reasoning_engine",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVertexAIReasoningEngine_vertexAiReasoningEngineKeepAliveProbeExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_reasoning_engine" "reasoning_engine" {
+  display_name = "%{name}"
+  description  = "A reasoning engine with keep alive probe"
+  region       = "us-central1"
+
+  spec {
+    deployment_spec {
+      min_instances = 1
+      keep_alive_probe {
+        http_get {
+          path = "%{path}"
+          port = %{port}
+        }
+        max_seconds = %{max_seconds}
+      }
+    }
+    source_code_spec {
+      inline_source {
+        source_archive = filebase64("./test-fixtures/agent_src.tar.gz")
+      }
+
+      image_spec {
+        build_args = {}
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccVertexAIReasoningEngine_vertexAiReasoningEngineKeepAliveProbeEmptyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_reasoning_engine" "reasoning_engine" {
+  display_name = "%{name}"
+  description  = "A reasoning engine with keep alive probe"
+  region       = "us-central1"
+
+  spec {
+    deployment_spec {
+      min_instances = 1
+      keep_alive_probe {}
+    }
+    source_code_spec {
+      inline_source {
+        source_archive = filebase64("./test-fixtures/agent_src.tar.gz")
+      }
+
+      image_spec {
+        build_args = {}
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccVertexAIReasoningEngine_vertexAiReasoningEngineKeepAliveProbeUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_reasoning_engine" "reasoning_engine" {
+  display_name = "%{name}"
+  description  = "A reasoning engine with keep alive probe"
+  region       = "us-central1"
+
+  spec {
+    deployment_spec {
+      min_instances = 1
+    }
+    source_code_spec {
+      inline_source {
+        source_archive = filebase64("./test-fixtures/agent_src.tar.gz")
+      }
+
+      image_spec {
+        build_args = {}
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccVertexAIReasoningEngine_vertexAiReasoningEngineApiParityExample(t *testing.T) {
+	t.Parallel()
+	resourcemanager.BootstrapIamMembers(t, []resourcemanager.IamMember{
+		{
+			Member: "serviceAccount:service-{project_number}@gcp-sa-aiplatform.iam.gserviceaccount.com",
+			Role:   "roles/cloudbuild.workerPoolUser",
+		},
+	})
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"display_name":  "tf-test-reasoning-engine-" + randomSuffix,
+		"pool_name":     "tf-test-pool-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckVertexAIReasoningEngineDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAIReasoningEngine_vertexAiReasoningEngineApiParityExample(context),
+			},
+		},
+	})
+}
+
+func testAccVertexAIReasoningEngine_vertexAiReasoningEngineApiParityExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+  provider = google-beta
+}
+
+resource "google_cloudbuild_worker_pool" "pool" {
+  provider = google-beta
+  name     = "%{pool_name}"
+  location = "us-central1"
+  worker_config {
+    disk_size_gb   = 100
+    machine_type   = "e2-standard-4"
+    no_external_ip = false
+  }
+}
+
+resource "google_vertex_ai_reasoning_engine" "primary" {
+  provider     = google-beta
+  display_name = "%{display_name}"
+  description  = "Reasoning engine testing API parity fields"
+  region       = "us-central1"
+
+  context_spec {
+    example_store_config {
+      similarity_search_config {
+        embedding_model = "projects/${data.google_project.project.project_id}/locations/us-central1/publishers/google/models/text-embedding-005"
+      }
+    }
+  }
+  spec {
+    agent_card = jsonencode({
+      name        = "test-agent"
+      description = "a test agent card"
+    })
+    build_spec {
+      worker_pool = google_cloudbuild_worker_pool.pool.id
+    }
+    deployment_spec {
+      agent_server_mode                  = "EXPERIMENTAL"
+      dedicated_ingress_endpoint_enabled = false
+    }
+    source_code_spec {
+      inline_source {
+        source_archive = filebase64("./test-fixtures/agent_src.tar.gz")
+      }
+      image_spec {
+        build_args = {}
+      }
+    }
+  }
+
+  lifecycle {
+    ignore_changes = [
+      spec[0].agent_card,
+      context_spec,
+    ]
+  }
+}
+`, context)
+}
+
 func testAccCheckVertexAIReasoningEngineDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -1138,12 +1712,19 @@ func testAccCheckVertexAIReasoningEngineDestroyProducer(t *testing.T) func(s *te
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(vertexai.Product, config)+"projects/{{project}}/locations/{{region}}/reasoningEngines/{{name}}")
+			baseUrl := transport_tpg.BaseUrl(vertexai.Product, config)
+			if strings.Contains(baseUrl, "{{region}}") {
+				regionalVal, err := tpgresource.ReplaceVarsForTest(config, rs, "{{region}}")
+				if err != nil {
+					return err
+				}
+				if regionalVal == "" {
+					return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", baseUrl)
+				}
+			}
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, baseUrl+"projects/{{project}}/locations/{{region}}/reasoningEngines/{{name}}")
 			if err != nil {
 				return err
-			}
-			if strings.Contains(url, "{{region}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 			}
 
 			billingProject := ""
