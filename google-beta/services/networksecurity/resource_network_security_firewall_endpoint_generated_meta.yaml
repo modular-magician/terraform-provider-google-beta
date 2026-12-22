@@ -8,6 +8,8 @@ api_version: v1beta1
 api_resource_type_kind: FirewallEndpoint
 fields:
     - api_field: associatedNetworks
+    - api_field: associations.name
+    - api_field: associations.network
     - api_field: billingProjectId
     - api_field: createTime
     - field: effective_labels
@@ -23,6 +25,8 @@ fields:
     - field: parent
       provider_only: true
     - api_field: reconciling
+    - api_field: satisfiesPzi
+    - api_field: satisfiesPzs
     - api_field: selfLink
     - api_field: state
     - field: terraform_labels

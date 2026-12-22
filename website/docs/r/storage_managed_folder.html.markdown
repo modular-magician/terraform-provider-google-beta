@@ -101,15 +101,14 @@ same name.
 * `policies` -
   (Required)
   A map of rapid cache IDs to the corresponding RapidCachePolicy
-  configurations for a managed folder.
+  configurations for a managed folder. Each entry is keyed by the
+  unique identifier of the rapid cache (`rapid_cache_id`).
   Structure is [documented below](#nested_rapid_cache_config_policies).
 
 
 <a name="nested_rapid_cache_config_policies"></a>The `policies` block supports:
 
-* `rapid_cache_id` -
-  (Required)
-  The unique identifier of the rapid cache.
+* `rapid_cache_id` - (Required) The identifier for this object. Format specified above.
 
 * `ingest_on_write` -
   (Optional)
