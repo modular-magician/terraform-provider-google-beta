@@ -213,6 +213,11 @@ func resourceGoogleComputeBackendServiceBackendHash(v interface{}) int {
 		buf.WriteString(fmt.Sprintf("%v-", v.(bool)))
 	}
 
+	// Omit empty preference so existing backends without preference keep the same hash.
+	if v, ok := m["preference"]; ok && v != nil && v.(string) != "" {
+		buf.WriteString(fmt.Sprintf("%v-", v))
+	}
+
 	log.Printf("[DEBUG] computed hash value of %v from %v", tpgresource.Hashcode(buf.String()), buf.String())
 	return tpgresource.Hashcode(buf.String())
 }
@@ -1215,9 +1220,17 @@ Must be from 0 to 999,999,999 inclusive.`,
 					},
 				},
 			},
+			"metadatas": {
+				Type:     schema.TypeMap,
+				Optional: true,
+				Description: `Deployment metadata associated with the resource.
+Only applicable when 'load_balancing_scheme' is set to 'INTERNAL_SELF_MANAGED'.`,
+				Elem: &schema.Schema{Type: schema.TypeString},
+			},
 			"network_pass_through_lb_traffic_policy": {
 				Type:        schema.TypeList,
 				Optional:    true,
+				Deprecated:  "`network_pass_through_lb_traffic_policy` is deprecated and will be removed in a future major release. This field is only supported on regional internal passthrough Network Load Balancers; use `google_compute_region_backend_service` instead.",
 				Description: `Configures traffic steering properties of internal passthrough Network Load Balancers.`,
 				MaxItems:    1,
 				Elem: &schema.Resource{
@@ -2091,6 +2104,12 @@ func resourceComputeBackendServiceCreate(d *schema.ResourceData, meta interface{
 	} else if v, ok := d.GetOkExists("service_lb_policy"); !tpgresource.IsEmptyValue(reflect.ValueOf(serviceLbPolicyProp)) && (ok || !reflect.DeepEqual(v, serviceLbPolicyProp)) {
 		obj["serviceLbPolicy"] = serviceLbPolicyProp
 	}
+	metadatasProp, err := expandComputeBackendServiceMetadatas(d.Get("metadatas"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("metadatas"); !tpgresource.IsEmptyValue(reflect.ValueOf(metadatasProp)) && (ok || !reflect.DeepEqual(v, metadatasProp)) {
+		obj["metadatas"] = metadatasProp
+	}
 	tlsSettingsProp, err := expandComputeBackendServiceTlsSettings(d.Get("tls_settings"), d, config)
 	if err != nil {
 		return err
@@ -2609,6 +2628,12 @@ func resourceComputeBackendServiceUpdate(d *schema.ResourceData, meta interface{
 		return err
 	} else if v, ok := d.GetOkExists("service_lb_policy"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, serviceLbPolicyProp)) {
 		obj["serviceLbPolicy"] = serviceLbPolicyProp
+	}
+	metadatasProp, err := expandComputeBackendServiceMetadatas(d.Get("metadatas"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("metadatas"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, metadatasProp)) {
+		obj["metadatas"] = metadatasProp
 	}
 	tlsSettingsProp, err := expandComputeBackendServiceTlsSettings(d.Get("tls_settings"), d, config)
 	if err != nil {
@@ -4411,6 +4436,10 @@ func flattenComputeBackendServiceLogConfigResponseHeadersHeaderName(v interface{
 }
 
 func flattenComputeBackendServiceServiceLbPolicy(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeBackendServiceMetadatas(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -6325,6 +6354,17 @@ func expandComputeBackendServiceServiceLbPolicy(v interface{}, d tpgresource.Ter
 	return v, nil
 }
 
+func expandComputeBackendServiceMetadatas(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
 func expandComputeBackendServiceTlsSettings(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	if v == nil {
 		return nil, nil
@@ -6834,6 +6874,9 @@ func ResourceComputeBackendServiceFlatten(d *schema.ResourceData, meta interface
 		return fmt.Errorf("Error reading BackendService: %s", err)
 	}
 	if err = d.Set("service_lb_policy", flattenComputeBackendServiceServiceLbPolicy(res["serviceLbPolicy"], d, config)); err != nil {
+		return fmt.Errorf("Error reading BackendService: %s", err)
+	}
+	if err = d.Set("metadatas", flattenComputeBackendServiceMetadatas(res["metadatas"], d, config)); err != nil {
 		return fmt.Errorf("Error reading BackendService: %s", err)
 	}
 	if err = d.Set("tls_settings", flattenComputeBackendServiceTlsSettings(res["tlsSettings"], d, config)); err != nil {
