@@ -103,6 +103,59 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `id` - an identifier for the resource with format `projects/{{project}}/global/previewFeatures/{{name}}`
 
+* `creation_timestamp` -
+  Creation timestamp in RFC3339 text format.
+
+* `description` -
+  Description of the preview feature.
+
+* `status` -
+  The status of the preview feature.
+  Structure is [documented below](#nested_status).
+
+
+<a name="nested_status"></a>The `status` block contains:
+
+* `description` -
+  (Output)
+  The description of the feature.
+
+* `help_link` -
+  (Output)
+  Link to the public documentation for the feature.
+
+* `release_status` -
+  (Output)
+  The release status of the feature.
+  Structure is [documented below](#nested_status_release_status).
+
+
+<a name="nested_status_release_status"></a>The `release_status` block contains:
+
+* `stage` -
+  (Output)
+  The stage of the feature. Possible values include `STAGE_UNSPECIFIED`, `PREVIEW`, `DEPRECATED`, and `GA`.
+  See the [Compute Engine Preview Features API documentation](https://cloud.google.com/compute/docs/reference/rest/v1/previewFeatures) for details.
+
+* `update_date` -
+  (Output)
+  The last date when a feature transitioned between release statuses.
+  Structure is [documented below](#nested_status_release_status_update_date).
+
+
+<a name="nested_status_release_status_update_date"></a>The `update_date` block contains:
+
+* `day` -
+  (Output)
+  Day of a month. Must be from 1 to 31 and valid for the year and month, or 0 to specify a year by itself or a year and month where the day is not significant.
+
+* `month` -
+  (Output)
+  Month of a year. Must be from 1 to 12, or 0 to specify a year without a month and day.
+
+* `year` -
+  (Output)
+  Year of the date. Must be from 1 to 9999, or 0 to specify a date without a year.
 
 ## Timeouts
 
