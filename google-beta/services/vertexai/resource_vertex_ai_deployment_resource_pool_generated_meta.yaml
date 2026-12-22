@@ -12,11 +12,23 @@ fields:
     - api_field: dedicatedResources.autoscalingMetricSpecs.target
     - api_field: dedicatedResources.machineSpec.acceleratorCount
     - api_field: dedicatedResources.machineSpec.acceleratorType
+    - api_field: dedicatedResources.machineSpec.gpuPartitionSize
     - api_field: dedicatedResources.machineSpec.machineType
+    - api_field: dedicatedResources.machineSpec.reservationAffinity.key
+    - api_field: dedicatedResources.machineSpec.reservationAffinity.reservationAffinityType
+    - api_field: dedicatedResources.machineSpec.reservationAffinity.values
+    - api_field: dedicatedResources.machineSpec.tpuTopology
     - api_field: dedicatedResources.maxReplicaCount
     - api_field: dedicatedResources.minReplicaCount
+    - api_field: dedicatedResources.requiredReplicaCount
+    - api_field: dedicatedResources.spot
+    - api_field: disableContainerLogging
+    - api_field: encryptionSpec.kmsKeyName
     - api_field: name
     - field: region
       provider_only: true
+    - api_field: satisfiesPzi
+    - api_field: satisfiesPzs
+    - api_field: serviceAccount
     - field: deletion_policy
       provider_only: true
