@@ -363,6 +363,33 @@ this connection will be disabled.`,
 fields, and may be sent on update and delete requests to ensure the
 client has an up-to-date value before proceeding.`,
 			},
+			"git_proxy_config": {
+				Type:     schema.TypeList,
+				Optional: true,
+				Description: `Configuration for the git proxy feature. Enabling the git proxy allows
+clients to perform git operations on the repositories linked in the
+connection.`,
+				MaxItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"enabled": {
+							Type:     schema.TypeBool,
+							Optional: true,
+							Description: `Setting this to true allows the git proxy to be used for performing git
+operations on the repositories linked in the connection.`,
+						},
+						"http_proxy_base_uri": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `The base URI for the HTTP proxy endpoint. Has the format
+'https://{generatedID}-c-h-{shortRegion}.developerconnect.dev'
+Populated only when enabled is set to true.
+This endpoint is used by other Google services that integrate with
+Developer Connect.`,
+						},
+					},
+				},
+			},
 			"github_config": {
 				Type:        schema.TypeList,
 				Optional:    true,
@@ -440,6 +467,12 @@ with this GitHubConfig.`,
 							Type:        schema.TypeString,
 							Optional:    true,
 							Description: `Optional. ID of the installation of the GitHub App.`,
+						},
+						"organization": {
+							Type:        schema.TypeString,
+							Optional:    true,
+							ForceNew:    true,
+							Description: `GitHub Enterprise organization in which the GitHub App is created.`,
 						},
 						"private_key_secret_version": {
 							Type:     schema.TypeString,
@@ -740,6 +773,24 @@ projects/{project}/locations/{location}/namespaces/{namespace}/services/{service
 Please refer to the field 'effective_labels' for all of the labels present on the resource.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
 			},
+			"secure_source_manager_instance_config": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				ForceNew:    true,
+				Description: `Configuration for connections to an instance of Secure Source Manager.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"instance": {
+							Type:     schema.TypeString,
+							Required: true,
+							ForceNew: true,
+							Description: `Secure Source Manager instance resource, formatted as
+'projects/*/locations/*/instances/*'.`,
+						},
+					},
+				},
+			},
 			"create_time": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -915,6 +966,18 @@ func resourceDeveloperConnectConnectionCreate(d *schema.ResourceData, meta inter
 		return err
 	} else if v, ok := d.GetOkExists("crypto_key_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(cryptoKeyConfigProp)) && (ok || !reflect.DeepEqual(v, cryptoKeyConfigProp)) {
 		obj["cryptoKeyConfig"] = cryptoKeyConfigProp
+	}
+	gitProxyConfigProp, err := expandDeveloperConnectConnectionGitProxyConfig(d.Get("git_proxy_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("git_proxy_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(gitProxyConfigProp)) && (ok || !reflect.DeepEqual(v, gitProxyConfigProp)) {
+		obj["gitProxyConfig"] = gitProxyConfigProp
+	}
+	secureSourceManagerInstanceConfigProp, err := expandDeveloperConnectConnectionSecureSourceManagerInstanceConfig(d.Get("secure_source_manager_instance_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("secure_source_manager_instance_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(secureSourceManagerInstanceConfigProp)) && (ok || !reflect.DeepEqual(v, secureSourceManagerInstanceConfigProp)) {
+		obj["secureSourceManagerInstanceConfig"] = secureSourceManagerInstanceConfigProp
 	}
 	effectiveLabelsProp, err := expandDeveloperConnectConnectionEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
@@ -1204,6 +1267,12 @@ func resourceDeveloperConnectConnectionUpdate(d *schema.ResourceData, meta inter
 	} else if v, ok := d.GetOkExists("crypto_key_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, cryptoKeyConfigProp)) {
 		obj["cryptoKeyConfig"] = cryptoKeyConfigProp
 	}
+	gitProxyConfigProp, err := expandDeveloperConnectConnectionGitProxyConfig(d.Get("git_proxy_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("git_proxy_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, gitProxyConfigProp)) {
+		obj["gitProxyConfig"] = gitProxyConfigProp
+	}
 	effectiveLabelsProp, err := expandDeveloperConnectConnectionEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
 		return err
@@ -1264,6 +1333,10 @@ func resourceDeveloperConnectConnectionUpdate(d *schema.ResourceData, meta inter
 
 	if d.HasChange("crypto_key_config") {
 		updateMask = append(updateMask, "cryptoKeyConfig")
+	}
+
+	if d.HasChange("git_proxy_config") {
+		updateMask = append(updateMask, "gitProxyConfig")
 	}
 
 	if d.HasChange("effective_labels") {
@@ -1481,6 +1554,8 @@ func flattenDeveloperConnectConnectionGithubEnterpriseConfig(v interface{}, d *s
 		flattenDeveloperConnectConnectionGithubEnterpriseConfigWebhookSecretSecretVersion(original["webhookSecretSecretVersion"], d, config)
 	transformed["app_installation_id"] =
 		flattenDeveloperConnectConnectionGithubEnterpriseConfigAppInstallationId(original["appInstallationId"], d, config)
+	transformed["organization"] =
+		flattenDeveloperConnectConnectionGithubEnterpriseConfigOrganization(original["organization"], d, config)
 	return []interface{}{transformed}
 }
 func flattenDeveloperConnectConnectionGithubEnterpriseConfigAppSlug(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1533,6 +1608,10 @@ func flattenDeveloperConnectConnectionGithubEnterpriseConfigWebhookSecretSecretV
 }
 
 func flattenDeveloperConnectConnectionGithubEnterpriseConfigAppInstallationId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDeveloperConnectConnectionGithubEnterpriseConfigOrganization(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2078,6 +2157,43 @@ func flattenDeveloperConnectConnectionCryptoKeyConfigKeyReference(v interface{},
 	return v
 }
 
+func flattenDeveloperConnectConnectionGitProxyConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	transformed := make(map[string]interface{})
+	transformed["enabled"] =
+		flattenDeveloperConnectConnectionGitProxyConfigEnabled(original["enabled"], d, config)
+	transformed["http_proxy_base_uri"] =
+		flattenDeveloperConnectConnectionGitProxyConfigHttpProxyBaseUri(original["httpProxyBaseUri"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDeveloperConnectConnectionGitProxyConfigEnabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDeveloperConnectConnectionGitProxyConfigHttpProxyBaseUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDeveloperConnectConnectionSecureSourceManagerInstanceConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["instance"] =
+		flattenDeveloperConnectConnectionSecureSourceManagerInstanceConfigInstance(original["instance"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDeveloperConnectConnectionSecureSourceManagerInstanceConfigInstance(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenDeveloperConnectConnectionTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -2275,6 +2391,13 @@ func expandDeveloperConnectConnectionGithubEnterpriseConfig(v interface{}, d tpg
 		transformed["appInstallationId"] = transformedAppInstallationId
 	}
 
+	transformedOrganization, err := expandDeveloperConnectConnectionGithubEnterpriseConfigOrganization(original["organization"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedOrganization); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["organization"] = transformedOrganization
+	}
+
 	return transformed, nil
 }
 
@@ -2337,6 +2460,10 @@ func expandDeveloperConnectConnectionGithubEnterpriseConfigWebhookSecretSecretVe
 }
 
 func expandDeveloperConnectConnectionGithubEnterpriseConfigAppInstallationId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDeveloperConnectConnectionGithubEnterpriseConfigOrganization(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -3120,6 +3247,74 @@ func expandDeveloperConnectConnectionCryptoKeyConfigKeyReference(v interface{}, 
 	return v, nil
 }
 
+func expandDeveloperConnectConnectionGitProxyConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedEnabled, err := expandDeveloperConnectConnectionGitProxyConfigEnabled(original["enabled"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["enabled"] = transformedEnabled
+	}
+
+	transformedHttpProxyBaseUri, err := expandDeveloperConnectConnectionGitProxyConfigHttpProxyBaseUri(original["http_proxy_base_uri"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedHttpProxyBaseUri); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["httpProxyBaseUri"] = transformedHttpProxyBaseUri
+	}
+
+	return transformed, nil
+}
+
+func expandDeveloperConnectConnectionGitProxyConfigEnabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDeveloperConnectConnectionGitProxyConfigHttpProxyBaseUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDeveloperConnectConnectionSecureSourceManagerInstanceConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedInstance, err := expandDeveloperConnectConnectionSecureSourceManagerInstanceConfigInstance(original["instance"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedInstance); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["instance"] = transformedInstance
+	}
+
+	return transformed, nil
+}
+
+func expandDeveloperConnectConnectionSecureSourceManagerInstanceConfigInstance(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandDeveloperConnectConnectionEffectiveLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
 	if v == nil {
 		return map[string]string{}, nil
@@ -3200,6 +3395,12 @@ func ResourceDeveloperConnectConnectionFlatten(d *schema.ResourceData, meta inte
 		return fmt.Errorf("Error reading Connection: %s", err)
 	}
 	if err = d.Set("crypto_key_config", flattenDeveloperConnectConnectionCryptoKeyConfig(res["cryptoKeyConfig"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Connection: %s", err)
+	}
+	if err = d.Set("git_proxy_config", flattenDeveloperConnectConnectionGitProxyConfig(res["gitProxyConfig"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Connection: %s", err)
+	}
+	if err = d.Set("secure_source_manager_instance_config", flattenDeveloperConnectConnectionSecureSourceManagerInstanceConfig(res["secureSourceManagerInstanceConfig"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Connection: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenDeveloperConnectConnectionTerraformLabels(res["labels"], d, config)); err != nil {
