@@ -252,7 +252,7 @@ is desired, you will need to modify your state file manually using
 * `reservation_affinity` - (Optional) Specifies the reservations that this instance can consume from.
     Structure is [documented below](#nested_reservation_affinity).
 
-* `confidential_instance_config` (Optional) - Enable [Confidential Mode](https://cloud.google.com/compute/confidential-vm/docs/about-cvm) on this VM. Structure is [documented below](#nested_confidential_instance_config)
+* `confidential_instance_config` (Optional) - Enable [Confidential Mode](https://docs.cloud.google.com/compute/confidential-vm/docs/about-cvm) on this VM. Structure is [documented below](#nested_confidential_instance_config)
 
 * `advanced_machine_features` (Optional) - Configure Nested Virtualisation and Simultaneous Hyper Threading  on this VM. Structure is [documented below](#nested_advanced_machine_features)
 
@@ -798,6 +798,8 @@ This field is always inherited from its subnetwork.
 * `current_status` - The current status of the instance. This could be one of the following values: PROVISIONING, STAGING, RUNNING, STOPPING, SUSPENDING, SUSPENDED, REPAIRING, and TERMINATED. For more information about the status of the instance, see [Instance life cycle](https://cloud.google.com/compute/docs/instances/instance-life-cycle).
 
 * `network_interface.0.name` - The name of the interface.
+
+* `network_interface.0.access_config.0.name` - The name of this access configuration.
 
 * `network_interface.0.access_config.0.security_policy` - The URL of the security policy applied to this access config. To set it, use `network_interface.security_policy`.
 
