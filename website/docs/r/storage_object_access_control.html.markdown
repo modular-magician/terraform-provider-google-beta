@@ -67,7 +67,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "public-object"
   bucket = google_storage_bucket.bucket.name
-  source = "../static/img/header-logo.png"
+  source = "/path/to/header-logo.png"
 }
 ```
 
