@@ -200,6 +200,9 @@ resource "google_cloud_run_v2_instance" "default" {
         }
       }
     }
+    readiness_probe {
+      http_get {}
+    }
   }
 }
 ```
@@ -237,6 +240,74 @@ resource "google_cloud_run_v2_instance" "default" {
       grpc {
         port    = 8080
         service = "my-service"
+      }
+    }
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=cloudrunv2_instance_multicontainer&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Cloudrunv2 Instance Multicontainer
+
+
+```hcl
+resource "google_cloud_run_v2_instance" "default" {
+  name     = "cloudrun-instance"
+  location = "us-west4"
+
+  containers {
+    name       = "hello-1"
+    image      = "us-docker.pkg.dev/cloudrun/container/hello"
+    depends_on = ["hello-2"]
+    ports {
+      container_port = 8080
+    }
+    resources {
+      limits = {
+        cpu    = "1"
+        memory = "512Mi"
+      }
+      startup_cpu_boost = true
+    }
+    readiness_probe {
+      timeout_seconds   = 1
+      period_seconds    = 5
+      failure_threshold = 3
+      http_get {
+        path = "/"
+        port = 8080
+      }
+    }
+  }
+  containers {
+    name  = "hello-2"
+    image = "us-docker.pkg.dev/cloudrun/container/hello"
+    env {
+      name  = "PORT"
+      value = "8081"
+    }
+    startup_probe {
+      http_get {
+        path = "/"
+        port = 8081
+      }
+    }
+  }
+  containers {
+    name  = "hello-3"
+    image = "us-docker.pkg.dev/cloudrun/container/hello"
+    env {
+      name  = "PORT"
+      value = "8082"
+    }
+    startup_probe {
+      http_get {
+        path = "/"
+        port = 8082
       }
     }
   }
@@ -591,6 +662,15 @@ The following arguments are supported:
   Startup probe of application within the container. All other probes are disabled if a startup probe is provided, until it succeeds. Container will not be added to service endpoints if the probe fails.
   Structure is [documented below](#nested_containers_startup_probe).
 
+* `readiness_probe` -
+  (Optional)
+  Periodic probe of container readiness.
+  Structure is [documented below](#nested_containers_readiness_probe).
+
+* `depends_on` -
+  (Optional)
+  Containers which should be started before this container. If specified the container will wait to start until all containers with the listed names are healthy.
+
 
 <a name="nested_containers_env"></a>The `env` block supports:
 
@@ -631,6 +711,10 @@ The following arguments are supported:
 * `limits` -
   (Optional)
   Only memory and CPU are supported. Use key `cpu` for CPU limit, `memory` for memory limit. Note: The only supported values for CPU are '1', '2', '4', '6', and '8'. Setting 4 CPU requires at least 2Gi of memory, setting 6 or more CPU requires at least 4Gi of memory. The values of the map is string form of the 'quantity' k8s type: https://github.com/kubernetes/kubernetes/blob/master/staging/src/k8s.io/apimachinery/pkg/api/resource/quantity.go
+
+* `startup_cpu_boost` -
+  (Optional)
+  Determines whether CPU should be boosted on startup of a new container instance above the requested CPU threshold, this can help reduce cold-start latency.
 
 <a name="nested_containers_ports"></a>The `ports` block supports:
 
@@ -796,6 +880,58 @@ The following arguments are supported:
 * `service` -
   (Optional)
   Optional. Service is the name of the service to place in the gRPC HealthCheckRequest (see https://github.com/grpc/grpc/blob/master/doc/health-checking.md ). If this is not specified, the default behavior is defined by gRPC
+
+<a name="nested_containers_readiness_probe"></a>The `readiness_probe` block supports:
+
+* `timeout_seconds` -
+  (Optional)
+  Number of seconds after which the probe times out.
+  Defaults to 1 second. Must be smaller than period_seconds.
+
+* `period_seconds` -
+  (Optional)
+  How often (in seconds) to perform the probe.
+  Default to 10 seconds.
+
+* `failure_threshold` -
+  (Optional)
+  Minimum consecutive failures for the probe to be considered failed after
+  having succeeded. Defaults to 3.
+
+* `http_get` -
+  (Optional)
+  HttpGet specifies the http request to perform.
+  Structure is [documented below](#nested_containers_readiness_probe_http_get).
+
+* `grpc` -
+  (Optional)
+  GRPC specifies an action involving a GRPC port.
+  Structure is [documented below](#nested_containers_readiness_probe_grpc).
+
+
+<a name="nested_containers_readiness_probe_http_get"></a>The `http_get` block supports:
+
+* `path` -
+  (Optional)
+  Path to access on the HTTP server. If set, it should not be empty string.
+
+* `port` -
+  (Optional)
+  Port number to access on the container. Number must be in the range 1 to 65535.
+  If not specified, defaults to the same value as container.ports[0].containerPort.
+
+<a name="nested_containers_readiness_probe_grpc"></a>The `grpc` block supports:
+
+* `port` -
+  (Optional)
+  Port number to access on the container. Number must be in the range 1 to 65535.
+  If not specified, defaults to the same value as container.ports[0].containerPort.
+
+* `service` -
+  (Optional)
+  The name of the service to place in the gRPC HealthCheckRequest
+  (see https://github.com/grpc/grpc/blob/master/doc/health-checking.md).
+  If this is not specified, the default behavior is defined by gRPC.
 
 <a name="nested_sandboxes"></a>The `sandboxes` block supports:
 
