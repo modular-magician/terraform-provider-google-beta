@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -154,6 +155,331 @@ resource "google_container_analysis_note" "note" {
   attestation_authority {
     hint {
       human_readable_name = "Attestor Note"
+    }
+  }
+}
+`, context)
+}
+
+func TestAccContainerAnalysisNote_containerAnalysisNoteVulnerabilityAssessmentExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"note_name":     "tf-test-vex-note" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"note_name":     "tf-test-vex-note" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"note_name":     "tf-test-vex-note" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"note_name":     "tf-test-vex-note" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"note_name":     "tf-test-vex-note" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckContainerAnalysisNoteDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccContainerAnalysisNote_containerAnalysisNoteVulnerabilityAssessmentExample(context),
+			},
+			{
+				ResourceName:      "google_container_analysis_note.note",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_container_analysis_note.note",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccContainerAnalysisNote_containerAnalysisNoteVulnerabilityAssessmentUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_container_analysis_note.note", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_container_analysis_note.note",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_container_analysis_note.note",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccContainerAnalysisNote_containerAnalysisNoteVulnerabilityAssessmentNestedOmissionsExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_container_analysis_note.note", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_container_analysis_note.note",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_container_analysis_note.note",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccContainerAnalysisNote_containerAnalysisNoteVulnerabilityAssessmentNestedOmissionsAltExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_container_analysis_note.note", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_container_analysis_note.note",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_container_analysis_note.note",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccContainerAnalysisNote_containerAnalysisNoteVulnerabilityAssessmentMinimalExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_container_analysis_note.note", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_container_analysis_note.note",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_container_analysis_note.note",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccContainerAnalysisNote_containerAnalysisNoteVulnerabilityAssessmentExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_container_analysis_note" "note" {
+  name = "%{note_name}"
+
+  vulnerability_assessment {
+    title             = "Vex-Example-1.0"
+    short_description = "Short VEX description"
+    long_description  = "Long VEX description"
+    language_code     = "en"
+
+    publisher {
+      name                = "Example Publisher"
+      issuing_authority   = "Example Security Team"
+      publisher_namespace = "https://example.com/security"
+    }
+
+    product {
+      name        = "Example Product"
+      id          = "product-1"
+      generic_uri = "https://example.com/products/example-product"
+    }
+
+    assessment {
+      vulnerability_id  = "CVE-2024-0001"
+      short_description = "Short assessment description"
+      long_description  = "Long assessment description"
+      state             = "NOT_AFFECTED"
+      impacts           = ["Component is not included in the binary"]
+
+      related_uris {
+        url   = "https://example.com/advisories/cve-2024-0001"
+        label = "advisory"
+      }
+
+      justification {
+        justification_type = "COMPONENT_NOT_PRESENT"
+        details            = "Vulnerable component is not present in this product"
+      }
+
+      remediations {
+        remediation_type = "MITIGATION"
+        details          = "No action required"
+
+        remediation_uri {
+          url   = "https://example.com/remediations/cve-2024-0001"
+          label = "remediation"
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccContainerAnalysisNote_containerAnalysisNoteVulnerabilityAssessmentUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_container_analysis_note" "note" {
+  name = "%{note_name}"
+
+  vulnerability_assessment {
+    title             = "Vex-Example-2.0"
+    short_description = "Updated short VEX description"
+    long_description  = "Updated long VEX description"
+    language_code     = "en-US"
+
+    publisher {
+      name                = "Updated Publisher"
+      issuing_authority   = "Updated Security Team"
+      publisher_namespace = "https://example.com/security-v2"
+    }
+
+    product {
+      name        = "Updated Product"
+      id          = "product-2"
+      generic_uri = "https://example.com/products/example-product"
+    }
+
+    assessment {
+      vulnerability_id  = "CVE-2024-0001"
+      short_description = "Updated assessment description"
+      long_description  = "Updated long assessment description"
+      state             = "AFFECTED"
+      impacts           = ["Impacts production builds"]
+
+      related_uris {
+        url   = "https://example.com/advisories/cve-2024-0001-v2"
+        label = "updated-advisory"
+      }
+
+      justification {
+        justification_type = "VULNERABLE_CODE_NOT_PRESENT"
+        details            = "Updated justification details"
+      }
+
+      remediations {
+        remediation_type = "VENDOR_FIX"
+        details          = "Upgrade to patched release"
+
+        remediation_uri {
+          url   = "https://example.com/remediations/cve-2024-0001-v2"
+          label = "updated-remediation"
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccContainerAnalysisNote_containerAnalysisNoteVulnerabilityAssessmentNestedOmissionsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_container_analysis_note" "note" {
+  name = "%{note_name}"
+
+  vulnerability_assessment {
+    publisher {
+      name = "Updated Publisher"
+    }
+
+    product {
+      generic_uri = "https://example.com/products/example-product"
+    }
+
+    assessment {
+      vulnerability_id = "CVE-2024-0001"
+
+      related_uris {
+        url = "https://example.com/advisories/cve-2024-0001-v2"
+      }
+
+      justification {
+        justification_type = "VULNERABLE_CODE_NOT_PRESENT"
+      }
+
+      remediations {
+        remediation_type = "VENDOR_FIX"
+
+        remediation_uri {
+          url = "https://example.com/remediations/cve-2024-0001-v2"
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccContainerAnalysisNote_containerAnalysisNoteVulnerabilityAssessmentNestedOmissionsAltExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_container_analysis_note" "note" {
+  name = "%{note_name}"
+
+  vulnerability_assessment {
+    publisher {
+      issuing_authority = "Updated Security Team"
+    }
+
+    product {
+      generic_uri = "https://example.com/products/example-product"
+    }
+
+    assessment {
+      vulnerability_id = "CVE-2024-0001"
+
+      justification {
+        details = "Updated justification details"
+      }
+
+      remediations {
+        details = "Upgrade to patched release"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccContainerAnalysisNote_containerAnalysisNoteVulnerabilityAssessmentMinimalExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_container_analysis_note" "note" {
+  name = "%{note_name}"
+
+  vulnerability_assessment {
+    product {
+      generic_uri = "https://example.com/products/example-product"
+    }
+
+    assessment {
+      vulnerability_id = "CVE-2024-0001"
     }
   }
 }

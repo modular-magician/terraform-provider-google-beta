@@ -53,6 +53,38 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+// Replacing one kind with another requires a new note. Edits within a kind do not.
+func containerAnalysisNoteKindCustomizeDiff(_ context.Context, diff *schema.ResourceDiff, _ interface{}) error {
+	if diff.Id() == "" {
+		return nil
+	}
+	noteKinds := []string{"attestation_authority", "vulnerability_assessment"}
+	var oldKind, newKind string
+	unknownKind := false
+	for _, kind := range noteKinds {
+		if !diff.NewValueKnown(kind) {
+			unknownKind = true
+		}
+		oldVal, newVal := diff.GetChange(kind)
+		if !tpgresource.IsEmptyValue(reflect.ValueOf(oldVal)) {
+			oldKind = kind
+		}
+		if !tpgresource.IsEmptyValue(reflect.ValueOf(newVal)) {
+			newKind = kind
+		}
+	}
+	if unknownKind || (oldKind != "" && oldKind != newKind) {
+		for _, kind := range noteKinds {
+			if diff.HasChange(kind) {
+				if err := diff.ForceNew(kind); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
+}
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -111,6 +143,7 @@ func ResourceContainerAnalysisNote() *schema.Resource {
 		},
 
 		CustomizeDiff: customdiff.All(
+			containerAnalysisNoteKindCustomizeDiff,
 			tpgresource.DefaultProviderProject,
 			tpgresource.DefaultProviderDeletionPolicy("DELETE"),
 		),
@@ -135,9 +168,15 @@ func ResourceContainerAnalysisNote() *schema.Resource {
 		},
 
 		Schema: map[string]*schema.Schema{
+			"name": {
+				Type:        schema.TypeString,
+				Required:    true,
+				ForceNew:    true,
+				Description: `The name of the note.`,
+			},
 			"attestation_authority": {
 				Type:     schema.TypeList,
-				Required: true,
+				Optional: true,
 				Description: `Note kind that represents a logical attestation "role" or "authority".
 For example, an organization might have one AttestationAuthority for
 "QA" and one for "build". This Note is intended to act strictly as a
@@ -175,12 +214,7 @@ example "qa".`,
 						},
 					},
 				},
-			},
-			"name": {
-				Type:        schema.TypeString,
-				Required:    true,
-				ForceNew:    true,
-				Description: `The name of the note.`,
+				ExactlyOneOf: []string{"attestation_authority", "vulnerability_assessment"},
 			},
 			"expiration_time": {
 				Type:        schema.TypeString,
@@ -212,6 +246,222 @@ example "qa".`,
 				Type:        schema.TypeString,
 				Optional:    true,
 				Description: `A one sentence description of the note.`,
+			},
+			"vulnerability_assessment": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `A note describing a vulnerability assessment (VEX) for a product and CVE.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"assessment": {
+							Type:        schema.TypeList,
+							Required:    true,
+							Description: `Represents a vulnerability assessment for the product.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"vulnerability_id": {
+										Type:     schema.TypeString,
+										Required: true,
+										ForceNew: true,
+										Description: `The vulnerability identifier for this assessment (for example, a
+CVE or GHSA identifier).`,
+									},
+									"impacts": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `Contains information about the impact of this vulnerability.`,
+										Elem: &schema.Schema{
+											Type: schema.TypeString,
+										},
+									},
+									"justification": {
+										Type:     schema.TypeList,
+										Optional: true,
+										Description: `Provides the justification when the state of the assessment is
+'NOT_AFFECTED'.`,
+										MaxItems: 1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"details": {
+													Type:         schema.TypeString,
+													Optional:     true,
+													Description:  `Additional details on why this justification was chosen.`,
+													AtLeastOneOf: []string{"vulnerability_assessment.0.assessment.0.justification.0.details", "vulnerability_assessment.0.assessment.0.justification.0.justification_type"},
+												},
+												"justification_type": {
+													Type:         schema.TypeString,
+													Optional:     true,
+													ValidateFunc: verify.ValidateEnum([]string{"COMPONENT_NOT_PRESENT", "VULNERABLE_CODE_NOT_PRESENT", "VULNERABLE_CODE_NOT_IN_EXECUTE_PATH", "VULNERABLE_CODE_CANNOT_BE_CONTROLLED_BY_ADVERSARY", "INLINE_MITIGATIONS_ALREADY_EXIST", ""}),
+													Description:  `The justification type for this vulnerability. Possible values: ["COMPONENT_NOT_PRESENT", "VULNERABLE_CODE_NOT_PRESENT", "VULNERABLE_CODE_NOT_IN_EXECUTE_PATH", "VULNERABLE_CODE_CANNOT_BE_CONTROLLED_BY_ADVERSARY", "INLINE_MITIGATIONS_ALREADY_EXIST"]`,
+													AtLeastOneOf: []string{"vulnerability_assessment.0.assessment.0.justification.0.details", "vulnerability_assessment.0.assessment.0.justification.0.justification_type"},
+												},
+											},
+										},
+									},
+									"long_description": {
+										Type:        schema.TypeString,
+										Optional:    true,
+										Description: `A detailed description of this VEX assessment.`,
+									},
+									"related_uris": {
+										Type:     schema.TypeList,
+										Optional: true,
+										Description: `A list of references associated with this vulnerability item and
+assessment.`,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"url": {
+													Type:        schema.TypeString,
+													Required:    true,
+													Description: `Specific URL associated with the resource.`,
+												},
+												"label": {
+													Type:        schema.TypeString,
+													Optional:    true,
+													Description: `Label to describe usage of the URL.`,
+												},
+											},
+										},
+									},
+									"remediations": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `Specifies details on how to handle and fix a vulnerability.`,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"details": {
+													Type:     schema.TypeString,
+													Optional: true,
+													Description: `Contains a comprehensive human-readable discussion of the
+remediation.`,
+												},
+												"remediation_type": {
+													Type:         schema.TypeString,
+													Optional:     true,
+													ValidateFunc: verify.ValidateEnum([]string{"MITIGATION", "NO_FIX_PLANNED", "NONE_AVAILABLE", "VENDOR_FIX", "WORKAROUND", ""}),
+													Description:  `The type of remediation that can be applied. Possible values: ["MITIGATION", "NO_FIX_PLANNED", "NONE_AVAILABLE", "VENDOR_FIX", "WORKAROUND"]`,
+												},
+												"remediation_uri": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													Description: `Contains the URL where to obtain the remediation.`,
+													MaxItems:    1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"url": {
+																Type:        schema.TypeString,
+																Required:    true,
+																Description: `Specific URL associated with the resource.`,
+															},
+															"label": {
+																Type:        schema.TypeString,
+																Optional:    true,
+																Description: `Label to describe usage of the URL.`,
+															},
+														},
+													},
+												},
+											},
+										},
+									},
+									"short_description": {
+										Type:        schema.TypeString,
+										Optional:    true,
+										Description: `A one sentence description of this VEX assessment.`,
+									},
+									"state": {
+										Type:         schema.TypeString,
+										Optional:     true,
+										ValidateFunc: verify.ValidateEnum([]string{"AFFECTED", "NOT_AFFECTED", "FIXED", "UNDER_INVESTIGATION", ""}),
+										Description:  `Provides the state of this vulnerability assessment. Possible values: ["AFFECTED", "NOT_AFFECTED", "FIXED", "UNDER_INVESTIGATION"]`,
+									},
+								},
+							},
+						},
+						"product": {
+							Type:        schema.TypeList,
+							Required:    true,
+							Description: `The product affected by this VEX assessment.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"generic_uri": {
+										Type:     schema.TypeString,
+										Required: true,
+										ForceNew: true,
+										Description: `Contains a URI which is vendor-specific, such as the artifact
+repository URL of an image.`,
+									},
+									"id": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Description: `Token that identifies a product so that it can be referred to
+from other parts in the document.`,
+									},
+									"name": {
+										Type:        schema.TypeString,
+										Optional:    true,
+										Description: `Name of the product.`,
+									},
+								},
+							},
+						},
+						"language_code": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Description: `Identifies the language used by this document, corresponding to
+IETF BCP 47 / RFC 5646.`,
+						},
+						"long_description": {
+							Type:        schema.TypeString,
+							Optional:    true,
+							Description: `A detailed description of this VEX document.`,
+						},
+						"publisher": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `Publisher details of this note.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"issuing_authority": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Description: `Provides information about the authority of the issuing party to
+release the document.`,
+										AtLeastOneOf: []string{"vulnerability_assessment.0.publisher.0.issuing_authority", "vulnerability_assessment.0.publisher.0.name", "vulnerability_assessment.0.publisher.0.publisher_namespace"},
+									},
+									"name": {
+										Type:         schema.TypeString,
+										Optional:     true,
+										Description:  `Name of the publisher (for example, 'Google').`,
+										AtLeastOneOf: []string{"vulnerability_assessment.0.publisher.0.issuing_authority", "vulnerability_assessment.0.publisher.0.name", "vulnerability_assessment.0.publisher.0.publisher_namespace"},
+									},
+									"publisher_namespace": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Description: `A URL under control of the issuing party used as a globally
+unique identifier for that issuing party.`,
+										AtLeastOneOf: []string{"vulnerability_assessment.0.publisher.0.issuing_authority", "vulnerability_assessment.0.publisher.0.name", "vulnerability_assessment.0.publisher.0.publisher_namespace"},
+									},
+								},
+							},
+						},
+						"short_description": {
+							Type:        schema.TypeString,
+							Optional:    true,
+							Description: `A one sentence description of this VEX document.`,
+						},
+						"title": {
+							Type:        schema.TypeString,
+							Optional:    true,
+							Description: `The title of the note (for example, 'Vex-Debian-11.4').`,
+						},
+					},
+				},
+				ExactlyOneOf: []string{"attestation_authority", "vulnerability_assessment"},
 			},
 			"create_time": {
 				Type:        schema.TypeString,
@@ -317,6 +567,12 @@ func resourceContainerAnalysisNoteCreate(d *schema.ResourceData, meta interface{
 		return err
 	} else if v, ok := d.GetOkExists("attestation_authority"); !tpgresource.IsEmptyValue(reflect.ValueOf(attestationAuthorityProp)) && (ok || !reflect.DeepEqual(v, attestationAuthorityProp)) {
 		obj["attestationAuthority"] = attestationAuthorityProp
+	}
+	vulnerabilityAssessmentProp, err := expandContainerAnalysisNoteVulnerabilityAssessment(d.Get("vulnerability_assessment"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("vulnerability_assessment"); !tpgresource.IsEmptyValue(reflect.ValueOf(vulnerabilityAssessmentProp)) && (ok || !reflect.DeepEqual(v, vulnerabilityAssessmentProp)) {
+		obj["vulnerabilityAssessment"] = vulnerabilityAssessmentProp
 	}
 
 	obj, err = resourceContainerAnalysisNoteEncoder(d, meta, obj)
@@ -568,6 +824,12 @@ func resourceContainerAnalysisNoteUpdate(d *schema.ResourceData, meta interface{
 	} else if v, ok := d.GetOkExists("attestation_authority"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, attestationAuthorityProp)) {
 		obj["attestationAuthority"] = attestationAuthorityProp
 	}
+	vulnerabilityAssessmentProp, err := expandContainerAnalysisNoteVulnerabilityAssessment(d.Get("vulnerability_assessment"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("vulnerability_assessment"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, vulnerabilityAssessmentProp)) {
+		obj["vulnerabilityAssessment"] = vulnerabilityAssessmentProp
+	}
 
 	obj, err = resourceContainerAnalysisNoteEncoder(d, meta, obj)
 	if err != nil {
@@ -612,6 +874,10 @@ func resourceContainerAnalysisNoteUpdate(d *schema.ResourceData, meta interface{
 
 	if d.HasChange("attestation_authority") {
 		updateMask = append(updateMask, "attestationAuthority")
+	}
+
+	if d.HasChange("vulnerability_assessment") {
+		updateMask = append(updateMask, "vulnerabilityAssessment")
 	}
 	// updateMask is a URL parameter but not present in the schema, so ReplaceVars
 	// won't set it
@@ -826,6 +1092,255 @@ func flattenContainerAnalysisNoteAttestationAuthorityHintHumanReadableName(v int
 	return v
 }
 
+func flattenContainerAnalysisNoteVulnerabilityAssessment(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["title"] =
+		flattenContainerAnalysisNoteVulnerabilityAssessmentTitle(original["title"], d, config)
+	transformed["short_description"] =
+		flattenContainerAnalysisNoteVulnerabilityAssessmentShortDescription(original["shortDescription"], d, config)
+	transformed["long_description"] =
+		flattenContainerAnalysisNoteVulnerabilityAssessmentLongDescription(original["longDescription"], d, config)
+	transformed["language_code"] =
+		flattenContainerAnalysisNoteVulnerabilityAssessmentLanguageCode(original["languageCode"], d, config)
+	transformed["publisher"] =
+		flattenContainerAnalysisNoteVulnerabilityAssessmentPublisher(original["publisher"], d, config)
+	transformed["product"] =
+		flattenContainerAnalysisNoteVulnerabilityAssessmentProduct(original["product"], d, config)
+	transformed["assessment"] =
+		flattenContainerAnalysisNoteVulnerabilityAssessmentAssessment(original["assessment"], d, config)
+	return []interface{}{transformed}
+}
+func flattenContainerAnalysisNoteVulnerabilityAssessmentTitle(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisNoteVulnerabilityAssessmentShortDescription(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisNoteVulnerabilityAssessmentLongDescription(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisNoteVulnerabilityAssessmentLanguageCode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisNoteVulnerabilityAssessmentPublisher(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["name"] =
+		flattenContainerAnalysisNoteVulnerabilityAssessmentPublisherName(original["name"], d, config)
+	transformed["issuing_authority"] =
+		flattenContainerAnalysisNoteVulnerabilityAssessmentPublisherIssuingAuthority(original["issuingAuthority"], d, config)
+	transformed["publisher_namespace"] =
+		flattenContainerAnalysisNoteVulnerabilityAssessmentPublisherPublisherNamespace(original["publisherNamespace"], d, config)
+	return []interface{}{transformed}
+}
+func flattenContainerAnalysisNoteVulnerabilityAssessmentPublisherName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisNoteVulnerabilityAssessmentPublisherIssuingAuthority(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisNoteVulnerabilityAssessmentPublisherPublisherNamespace(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisNoteVulnerabilityAssessmentProduct(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["name"] =
+		flattenContainerAnalysisNoteVulnerabilityAssessmentProductName(original["name"], d, config)
+	transformed["id"] =
+		flattenContainerAnalysisNoteVulnerabilityAssessmentProductId(original["id"], d, config)
+	transformed["generic_uri"] =
+		flattenContainerAnalysisNoteVulnerabilityAssessmentProductGenericUri(original["genericUri"], d, config)
+	return []interface{}{transformed}
+}
+func flattenContainerAnalysisNoteVulnerabilityAssessmentProductName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisNoteVulnerabilityAssessmentProductId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisNoteVulnerabilityAssessmentProductGenericUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisNoteVulnerabilityAssessmentAssessment(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["vulnerability_id"] =
+		flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentVulnerabilityId(original["vulnerabilityId"], d, config)
+	transformed["short_description"] =
+		flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentShortDescription(original["shortDescription"], d, config)
+	transformed["long_description"] =
+		flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentLongDescription(original["longDescription"], d, config)
+	transformed["related_uris"] =
+		flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentRelatedUris(original["relatedUris"], d, config)
+	transformed["state"] =
+		flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentState(original["state"], d, config)
+	transformed["impacts"] =
+		flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentImpacts(original["impacts"], d, config)
+	transformed["justification"] =
+		flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentJustification(original["justification"], d, config)
+	transformed["remediations"] =
+		flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentRemediations(original["remediations"], d, config)
+	return []interface{}{transformed}
+}
+func flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentVulnerabilityId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentShortDescription(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentLongDescription(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentRelatedUris(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"url":   flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentRelatedUrisUrl(original["url"], d, config),
+			"label": flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentRelatedUrisLabel(original["label"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentRelatedUrisUrl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentRelatedUrisLabel(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentImpacts(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentJustification(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["justification_type"] =
+		flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentJustificationJustificationType(original["justificationType"], d, config)
+	transformed["details"] =
+		flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentJustificationDetails(original["details"], d, config)
+	return []interface{}{transformed}
+}
+func flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentJustificationJustificationType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentJustificationDetails(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentRemediations(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"remediation_type": flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentRemediationsRemediationType(original["remediationType"], d, config),
+			"details":          flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentRemediationsDetails(original["details"], d, config),
+			"remediation_uri":  flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentRemediationsRemediationUri(original["remediationUri"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentRemediationsRemediationType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentRemediationsDetails(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentRemediationsRemediationUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["url"] =
+		flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentRemediationsRemediationUriUrl(original["url"], d, config)
+	transformed["label"] =
+		flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentRemediationsRemediationUriLabel(original["label"], d, config)
+	return []interface{}{transformed}
+}
+func flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentRemediationsRemediationUriUrl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisNoteVulnerabilityAssessmentAssessmentRemediationsRemediationUriLabel(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandContainerAnalysisNoteName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -936,6 +1451,434 @@ func expandContainerAnalysisNoteAttestationAuthorityHintHumanReadableName(v inte
 	return v, nil
 }
 
+func expandContainerAnalysisNoteVulnerabilityAssessment(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedTitle, err := expandContainerAnalysisNoteVulnerabilityAssessmentTitle(original["title"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTitle); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["title"] = transformedTitle
+	}
+
+	transformedShortDescription, err := expandContainerAnalysisNoteVulnerabilityAssessmentShortDescription(original["short_description"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedShortDescription); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["shortDescription"] = transformedShortDescription
+	}
+
+	transformedLongDescription, err := expandContainerAnalysisNoteVulnerabilityAssessmentLongDescription(original["long_description"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedLongDescription); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["longDescription"] = transformedLongDescription
+	}
+
+	transformedLanguageCode, err := expandContainerAnalysisNoteVulnerabilityAssessmentLanguageCode(original["language_code"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedLanguageCode); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["languageCode"] = transformedLanguageCode
+	}
+
+	transformedPublisher, err := expandContainerAnalysisNoteVulnerabilityAssessmentPublisher(original["publisher"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPublisher); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["publisher"] = transformedPublisher
+	}
+
+	transformedProduct, err := expandContainerAnalysisNoteVulnerabilityAssessmentProduct(original["product"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProduct); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["product"] = transformedProduct
+	}
+
+	transformedAssessment, err := expandContainerAnalysisNoteVulnerabilityAssessmentAssessment(original["assessment"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedAssessment); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["assessment"] = transformedAssessment
+	}
+
+	return transformed, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentTitle(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentShortDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentLongDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentLanguageCode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentPublisher(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedName, err := expandContainerAnalysisNoteVulnerabilityAssessmentPublisherName(original["name"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["name"] = transformedName
+	}
+
+	transformedIssuingAuthority, err := expandContainerAnalysisNoteVulnerabilityAssessmentPublisherIssuingAuthority(original["issuing_authority"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedIssuingAuthority); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["issuingAuthority"] = transformedIssuingAuthority
+	}
+
+	transformedPublisherNamespace, err := expandContainerAnalysisNoteVulnerabilityAssessmentPublisherPublisherNamespace(original["publisher_namespace"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPublisherNamespace); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["publisherNamespace"] = transformedPublisherNamespace
+	}
+
+	return transformed, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentPublisherName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentPublisherIssuingAuthority(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentPublisherPublisherNamespace(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentProduct(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedName, err := expandContainerAnalysisNoteVulnerabilityAssessmentProductName(original["name"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["name"] = transformedName
+	}
+
+	transformedId, err := expandContainerAnalysisNoteVulnerabilityAssessmentProductId(original["id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["id"] = transformedId
+	}
+
+	transformedGenericUri, err := expandContainerAnalysisNoteVulnerabilityAssessmentProductGenericUri(original["generic_uri"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGenericUri); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["genericUri"] = transformedGenericUri
+	}
+
+	return transformed, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentProductName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentProductId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentProductGenericUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentAssessment(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedVulnerabilityId, err := expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentVulnerabilityId(original["vulnerability_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedVulnerabilityId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["vulnerabilityId"] = transformedVulnerabilityId
+	}
+
+	transformedShortDescription, err := expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentShortDescription(original["short_description"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedShortDescription); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["shortDescription"] = transformedShortDescription
+	}
+
+	transformedLongDescription, err := expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentLongDescription(original["long_description"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedLongDescription); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["longDescription"] = transformedLongDescription
+	}
+
+	transformedRelatedUris, err := expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentRelatedUris(original["related_uris"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRelatedUris); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["relatedUris"] = transformedRelatedUris
+	}
+
+	transformedState, err := expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentState(original["state"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedState); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["state"] = transformedState
+	}
+
+	transformedImpacts, err := expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentImpacts(original["impacts"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedImpacts); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["impacts"] = transformedImpacts
+	}
+
+	transformedJustification, err := expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentJustification(original["justification"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedJustification); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["justification"] = transformedJustification
+	}
+
+	transformedRemediations, err := expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentRemediations(original["remediations"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRemediations); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["remediations"] = transformedRemediations
+	}
+
+	return transformed, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentVulnerabilityId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentShortDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentLongDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentRelatedUris(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedUrl, err := expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentRelatedUrisUrl(original["url"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedUrl); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["url"] = transformedUrl
+		}
+
+		transformedLabel, err := expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentRelatedUrisLabel(original["label"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedLabel); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["label"] = transformedLabel
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentRelatedUrisUrl(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentRelatedUrisLabel(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentState(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentImpacts(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentJustification(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedJustificationType, err := expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentJustificationJustificationType(original["justification_type"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedJustificationType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["justificationType"] = transformedJustificationType
+	}
+
+	transformedDetails, err := expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentJustificationDetails(original["details"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDetails); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["details"] = transformedDetails
+	}
+
+	return transformed, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentJustificationJustificationType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentJustificationDetails(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentRemediations(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedRemediationType, err := expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentRemediationsRemediationType(original["remediation_type"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedRemediationType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["remediationType"] = transformedRemediationType
+		}
+
+		transformedDetails, err := expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentRemediationsDetails(original["details"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedDetails); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["details"] = transformedDetails
+		}
+
+		transformedRemediationUri, err := expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentRemediationsRemediationUri(original["remediation_uri"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedRemediationUri); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["remediationUri"] = transformedRemediationUri
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentRemediationsRemediationType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentRemediationsDetails(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentRemediationsRemediationUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedUrl, err := expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentRemediationsRemediationUriUrl(original["url"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedUrl); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["url"] = transformedUrl
+	}
+
+	transformedLabel, err := expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentRemediationsRemediationUriLabel(original["label"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedLabel); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["label"] = transformedLabel
+	}
+
+	return transformed, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentRemediationsRemediationUriUrl(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisNoteVulnerabilityAssessmentAssessmentRemediationsRemediationUriLabel(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func resourceContainerAnalysisNoteEncoder(d *schema.ResourceData, meta interface{}, obj map[string]interface{}) (map[string]interface{}, error) {
 	// encoder logic only in GA provider
 
@@ -979,6 +1922,9 @@ func ResourceContainerAnalysisNoteFlatten(d *schema.ResourceData, meta interface
 		return fmt.Errorf("Error reading Note: %s", err)
 	}
 	if err = d.Set("attestation_authority", flattenContainerAnalysisNoteAttestationAuthority(res["attestationAuthority"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Note: %s", err)
+	}
+	if err = d.Set("vulnerability_assessment", flattenContainerAnalysisNoteVulnerabilityAssessment(res["vulnerabilityAssessment"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Note: %s", err)
 	}
 
