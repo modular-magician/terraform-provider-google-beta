@@ -220,10 +220,12 @@ as described in [Load balancing
 features](https://cloud.google.com/load-balancing/docs/features#protocols_from_the_load_balancer_to_the_backends). Possible values: ["TCP", "UDP", "ESP", "AH", "SCTP", "ICMP"]`,
 			},
 			"allow_psc_global_access": {
-				Type:        schema.TypeBool,
-				Optional:    true,
-				ForceNew:    true,
-				Description: `This is used in PSC consumer ForwardingRule to control whether the PSC endpoint can be accessed from another region.`,
+				Type:             schema.TypeBool,
+				Optional:         true,
+				Deprecated:       "`allow_psc_global_access` is deprecated and will be removed in a future major release. It has no effect on global forwarding rules and can be safely removed from your configurations; PSC global access is only supported on regional forwarding rules (`google_compute_forwarding_rule`).",
+				ForceNew:         true,
+				DiffSuppressFunc: AlwaysDiffSuppress,
+				Description:      `This is used in PSC consumer ForwardingRule to control whether the PSC endpoint can be accessed from another region.`,
 			},
 			"backend_service": {
 				Type:             schema.TypeString,
@@ -705,12 +707,6 @@ func resourceComputeGlobalForwardingRuleCreate(d *schema.ResourceData, meta inte
 		return err
 	} else if v, ok := d.GetOkExists("source_ip_ranges"); !tpgresource.IsEmptyValue(reflect.ValueOf(sourceIpRangesProp)) && (ok || !reflect.DeepEqual(v, sourceIpRangesProp)) {
 		obj["sourceIpRanges"] = sourceIpRangesProp
-	}
-	allowPscGlobalAccessProp, err := expandComputeGlobalForwardingRuleAllowPscGlobalAccess(d.Get("allow_psc_global_access"), d, config)
-	if err != nil {
-		return err
-	} else if v, ok := d.GetOkExists("allow_psc_global_access"); !tpgresource.IsEmptyValue(reflect.ValueOf(allowPscGlobalAccessProp)) && (ok || !reflect.DeepEqual(v, allowPscGlobalAccessProp)) {
-		obj["allowPscGlobalAccess"] = allowPscGlobalAccessProp
 	}
 	noAutomateDnsZoneProp, err := expandComputeGlobalForwardingRuleNoAutomateDnsZone(d.Get("no_automate_dns_zone"), d, config)
 	if err != nil {
@@ -1444,10 +1440,6 @@ func flattenComputeGlobalForwardingRuleBaseForwardingRule(v interface{}, d *sche
 	return v
 }
 
-func flattenComputeGlobalForwardingRuleAllowPscGlobalAccess(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return v
-}
-
 func flattenComputeGlobalForwardingRuleTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -1663,10 +1655,6 @@ func expandComputeGlobalForwardingRuleSourceIpRanges(v interface{}, d tpgresourc
 	return v, nil
 }
 
-func expandComputeGlobalForwardingRuleAllowPscGlobalAccess(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
-	return v, nil
-}
-
 func expandComputeGlobalForwardingRuleNoAutomateDnsZone(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -1755,9 +1743,6 @@ func ResourceComputeGlobalForwardingRuleFlatten(d *schema.ResourceData, meta int
 		return fmt.Errorf("Error reading GlobalForwardingRule: %s", err)
 	}
 	if err = d.Set("base_forwarding_rule", flattenComputeGlobalForwardingRuleBaseForwardingRule(res["baseForwardingRule"], d, config)); err != nil {
-		return fmt.Errorf("Error reading GlobalForwardingRule: %s", err)
-	}
-	if err = d.Set("allow_psc_global_access", flattenComputeGlobalForwardingRuleAllowPscGlobalAccess(res["allowPscGlobalAccess"], d, config)); err != nil {
 		return fmt.Errorf("Error reading GlobalForwardingRule: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenComputeGlobalForwardingRuleTerraformLabels(res["labels"], d, config)); err != nil {
