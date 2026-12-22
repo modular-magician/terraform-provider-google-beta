@@ -297,6 +297,12 @@ resolution and up to nine fractional digits.`,
 					},
 				},
 			},
+			"maintenance_version": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Description: `This field can be used to trigger self service update to indicate the desired maintenance version. The input to this field can be determined by the available_maintenance_versions field.
+*Note*: This field can only be specified when updating an existing instance to a newer version. Downgrades are currently not supported!`,
+			},
 			"memcache_parameters": {
 				Type:        schema.TypeList,
 				Optional:    true,
@@ -358,6 +364,14 @@ provided, all zones will be used.`,
 				},
 				Set: schema.HashString,
 			},
+			"available_maintenance_versions": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `The available maintenance versions that can be applied to the instance.`,
+				Elem: &schema.Schema{
+					Type: schema.TypeString,
+				},
+			},
 			"create_time": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -373,6 +387,31 @@ provided, all zones will be used.`,
 				Computed:    true,
 				Description: `All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.`,
 				Elem:        &schema.Schema{Type: schema.TypeString},
+			},
+			"effective_maintenance_version": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The effective maintenance version of the instance.`,
+			},
+			"instance_messages": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `List of messages that describe the current state of the Memcached instance.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"code": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `A code that corresponds to one type of user-facing message.
+Possible values are: 'CODE_UNSPECIFIED', 'ZONE_DISTRIBUTION_UNBALANCED'.`,
+						},
+						"message": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Message on memcached instance which will be exposed to users.`,
+						},
+					},
+				},
 			},
 			"maintenance_schedule": {
 				Type:        schema.TypeList,
@@ -421,10 +460,40 @@ resolution and up to nine fractional digits.`,
 							Computed:    true,
 							Description: `Hostname or IP address of the Memcached node used by the clients to connect to the Memcached server on this node.`,
 						},
+						"memcache_full_version": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The full version of memcached server running on this node, e.g. 'memcached-1.5.16'.`,
+						},
+						"memcache_version": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Major version of memcached server running on this node, e.g. 'MEMCACHE_1_5'.`,
+						},
 						"node_id": {
 							Type:        schema.TypeString,
 							Computed:    true,
 							Description: `Identifier of the Memcached node. The node id does not include project or location like the Memcached instance name.`,
+						},
+						"parameters": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `User defined parameters currently applied to the node.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"id": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `The unique ID associated with this set of parameters. Users can use this id to determine if the parameters associated with the instance differ from the parameters associated with the nodes. A discrepancy between parameter ids can inform users that they may need to take action to apply parameters on nodes.`,
+									},
+									"params": {
+										Type:        schema.TypeMap,
+										Computed:    true,
+										Description: `User defined set of parameters to use in the memcached process.`,
+										Elem:        &schema.Schema{Type: schema.TypeString},
+									},
+								},
+							},
 						},
 						"port": {
 							Type:        schema.TypeInt,
@@ -444,12 +513,33 @@ resolution and up to nine fractional digits.`,
 					},
 				},
 			},
+			"satisfies_pzi": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Reserved for future use.`,
+			},
+			"satisfies_pzs": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Reserved for future use.`,
+			},
+			"state": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The state of this Memcached instance.
+Possible values are: 'STATE_UNSPECIFIED', 'CREATING', 'READY', 'UPDATING', 'DELETING', 'PERFORMING_MAINTENANCE', 'MEMCACHE_VERSION_UPGRADING'.`,
+			},
 			"terraform_labels": {
 				Type:     schema.TypeMap,
 				Computed: true,
 				Description: `The combination of labels configured directly on the resource
  and default labels configured on the provider.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
+			},
+			"update_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Last update timestamp in RFC3339 text format.`,
 			},
 			"deletion_protection": {
 				Type:     schema.TypeBool,
@@ -539,6 +629,12 @@ func resourceMemcacheInstanceCreate(d *schema.ResourceData, meta interface{}) er
 		return err
 	} else if v, ok := d.GetOkExists("maintenance_policy"); !tpgresource.IsEmptyValue(reflect.ValueOf(maintenancePolicyProp)) && (ok || !reflect.DeepEqual(v, maintenancePolicyProp)) {
 		obj["maintenancePolicy"] = maintenancePolicyProp
+	}
+	maintenanceVersionProp, err := expandMemcacheInstanceMaintenanceVersion(d.Get("maintenance_version"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("maintenance_version"); !tpgresource.IsEmptyValue(reflect.ValueOf(maintenanceVersionProp)) && (ok || !reflect.DeepEqual(v, maintenanceVersionProp)) {
+		obj["maintenanceVersion"] = maintenanceVersionProp
 	}
 	reservedIpRangeIdProp, err := expandMemcacheInstanceReservedIpRangeId(d.Get("reserved_ip_range_id"), d, config)
 	if err != nil {
@@ -911,6 +1007,51 @@ func resourceMemcacheInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 			return err
 		}
 	}
+	if d.HasChange("maintenance_version") {
+		obj := make(map[string]interface{})
+
+		maintenanceVersionProp, err := expandMemcacheInstanceMaintenanceVersion(d.Get("maintenance_version"), d, config)
+		if err != nil {
+			return err
+		} else if v, ok := d.GetOkExists("maintenance_version"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, maintenanceVersionProp)) {
+			obj["maintenanceVersion"] = maintenanceVersionProp
+		}
+
+		url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{region}}/instances/{{name}}?updateMask=maintenanceVersion")
+		if err != nil {
+			return err
+		}
+
+		headers := make(http.Header)
+
+		// err == nil indicates that the billing_project value was found
+		if bp, err := tpgresource.GetBillingProject(d, config); err == nil {
+			billingProject = bp
+		}
+
+		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+			Config:    config,
+			Method:    "PATCH",
+			Project:   billingProject,
+			RawURL:    url,
+			UserAgent: userAgent,
+			Body:      obj,
+			Timeout:   d.Timeout(schema.TimeoutUpdate),
+			Headers:   headers,
+		})
+		if err != nil {
+			return fmt.Errorf("Error updating Instance %q: %s", d.Id(), err)
+		} else {
+			log.Printf("[DEBUG] Finished updating Instance %q: %#v", d.Id(), res)
+		}
+
+		err = MemcacheOperationWaitTime(
+			config, res, project, "Updating Instance", userAgent,
+			d.Timeout(schema.TimeoutUpdate))
+		if err != nil {
+			return err
+		}
+	}
 
 	d.Partial(false)
 
@@ -1023,11 +1164,14 @@ func flattenMemcacheInstanceMemcacheNodes(v interface{}, d *schema.ResourceData,
 			continue
 		}
 		transformed = append(transformed, map[string]interface{}{
-			"node_id": flattenMemcacheInstanceMemcacheNodesNodeId(original["nodeId"], d, config),
-			"zone":    flattenMemcacheInstanceMemcacheNodesZone(original["zone"], d, config),
-			"port":    flattenMemcacheInstanceMemcacheNodesPort(original["port"], d, config),
-			"host":    flattenMemcacheInstanceMemcacheNodesHost(original["host"], d, config),
-			"state":   flattenMemcacheInstanceMemcacheNodesState(original["state"], d, config),
+			"node_id":               flattenMemcacheInstanceMemcacheNodesNodeId(original["nodeId"], d, config),
+			"zone":                  flattenMemcacheInstanceMemcacheNodesZone(original["zone"], d, config),
+			"port":                  flattenMemcacheInstanceMemcacheNodesPort(original["port"], d, config),
+			"host":                  flattenMemcacheInstanceMemcacheNodesHost(original["host"], d, config),
+			"state":                 flattenMemcacheInstanceMemcacheNodesState(original["state"], d, config),
+			"memcache_version":      flattenMemcacheInstanceMemcacheNodesMemcacheVersion(original["memcacheVersion"], d, config),
+			"memcache_full_version": flattenMemcacheInstanceMemcacheNodesMemcacheFullVersion(original["memcacheFullVersion"], d, config),
+			"parameters":            flattenMemcacheInstanceMemcacheNodesParameters(original["parameters"], d, config),
 		})
 	}
 	return transformed
@@ -1065,7 +1209,74 @@ func flattenMemcacheInstanceMemcacheNodesState(v interface{}, d *schema.Resource
 	return v
 }
 
+func flattenMemcacheInstanceMemcacheNodesMemcacheVersion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMemcacheInstanceMemcacheNodesMemcacheFullVersion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMemcacheInstanceMemcacheNodesParameters(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["id"] =
+		flattenMemcacheInstanceMemcacheNodesParametersId(original["id"], d, config)
+	transformed["params"] =
+		flattenMemcacheInstanceMemcacheNodesParametersParams(original["params"], d, config)
+	return []interface{}{transformed}
+}
+func flattenMemcacheInstanceMemcacheNodesParametersId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMemcacheInstanceMemcacheNodesParametersParams(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenMemcacheInstanceCreateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMemcacheInstanceUpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMemcacheInstanceState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMemcacheInstanceInstanceMessages(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"code":    flattenMemcacheInstanceInstanceMessagesCode(original["code"], d, config),
+			"message": flattenMemcacheInstanceInstanceMessagesMessage(original["message"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenMemcacheInstanceInstanceMessagesCode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMemcacheInstanceInstanceMessagesMessage(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1369,6 +1580,26 @@ func flattenMemcacheInstanceMaintenanceScheduleScheduleDeadlineTime(v interface{
 	return v
 }
 
+func flattenMemcacheInstanceMaintenanceVersion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMemcacheInstanceEffectiveMaintenanceVersion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMemcacheInstanceAvailableMaintenanceVersions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMemcacheInstanceSatisfiesPzs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMemcacheInstanceSatisfiesPzi(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenMemcacheInstanceTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -1656,6 +1887,10 @@ func expandMemcacheInstanceMaintenancePolicyWeeklyMaintenanceWindowStartTimeNano
 	return v, nil
 }
 
+func expandMemcacheInstanceMaintenanceVersion(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandMemcacheInstanceReservedIpRangeId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -1681,6 +1916,15 @@ func ResourceMemcacheInstanceFlatten(d *schema.ResourceData, meta interface{}, r
 		return fmt.Errorf("Error reading Instance: %s", err)
 	}
 	if err = d.Set("create_time", flattenMemcacheInstanceCreateTime(res["createTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
+	if err = d.Set("update_time", flattenMemcacheInstanceUpdateTime(res["updateTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
+	if err = d.Set("state", flattenMemcacheInstanceState(res["state"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
+	if err = d.Set("instance_messages", flattenMemcacheInstanceInstanceMessages(res["instanceMessages"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Instance: %s", err)
 	}
 	if err = d.Set("discovery_endpoint", flattenMemcacheInstanceDiscoveryEndpoint(res["discoveryEndpoint"], d, config)); err != nil {
@@ -1714,6 +1958,21 @@ func ResourceMemcacheInstanceFlatten(d *schema.ResourceData, meta interface{}, r
 		return fmt.Errorf("Error reading Instance: %s", err)
 	}
 	if err = d.Set("maintenance_schedule", flattenMemcacheInstanceMaintenanceSchedule(res["maintenanceSchedule"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
+	if err = d.Set("maintenance_version", flattenMemcacheInstanceMaintenanceVersion(res["maintenanceVersion"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
+	if err = d.Set("effective_maintenance_version", flattenMemcacheInstanceEffectiveMaintenanceVersion(res["effectiveMaintenanceVersion"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
+	if err = d.Set("available_maintenance_versions", flattenMemcacheInstanceAvailableMaintenanceVersions(res["availableMaintenanceVersions"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
+	if err = d.Set("satisfies_pzs", flattenMemcacheInstanceSatisfiesPzs(res["satisfiesPzs"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
+	if err = d.Set("satisfies_pzi", flattenMemcacheInstanceSatisfiesPzi(res["satisfiesPzi"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Instance: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenMemcacheInstanceTerraformLabels(res["labels"], d, config)); err != nil {
