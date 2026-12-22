@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -786,6 +787,647 @@ data "google_project" "project" {
 `, context)
 }
 
+func TestAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentFullExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent-ef" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent-ef" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent-ef" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent-ef" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent-ef" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_5 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent-ef" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_6 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent-ef" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_7 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent-ef" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDialogflowCXPageDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentFullExample(context),
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_page.basic_page",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"knowledge_connector_settings.0.trigger_fulfillment.0.advanced_settings.0.logging_settings", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_page.basic_page",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_page.basic_page", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_page.basic_page",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"knowledge_connector_settings.0.trigger_fulfillment.0.advanced_settings.0.logging_settings", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_page.basic_page",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentFullExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_page.basic_page", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_page.basic_page",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"knowledge_connector_settings.0.trigger_fulfillment.0.advanced_settings.0.logging_settings", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_page.basic_page",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentUnsetLeavesAExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_page.basic_page", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_page.basic_page",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"knowledge_connector_settings.0.trigger_fulfillment.0.advanced_settings.0.logging_settings", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_page.basic_page",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentUnsetLeavesBExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_page.basic_page", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_page.basic_page",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"knowledge_connector_settings.0.trigger_fulfillment.0.advanced_settings.0.logging_settings", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_page.basic_page",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentUnsetDtmfExample(context_5),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_page.basic_page", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_page.basic_page",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"knowledge_connector_settings.0.trigger_fulfillment.0.advanced_settings.0.logging_settings", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_page.basic_page",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentUnsetSpeechExample(context_6),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_page.basic_page", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_page.basic_page",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"knowledge_connector_settings.0.trigger_fulfillment.0.advanced_settings.0.logging_settings", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_page.basic_page",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentUnsetAdvancedExample(context_7),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_page.basic_page", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_page.basic_page",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"knowledge_connector_settings.0.trigger_fulfillment.0.advanced_settings.0.logging_settings", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_page.basic_page",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name          = "%{agent_name}"
+  location              = "global"
+  default_language_code = "en"
+  time_zone             = "America/New_York"
+}
+
+resource "google_dialogflow_cx_generator" "generator_1" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 1"
+  prompt_text {
+    text = "Hello $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_generator" "generator_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 2"
+  prompt_text {
+    text = "Goodbye $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_page" "basic_page" {
+  parent       = google_dialogflow_cx_agent.agent.start_flow
+  display_name = "MyEntryFulfillmentPage"
+
+  entry_fulfillment {
+    messages {
+      channel = "some-channel"
+      knowledge_info_card {}
+    }
+
+    code_block_function        = "my_func_1"
+    enable_generative_fallback = true
+
+    generators {
+      generator = google_dialogflow_cx_generator.generator_1.id
+      input_parameters = {
+        city = "destination_city_1"
+      }
+      output_parameter = "$session.params.out1"
+    }
+
+    advanced_settings {
+      speech_settings {
+        endpointer_sensitivity        = 30
+        no_speech_timeout             = "3.500s"
+        use_timeout_based_endpointing = true
+        models = {
+          en = "latest_short"
+        }
+      }
+      dtmf_settings {
+        enabled                      = true
+        max_digits                   = 4
+        finish_digit                 = "#"
+        interdigit_timeout_duration  = "3.500s"
+        endpointing_timeout_duration = "4.500s"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name          = "%{agent_name}"
+  location              = "global"
+  default_language_code = "en"
+  time_zone             = "America/New_York"
+}
+
+resource "google_dialogflow_cx_generator" "generator_1" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 1"
+  prompt_text {
+    text = "Hello $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_generator" "generator_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 2"
+  prompt_text {
+    text = "Goodbye $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_page" "basic_page" {
+  parent       = google_dialogflow_cx_agent.agent.start_flow
+  display_name = "MyEntryFulfillmentPage"
+
+  entry_fulfillment {
+    messages {
+      channel = "some-channel"
+      text {
+        text = ["Updated welcome message"]
+      }
+    }
+
+    code_block_function        = "my_func_2"
+    enable_generative_fallback = false
+
+    generators {
+      generator = google_dialogflow_cx_generator.generator_2.id
+      input_parameters = {
+        city = "destination_city_2"
+      }
+      output_parameter = "$session.params.out2"
+    }
+
+    advanced_settings {
+      speech_settings {
+        endpointer_sensitivity        = 50
+        no_speech_timeout             = "5.500s"
+        use_timeout_based_endpointing = false
+        models = {
+          en = "latest_long"
+        }
+      }
+      dtmf_settings {
+        enabled                      = false
+        max_digits                   = 6
+        finish_digit                 = "*"
+        interdigit_timeout_duration  = "4.500s"
+        endpointing_timeout_duration = "5.500s"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentUnsetLeavesAExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name          = "%{agent_name}"
+  location              = "global"
+  default_language_code = "en"
+  time_zone             = "America/New_York"
+}
+
+resource "google_dialogflow_cx_generator" "generator_1" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 1"
+  prompt_text {
+    text = "Hello $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_generator" "generator_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 2"
+  prompt_text {
+    text = "Goodbye $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_page" "basic_page" {
+  parent       = google_dialogflow_cx_agent.agent.start_flow
+  display_name = "MyEntryFulfillmentPage"
+
+  entry_fulfillment {
+    messages {
+      channel = "some-channel"
+      knowledge_info_card {}
+    }
+
+    generators {
+      generator        = google_dialogflow_cx_generator.generator_2.id
+      output_parameter = "$session.params.out2"
+    }
+
+    advanced_settings {
+      speech_settings {
+        endpointer_sensitivity = 50
+      }
+      dtmf_settings {
+        max_digits = 6
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentUnsetLeavesBExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name          = "%{agent_name}"
+  location              = "global"
+  default_language_code = "en"
+  time_zone             = "America/New_York"
+}
+
+resource "google_dialogflow_cx_generator" "generator_1" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 1"
+  prompt_text {
+    text = "Hello $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_generator" "generator_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 2"
+  prompt_text {
+    text = "Goodbye $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_page" "basic_page" {
+  parent       = google_dialogflow_cx_agent.agent.start_flow
+  display_name = "MyEntryFulfillmentPage"
+
+  entry_fulfillment {
+    messages {
+      channel = "some-channel"
+      text {
+        text = ["Welcome message"]
+      }
+    }
+
+    advanced_settings {
+      speech_settings {
+        no_speech_timeout = "5.500s"
+      }
+      dtmf_settings {
+        finish_digit = "*"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentUnsetDtmfExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name          = "%{agent_name}"
+  location              = "global"
+  default_language_code = "en"
+  time_zone             = "America/New_York"
+}
+
+resource "google_dialogflow_cx_generator" "generator_1" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 1"
+  prompt_text {
+    text = "Hello $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_generator" "generator_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 2"
+  prompt_text {
+    text = "Goodbye $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_page" "basic_page" {
+  parent       = google_dialogflow_cx_agent.agent.start_flow
+  display_name = "MyEntryFulfillmentPage"
+
+  entry_fulfillment {
+    messages {
+      channel = "some-channel"
+      text {
+        text = ["Welcome message"]
+      }
+    }
+
+    advanced_settings {
+      speech_settings {
+        no_speech_timeout = "5.500s"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentUnsetSpeechExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name          = "%{agent_name}"
+  location              = "global"
+  default_language_code = "en"
+  time_zone             = "America/New_York"
+}
+
+resource "google_dialogflow_cx_generator" "generator_1" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 1"
+  prompt_text {
+    text = "Hello $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_generator" "generator_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 2"
+  prompt_text {
+    text = "Goodbye $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_page" "basic_page" {
+  parent       = google_dialogflow_cx_agent.agent.start_flow
+  display_name = "MyEntryFulfillmentPage"
+
+  entry_fulfillment {
+    messages {
+      channel = "some-channel"
+      text {
+        text = ["Welcome message"]
+      }
+    }
+
+    advanced_settings {
+      dtmf_settings {
+        finish_digit = "*"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentUnsetAdvancedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name          = "%{agent_name}"
+  location              = "global"
+  default_language_code = "en"
+  time_zone             = "America/New_York"
+}
+
+resource "google_dialogflow_cx_generator" "generator_1" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 1"
+  prompt_text {
+    text = "Hello $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_generator" "generator_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 2"
+  prompt_text {
+    text = "Goodbye $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_page" "basic_page" {
+  parent       = google_dialogflow_cx_agent.agent.start_flow
+  display_name = "MyEntryFulfillmentPage"
+
+  entry_fulfillment {
+    messages {
+      channel = "some-channel"
+      text {
+        text = ["Welcome message"]
+      }
+    }
+  }
+}
+`, context)
+}
+
 func testAccCheckDialogflowCXPageDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -801,12 +1443,26 @@ func testAccCheckDialogflowCXPageDestroyProducer(t *testing.T) func(s *terraform
 			if err != nil {
 				return err
 			}
-			if strings.Contains(url, "{{location}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
+
+			location := ""
+			if parts := regexp.MustCompile(`locations\/([^\/]+)\/`).FindStringSubmatch(rs.Primary.Attributes["parent"]); parts != nil {
+				location = parts[1]
+			} else {
+				return fmt.Errorf(
+					"Saw %s when the parent is expected to contain location %s",
+					rs.Primary.Attributes["parent"],
+					"projects/{{project}}/locations/{{location}}/...",
+				)
+			}
+
+			if strings.HasPrefix(url, "https://-dialogflow.googleapis.com/v3/") ||
+				strings.HasPrefix(url, "https://-dialogflow."+config.UniverseDomain+"/v3/") ||
+				strings.HasPrefix(url, "https://-dialogflow.googleapis.com/v3beta1/") ||
+				strings.HasPrefix(url, "https://-dialogflow."+config.UniverseDomain+"/v3beta1/") {
+				url = strings.Replace(url, "https://-dialogflow", fmt.Sprintf("https://%s-dialogflow", location), 1)
 			}
 
 			billingProject := ""
-
 			if config.BillingProject != "" {
 				billingProject = config.BillingProject
 			}
