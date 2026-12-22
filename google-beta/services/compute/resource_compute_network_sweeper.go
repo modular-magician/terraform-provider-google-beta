@@ -40,7 +40,16 @@ func init() {
 	}
 	// Add dependencies
 	s.Dependencies = []string{
+		"google_network_security_intercept_endpoint_group",
+		"google_network_security_intercept_deployment_group",
 		"google_network_security_firewall_endpoint_association",
+		"google_network_services_multicast_domain",
+		"google_network_services_gateway",
+		"google_compute_subnetwork",
+		"google_compute_router",
+		"google_compute_firewall",
+		"google_compute_ha_vpn_gateway",
+		"google_compute_network_attachment",
 	}
 
 	// Register the sweeper
