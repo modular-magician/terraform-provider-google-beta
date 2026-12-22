@@ -3407,6 +3407,12 @@ If load balancer cannot reach the backendBucket, a simple Not Found Error will b
 											},
 										},
 									},
+									"description": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Description: `The short description conveying the intent of this routeRule.
+The description can have a maximum length of 1024 characters.`,
+									},
 									"header_action": {
 										Type:     schema.TypeList,
 										Optional: true,
@@ -6718,6 +6724,7 @@ func flattenComputeUrlMapPathMatcherRouteRules(v interface{}, d *schema.Resource
 		}
 		transformed = append(transformed, map[string]interface{}{
 			"priority":                     flattenComputeUrlMapPathMatcherRouteRulesPriority(original["priority"], d, config),
+			"description":                  flattenComputeUrlMapPathMatcherRouteRulesDescription(original["description"], d, config),
 			"service":                      flattenComputeUrlMapPathMatcherRouteRulesService(original["service"], d, config),
 			"header_action":                flattenComputeUrlMapPathMatcherRouteRulesHeaderAction(original["headerAction"], d, config),
 			"match_rules":                  flattenComputeUrlMapPathMatcherRouteRulesMatchRules(original["matchRules"], d, config),
@@ -6745,6 +6752,10 @@ func flattenComputeUrlMapPathMatcherRouteRulesPriority(v interface{}, d *schema.
 	}
 
 	return v // let terraform core handle it otherwise
+}
+
+func flattenComputeUrlMapPathMatcherRouteRulesDescription(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
 }
 
 func flattenComputeUrlMapPathMatcherRouteRulesService(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -12208,6 +12219,13 @@ func expandComputeUrlMapPathMatcherRouteRules(v interface{}, d tpgresource.Terra
 			transformed["priority"] = transformedPriority
 		}
 
+		transformedDescription, err := expandComputeUrlMapPathMatcherRouteRulesDescription(original["description"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedDescription); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["description"] = transformedDescription
+		}
+
 		transformedService, err := expandComputeUrlMapPathMatcherRouteRulesService(original["service"], d, config)
 		if err != nil {
 			return nil, err
@@ -12270,6 +12288,10 @@ func expandComputeUrlMapPathMatcherRouteRules(v interface{}, d tpgresource.Terra
 }
 
 func expandComputeUrlMapPathMatcherRouteRulesPriority(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandComputeUrlMapPathMatcherRouteRulesDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
