@@ -529,6 +529,57 @@ EOF
 `, context)
 }
 
+func testAccEventarcPipeline_withMessageBusDestinationExampleTest(t *testing.T) {
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"region":         envvar.GetTestRegionFromEnv(),
+		"message_bus_id": "tf-test-messagebus" + randomSuffix,
+		"pipeline_name":  "tf-test-some-pipeline" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckEventarcPipelineDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccEventarcPipeline_eventarcPipelineWithMessageBusDestinationExample(context),
+			},
+			{
+				ResourceName:            "google_eventarc_pipeline.primary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "pipeline_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_eventarc_pipeline.primary",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccEventarcPipeline_eventarcPipelineWithMessageBusDestinationExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_eventarc_pipeline" "primary" {
+  location    = "%{region}"
+  pipeline_id = "%{pipeline_name}"
+  destinations {
+    message_bus = google_eventarc_message_bus.primary.id
+  }
+}
+
+resource "google_eventarc_message_bus" "primary" {
+  location       = "%{region}"
+  message_bus_id = "%{message_bus_id}"
+}
+`, context)
+}
+
 func testAccCheckEventarcPipelineDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {

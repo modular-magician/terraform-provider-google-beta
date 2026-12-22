@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -68,6 +69,20 @@ func TestAccServiceDirectoryEndpoint_serviceDirectoryEndpointBasicExample(t *tes
 		"random_suffix": randomSuffix,
 	}
 
+	context_1 := map[string]interface{}{
+		"endpoint_id":   "tf-test-example-endpoint" + randomSuffix,
+		"namespace_id":  "tf-test-example-namespace" + randomSuffix,
+		"service_id":    "tf-test-example-service" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"endpoint_id":   "tf-test-example-endpoint" + randomSuffix,
+		"namespace_id":  "tf-test-example-namespace" + randomSuffix,
+		"service_id":    "tf-test-example-service" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -75,6 +90,34 @@ func TestAccServiceDirectoryEndpoint_serviceDirectoryEndpointBasicExample(t *tes
 		Steps: []resource.TestStep{
 			{
 				Config: testAccServiceDirectoryEndpoint_serviceDirectoryEndpointBasicExample(context),
+			},
+			{
+				ResourceName:            "google_service_directory_endpoint.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"endpoint_id", "service"},
+			},
+			{
+				Config: testAccServiceDirectoryEndpoint_serviceDirectoryEndpointBasicUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_service_directory_endpoint.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_service_directory_endpoint.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"endpoint_id", "service"},
+			},
+			{
+				Config: testAccServiceDirectoryEndpoint_serviceDirectoryEndpointBasicUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_service_directory_endpoint.example", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_service_directory_endpoint.example",
@@ -106,6 +149,55 @@ resource "google_service_directory_endpoint" "example" {
     stage  = "prod"
     region = "us-central1"
   }
+
+  address = "1.2.3.4"
+  port    = 5353
+}
+`, context)
+}
+
+func testAccServiceDirectoryEndpoint_serviceDirectoryEndpointBasicUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_service_directory_namespace" "example" {
+  namespace_id = "%{namespace_id}"
+  location     = "us-central1"
+}
+
+resource "google_service_directory_service" "example" {
+  service_id = "%{service_id}"
+  namespace  = google_service_directory_namespace.example.id
+}
+
+resource "google_service_directory_endpoint" "example" {
+  endpoint_id = "%{endpoint_id}"
+  service     = google_service_directory_service.example.id
+
+  metadata = {
+    stage   = "staging"
+    version = "v2"
+  }
+
+  address = "1.2.3.4"
+  port    = 5353
+}
+`, context)
+}
+
+func testAccServiceDirectoryEndpoint_serviceDirectoryEndpointBasicUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_service_directory_namespace" "example" {
+  namespace_id = "%{namespace_id}"
+  location     = "us-central1"
+}
+
+resource "google_service_directory_service" "example" {
+  service_id = "%{service_id}"
+  namespace  = google_service_directory_namespace.example.id
+}
+
+resource "google_service_directory_endpoint" "example" {
+  endpoint_id = "%{endpoint_id}"
+  service     = google_service_directory_service.example.id
 
   address = "1.2.3.4"
   port    = 5353
