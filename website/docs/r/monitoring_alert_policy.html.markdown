@@ -34,6 +34,11 @@ To get more information about AlertPolicy, see:
 * How-to Guides
     * [Official Documentation](https://cloud.google.com/monitoring/alerts/)
 
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=monitoring_alert_policy_basic&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
 
 ## Example Usage - Monitoring Alert Policy Basic
 
@@ -60,6 +65,11 @@ resource "google_monitoring_alert_policy" "alert_policy" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=monitoring_alert_policy_evaluation_missing_data&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
 
 ## Example Usage - Monitoring Alert Policy Evaluation Missing Data
 
@@ -87,6 +97,11 @@ resource "google_monitoring_alert_policy" "alert_policy" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=monitoring_alert_policy_forecast_options&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
 
 ## Example Usage - Monitoring Alert Policy Forecast Options
 
@@ -116,6 +131,11 @@ resource "google_monitoring_alert_policy" "alert_policy" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=monitoring_alert_policy_promql_condition&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
 
 ## Example Usage - Monitoring Alert Policy Promql Condition
 
@@ -1160,6 +1180,16 @@ In addition to the arguments listed above, the following computed attributes are
   be ignored.
   Structure is [documented below](#nested_creation_record).
 
+* `mutation_record` -
+  A record of the most recent change to the alerting policy.
+  Structure is [documented below](#nested_mutation_record).
+
+* `validity` -
+  Description of how the alerting policy is invalid. This field is
+  only set when the alerting policy is invalid. An invalid alerting
+  policy will not generate incidents.
+  Structure is [documented below](#nested_validity).
+
 
 <a name="nested_creation_record"></a>The `creation_record` block contains:
 
@@ -1170,6 +1200,30 @@ In addition to the arguments listed above, the following computed attributes are
 * `mutated_by` -
   (Output)
   The email address of the user making the change.
+
+<a name="nested_mutation_record"></a>The `mutation_record` block contains:
+
+* `mutate_time` -
+  (Output)
+  When the change occurred.
+
+* `mutated_by` -
+  (Output)
+  The email address of the user making the change.
+
+<a name="nested_validity"></a>The `validity` block contains:
+
+* `code` -
+  (Output)
+  The status code, which should be an enum value of google.rpc.Code.
+
+* `message` -
+  (Output)
+  A developer-facing error message.
+
+* `details` -
+  (Output)
+  A JSON-encoded list of messages that carry the error details.
 
 ## Timeouts
 
