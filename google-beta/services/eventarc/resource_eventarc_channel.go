@@ -195,6 +195,11 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 				Computed:    true,
 				Description: `The name of the Pub/Sub topic created and managed by Eventarc system as a transport for the event delivery. Format: 'projects/{project}/topics/{topic_id}'.`,
 			},
+			"satisfies_pzs": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Whether the channel meets the requirements for physical zone separation.`,
+			},
 			"state": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -697,6 +702,10 @@ func flattenEventarcChannelCryptoKeyName(v interface{}, d *schema.ResourceData, 
 	return v
 }
 
+func flattenEventarcChannelSatisfiesPzs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenEventarcChannelTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -770,6 +779,9 @@ func ResourceEventarcChannelFlatten(d *schema.ResourceData, meta interface{}, re
 		return fmt.Errorf("Error reading Channel: %s", err)
 	}
 	if err = d.Set("crypto_key_name", flattenEventarcChannelCryptoKeyName(res["cryptoKeyName"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Channel: %s", err)
+	}
+	if err = d.Set("satisfies_pzs", flattenEventarcChannelSatisfiesPzs(res["satisfiesPzs"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Channel: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenEventarcChannelTerraformLabels(res["labels"], d, config)); err != nil {
