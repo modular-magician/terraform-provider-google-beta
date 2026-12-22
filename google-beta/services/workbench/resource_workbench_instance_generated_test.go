@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -644,6 +645,326 @@ resource "google_workbench_instance" "instance" {
   depends_on = [
        google_service_account_iam_binding.act_as_permission,
   ]
+}
+`, context)
+}
+
+func TestAccWorkbenchInstance_workbenchInstanceGpuDriverConfigExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"custom_gpu_driver_path": "gs://my-bucket/driver-v1.run",
+		"enable_gpu_driver":      true,
+		"instance_name":          "tf-test-workbench-instance" + randomSuffix,
+		"random_suffix":          randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"custom_gpu_driver_path": "gs://my-bucket/driver-v2.run",
+		"enable_gpu_driver":      false,
+		"instance_name":          "tf-test-workbench-instance" + randomSuffix,
+		"random_suffix":          randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"custom_gpu_driver_path": nil,
+		"enable_gpu_driver":      false,
+		"instance_name":          "tf-test-workbench-instance" + randomSuffix,
+		"random_suffix":          randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"custom_gpu_driver_path": nil,
+		"enable_gpu_driver":      true,
+		"instance_name":          "tf-test-workbench-instance" + randomSuffix,
+		"random_suffix":          randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"custom_gpu_driver_path": nil,
+		"enable_gpu_driver":      nil,
+		"instance_name":          "tf-test-workbench-instance" + randomSuffix,
+		"random_suffix":          randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckWorkbenchInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccWorkbenchInstance_workbenchInstanceGpuDriverConfigExample(context),
+			},
+			{
+				ResourceName:            "google_workbench_instance.instance",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gce_setup.0.boot_disk.0.disk_type", "instance_id", "instance_owners", "labels", "location", "name", "terraform_labels", "update_time"},
+			},
+			{
+				ResourceName:       "google_workbench_instance.instance",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccWorkbenchInstance_workbenchInstanceGpuDriverConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_workbench_instance.instance", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_workbench_instance.instance",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gce_setup.0.boot_disk.0.disk_type", "instance_id", "instance_owners", "labels", "location", "name", "terraform_labels", "update_time"},
+			},
+			{
+				ResourceName:       "google_workbench_instance.instance",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccWorkbenchInstance_workbenchInstanceGpuDriverConfigUnsetPathExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_workbench_instance.instance", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_workbench_instance.instance",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gce_setup.0.boot_disk.0.disk_type", "instance_id", "instance_owners", "labels", "location", "name", "terraform_labels", "update_time"},
+			},
+			{
+				ResourceName:       "google_workbench_instance.instance",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccWorkbenchInstance_workbenchInstanceGpuDriverConfigEnableOnlyExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_workbench_instance.instance", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_workbench_instance.instance",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gce_setup.0.boot_disk.0.disk_type", "instance_id", "instance_owners", "labels", "location", "name", "terraform_labels", "update_time"},
+			},
+			{
+				ResourceName:       "google_workbench_instance.instance",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccWorkbenchInstance_workbenchInstanceGpuDriverConfigUnsetEnableExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_workbench_instance.instance", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_workbench_instance.instance",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gce_setup.0.boot_disk.0.disk_type", "instance_id", "instance_owners", "labels", "location", "name", "terraform_labels", "update_time"},
+			},
+			{
+				ResourceName:       "google_workbench_instance.instance",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccWorkbenchInstance_workbenchInstanceGpuDriverConfigExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_workbench_instance" "instance" {
+  name     = "%{instance_name}"
+  location = "us-east1-b"
+
+  gce_setup {
+    machine_type = "n4-standard-2"
+    boot_disk {
+      disk_type = "HYPERDISK_BALANCED"
+    }
+    gpu_driver_config {
+      enable_gpu_driver      = %{enable_gpu_driver}
+      custom_gpu_driver_path = "%{custom_gpu_driver_path}"
+    }
+  }
+}
+`, context)
+}
+
+func testAccWorkbenchInstance_workbenchInstanceGpuDriverConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_workbench_instance" "instance" {
+  name     = "%{instance_name}"
+  location = "us-east1-b"
+
+  gce_setup {
+    machine_type = "n4-standard-2"
+    boot_disk {
+      disk_type = "HYPERDISK_BALANCED"
+    }
+    gpu_driver_config {
+      enable_gpu_driver      = %{enable_gpu_driver}
+      custom_gpu_driver_path = "%{custom_gpu_driver_path}"
+    }
+  }
+}
+`, context)
+}
+
+func testAccWorkbenchInstance_workbenchInstanceGpuDriverConfigUnsetPathExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_workbench_instance" "instance" {
+  name     = "%{instance_name}"
+  location = "us-east1-b"
+
+  gce_setup {
+    machine_type = "n4-standard-2"
+    boot_disk {
+      disk_type = "HYPERDISK_BALANCED"
+    }
+    gpu_driver_config {
+      enable_gpu_driver      = %{enable_gpu_driver}
+      custom_gpu_driver_path = "%{custom_gpu_driver_path}"
+    }
+  }
+}
+`, context)
+}
+
+func testAccWorkbenchInstance_workbenchInstanceGpuDriverConfigEnableOnlyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_workbench_instance" "instance" {
+  name     = "%{instance_name}"
+  location = "us-east1-b"
+
+  gce_setup {
+    machine_type = "n4-standard-2"
+    boot_disk {
+      disk_type = "HYPERDISK_BALANCED"
+    }
+    gpu_driver_config {
+      enable_gpu_driver      = %{enable_gpu_driver}
+      custom_gpu_driver_path = "%{custom_gpu_driver_path}"
+    }
+  }
+}
+`, context)
+}
+
+func testAccWorkbenchInstance_workbenchInstanceGpuDriverConfigUnsetEnableExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_workbench_instance" "instance" {
+  name     = "%{instance_name}"
+  location = "us-east1-b"
+
+  gce_setup {
+    machine_type = "n4-standard-2"
+    boot_disk {
+      disk_type = "HYPERDISK_BALANCED"
+    }
+    gpu_driver_config {
+      enable_gpu_driver      = %{enable_gpu_driver}
+      custom_gpu_driver_path = "%{custom_gpu_driver_path}"
+    }
+  }
+}
+`, context)
+}
+
+func TestAccWorkbenchInstance_workbenchInstanceInternalIpExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"address_name":  "tf-test-wbi-internal-ip" + randomSuffix,
+		"instance_name": "tf-test-workbench-instance" + randomSuffix,
+		"network_name":  "tf-test-wbi-internal-ip" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckWorkbenchInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccWorkbenchInstance_workbenchInstanceInternalIpExample(context),
+			},
+			{
+				ResourceName:            "google_workbench_instance.instance",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gce_setup.0.boot_disk.0.disk_type", "instance_id", "instance_owners", "labels", "location", "name", "terraform_labels", "update_time"},
+			},
+			{
+				ResourceName:       "google_workbench_instance.instance",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccWorkbenchInstance_workbenchInstanceInternalIpExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "my_network" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "my_subnetwork" {
+  name          = "%{network_name}"
+  network       = google_compute_network.my_network.id
+  region        = "us-central1"
+  ip_cidr_range = "10.0.1.0/24"
+}
+
+resource "google_compute_address" "internal" {
+  name         = "%{address_name}"
+  subnetwork   = google_compute_subnetwork.my_subnetwork.id
+  address_type = "INTERNAL"
+  region       = "us-central1"
+}
+
+resource "google_workbench_instance" "instance" {
+  name     = "%{instance_name}"
+  location = "us-central1-a"
+
+  gce_setup {
+    machine_type = "n4-standard-2"
+    boot_disk {
+      disk_type = "HYPERDISK_BALANCED"
+    }
+    network_interfaces {
+      network     = google_compute_network.my_network.id
+      subnet      = google_compute_subnetwork.my_subnetwork.id
+      internal_ip = google_compute_address.internal.address
+    }
+  }
 }
 `, context)
 }
