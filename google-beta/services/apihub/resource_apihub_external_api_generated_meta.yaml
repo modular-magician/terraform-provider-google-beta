@@ -1,0 +1,41 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_apihub_external_api
+generation_type: mmv1
+source_file: products/apihub/ExternalApi.yaml
+api_service_name: apihub.googleapis.com
+api_version: v1
+api_resource_type_kind: ExternalApi
+autogen_status: true
+autogen_version: 2
+fields:
+    - api_field: attributes.key
+      field: attributes.attribute
+    - api_field: attributes.value.enumValues.values.description
+      field: attributes.enum_values.values.description
+    - api_field: attributes.value.enumValues.values.displayName
+      field: attributes.enum_values.values.display_name
+    - api_field: attributes.value.enumValues.values.id
+      field: attributes.enum_values.values.id
+    - api_field: attributes.value.enumValues.values.immutable
+      field: attributes.enum_values.values.immutable
+    - api_field: attributes.value.jsonValues.values
+      field: attributes.json_values.values
+    - api_field: attributes.value.stringValues.values
+      field: attributes.string_values.values
+    - api_field: attributes.value.uriValues.values
+      field: attributes.uri_values.values
+    - api_field: createTime
+    - api_field: description
+    - api_field: displayName
+    - api_field: documentation.externalUri
+    - api_field: endpoints
+    - field: external_api_id
+      provider_only: true
+    - field: location
+      provider_only: true
+    - api_field: name
+    - api_field: paths
+    - api_field: updateTime
+    - field: deletion_policy
+      provider_only: true

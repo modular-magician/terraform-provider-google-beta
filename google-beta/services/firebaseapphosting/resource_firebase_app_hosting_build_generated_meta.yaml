@@ -15,6 +15,23 @@ fields:
     - field: build_id
       provider_only: true
     - api_field: buildLogsUri
+    - api_field: config.effectiveEnv.availability
+    - api_field: config.effectiveEnv.origin
+    - api_field: config.effectiveEnv.originFileName
+    - api_field: config.effectiveEnv.secret
+    - api_field: config.effectiveEnv.value
+    - api_field: config.effectiveEnv.variable
+    - api_field: config.env.availability
+    - api_field: config.env.origin
+    - api_field: config.env.originFileName
+    - api_field: config.env.secret
+    - api_field: config.env.value
+    - api_field: config.env.variable
+    - api_field: config.runConfig.concurrency
+    - api_field: config.runConfig.cpu
+    - api_field: config.runConfig.maxInstances
+    - api_field: config.runConfig.memoryMib
+    - api_field: config.runConfig.minInstances
     - api_field: createTime
     - api_field: displayName
     - field: effective_annotations
