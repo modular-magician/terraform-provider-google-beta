@@ -550,6 +550,7 @@ func TestAccCloudSecurityComplianceCloudControl_update(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCloudSecurityComplianceCloudControlDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudSecurityComplianceCloudControl_basic(context),
@@ -590,6 +591,7 @@ func TestAccCloudSecurityComplianceCloudControl_projectUpdate(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCloudSecurityComplianceCloudControlDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudSecurityComplianceCloudControl_basic(context),
@@ -1108,6 +1110,7 @@ func TestAccCloudSecurityComplianceCloudControl_backwardCompatibility(t *testing
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCloudSecurityComplianceCloudControlDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudSecurityComplianceCloudControl_backwardCompatibility(context),

@@ -7,6 +7,7 @@ api_service_name: compute.googleapis.com
 api_version: beta
 api_resource_type_kind: ResourcePolicy
 fields:
+    - api_field: creationTimestamp
     - api_field: description
     - api_field: diskConsistencyGroupPolicy
       field: disk_consistency_group_policy.enabled
@@ -23,18 +24,24 @@ fields:
     - api_field: instanceSchedulePolicy.vmStopSchedule.schedule
     - api_field: name
     - api_field: region
+    - api_field: resourceStatus.instanceSchedulePolicy.lastRunStartTime
+    - api_field: resourceStatus.instanceSchedulePolicy.nextRunStartTime
     - api_field: snapshotSchedulePolicy.retentionPolicy.maxRetentionDays
     - api_field: snapshotSchedulePolicy.retentionPolicy.onSourceDiskDelete
     - api_field: snapshotSchedulePolicy.schedule.dailySchedule.daysInCycle
+    - api_field: snapshotSchedulePolicy.schedule.dailySchedule.duration
     - api_field: snapshotSchedulePolicy.schedule.dailySchedule.startTime
+    - api_field: snapshotSchedulePolicy.schedule.hourlySchedule.duration
     - api_field: snapshotSchedulePolicy.schedule.hourlySchedule.hoursInCycle
     - api_field: snapshotSchedulePolicy.schedule.hourlySchedule.startTime
     - api_field: snapshotSchedulePolicy.schedule.weeklySchedule.dayOfWeeks.day
+    - api_field: snapshotSchedulePolicy.schedule.weeklySchedule.dayOfWeeks.duration
     - api_field: snapshotSchedulePolicy.schedule.weeklySchedule.dayOfWeeks.startTime
     - api_field: snapshotSchedulePolicy.snapshotProperties.chainName
     - api_field: snapshotSchedulePolicy.snapshotProperties.guestFlush
     - api_field: snapshotSchedulePolicy.snapshotProperties.labels
     - api_field: snapshotSchedulePolicy.snapshotProperties.storageLocations
+    - api_field: status
     - api_field: workloadPolicy.acceleratorTopology
     - api_field: workloadPolicy.acceleratorTopologyMode
     - api_field: workloadPolicy.maxTopologyDistance
