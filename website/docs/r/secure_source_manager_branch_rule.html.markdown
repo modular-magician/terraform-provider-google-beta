@@ -97,13 +97,17 @@ resource "google_secure_source_manager_branch_rule" "default" {
     location = google_secure_source_manager_repository.repository.location
     repository_id = google_secure_source_manager_repository.repository.repository_id
     include_pattern = "test"
-    minimum_approvals_count   = 2
-    minimum_reviews_count     = 2
-    require_comments_resolved = true
-    require_linear_history    = true
-    require_pull_request      = true
-    disabled = false
-    allow_stale_reviews = false
+    minimum_approvals_count     = 2
+    minimum_reviews_count       = 2
+    require_code_owner_approval = true
+    require_comments_resolved   = true
+    require_linear_history      = true
+    require_pull_request        = true
+    disabled                    = false
+    allow_stale_reviews         = false
+    required_status_checks {
+        context = "ci/test"
+    }
 }
 ```
 
@@ -145,6 +149,10 @@ The following arguments are supported:
   (Optional)
   The minimum number of approvals required for the branch rule to be matched.
 
+* `require_code_owner_approval` -
+  (Optional)
+  Determines if code owners must approve before merging to the branch.
+
 * `require_comments_resolved` -
   (Optional)
   Determines if require comments resolved before merging to the branch.
@@ -157,6 +165,11 @@ The following arguments are supported:
   (Optional)
   Determines if require linear history before merging to the branch.
 
+* `required_status_checks` -
+  (Optional)
+  List of required status checks before merging to the branch.
+  Structure is [documented below](#nested_required_status_checks).
+
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
 
@@ -167,6 +180,12 @@ The following arguments are supported:
 	management without updating or deleting the resource in the API.
 	When set to "DELETE", deleting the resource is allowed.
 
+
+<a name="nested_required_status_checks"></a>The `required_status_checks` block supports:
+
+* `context` -
+  (Required)
+  The context of the check.
 
 ## Attributes Reference
 
