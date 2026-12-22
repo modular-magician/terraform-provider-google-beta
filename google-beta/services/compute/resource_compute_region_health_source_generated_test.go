@@ -65,6 +65,8 @@ func TestAccComputeRegionHealthSource_computeRegionHealthSourceBasicExample(t *t
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/healthSources", compute.ComputeRegionHealthSourceApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -133,7 +135,7 @@ func testAccCheckComputeRegionHealthSourceDestroyProducer(t *testing.T) func(s *
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/healthSources/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/healthSources/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -145,11 +147,12 @@ func testAccCheckComputeRegionHealthSourceDestroyProducer(t *testing.T) func(s *
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeRegionHealthSourceApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeRegionHealthSource still exists at %s", url)
