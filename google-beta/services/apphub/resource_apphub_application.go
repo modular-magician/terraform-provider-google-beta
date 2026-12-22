@@ -295,6 +295,62 @@ func ResourceApphubApplication() *schema.Resource {
 				Optional:    true,
 				Description: `Optional. User-defined name for the Application.`,
 			},
+			"application_properties": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `Properties of an underlying cloud resource that can comprise an Application.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"extended_metadata": {
+							Type:     schema.TypeList,
+							Computed: true,
+							Description: `Additional metadata specific to the App Hub application.
+The key is a string that identifies the type of metadata and the value is
+the metadata contents specific to that type.
+Key format: 'apphub.googleapis.com/{metadataType}'`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"key": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `The key of the extended metadata.`,
+									},
+									"value": {
+										Type:        schema.TypeList,
+										Computed:    true,
+										Description: `The value of the extended metadata.`,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"metadata_struct": {
+													Type:        schema.TypeString,
+													Computed:    true,
+													Description: `The metadata contents as a JSON string.`,
+												},
+											},
+										},
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+			"application_type": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `Application type.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"type": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `The type of the application.
+Possible values:
+* 'AI_APPLICATION'`,
+						},
+					},
+				},
+			},
 			"create_time": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -955,6 +1011,108 @@ func flattenApphubApplicationState(v interface{}, d *schema.ResourceData, config
 	return v
 }
 
+func flattenApphubApplicationApplicationProperties(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["extended_metadata"] =
+		flattenApphubApplicationApplicationPropertiesExtendedMetadata(original["extendedMetadata"], d, config)
+	return []interface{}{transformed}
+}
+func flattenApphubApplicationApplicationPropertiesExtendedMetadata(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	if m, ok := v.(map[string]interface{}); ok {
+		if len(m) == 0 {
+			return nil
+		}
+		keys := make([]string, 0, len(m))
+		for key := range m {
+			keys = append(keys, key)
+		}
+		sort.Strings(keys)
+		transformed := make([]interface{}, 0, len(m))
+		for _, key := range keys {
+			transformed = append(transformed, map[string]interface{}{
+				"key":   flattenApphubApplicationApplicationPropertiesExtendedMetadataKey(key, d, config),
+				"value": flattenApphubApplicationApplicationPropertiesExtendedMetadataValue(m[key], d, config),
+			})
+		}
+		return transformed
+	}
+	if l, ok := v.([]interface{}); ok {
+		transformed := make([]interface{}, 0, len(l))
+		for _, raw := range l {
+			original, ok := raw.(map[string]interface{})
+			if !ok || len(original) < 1 {
+				continue
+			}
+			transformed = append(transformed, map[string]interface{}{
+				"key":   flattenApphubApplicationApplicationPropertiesExtendedMetadataKey(original["key"], d, config),
+				"value": flattenApphubApplicationApplicationPropertiesExtendedMetadataValue(original["value"], d, config),
+			})
+		}
+		return transformed
+	}
+	return nil
+}
+
+func flattenApphubApplicationApplicationPropertiesExtendedMetadataKey(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenApphubApplicationApplicationPropertiesExtendedMetadataValue(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original, ok := v.(map[string]interface{})
+	if !ok || len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["metadata_struct"] =
+		flattenApphubApplicationApplicationPropertiesExtendedMetadataValueMetadataStruct(original["metadataStruct"], d, config)
+	return []interface{}{transformed}
+}
+
+func flattenApphubApplicationApplicationPropertiesExtendedMetadataValueMetadataStruct(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	if s, ok := v.(string); ok {
+		return s
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		log.Printf("[ERROR] failed to marshal extended metadata struct to JSON: %v", err)
+		return ""
+	}
+	return string(b)
+}
+
+func flattenApphubApplicationApplicationType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["type"] =
+		flattenApphubApplicationApplicationTypeType(original["type"], d, config)
+	return []interface{}{transformed}
+}
+func flattenApphubApplicationApplicationTypeType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandApphubApplicationDisplayName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -1239,6 +1397,12 @@ func ResourceApphubApplicationFlatten(d *schema.ResourceData, meta interface{}, 
 		return fmt.Errorf("Error reading Application: %s", err)
 	}
 	if err = d.Set("state", flattenApphubApplicationState(res["state"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Application: %s", err)
+	}
+	if err = d.Set("application_properties", flattenApphubApplicationApplicationProperties(res["applicationProperties"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Application: %s", err)
+	}
+	if err = d.Set("application_type", flattenApphubApplicationApplicationType(res["applicationType"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Application: %s", err)
 	}
 

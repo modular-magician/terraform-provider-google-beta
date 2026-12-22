@@ -11,6 +11,10 @@ autogen_version: 1
 fields:
     - field: application_id
       provider_only: true
+    - api_field: applicationProperties.extendedMetadata.key
+    - api_field: applicationProperties.extendedMetadata.value.metadataStruct
+      json: true
+    - api_field: applicationType.type
     - api_field: attributes.businessOwners.displayName
     - api_field: attributes.businessOwners.email
     - api_field: attributes.criticality.type

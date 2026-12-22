@@ -974,11 +974,19 @@ func flattenApphubServiceServicePropertiesExtendedMetadata(v interface{}, d *sch
 		return v
 	}
 	if m, ok := v.(map[string]interface{}); ok {
+		if len(m) == 0 {
+			return nil
+		}
+		keys := make([]string, 0, len(m))
+		for key := range m {
+			keys = append(keys, key)
+		}
+		sort.Strings(keys)
 		transformed := make([]interface{}, 0, len(m))
-		for key, val := range m {
+		for _, key := range keys {
 			transformed = append(transformed, map[string]interface{}{
 				"key":   flattenApphubServiceServicePropertiesExtendedMetadataKey(key, d, config),
-				"value": flattenApphubServiceServicePropertiesExtendedMetadataValue(val, d, config),
+				"value": flattenApphubServiceServicePropertiesExtendedMetadataValue(m[key], d, config),
 			})
 		}
 		return transformed
@@ -1029,6 +1037,7 @@ func flattenApphubServiceServicePropertiesExtendedMetadataValueMetadataStruct(v 
 	}
 	b, err := json.Marshal(v)
 	if err != nil {
+		log.Printf("[ERROR] failed to marshal extended metadata struct to JSON: %v", err)
 		return ""
 	}
 	return string(b)

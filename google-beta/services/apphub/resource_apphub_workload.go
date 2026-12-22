@@ -938,11 +938,19 @@ func flattenApphubWorkloadWorkloadPropertiesExtendedMetadata(v interface{}, d *s
 		return v
 	}
 	if m, ok := v.(map[string]interface{}); ok {
+		if len(m) == 0 {
+			return nil
+		}
+		keys := make([]string, 0, len(m))
+		for key := range m {
+			keys = append(keys, key)
+		}
+		sort.Strings(keys)
 		transformed := make([]interface{}, 0, len(m))
-		for key, val := range m {
+		for _, key := range keys {
 			transformed = append(transformed, map[string]interface{}{
 				"key":   flattenApphubWorkloadWorkloadPropertiesExtendedMetadataKey(key, d, config),
-				"value": flattenApphubWorkloadWorkloadPropertiesExtendedMetadataValue(val, d, config),
+				"value": flattenApphubWorkloadWorkloadPropertiesExtendedMetadataValue(m[key], d, config),
 			})
 		}
 		return transformed
@@ -993,6 +1001,7 @@ func flattenApphubWorkloadWorkloadPropertiesExtendedMetadataValueMetadataStruct(
 	}
 	b, err := json.Marshal(v)
 	if err != nil {
+		log.Printf("[ERROR] failed to marshal extended metadata struct to JSON: %v", err)
 		return ""
 	}
 	return string(b)
