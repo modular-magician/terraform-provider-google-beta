@@ -858,6 +858,12 @@ The following arguments are supported:
   Configurations for authentication using a custom service account.
   Structure is [documented below](#nested_remote_a2a_agent_a2a_config_api_authentication_service_account_auth_config).
 
+* `service_agent_id_token_auth_config` -
+  (Optional)
+  Configurations for authentication with [ID
+  token](https://cloud.google.com/docs/authentication/token-types#id) generated
+  from service agent.
+
 
 <a name="nested_remote_a2a_agent_a2a_config_api_authentication_api_key_config"></a>The `api_key_config` block supports:
 
@@ -1076,6 +1082,9 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `update_time` -
   Timestamp when the agent was last updated.
+
+* `validation_errors` -
+  Misconfigurations or errors in the agent that may affect agent quality.
 
 
 ## Timeouts
