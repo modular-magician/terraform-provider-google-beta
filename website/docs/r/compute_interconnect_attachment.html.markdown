@@ -170,6 +170,10 @@ The following arguments are supported:
   URL of the underlying Interconnect object that this attachment's
   traffic will traverse through. Required if type is DEDICATED, must not
   be set if type is PARTNER.
+  For DEDICATED attachments, switching between the name-based URL
+  (`selfLink`) and the ID-based URL (`selfLinkWithId`) of the Interconnect
+  updates the attachment in place; the API rejects the update if the two
+  URLs reference different Interconnects. Other changes force replacement.
 
 * `description` -
   (Optional)
@@ -413,14 +417,46 @@ In addition to the arguments listed above, the following computed attributes are
   router subinterface for this interconnect attachment.
 
 * `pairing_key` -
-  [Output only for type PARTNER. Not present for DEDICATED]. The opaque
-  identifier of an PARTNER attachment used to initiate provisioning with
-  a selected partner. Of the form "XXXXX/region/domain"
+  The opaque identifier of an PARTNER attachment used to initiate
+  provisioning with a selected partner. Of the form "XXXXX/region/domain".
+  Only populated for type `PARTNER`; not present for `DEDICATED`.
 
 * `partner_asn` -
-  [Output only for type PARTNER. Not present for DEDICATED]. Optional
-  BGP ASN for the router that should be supplied by a layer 3 Partner if
-  they configured BGP on behalf of the customer.
+  Optional BGP ASN for the router that should be supplied by a layer 3
+  Partner if they configured BGP on behalf of the customer. Only populated
+  for type `PARTNER`; not present for `DEDICATED`.
+
+* `partner_metadata` -
+  Informational metadata about Partner attachments from Partners to display
+  to customers. Output only for PARTNER type, not available for DEDICATED.
+  Structure is [documented below](#nested_partner_metadata).
+
+* `operational_status` -
+  The current status of whether or not this interconnect attachment is functional,
+  which can take one of the following values:
+    - OS_ACTIVE: The attachment has been turned up and is ready to use.
+    - OS_UNPROVISIONED: The attachment is not ready to use yet, because turnup is not complete.
+
+* `dataplane_version` -
+  Dataplane version for this InterconnectAttachment. This field is only present
+  for Dataplane version 2 and higher. Absence of this field in the API output
+  indicates that the Dataplane is version 1.
+
+* `satisfies_pzs` -
+  Reserved for future use.
+
+* `remote_service` -
+  If the attachment is on a Cross-Cloud Interconnect connection, this field
+  contains the interconnect's remote location service provider. Example
+  values: "Amazon Web Services" "Microsoft Azure".
+  The field is set only for attachments on Cross-Cloud Interconnect
+  connections. Its value is copied from the InterconnectRemoteLocation
+  remoteService field.
+
+* `configuration_constraints` -
+  Constraints for this attachment, if any. The attachment does not work if
+  these constraints are not met.
+  Structure is [documented below](#nested_configuration_constraints).
 
 * `private_interconnect_info` -
   Information specific to an InterconnectAttachment. This property
@@ -463,6 +499,53 @@ In addition to the arguments listed above, the following computed attributes are
   All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.
 * `self_link` - The URI of the created resource.
 
+
+<a name="nested_partner_metadata"></a>The `partner_metadata` block contains:
+
+* `partner_name` -
+  (Output)
+  Plain text name of the Partner providing this attachment.
+
+* `interconnect_name` -
+  (Output)
+  Plain text name of the Interconnect this attachment is connected to, as
+  displayed in the Partner's portal. For instance "Chicago 1".
+
+* `portal_url` -
+  (Output)
+  URL of the Partner's portal for this Attachment. Partners may customise
+  this to be a deep link to the specific resource on the Partner portal.
+
+<a name="nested_configuration_constraints"></a>The `configuration_constraints` block contains:
+
+* `bgp_md5` -
+  (Output)
+  Whether the attachment's BGP session requires/allows/disallows BGP MD5
+  authentication. This can take one of the following values:
+    - MD5_OPTIONAL: BGP MD5 authentication is supported and can optionally be configured.
+    - MD5_REQUIRED: BGP MD5 authentication must be configured.
+    - MD5_UNSUPPORTED: BGP MD5 authentication must not be configured.
+
+* `bgp_peer_asn_ranges` -
+  (Output)
+  List of ASN ranges that the remote location is known to support.
+  Formatted as an array of inclusive ranges {min: min-value, max: max-value}.
+  For example, [{min: 123, max: 123}, {min: 64512, max: 65534}] allows the
+  peer ASN to be 123 or anything in the range 64512-65534.
+  This field is only advisory. Although the API accepts other ranges,
+  these are the ranges that we recommend.
+  Structure is [documented below](#nested_configuration_constraints_bgp_peer_asn_ranges).
+
+
+<a name="nested_configuration_constraints_bgp_peer_asn_ranges"></a>The `bgp_peer_asn_ranges` block contains:
+
+* `min` -
+  (Output)
+  Minimum ASN value (inclusive).
+
+* `max` -
+  (Output)
+  Maximum ASN value (inclusive).
 
 <a name="nested_private_interconnect_info"></a>The `private_interconnect_info` block contains:
 
