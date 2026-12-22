@@ -265,6 +265,32 @@ resource "google_artifact_registry_repository" "my-repo" {
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=artifact_registry_repository_remote_apt_custom&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Artifact Registry Repository Remote Apt Custom
+
+
+```hcl
+resource "google_artifact_registry_repository" "my-repo" {
+  location      = "us-central1"
+  repository_id = "apt-custom-remote"
+  description   = "example remote custom apt repository"
+  format        = "APT"
+  mode          = "REMOTE_REPOSITORY"
+  remote_repository_config {
+    description = "custom apt remote repository"
+    apt_repository {
+      custom_repository {
+        uri = "https://deb.debian.org/debian/dists/bookworm"
+      }
+    }
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
   <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=artifact_registry_repository_remote_yum&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
     <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
   </a>
@@ -286,6 +312,32 @@ resource "google_artifact_registry_repository" "my-repo" {
       public_repository {
         repository_base = "ROCKY"
         repository_path = "pub/rocky/9/BaseOS/x86_64/os"
+      }
+    }
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=artifact_registry_repository_remote_yum_custom&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Artifact Registry Repository Remote Yum Custom
+
+
+```hcl
+resource "google_artifact_registry_repository" "my-repo" {
+  location      = "us-central1"
+  repository_id = "yum-custom-remote"
+  description   = "example remote custom yum repository"
+  format        = "YUM"
+  mode          = "REMOTE_REPOSITORY"
+  remote_repository_config {
+    description = "custom yum remote repository"
+    yum_repository {
+      custom_repository {
+        uri = "https://dl.rockylinux.org/pub/rocky/9/BaseOS/x86_64/os"
       }
     }
   }
@@ -1031,6 +1083,11 @@ The following arguments are supported:
   One of the publicly available Apt repositories supported by Artifact Registry.
   Structure is [documented below](#nested_remote_repository_config_apt_repository_public_repository).
 
+* `custom_repository` -
+  (Optional)
+  Customer-specified remote repository.
+  Structure is [documented below](#nested_remote_repository_config_apt_repository_custom_repository).
+
 
 <a name="nested_remote_repository_config_apt_repository_public_repository"></a>The `public_repository` block supports:
 
@@ -1042,6 +1099,12 @@ The following arguments are supported:
 * `repository_path` -
   (Required)
   Specific repository from the base.
+
+<a name="nested_remote_repository_config_apt_repository_custom_repository"></a>The `custom_repository` block supports:
+
+* `uri` -
+  (Required)
+  An http/https uri reference to the custom remote repository, e.g. `"https://deb.debian.org/debian/dists/bookworm"`.
 
 <a name="nested_remote_repository_config_docker_repository"></a>The `docker_repository` block supports:
 
@@ -1126,6 +1189,11 @@ The following arguments are supported:
   One of the publicly available Yum repositories supported by Artifact Registry.
   Structure is [documented below](#nested_remote_repository_config_yum_repository_public_repository).
 
+* `custom_repository` -
+  (Optional)
+  Customer-specified remote repository.
+  Structure is [documented below](#nested_remote_repository_config_yum_repository_custom_repository).
+
 
 <a name="nested_remote_repository_config_yum_repository_public_repository"></a>The `public_repository` block supports:
 
@@ -1137,6 +1205,12 @@ The following arguments are supported:
 * `repository_path` -
   (Required)
   Specific repository from the base, e.g. `"pub/rocky/9/BaseOS/x86_64/os"`
+
+<a name="nested_remote_repository_config_yum_repository_custom_repository"></a>The `custom_repository` block supports:
+
+* `uri` -
+  (Required)
+  An http/https uri reference to the custom remote repository, e.g. `"https://dl.rockylinux.org/pub/rocky/9/BaseOS/x86_64/os"`.
 
 <a name="nested_remote_repository_config_common_repository"></a>The `common_repository` block supports:
 
@@ -1173,6 +1247,10 @@ The following arguments are supported:
   (Optional)
   This configures whether vulnerability scanning is automatically performed for artifacts pushed to this repository.
   Possible values are: `INHERITED`, `DISABLED`.
+
+* `last_enable_time` -
+  (Output)
+  The last time this repository config was enabled.
 
 * `enablement_state` -
   (Output)
@@ -1213,6 +1291,16 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `update_time` -
   The time when the repository was last updated.
+
+* `size_bytes` -
+  The size, in bytes, of all artifact storage in this repository.
+  Repositories that are generally available or in public preview use this to calculate storage costs.
+
+* `satisfies_pzs` -
+  Whether or not this repository satisfies PZS.
+
+* `satisfies_pzi` -
+  Whether or not this repository satisfies PZI.
 
 * `terraform_labels` -
   The combination of labels configured directly on the resource
