@@ -10,7 +10,8 @@ fields:
     - api_field: action
     - api_field: createTime
     - api_field: customProvider.authzExtension.resources
-    - api_field: customProvider.cloudIap.enabled
+    - api_field: customProvider.cloudIap
+      field: custom_provider.cloud_iap.enabled
     - api_field: description
     - field: effective_labels
       provider_only: true
@@ -63,12 +64,24 @@ fields:
     - api_field: httpRules.to.notOperations.hosts.ignoreCase
     - api_field: httpRules.to.notOperations.hosts.prefix
     - api_field: httpRules.to.notOperations.hosts.suffix
+    - api_field: httpRules.to.notOperations.mcp.baseProtocolMethodsOption
+    - api_field: httpRules.to.notOperations.mcp.methods.name
+    - api_field: httpRules.to.notOperations.mcp.methods.params.contains
+    - api_field: httpRules.to.notOperations.mcp.methods.params.exact
+    - api_field: httpRules.to.notOperations.mcp.methods.params.ignoreCase
+    - api_field: httpRules.to.notOperations.mcp.methods.params.prefix
+    - api_field: httpRules.to.notOperations.mcp.methods.params.suffix
     - api_field: httpRules.to.notOperations.methods
     - api_field: httpRules.to.notOperations.paths.contains
     - api_field: httpRules.to.notOperations.paths.exact
     - api_field: httpRules.to.notOperations.paths.ignoreCase
     - api_field: httpRules.to.notOperations.paths.prefix
     - api_field: httpRules.to.notOperations.paths.suffix
+    - api_field: httpRules.to.notOperations.snis.contains
+    - api_field: httpRules.to.notOperations.snis.exact
+    - api_field: httpRules.to.notOperations.snis.ignoreCase
+    - api_field: httpRules.to.notOperations.snis.prefix
+    - api_field: httpRules.to.notOperations.snis.suffix
     - api_field: httpRules.to.operations.headerSet.headers.name
     - api_field: httpRules.to.operations.headerSet.headers.value.contains
     - api_field: httpRules.to.operations.headerSet.headers.value.exact
@@ -93,6 +106,11 @@ fields:
     - api_field: httpRules.to.operations.paths.ignoreCase
     - api_field: httpRules.to.operations.paths.prefix
     - api_field: httpRules.to.operations.paths.suffix
+    - api_field: httpRules.to.operations.snis.contains
+    - api_field: httpRules.to.operations.snis.exact
+    - api_field: httpRules.to.operations.snis.ignoreCase
+    - api_field: httpRules.to.operations.snis.prefix
+    - api_field: httpRules.to.operations.snis.suffix
     - api_field: httpRules.when
     - api_field: labels
     - field: location
