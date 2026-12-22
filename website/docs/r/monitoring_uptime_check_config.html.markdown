@@ -258,7 +258,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "synthetic-fn-source.zip"  # Add path to the zipped function source code
+  source = "/path/to/synthetic-fn-source.zip"  # Add path to the zipped function source code
 }
  
 resource "google_cloudfunctions2_function" "function" {
