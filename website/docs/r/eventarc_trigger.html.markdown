@@ -297,6 +297,15 @@ In addition to the arguments listed above, the following computed attributes are
 * `conditions` -
   Output only. The reason(s) why a trigger is in FAILED state.
 
+* `state_conditions` -
+  The reason(s) why a trigger is in FAILED state, keyed by the condition name
+  (for example, `transport.pubsub.topic` or `channel`). Each entry contains both the canonical
+  error `code` and human-readable `message`.
+  Structure is [documented below](#nested_state_conditions).
+
+* `satisfies_pzs` -
+  Whether the trigger meets the requirements for physical zone separation.
+
 * `terraform_labels` -
   The combination of labels configured directly on the resource
    and default labels configured on the provider.
@@ -304,6 +313,20 @@ In addition to the arguments listed above, the following computed attributes are
 * `effective_labels` -
   All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.
 
+
+<a name="nested_state_conditions"></a>The `state_conditions` block contains:
+
+* `key` -
+  (Output)
+  The condition key (for example, `transport.pubsub.topic` or `channel`).
+
+* `code` -
+  (Output)
+  The canonical error code for this condition.
+
+* `message` -
+  (Output)
+  Human-readable message.
 
 ## Timeouts
 

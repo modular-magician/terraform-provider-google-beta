@@ -355,6 +355,20 @@ value is 1.`,
 				Computed:    true,
 				Description: `Output only. This checksum is computed by the server based on the value of other fields, and may be sent only on create requests to ensure the client has an up-to-date value before proceeding.`,
 			},
+			"satisfies_pzs": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Whether the trigger meets the requirements for physical zone separation.`,
+			},
+			"state_conditions": {
+				Type:     schema.TypeSet,
+				Computed: true,
+				Description: `The reason(s) why a trigger is in FAILED state, keyed by the condition name
+(for example, 'transport.pubsub.topic' or 'channel'). Each entry contains both the canonical
+error 'code' and human-readable 'message'.`,
+				Elem: eventarcTriggerStateConditionsSchema(),
+				// Default schema.HashSchema is used.
+			},
 			"terraform_labels": {
 				Type:     schema.TypeMap,
 				Computed: true,
@@ -414,6 +428,28 @@ func eventarcTriggerMatchingCriteriaSchema() *schema.Resource {
 				Type:        schema.TypeString,
 				Optional:    true,
 				Description: `Optional. The operator used for matching the events with the value of the filter. If not specified, only events that have an exact key-value pair specified in the filter are matched. The only allowed value is 'match-path-pattern'.`,
+			},
+		},
+	}
+}
+
+func eventarcTriggerStateConditionsSchema() *schema.Resource {
+	return &schema.Resource{
+		Schema: map[string]*schema.Schema{
+			"code": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The canonical error code for this condition.`,
+			},
+			"key": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The condition key (for example, 'transport.pubsub.topic' or 'channel').`,
+			},
+			"message": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Human-readable message.`,
 			},
 		},
 	}
@@ -1108,7 +1144,45 @@ func flattenEventarcTriggerConditions(v interface{}, d *schema.ResourceData, con
 	return flatConditions
 }
 
+func flattenEventarcTriggerStateConditions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+
+	original, ok := v.(map[string]interface{})
+	if !ok || len(original) == 0 {
+		return nil
+	}
+
+	transformed := schema.NewSet(schema.HashResource(eventarcTriggerStateConditionsSchema()), []interface{}{})
+	for k, rawVal := range original {
+		nestedMap, ok := rawVal.(map[string]interface{})
+		if !ok {
+			continue
+		}
+
+		entry := map[string]interface{}{
+			"key":     k,
+			"code":    "",
+			"message": "",
+		}
+		if code, ok := nestedMap["code"].(string); ok {
+			entry["code"] = code
+		}
+		if message, ok := nestedMap["message"].(string); ok {
+			entry["message"] = message
+		}
+		transformed.Add(entry)
+	}
+
+	return transformed
+}
+
 func flattenEventarcTriggerEventDataContentType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenEventarcTriggerSatisfiesPzs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1599,7 +1673,13 @@ func ResourceEventarcTriggerFlatten(d *schema.ResourceData, meta interface{}, re
 	if err = d.Set("conditions", flattenEventarcTriggerConditions(res["conditions"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Trigger: %s", err)
 	}
+	if err = d.Set("state_conditions", flattenEventarcTriggerStateConditions(res["conditions"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Trigger: %s", err)
+	}
 	if err = d.Set("event_data_content_type", flattenEventarcTriggerEventDataContentType(res["eventDataContentType"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Trigger: %s", err)
+	}
+	if err = d.Set("satisfies_pzs", flattenEventarcTriggerSatisfiesPzs(res["satisfiesPzs"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Trigger: %s", err)
 	}
 	if err = d.Set("retry_policy", flattenEventarcTriggerRetryPolicy(res["retryPolicy"], d, config)); err != nil {

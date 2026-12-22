@@ -27,12 +27,13 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/alloydb"
-	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/servicenetworking"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
@@ -267,6 +268,1578 @@ resource "google_alloydb_cluster" "default" {
   }
 
   deletion_protection = false
+}
+`, context)
+}
+
+func TestAccAlloydbInstance_alloydbInstanceConnectivityTestExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"alloydb_cluster_name":          "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_instance_name":         "tf-test-alloydb-instance" + randomSuffix,
+		"authproxy_pooler_scaling_type": "POOLER_MACHINE_SIZED",
+		"ca_source":                     "CA_SOURCE_MANAGED",
+		"data_api_access":               "ENABLED",
+		"network_name":                  servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"pool_enabled":                  true,
+		"pooler_scaling_type":           "POOLER_MACHINE_SIZED",
+		"ssl_mode":                      "ENCRYPTED_ONLY",
+		"random_suffix":                 randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"alloydb_cluster_name":          "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_instance_name":         "tf-test-alloydb-instance" + randomSuffix,
+		"authproxy_pooler_scaling_type": "POOLER_NONE",
+		"ca_source":                     nil,
+		"data_api_access":               "DISABLED",
+		"network_name":                  servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"pool_enabled":                  true,
+		"pooler_scaling_type":           "POOLER_MACHINE_SIZED",
+		"ssl_mode":                      "ALLOW_UNENCRYPTED_AND_ENCRYPTED",
+		"random_suffix":                 randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"alloydb_cluster_name":          "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_instance_name":         "tf-test-alloydb-instance" + randomSuffix,
+		"authproxy_pooler_scaling_type": "POOLER_NONE",
+		"ca_source":                     nil,
+		"data_api_access":               nil,
+		"network_name":                  servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"pool_enabled":                  false,
+		"pooler_scaling_type":           "POOLER_NONE",
+		"ssl_mode":                      "ENCRYPTED_ONLY",
+		"random_suffix":                 randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAlloydbInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAlloydbInstance_alloydbInstanceConnectivityTestExample(context),
+			},
+			{
+				ResourceName:            "google_alloydb_instance.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "cluster", "display_name", "instance_id", "labels", "reconciling", "terraform_labels", "update_time"},
+			},
+			{
+				Config: testAccAlloydbInstance_alloydbInstanceConnectivityTestUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_alloydb_instance.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_alloydb_instance.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "cluster", "display_name", "instance_id", "labels", "reconciling", "terraform_labels", "update_time"},
+			},
+			{
+				Config: testAccAlloydbInstance_alloydbInstanceConnectivityTestUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_alloydb_instance.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_alloydb_instance.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "cluster", "display_name", "instance_id", "labels", "reconciling", "terraform_labels", "update_time"},
+			},
+		},
+	})
+}
+
+func testAccAlloydbInstance_alloydbInstanceConnectivityTestExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_instance" "default" {
+  cluster       = google_alloydb_cluster.default.name
+  instance_id   = "%{alloydb_instance_name}"
+  instance_type = "PRIMARY"
+
+  machine_config {
+    cpu_count = 2
+  }
+
+  client_connection_config {
+    ssl_config {
+      ssl_mode  = "%{ssl_mode}"
+      ca_source = "%{ca_source}"
+    }
+  }
+
+  connection_pool_config {
+    enabled                       = %{pool_enabled}
+    pooler_scaling_type           = "%{pooler_scaling_type}"
+    authproxy_pooler_scaling_type = "%{authproxy_pooler_scaling_type}"
+  }
+
+  data_api_access = "%{data_api_access}"
+}
+
+resource "google_alloydb_cluster" "default" {
+  cluster_id = "%{alloydb_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = data.google_compute_network.default.id
+  }
+  initial_user {
+    password = "%{alloydb_cluster_name}"
+  }
+
+  deletion_protection = false
+}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func testAccAlloydbInstance_alloydbInstanceConnectivityTestUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_instance" "default" {
+  cluster       = google_alloydb_cluster.default.name
+  instance_id   = "%{alloydb_instance_name}"
+  instance_type = "PRIMARY"
+
+  machine_config {
+    cpu_count = 2
+  }
+
+  client_connection_config {
+    ssl_config {
+      ssl_mode  = "%{ssl_mode}"
+      ca_source = "%{ca_source}"
+    }
+  }
+
+  connection_pool_config {
+    enabled                       = %{pool_enabled}
+    pooler_scaling_type           = "%{pooler_scaling_type}"
+    authproxy_pooler_scaling_type = "%{authproxy_pooler_scaling_type}"
+  }
+
+  data_api_access = "%{data_api_access}"
+}
+
+resource "google_alloydb_cluster" "default" {
+  cluster_id = "%{alloydb_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = data.google_compute_network.default.id
+  }
+  initial_user {
+    password = "%{alloydb_cluster_name}"
+  }
+
+  deletion_protection = false
+}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func testAccAlloydbInstance_alloydbInstanceConnectivityTestUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_instance" "default" {
+  cluster       = google_alloydb_cluster.default.name
+  instance_id   = "%{alloydb_instance_name}"
+  instance_type = "PRIMARY"
+
+  machine_config {
+    cpu_count = 2
+  }
+
+  client_connection_config {
+    ssl_config {
+      ssl_mode  = "%{ssl_mode}"
+      ca_source = "%{ca_source}"
+    }
+  }
+
+  connection_pool_config {
+    enabled                       = %{pool_enabled}
+    pooler_scaling_type           = "%{pooler_scaling_type}"
+    authproxy_pooler_scaling_type = "%{authproxy_pooler_scaling_type}"
+  }
+
+  data_api_access = "%{data_api_access}"
+}
+
+resource "google_alloydb_cluster" "default" {
+  cluster_id = "%{alloydb_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = data.google_compute_network.default.id
+  }
+  initial_user {
+    password = "%{alloydb_cluster_name}"
+  }
+
+  deletion_protection = false
+}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func TestAccAlloydbInstance_alloydbInstanceUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"alloydb_cluster_name":  "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_instance_name": "tf-test-alloydb-instance" + randomSuffix,
+		"network_name":          servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"random_suffix":         randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"alloydb_cluster_name":  "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_instance_name": "tf-test-alloydb-instance" + randomSuffix,
+		"network_name":          servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"random_suffix":         randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAlloydbInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAlloydbInstance_alloydbInstanceUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_alloydb_instance.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "cluster", "display_name", "instance_id", "labels", "reconciling", "terraform_labels", "update_time"},
+			},
+			{
+				Config: testAccAlloydbInstance_alloydbInstanceUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_alloydb_instance.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_alloydb_instance.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "cluster", "display_name", "instance_id", "labels", "reconciling", "terraform_labels", "update_time"},
+			},
+		},
+	})
+}
+
+func testAccAlloydbInstance_alloydbInstanceUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_instance" "default" {
+  cluster       = google_alloydb_cluster.default.name
+  instance_id   = "%{alloydb_instance_name}"
+  instance_type = "PRIMARY"
+
+  machine_config {
+    cpu_count = 2
+  }
+}
+
+resource "google_alloydb_cluster" "default" {
+  cluster_id = "%{alloydb_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = data.google_compute_network.default.id
+  }
+  initial_user {
+    password = "%{alloydb_cluster_name}"
+  }
+
+  deletion_protection = false
+}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func testAccAlloydbInstance_alloydbInstanceUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_instance" "default" {
+  cluster       = google_alloydb_cluster.default.name
+  instance_id   = "%{alloydb_instance_name}"
+  instance_type = "PRIMARY"
+
+  machine_config {
+    cpu_count    = 4
+    machine_type = "n2-highmem-4"
+  }
+
+  labels = {
+    test = "%{alloydb_instance_name}"
+  }
+}
+
+resource "google_alloydb_cluster" "default" {
+  cluster_id = "%{alloydb_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = data.google_compute_network.default.id
+  }
+
+  initial_user {
+    password = "%{alloydb_cluster_name}"
+  }
+
+  deletion_protection = false
+}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func TestAccAlloydbInstance_alloydbInstanceMandatoryFieldsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"alloydb_cluster_name":  "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_instance_name": "tf-test-alloydb-instance" + randomSuffix,
+		"network_name":          servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"random_suffix":         randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAlloydbInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAlloydbInstance_alloydbInstanceMandatoryFieldsExample(context),
+			},
+		},
+	})
+}
+
+func testAccAlloydbInstance_alloydbInstanceMandatoryFieldsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_instance" "default" {
+  cluster       = google_alloydb_cluster.default.name
+  instance_id   = "%{alloydb_instance_name}"
+  instance_type = "PRIMARY"
+}
+
+resource "google_alloydb_cluster" "default" {
+  cluster_id = "%{alloydb_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = data.google_compute_network.default.id
+  }
+
+  initial_user {
+    password = "%{alloydb_cluster_name}"
+  }
+
+  deletion_protection = false
+}
+
+data "google_project" "project" {}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func TestAccAlloydbInstance_alloydbInstancePrimaryAndReadPoolExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"alloydb_cluster_name":  "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_instance_name": "tf-test-alloydb-instance" + randomSuffix,
+		"network_name":          servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"random_suffix":         randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAlloydbInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAlloydbInstance_alloydbInstancePrimaryAndReadPoolExample(context),
+			},
+		},
+	})
+}
+
+func testAccAlloydbInstance_alloydbInstancePrimaryAndReadPoolExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_instance" "primary" {
+  cluster       = google_alloydb_cluster.default.name
+  instance_id   = "%{alloydb_instance_name}"
+  instance_type = "PRIMARY"
+}
+
+resource "google_alloydb_instance" "read_pool" {
+  cluster       = google_alloydb_cluster.default.name
+  instance_id   = "%{alloydb_instance_name}-read"
+  instance_type = "READ_POOL"
+  read_pool_config {
+    node_count = 4
+  }
+  depends_on = [google_alloydb_instance.primary]
+}
+
+resource "google_alloydb_cluster" "default" {
+  cluster_id = "%{alloydb_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = data.google_compute_network.default.id
+  }
+
+  initial_user {
+    password = "%{alloydb_cluster_name}"
+  }
+
+  deletion_protection = false
+}
+
+data "google_project" "project" {}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func TestAccAlloydbInstance_alloydbInstanceNetworkConfigAllocatedIpRangeExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"address_name":          compute.BootstrapSharedTestGlobalAddress(t, "alloydb-1"),
+		"alloydb_cluster_name":  "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_instance_name": "tf-test-alloydb-instance" + randomSuffix,
+		"network_name":          servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"random_suffix":         randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAlloydbInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAlloydbInstance_alloydbInstanceNetworkConfigAllocatedIpRangeExample(context),
+			},
+		},
+	})
+}
+
+func testAccAlloydbInstance_alloydbInstanceNetworkConfigAllocatedIpRangeExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_instance" "default" {
+  cluster       = google_alloydb_cluster.default.name
+  instance_id   = "%{alloydb_instance_name}"
+  instance_type = "PRIMARY"
+}
+
+resource "google_alloydb_cluster" "default" {
+  cluster_id = "%{alloydb_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network            = data.google_compute_network.default.id
+    allocated_ip_range = data.google_compute_global_address.private_ip_alloc.name
+  }
+
+  initial_user {
+    password = "%{alloydb_cluster_name}"
+  }
+
+  deletion_protection = false
+}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+data "google_compute_global_address" "private_ip_alloc" {
+  name = "%{address_name}"
+}
+`, context)
+}
+
+func TestAccAlloydbInstance_alloydbInstancePscConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"alloydb_cluster_name":  "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_instance_name": "tf-test-alloydb-instance" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"alloydb_cluster_name":  "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_instance_name": "tf-test-alloydb-instance" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAlloydbInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAlloydbInstance_alloydbInstancePscConfigExample(context),
+			},
+			{
+				Config: testAccAlloydbInstance_alloydbInstancePscConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_alloydb_instance.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+		},
+	})
+}
+
+func testAccAlloydbInstance_alloydbInstancePscConfigExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_instance" "default" {
+  cluster       = google_alloydb_cluster.default.name
+  instance_id   = "%{alloydb_instance_name}"
+  instance_type = "PRIMARY"
+  machine_config {
+    cpu_count = 2
+  }
+  psc_instance_config {
+    allowed_consumer_projects = ["${data.google_project.project.number}"]
+  }
+}
+
+resource "google_alloydb_cluster" "default" {
+  cluster_id = "%{alloydb_cluster_name}"
+  location   = "us-east1"
+  psc_config {
+    psc_enabled = true
+  }
+  initial_user {
+    password = "%{alloydb_cluster_name}"
+  }
+
+  deletion_protection = false
+}
+
+data "google_project" "project" {}
+`, context)
+}
+
+func testAccAlloydbInstance_alloydbInstancePscConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_instance" "default" {
+  cluster       = google_alloydb_cluster.default.name
+  instance_id   = "%{alloydb_instance_name}"
+  instance_type = "PRIMARY"
+  machine_config {
+    cpu_count = 2
+  }
+  psc_instance_config {
+    allowed_consumer_projects = ["${data.google_project.project.number}", "1044355742748"]
+  }
+}
+
+resource "google_alloydb_cluster" "default" {
+  cluster_id = "%{alloydb_cluster_name}"
+  location   = "us-east1"
+  psc_config {
+    psc_enabled = true
+  }
+  initial_user {
+    password = "%{alloydb_cluster_name}"
+  }
+
+  deletion_protection = false
+}
+
+data "google_project" "project" {}
+`, context)
+}
+
+func TestAccAlloydbInstance_alloydbInstancePscInterfaceConfigsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"alloydb_cluster_name":    "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_instance_name":   "tf-test-alloydb-instance" + randomSuffix,
+		"network_attachment_name": compute.BootstrapNetworkAttachmentInRegion(t, "tf-test-alloydb-create-na", compute.BootstrapSubnetInRegion(t, "tf-test-alloydb-subnetwork-east1", compute.BootstrapSharedTestNetwork(t, "tf-test-alloydb-network"), "us-east1", "10.79.0.0/20"), "us-east1"),
+		"random_suffix":           randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAlloydbInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAlloydbInstance_alloydbInstancePscInterfaceConfigsExample(context),
+			},
+		},
+	})
+}
+
+func testAccAlloydbInstance_alloydbInstancePscInterfaceConfigsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_instance" "default" {
+  cluster       = google_alloydb_cluster.default.name
+  instance_id   = "%{alloydb_instance_name}"
+  instance_type = "PRIMARY"
+  machine_config {
+    cpu_count    = 2
+    machine_type = "n2-highmem-2"
+  }
+  psc_instance_config {
+    allowed_consumer_projects = ["${data.google_project.project.number}"]
+    psc_interface_configs {
+      network_attachment_resource = "projects/${data.google_project.project.number}/regions/${google_alloydb_cluster.default.location}/networkAttachments/%{network_attachment_name}"
+    }
+  }
+}
+
+resource "google_alloydb_cluster" "default" {
+  cluster_id = "%{alloydb_cluster_name}"
+  location   = "us-east1"
+  psc_config {
+    psc_enabled = true
+  }
+  initial_user {
+    password = "%{alloydb_cluster_name}"
+  }
+
+  deletion_protection = false
+}
+
+data "google_project" "project" {}
+`, context)
+}
+
+func TestAccAlloydbInstance_alloydbInstancePscInterfaceConfigsUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"alloydb_cluster_name":  "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_instance_name": "tf-test-alloydb-instance" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"alloydb_cluster_name":    "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_instance_name":   "tf-test-alloydb-instance" + randomSuffix,
+		"network_attachment_name": compute.BootstrapNetworkAttachmentInRegion(t, "tf-test-alloydb-update-na", compute.BootstrapSubnetInRegion(t, "tf-test-alloydb-subnetwork-east1", compute.BootstrapSharedTestNetwork(t, "tf-test-alloydb-network"), "us-east1", "10.79.0.0/20"), "us-east1"),
+		"random_suffix":           randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAlloydbInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAlloydbInstance_alloydbInstancePscConfigExample(context),
+			},
+			{
+				Config: testAccAlloydbInstance_alloydbInstancePscInterfaceConfigsExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_alloydb_instance.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+		},
+	})
+}
+
+func TestAccAlloydbInstance_alloydbInstanceReadPoolAllocatedIpRangeOverrideExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"address_name":          compute.BootstrapSharedTestGlobalAddress(t, "alloydb-1"),
+		"alloydb_cluster_name":  "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_instance_name": "tf-test-alloydb-instance" + randomSuffix,
+		"network_name":          servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"random_suffix":         randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAlloydbInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAlloydbInstance_alloydbInstanceReadPoolAllocatedIpRangeOverrideExample(context),
+			},
+		},
+	})
+}
+
+func testAccAlloydbInstance_alloydbInstanceReadPoolAllocatedIpRangeOverrideExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_instance" "primary" {
+  cluster       = google_alloydb_cluster.default.name
+  instance_id   = "%{alloydb_instance_name}"
+  instance_type = "PRIMARY"
+}
+
+resource "google_alloydb_instance" "read_pool" {
+  cluster       = google_alloydb_cluster.default.name
+  instance_id   = "%{alloydb_instance_name}-read"
+  instance_type = "READ_POOL"
+  read_pool_config {
+    node_count = 4
+  }
+  network_config {
+    allocated_ip_range_override = data.google_compute_global_address.private_ip_alloc.name
+  }
+  depends_on = [google_alloydb_instance.primary]
+}
+
+resource "google_alloydb_cluster" "default" {
+  cluster_id = "%{alloydb_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = data.google_compute_network.default.id
+  }
+
+  initial_user {
+    password = "%{alloydb_cluster_name}"
+  }
+
+  deletion_protection = false
+}
+
+data "google_project" "project" {}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+data "google_compute_global_address" "private_ip_alloc" {
+  name = "%{address_name}"
+}
+`, context)
+}
+
+func TestAccAlloydbInstance_alloydbSecondaryInstanceUpdateMachineConfigExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"alloydb_cluster_pass":            "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_primary_cluster_name":    "tf-test-alloydb-primary-cluster" + randomSuffix,
+		"alloydb_primary_instance_name":   "tf-test-alloydb-primary-instance" + randomSuffix,
+		"alloydb_secondary_cluster_name":  "tf-test-alloydb-secondary-cluster" + randomSuffix,
+		"alloydb_secondary_instance_name": "tf-test-alloydb-secondary-instance" + randomSuffix,
+		"network_name":                    servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"random_suffix":                   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"alloydb_cluster_pass":            "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_primary_cluster_name":    "tf-test-alloydb-primary-cluster" + randomSuffix,
+		"alloydb_primary_instance_name":   "tf-test-alloydb-primary-instance" + randomSuffix,
+		"alloydb_secondary_cluster_name":  "tf-test-alloydb-secondary-cluster" + randomSuffix,
+		"alloydb_secondary_instance_name": "tf-test-alloydb-secondary-instance" + randomSuffix,
+		"network_name":                    servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"random_suffix":                   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAlloydbInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAlloydbInstance_alloydbSecondaryInstanceInitialExample(context),
+			},
+			{
+				ResourceName:            "google_alloydb_instance.secondary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "cluster", "display_name", "instance_id", "labels", "reconciling", "terraform_labels", "update_time"},
+			},
+			{
+				Config: testAccAlloydbInstance_alloydbSecondaryInstanceUpdateMachineConfigExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_alloydb_instance.secondary", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_alloydb_instance.secondary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "cluster", "display_name", "instance_id", "labels", "reconciling", "terraform_labels", "update_time"},
+			},
+		},
+	})
+}
+
+func testAccAlloydbInstance_alloydbSecondaryInstanceInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_cluster" "primary" {
+  cluster_id = "%{alloydb_primary_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = data.google_compute_network.default.id
+  }
+
+  initial_user {
+    password = "%{alloydb_cluster_pass}"
+  }
+
+  deletion_protection = false
+}
+
+resource "google_alloydb_instance" "primary" {
+  cluster       = google_alloydb_cluster.primary.name
+  instance_id   = "%{alloydb_primary_instance_name}"
+  instance_type = "PRIMARY"
+
+  machine_config {
+    cpu_count = 2
+  }
+}
+
+resource "google_alloydb_cluster" "secondary" {
+  cluster_id = "%{alloydb_secondary_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = data.google_compute_network.default.id
+  }
+  cluster_type = "SECONDARY"
+
+  continuous_backup_config {
+    enabled = false
+  }
+
+  secondary_config {
+    primary_cluster_name = google_alloydb_cluster.primary.name
+  }
+
+  deletion_policy = "FORCE"
+
+  deletion_protection = false
+
+  depends_on = [google_alloydb_instance.primary]
+}
+
+resource "google_alloydb_instance" "secondary" {
+  cluster       = google_alloydb_cluster.secondary.name
+  instance_id   = "%{alloydb_secondary_instance_name}"
+  instance_type = google_alloydb_cluster.secondary.cluster_type
+
+  machine_config {
+    cpu_count = 2
+  }
+}
+
+data "google_project" "project" {}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func testAccAlloydbInstance_alloydbSecondaryInstanceUpdateMachineConfigExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_cluster" "primary" {
+  cluster_id = "%{alloydb_primary_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = data.google_compute_network.default.id
+  }
+
+  initial_user {
+    password = "%{alloydb_cluster_pass}"
+  }
+
+  deletion_protection = false
+}
+
+resource "google_alloydb_instance" "primary" {
+  cluster       = google_alloydb_cluster.primary.name
+  instance_id   = "%{alloydb_primary_instance_name}"
+  instance_type = "PRIMARY"
+
+  machine_config {
+    cpu_count = 2
+  }
+}
+
+resource "google_alloydb_cluster" "secondary" {
+  cluster_id = "%{alloydb_secondary_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = data.google_compute_network.default.id
+  }
+  cluster_type = "SECONDARY"
+
+  continuous_backup_config {
+    enabled = false
+  }
+
+  secondary_config {
+    primary_cluster_name = google_alloydb_cluster.primary.name
+  }
+
+  deletion_policy = "FORCE"
+
+  deletion_protection = false
+
+  depends_on = [google_alloydb_instance.primary]
+}
+
+resource "google_alloydb_instance" "secondary" {
+  cluster       = google_alloydb_cluster.secondary.name
+  instance_id   = "%{alloydb_secondary_instance_name}"
+  instance_type = google_alloydb_cluster.secondary.cluster_type
+
+  machine_config {
+    cpu_count = 4
+  }
+}
+
+data "google_project" "project" {}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func TestAccAlloydbInstance_alloydbSecondaryInstanceReadPoolExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"alloydb_cluster_pass":            "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_primary_cluster_name":    "tf-test-alloydb-primary-cluster" + randomSuffix,
+		"alloydb_primary_instance_name":   "tf-test-alloydb-primary-instance" + randomSuffix,
+		"alloydb_read_instance_name":      "tf-test-alloydb-read-instance" + randomSuffix,
+		"alloydb_secondary_cluster_name":  "tf-test-alloydb-secondary-cluster" + randomSuffix,
+		"alloydb_secondary_instance_name": "tf-test-alloydb-secondary-instance" + randomSuffix,
+		"network_name":                    servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"random_suffix":                   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAlloydbInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAlloydbInstance_alloydbSecondaryInstanceReadPoolExample(context),
+			},
+			{
+				ResourceName:            "google_alloydb_instance.secondary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "cluster", "display_name", "instance_id", "labels", "reconciling", "terraform_labels", "update_time"},
+			},
+		},
+	})
+}
+
+func testAccAlloydbInstance_alloydbSecondaryInstanceReadPoolExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_cluster" "primary" {
+  cluster_id = "%{alloydb_primary_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = data.google_compute_network.default.id
+  }
+
+  initial_user {
+    password = "%{alloydb_cluster_pass}"
+  }
+
+  deletion_protection = false
+}
+
+resource "google_alloydb_instance" "primary" {
+  cluster       = google_alloydb_cluster.primary.name
+  instance_id   = "%{alloydb_primary_instance_name}"
+  instance_type = "PRIMARY"
+
+  machine_config {
+    cpu_count = 2
+  }
+}
+
+resource "google_alloydb_cluster" "secondary" {
+  cluster_id = "%{alloydb_secondary_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = data.google_compute_network.default.id
+  }
+  cluster_type = "SECONDARY"
+
+  continuous_backup_config {
+    enabled = false
+  }
+
+  secondary_config {
+    primary_cluster_name = google_alloydb_cluster.primary.name
+  }
+
+  deletion_policy = "FORCE"
+
+  deletion_protection = false
+
+  depends_on = [google_alloydb_instance.primary]
+}
+
+resource "google_alloydb_instance" "secondary" {
+  cluster       = google_alloydb_cluster.secondary.name
+  instance_id   = "%{alloydb_secondary_instance_name}"
+  instance_type = google_alloydb_cluster.secondary.cluster_type
+
+  machine_config {
+    cpu_count = 2
+  }
+}
+
+resource "google_alloydb_instance" "read_pool" {
+  cluster       = google_alloydb_cluster.secondary.name
+  instance_id   = "%{alloydb_read_instance_name}-read"
+  instance_type = "READ_POOL"
+  read_pool_config {
+    node_count = 4
+  }
+  depends_on = [google_alloydb_instance.secondary]
+}
+
+data "google_project" "project" {}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func TestAccAlloydbInstance_alloydbSecondaryInstanceNetworkConfigAllocatedIpRangeExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"address_name":                    compute.BootstrapSharedTestGlobalAddress(t, "alloydb-1"),
+		"alloydb_cluster_pass":            "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_primary_cluster_name":    "tf-test-alloydb-primary-cluster" + randomSuffix,
+		"alloydb_primary_instance_name":   "tf-test-alloydb-primary-instance" + randomSuffix,
+		"alloydb_secondary_cluster_name":  "tf-test-alloydb-secondary-cluster" + randomSuffix,
+		"alloydb_secondary_instance_name": "tf-test-alloydb-secondary-instance" + randomSuffix,
+		"network_name":                    servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"random_suffix":                   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAlloydbInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAlloydbInstance_alloydbSecondaryInstanceNetworkConfigAllocatedIpRangeExample(context),
+			},
+			{
+				ResourceName:            "google_alloydb_instance.secondary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "cluster", "display_name", "instance_id", "labels", "reconciling", "terraform_labels", "update_time"},
+			},
+		},
+	})
+}
+
+func testAccAlloydbInstance_alloydbSecondaryInstanceNetworkConfigAllocatedIpRangeExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_cluster" "primary" {
+  cluster_id = "%{alloydb_primary_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network            = data.google_compute_network.default.id
+    allocated_ip_range = data.google_compute_global_address.private_ip_alloc.name
+  }
+
+  initial_user {
+    password = "%{alloydb_cluster_pass}"
+  }
+
+  deletion_protection = false
+}
+
+resource "google_alloydb_instance" "primary" {
+  cluster       = google_alloydb_cluster.primary.name
+  instance_id   = "%{alloydb_primary_instance_name}"
+  instance_type = "PRIMARY"
+
+  machine_config {
+    cpu_count = 2
+  }
+}
+
+resource "google_alloydb_cluster" "secondary" {
+  cluster_id = "%{alloydb_secondary_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network            = data.google_compute_network.default.id
+    allocated_ip_range = data.google_compute_global_address.private_ip_alloc.name
+  }
+  cluster_type = "SECONDARY"
+
+  continuous_backup_config {
+    enabled = false
+  }
+
+  secondary_config {
+    primary_cluster_name = google_alloydb_cluster.primary.name
+  }
+
+  deletion_policy = "FORCE"
+
+  deletion_protection = false
+
+  depends_on = [google_alloydb_instance.primary]
+}
+
+resource "google_alloydb_instance" "secondary" {
+  cluster       = google_alloydb_cluster.secondary.name
+  instance_id   = "%{alloydb_secondary_instance_name}"
+  instance_type = google_alloydb_cluster.secondary.cluster_type
+
+  machine_config {
+    cpu_count = 2
+  }
+}
+
+data "google_project" "project" {}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+data "google_compute_global_address" "private_ip_alloc" {
+  name = "%{address_name}"
+}
+`, context)
+}
+
+func TestAccAlloydbInstance_alloydbSecondaryInstanceUpdateDatabaseFlagExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"alloydb_cluster_pass":            "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_primary_cluster_name":    "tf-test-alloydb-primary-cluster" + randomSuffix,
+		"alloydb_primary_instance_name":   "tf-test-alloydb-primary-instance" + randomSuffix,
+		"alloydb_secondary_cluster_name":  "tf-test-alloydb-secondary-cluster" + randomSuffix,
+		"alloydb_secondary_instance_name": "tf-test-alloydb-secondary-instance" + randomSuffix,
+		"network_name":                    servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"random_suffix":                   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"alloydb_cluster_pass":            "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_primary_cluster_name":    "tf-test-alloydb-primary-cluster" + randomSuffix,
+		"alloydb_primary_instance_name":   "tf-test-alloydb-primary-instance" + randomSuffix,
+		"alloydb_secondary_cluster_name":  "tf-test-alloydb-secondary-cluster" + randomSuffix,
+		"alloydb_secondary_instance_name": "tf-test-alloydb-secondary-instance" + randomSuffix,
+		"network_name":                    servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"random_suffix":                   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAlloydbInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAlloydbInstance_alloydbSecondaryInstanceInitialExample(context),
+			},
+			{
+				ResourceName:            "google_alloydb_instance.secondary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "cluster", "display_name", "instance_id", "labels", "reconciling", "terraform_labels", "update_time"},
+			},
+			{
+				Config: testAccAlloydbInstance_alloydbSecondaryInstanceUpdateDatabaseFlagExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_alloydb_instance.secondary", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_alloydb_instance.secondary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "cluster", "display_name", "instance_id", "labels", "reconciling", "terraform_labels", "update_time"},
+			},
+		},
+	})
+}
+
+func testAccAlloydbInstance_alloydbSecondaryInstanceUpdateDatabaseFlagExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_cluster" "primary" {
+  cluster_id = "%{alloydb_primary_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = data.google_compute_network.default.id
+  }
+
+  initial_user {
+    password = "%{alloydb_cluster_pass}"
+  }
+
+  deletion_protection = false
+}
+
+resource "google_alloydb_instance" "primary" {
+  cluster       = google_alloydb_cluster.primary.name
+  instance_id   = "%{alloydb_primary_instance_name}"
+  instance_type = "PRIMARY"
+
+  machine_config {
+    cpu_count = 2
+  }
+}
+
+resource "google_alloydb_cluster" "secondary" {
+  cluster_id = "%{alloydb_secondary_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = data.google_compute_network.default.id
+  }
+  cluster_type = "SECONDARY"
+
+  continuous_backup_config {
+    enabled = false
+  }
+
+  secondary_config {
+    primary_cluster_name = google_alloydb_cluster.primary.name
+  }
+
+  deletion_policy = "FORCE"
+
+  deletion_protection = false
+
+  depends_on = [google_alloydb_instance.primary]
+}
+
+resource "google_alloydb_instance" "secondary" {
+  cluster       = google_alloydb_cluster.secondary.name
+  instance_id   = "%{alloydb_secondary_instance_name}"
+  instance_type = google_alloydb_cluster.secondary.cluster_type
+
+  machine_config {
+    cpu_count = 2
+  }
+
+  database_flags = {
+    "alloydb.enable_auto_explain" = "true"
+  }
+}
+
+data "google_project" "project" {}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func TestAccAlloydbInstance_alloydbSecondaryInstanceUpdateQueryInsightConfigExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"alloydb_cluster_pass":            "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_primary_cluster_name":    "tf-test-alloydb-primary-cluster" + randomSuffix,
+		"alloydb_primary_instance_name":   "tf-test-alloydb-primary-instance" + randomSuffix,
+		"alloydb_secondary_cluster_name":  "tf-test-alloydb-secondary-cluster" + randomSuffix,
+		"alloydb_secondary_instance_name": "tf-test-alloydb-secondary-instance" + randomSuffix,
+		"network_name":                    servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"random_suffix":                   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"alloydb_cluster_pass":            "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_primary_cluster_name":    "tf-test-alloydb-primary-cluster" + randomSuffix,
+		"alloydb_primary_instance_name":   "tf-test-alloydb-primary-instance" + randomSuffix,
+		"alloydb_secondary_cluster_name":  "tf-test-alloydb-secondary-cluster" + randomSuffix,
+		"alloydb_secondary_instance_name": "tf-test-alloydb-secondary-instance" + randomSuffix,
+		"network_name":                    servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"random_suffix":                   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAlloydbInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAlloydbInstance_alloydbSecondaryInstanceInitialExample(context),
+			},
+			{
+				ResourceName:            "google_alloydb_instance.secondary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "cluster", "display_name", "instance_id", "labels", "reconciling", "terraform_labels", "update_time"},
+			},
+			{
+				Config: testAccAlloydbInstance_alloydbSecondaryInstanceUpdateQueryInsightConfigExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_alloydb_instance.secondary", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_alloydb_instance.secondary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "cluster", "display_name", "instance_id", "labels", "reconciling", "terraform_labels", "update_time"},
+			},
+		},
+	})
+}
+
+func testAccAlloydbInstance_alloydbSecondaryInstanceUpdateQueryInsightConfigExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_cluster" "primary" {
+  cluster_id = "%{alloydb_primary_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = data.google_compute_network.default.id
+  }
+
+  initial_user {
+    password = "%{alloydb_cluster_pass}"
+  }
+
+  deletion_protection = false
+}
+
+resource "google_alloydb_instance" "primary" {
+  cluster       = google_alloydb_cluster.primary.name
+  instance_id   = "%{alloydb_primary_instance_name}"
+  instance_type = "PRIMARY"
+
+  machine_config {
+    cpu_count = 2
+  }
+}
+
+resource "google_alloydb_cluster" "secondary" {
+  cluster_id = "%{alloydb_secondary_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = data.google_compute_network.default.id
+  }
+  cluster_type = "SECONDARY"
+
+  continuous_backup_config {
+    enabled = false
+  }
+
+  secondary_config {
+    primary_cluster_name = google_alloydb_cluster.primary.name
+  }
+
+  deletion_policy = "FORCE"
+
+  deletion_protection = false
+
+  depends_on = [google_alloydb_instance.primary]
+}
+
+resource "google_alloydb_instance" "secondary" {
+  cluster       = google_alloydb_cluster.secondary.name
+  instance_id   = "%{alloydb_secondary_instance_name}"
+  instance_type = google_alloydb_cluster.secondary.cluster_type
+
+  machine_config {
+    cpu_count = 2
+  }
+
+  query_insights_config {
+    query_plans_per_minute  = 10
+    query_string_length     = 2048
+    record_application_tags = true
+    record_client_address   = true
+  }
+}
+
+data "google_project" "project" {}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func TestAccAlloydbInstance_alloydbSecondaryInstanceMaximumFieldsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"alloydb_cluster_pass":            "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_primary_cluster_name":    "tf-test-alloydb-primary-cluster" + randomSuffix,
+		"alloydb_primary_instance_name":   "tf-test-alloydb-primary-instance" + randomSuffix,
+		"alloydb_secondary_cluster_name":  "tf-test-alloydb-secondary-cluster" + randomSuffix,
+		"alloydb_secondary_instance_name": "tf-test-alloydb-secondary-instance" + randomSuffix,
+		"network_name":                    servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"random_suffix":                   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAlloydbInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAlloydbInstance_alloydbSecondaryInstanceMaximumFieldsExample(context),
+			},
+			{
+				ResourceName:            "google_alloydb_instance.secondary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "cluster", "display_name", "instance_id", "labels", "reconciling", "terraform_labels", "update_time"},
+			},
+		},
+	})
+}
+
+func testAccAlloydbInstance_alloydbSecondaryInstanceMaximumFieldsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_cluster" "primary" {
+  cluster_id = "%{alloydb_primary_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = data.google_compute_network.default.id
+  }
+
+  initial_user {
+    password = "%{alloydb_cluster_pass}"
+  }
+
+  deletion_protection = false
+}
+
+resource "google_alloydb_instance" "primary" {
+  cluster       = google_alloydb_cluster.primary.name
+  instance_id   = "%{alloydb_primary_instance_name}"
+  instance_type = "PRIMARY"
+
+  machine_config {
+    cpu_count = 2
+  }
+}
+
+resource "google_alloydb_cluster" "secondary" {
+  cluster_id = "%{alloydb_secondary_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = data.google_compute_network.default.id
+  }
+  cluster_type = "SECONDARY"
+
+  continuous_backup_config {
+    enabled = false
+  }
+
+  secondary_config {
+    primary_cluster_name = google_alloydb_cluster.primary.name
+  }
+
+  deletion_policy = "FORCE"
+
+  deletion_protection = false
+
+  depends_on = [google_alloydb_instance.primary]
+}
+
+resource "google_alloydb_instance" "secondary" {
+  cluster       = google_alloydb_cluster.secondary.name
+  instance_id   = "%{alloydb_secondary_instance_name}"
+  instance_type = google_alloydb_cluster.secondary.cluster_type
+
+  machine_config {
+    cpu_count = 2
+  }
+
+  labels = {
+    test_label = "test-alloydb-label"
+  }
+
+  query_insights_config {
+    query_plans_per_minute  = 10
+    query_string_length     = 2048
+    record_application_tags = true
+    record_client_address   = true
+  }
+
+  availability_type = "REGIONAL"
+}
+
+data "google_project" "project" {}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
 }
 `, context)
 }

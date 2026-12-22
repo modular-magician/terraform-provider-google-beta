@@ -40,7 +40,14 @@ fields:
       field: matching_criteria.value
     - api_field: name
     - api_field: retryPolicy.maxAttempts
+    - api_field: satisfiesPzs
     - api_field: serviceAccount
+    - api_field: conditions.value.code
+      field: state_conditions.code
+    - api_field: conditions.key
+      field: state_conditions.key
+    - api_field: conditions.value.message
+      field: state_conditions.message
     - field: terraform_labels
       provider_only: true
     - api_field: transport.pubsub.subscription
