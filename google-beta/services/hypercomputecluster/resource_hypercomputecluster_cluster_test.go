@@ -47,6 +47,7 @@ func TestAccHypercomputeclusterCluster_update(t *testing.T) {
 		ExternalProviders: map[string]resource.ExternalProvider{
 			"time": {},
 		},
+		CheckDestroy: testAccCheckHypercomputeclusterClusterDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccHypercomputeclusterCluster_full(context),
@@ -91,6 +92,7 @@ func TestAccHypercomputeclusterCluster_existing(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckHypercomputeclusterClusterDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccHypercomputeclusterCluster_existing(context),
@@ -116,6 +118,7 @@ func TestAccHypercomputeclusterCluster_new(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckHypercomputeclusterClusterDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccHypercomputeclusterCluster_new(context),
@@ -728,6 +731,7 @@ func TestAccHypercomputeclusterCluster_inPlaceUpdates(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckHypercomputeclusterClusterDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccHypercomputeclusterCluster_inPlaceBase(context),
