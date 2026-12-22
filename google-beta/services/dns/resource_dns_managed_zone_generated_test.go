@@ -716,7 +716,7 @@ resource "google_dns_managed_zone" "peering-zone" {
 
   private_visibility_config {
     networks {
-      network_url = google_compute_network.network-source.id
+      network_url = google_compute_network.network-source.self_link
     }
   }
 
@@ -745,6 +745,7 @@ func TestAccDNSManagedZone_dnsManagedZoneServiceDirectoryExample(t *testing.T) {
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
+		"namespace_id":  "tf-test-example-namespace" + randomSuffix,
 		"network_name":  "tf-test-network" + randomSuffix,
 		"zone_name":     "tf-test-peering-zone" + randomSuffix,
 		"random_suffix": randomSuffix,
@@ -752,7 +753,7 @@ func TestAccDNSManagedZone_dnsManagedZoneServiceDirectoryExample(t *testing.T) {
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
-		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
 		CheckDestroy:             testAccCheckDNSManagedZoneDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
@@ -777,8 +778,6 @@ func TestAccDNSManagedZone_dnsManagedZoneServiceDirectoryExample(t *testing.T) {
 func testAccDNSManagedZone_dnsManagedZoneServiceDirectoryExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_dns_managed_zone" "sd-zone" {
-  provider = google-beta
-
   name        = "%{zone_name}"
   dns_name    = "services.example.com."
   description = "Example private DNS Service Directory zone"
@@ -793,15 +792,11 @@ resource "google_dns_managed_zone" "sd-zone" {
 }
 
 resource "google_service_directory_namespace" "example" {
-  provider = google-beta
-
-  namespace_id = "example"
+  namespace_id = "%{namespace_id}"
   location     = "us-central1"
 }
 
 resource "google_compute_network" "network" {
-  provider = google-beta
-
   name                    = "%{network_name}"
   auto_create_subnetworks = false
 }

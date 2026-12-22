@@ -42,6 +42,7 @@ func TestAccChronicleDataTableRow_update(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckChronicleDataTableRowDestroyProducer(t),
 		Steps: []resource.TestStep{
 			// Step 1: Create initial row
 			{
