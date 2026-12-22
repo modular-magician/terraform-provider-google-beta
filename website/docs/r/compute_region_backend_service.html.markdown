@@ -925,6 +925,126 @@ resource "google_compute_region_health_check" "default" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=region_backend_service_backend_preference&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Region Backend Service Backend Preference
+
+
+```hcl
+resource "google_compute_network" "default" {
+  name                    = "network"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "default" {
+  name          = "subnet"
+  ip_cidr_range = "10.0.0.0/24"
+  region        = "us-central1"
+  network       = google_compute_network.default.id
+}
+
+resource "google_compute_network_endpoint_group" "default" {
+  name                  = "network-endpoint"
+  network               = google_compute_network.default.id
+  subnetwork            = google_compute_subnetwork.default.id
+  default_port          = "90"
+  zone                  = "us-central1-a"
+  network_endpoint_type = "GCE_VM_IP_PORT"
+}
+
+resource "google_compute_region_health_check" "default" {
+  name   = "rbs-health-check"
+  region = "us-central1"
+  http_health_check {
+    port = 80
+  }
+}
+
+resource "google_compute_region_backend_service" "default" {
+  region                = "us-central1"
+  name                  = "region-service"
+  health_checks         = [google_compute_region_health_check.default.self_link]
+  protocol              = "HTTP"
+  load_balancing_scheme = "INTERNAL_MANAGED"
+
+  backend {
+    group                 = google_compute_network_endpoint_group.default.self_link
+    balancing_mode        = "RATE"
+    max_rate_per_endpoint = 100
+    capacity_scaler       = 1.0
+    preference            = "DEFAULT"
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=region_backend_service_traffic_director_full&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Region Backend Service Traffic Director Full
+
+
+```hcl
+resource "google_compute_region_health_check" "default" {
+  name   = "rbs-health-check"
+  region = "us-central1"
+  http_health_check {
+    port = 80
+  }
+}
+
+resource "google_network_security_client_tls_policy" "default" {
+  name        = "client-tls-policy"
+  location    = "us-central1"
+  description = "example description"
+  sni         = "secure.example.com"
+  client_certificate {
+    certificate_provider_instance {
+      plugin_instance = "google_cloud_private_spiffe"
+    }
+  }
+  server_validation_ca {
+    certificate_provider_instance {
+      plugin_instance = "google_cloud_private_spiffe"
+    }
+  }
+}
+
+resource "google_compute_region_backend_service" "default" {
+  region                = "us-central1"
+  name                  = "region-service"
+  health_checks         = [google_compute_region_health_check.default.self_link]
+  protocol              = "HTTPS"
+  load_balancing_scheme = "INTERNAL_SELF_MANAGED"
+
+  locality_lb_policies {
+    custom_policy {
+      name = "myorg.CustomPolicy"
+      data = "{\"foo\": \"bar\"}"
+    }
+  }
+  locality_lb_policies {
+    policy {
+      name = "ROUND_ROBIN"
+    }
+  }
+
+  max_stream_duration {
+    seconds = "10"
+    nanos   = 500
+  }
+
+  security_settings {
+    client_tls_policy = "//networksecurity.googleapis.com/${google_network_security_client_tls_policy.default.id}"
+    subject_alt_names = ["test-ca"]
+  }
+}
+```
 
 ## Argument Reference
 
@@ -1082,6 +1202,16 @@ The following arguments are supported:
   field set to true.
   Possible values are: `ROUND_ROBIN`, `LEAST_REQUEST`, `RING_HASH`, `RANDOM`, `ORIGINAL_DESTINATION`, `MAGLEV`, `WEIGHTED_MAGLEV`, `WEIGHTED_ROUND_ROBIN`.
 
+* `locality_lb_policies` -
+  (Optional)
+  A list of locality load balancing policies to be used in order of
+  preference. Either the policy or the customPolicy field should be set.
+  Overrides any value set in the localityLbPolicy field.
+  localityLbPolicies is only supported when the BackendService is referenced
+  by a URL Map that is referenced by a target gRPC proxy that has the
+  validateForProxyless field set to true.
+  Structure is [documented below](#nested_locality_lb_policies).
+
 * `custom_metrics` -
   (Optional)
   List of custom metrics that are used for the WEIGHTED_ROUND_ROBIN locality_lb_policy.
@@ -1198,6 +1328,24 @@ The following arguments are supported:
   Configuration for Backend Authenticated TLS and mTLS. May only be specified when the backend protocol is SSL, HTTPS or HTTP2.
   Structure is [documented below](#nested_tls_settings).
 
+* `max_stream_duration` -
+  (Optional)
+  Specifies the default maximum duration (timeout) for streams to this service. Duration is computed from the
+  beginning of the stream until the response has been completely processed, including all retries. A stream that
+  does not complete in this duration is closed.
+  If not specified, there will be no timeout limit, i.e. the maximum duration is infinite.
+  This value can be overridden in the PathMatcher configuration of the UrlMap that references this backend service.
+  This field is only allowed when the loadBalancingScheme of the backend service is INTERNAL_SELF_MANAGED.
+  Structure is [documented below](#nested_max_stream_duration).
+
+* `security_settings` -
+  (Optional)
+  The security settings that apply to this backend service. This field is applicable to
+  a regional backend service with the service_protocol set to HTTP, HTTPS, HTTP2 or H2C, and
+  load_balancing_scheme set to INTERNAL_MANAGED, or with load_balancing_scheme set to
+  INTERNAL_SELF_MANAGED.
+  Structure is [documented below](#nested_security_settings).
+
 * `region` -
   (Optional)
   The Region in which the created backend service should reside.
@@ -1234,6 +1382,16 @@ The following arguments are supported:
   capacity_scaler for all backends must be non-zero.
   A setting of 0 means the group is completely drained, offering
   0% of its available Capacity. Valid range is [0.0,1.0].
+
+* `preference` -
+  (Optional)
+  This field indicates whether this backend should be fully utilized before sending traffic to backends
+  with default preference. This field cannot be set when loadBalancingScheme is set to 'EXTERNAL'. The possible values are:
+    - PREFERRED: Backends with this preference level will be filled up to their capacity limits first,
+      based on RTT.
+    - DEFAULT: If preferred backends don't have enough capacity, backends in this layer would be used and
+      traffic would be assigned based on the load balancing algorithm you use. This is the default
+  Possible values are: `PREFERRED`, `DEFAULT`.
 
 * `description` -
   (Optional)
@@ -1637,6 +1795,69 @@ The following arguments are supported:
   OAuth2 Client Secret SHA-256 for IAP
   **Note**: This property is sensitive and will not be displayed in the plan.
 
+<a name="nested_locality_lb_policies"></a>The `locality_lb_policies` block supports:
+
+* `policy` -
+  (Optional)
+  The configuration for a built-in load balancing policy.
+  Structure is [documented below](#nested_locality_lb_policies_policy).
+
+* `custom_policy` -
+  (Optional)
+  The configuration for a custom policy implemented by the user and
+  deployed with the client.
+  Structure is [documented below](#nested_locality_lb_policies_custom_policy).
+
+
+<a name="nested_locality_lb_policies_policy"></a>The `policy` block supports:
+
+* `name` -
+  (Required)
+  The name of a locality load balancer policy to be used. The value
+  should be one of the predefined ones as supported by localityLbPolicy,
+  although at the moment only ROUND_ROBIN is supported.
+  This field should only be populated when the customPolicy field is not
+  used.
+  Note that specifying the same policy more than once for a backend is
+  not a valid configuration and will be rejected.
+  The possible values are:
+  * `ROUND_ROBIN`: This is a simple policy in which each healthy backend
+                  is selected in round robin order.
+  * `LEAST_REQUEST`: An O(1) algorithm which selects two random healthy
+                    hosts and picks the host which has fewer active requests.
+  * `RING_HASH`: The ring/modulo hash load balancer implements consistent
+                hashing to backends. The algorithm has the property that the
+                addition/removal of a host from a set of N hosts only affects
+                1/N of the requests.
+  * `RANDOM`: The load balancer selects a random healthy host.
+  * `ORIGINAL_DESTINATION`: Backend host is selected based on the client
+                            connection metadata, i.e., connections are opened
+                            to the same address as the destination address of
+                            the incoming connection before the connection
+                            was redirected to the load balancer.
+  * `MAGLEV`: used as a drop in replacement for the ring hash load balancer.
+              Maglev is not as stable as ring hash but has faster table lookup
+              build times and host selection times. For more information about
+              Maglev, refer to https://ai.google/research/pubs/pub44824
+  Possible values are: `ROUND_ROBIN`, `LEAST_REQUEST`, `RING_HASH`, `RANDOM`, `ORIGINAL_DESTINATION`, `MAGLEV`.
+
+<a name="nested_locality_lb_policies_custom_policy"></a>The `custom_policy` block supports:
+
+* `name` -
+  (Required)
+  Identifies the custom policy.
+  The value should match the type the custom implementation is registered
+  with on the gRPC clients. It should follow protocol buffer
+  message naming conventions and include the full path (e.g.
+  myorg.CustomLbPolicy). The maximum length is 256 characters.
+  Note that specifying the same custom policy more than once for a
+  backend is not a valid configuration and will be rejected.
+
+* `data` -
+  (Required)
+  An arbitrary JSON object with configuration data, understood
+  by a locally installed custom policy implementation.
+
 <a name="nested_custom_metrics"></a>The `custom_metrics` block supports:
 
 * `name` -
@@ -2038,6 +2259,32 @@ The following arguments are supported:
 * `uniform_resource_identifier` -
   (Optional)
   The SAN specified as a URI.
+
+<a name="nested_max_stream_duration"></a>The `max_stream_duration` block supports:
+
+* `seconds` -
+  (Required)
+  Span of time at a resolution of a second. Must be from 0 to 315,576,000,000 inclusive. (int64 format)
+
+* `nanos` -
+  (Optional)
+  Span of time that's a fraction of a second at nanosecond resolution.
+  Durations less than one second are represented with a 0 seconds field and a positive nanos field.
+  Must be from 0 to 999,999,999 inclusive.
+
+<a name="nested_security_settings"></a>The `security_settings` block supports:
+
+* `client_tls_policy` -
+  (Optional)
+  ClientTlsPolicy is a resource that specifies how a client should authenticate
+  connections to backends of a service. This resource itself does not affect
+  configuration unless it is attached to a backend service resource.
+
+* `subject_alt_names` -
+  (Optional)
+  A list of alternate names to verify the subject identity in the certificate.
+  If specified, the client will verify that the server certificate's subject
+  alt name matches one of the specified values.
 
 ## Attributes Reference
 
