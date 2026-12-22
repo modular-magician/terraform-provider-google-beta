@@ -514,6 +514,11 @@ The following arguments are supported:
   Configuration for vector search. It contains the required configurations to create an index from source data, so that approximate nearest neighbor (a.k.a ANN) algorithms search can be performed during online serving.
   Structure is [documented below](#nested_vector_search_config).
 
+* `service_agent_type` -
+  (Optional)
+  Service agent type used during data sync. By default, the Vertex AI Service Agent is used. When using an IAM Policy to isolate this FeatureView within a project, a separate service account should be provisioned by setting this field to `SERVICE_AGENT_TYPE_FEATURE_VIEW`. This will generate a separate service account to access the BigQuery source table.
+  Possible values are: `SERVICE_AGENT_TYPE_PROJECT`, `SERVICE_AGENT_TYPE_FEATURE_VIEW`.
+
 * `region` -
   (Optional)
   The region for the resource. It should be the same as the featureonlinestore region.
@@ -623,6 +628,9 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `update_time` -
   The timestamp of when the featureOnlinestore was last updated in RFC3339 UTC "Zulu" format, with nanosecond resolution and up to nine fractional digits.
+
+* `service_account_email` -
+  A Service Account unique to this FeatureView. The role bigquery.dataViewer should be granted to this service account to allow Vertex AI Feature Store to sync data to the online store.
 
 * `terraform_labels` -
   The combination of labels configured directly on the resource
