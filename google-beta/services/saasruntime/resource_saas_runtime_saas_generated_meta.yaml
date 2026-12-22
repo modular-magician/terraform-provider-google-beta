@@ -25,6 +25,7 @@ fields:
     - field: effective_labels
       provider_only: true
     - api_field: error.code
+    - api_field: error.details
     - api_field: error.message
     - api_field: etag
     - api_field: labels
