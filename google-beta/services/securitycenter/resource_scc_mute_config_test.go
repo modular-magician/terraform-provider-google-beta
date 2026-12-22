@@ -40,6 +40,7 @@ func TestAccSecurityCenterMuteConfig(t *testing.T) {
 			"random": {},
 			"time":   {},
 		},
+		CheckDestroy: testAccCheckSecurityCenterMuteConfigDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccSecurityCenterMuteConfig_basic(context),

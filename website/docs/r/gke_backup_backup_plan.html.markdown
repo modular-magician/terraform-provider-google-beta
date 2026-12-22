@@ -374,7 +374,7 @@ The following arguments are supported:
 
 * `labels` -
   (Optional)
-  Description: A set of custom labels supplied by the user.
+  A set of custom labels supplied by the user.
   A list of key->value pairs.
   Example: { "name": "wrench", "mass": "1.3kg", "count": "3" }.
 

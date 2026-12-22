@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -63,6 +64,8 @@ func TestAccComputeHealthCheck_healthCheckTcpExample(t *testing.T) {
 		"health_check_name": "tf-test-tcp-health-check" + randomSuffix,
 		"random_suffix":     randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/healthChecks", compute.ComputeHealthCheckApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -111,6 +114,8 @@ func TestAccComputeHealthCheck_healthCheckTcpFullExample(t *testing.T) {
 		"health_check_name": "tf-test-tcp-health-check" + randomSuffix,
 		"random_suffix":     randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/healthChecks", compute.ComputeHealthCheckApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -167,6 +172,8 @@ func TestAccComputeHealthCheck_healthCheckSslExample(t *testing.T) {
 		"random_suffix":     randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/healthChecks", compute.ComputeHealthCheckApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -214,6 +221,8 @@ func TestAccComputeHealthCheck_healthCheckSslFullExample(t *testing.T) {
 		"health_check_name": "tf-test-ssl-health-check" + randomSuffix,
 		"random_suffix":     randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/healthChecks", compute.ComputeHealthCheckApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -270,6 +279,8 @@ func TestAccComputeHealthCheck_healthCheckHttpExample(t *testing.T) {
 		"random_suffix":     randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/healthChecks", compute.ComputeHealthCheckApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -317,6 +328,8 @@ func TestAccComputeHealthCheck_healthCheckHttpFullExample(t *testing.T) {
 		"health_check_name": "tf-test-http-health-check" + randomSuffix,
 		"random_suffix":     randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/healthChecks", compute.ComputeHealthCheckApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -374,6 +387,8 @@ func TestAccComputeHealthCheck_healthCheckHttpsExample(t *testing.T) {
 		"random_suffix":     randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/healthChecks", compute.ComputeHealthCheckApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -421,6 +436,8 @@ func TestAccComputeHealthCheck_healthCheckHttpsFullExample(t *testing.T) {
 		"health_check_name": "tf-test-https-health-check" + randomSuffix,
 		"random_suffix":     randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/healthChecks", compute.ComputeHealthCheckApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -478,6 +495,8 @@ func TestAccComputeHealthCheck_healthCheckHttp2Example(t *testing.T) {
 		"random_suffix":     randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/healthChecks", compute.ComputeHealthCheckApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -525,6 +544,8 @@ func TestAccComputeHealthCheck_healthCheckHttp2FullExample(t *testing.T) {
 		"health_check_name": "tf-test-http2-health-check" + randomSuffix,
 		"random_suffix":     randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/healthChecks", compute.ComputeHealthCheckApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -582,6 +603,8 @@ func TestAccComputeHealthCheck_healthCheckGrpcExample(t *testing.T) {
 		"random_suffix":     randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/healthChecks", compute.ComputeHealthCheckApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -629,6 +652,8 @@ func TestAccComputeHealthCheck_healthCheckGrpcFullExample(t *testing.T) {
 		"health_check_name": "tf-test-grpc-health-check" + randomSuffix,
 		"random_suffix":     randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/healthChecks", compute.ComputeHealthCheckApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -680,6 +705,8 @@ func TestAccComputeHealthCheck_healthCheckGrpcWithTlsExample(t *testing.T) {
 		"random_suffix":     randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/healthChecks", compute.ComputeHealthCheckApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -727,6 +754,8 @@ func TestAccComputeHealthCheck_healthCheckGrpcWithTlsFullExample(t *testing.T) {
 		"health_check_name": "tf-test-grpc-with-tls-health-check" + randomSuffix,
 		"random_suffix":     randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/healthChecks", compute.ComputeHealthCheckApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -780,6 +809,8 @@ func TestAccComputeHealthCheck_healthCheckWithLoggingExample(t *testing.T) {
 		"health_check_name": "tf-test-tcp-health-check" + randomSuffix,
 		"random_suffix":     randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/healthChecks", compute.ComputeHealthCheckApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -835,6 +866,8 @@ func TestAccComputeHealthCheck_computeHealthCheckHttpSourceRegionsExample(t *tes
 		"random_suffix":     randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/healthChecks", compute.ComputeHealthCheckApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -883,6 +916,8 @@ func TestAccComputeHealthCheck_computeHealthCheckHttpsSourceRegionsExample(t *te
 		"health_check_name": "tf-test-https-health-check" + randomSuffix,
 		"random_suffix":     randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/healthChecks", compute.ComputeHealthCheckApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -933,6 +968,8 @@ func TestAccComputeHealthCheck_computeHealthCheckTcpSourceRegionsExample(t *test
 		"random_suffix":     randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/healthChecks", compute.ComputeHealthCheckApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -972,6 +1009,123 @@ resource "google_compute_health_check" "tcp-health-check-with-source-regions" {
 `, context)
 }
 
+func TestAccComputeHealthCheck_healthCheckTypeTransitionExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"check_block":       "https_health_check",
+		"health_check_name": "tf-test-" + randomSuffix,
+		"port":              443,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"check_block":       "http_health_check",
+		"health_check_name": "tf-test-" + randomSuffix,
+		"port":              80,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"check_block":       "ssl_health_check",
+		"health_check_name": "tf-test-" + randomSuffix,
+		"port":              443,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"check_block":       "tcp_health_check",
+		"health_check_name": "tf-test-" + randomSuffix,
+		"port":              443,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"check_block":       "http2_health_check",
+		"health_check_name": "tf-test-" + randomSuffix,
+		"port":              443,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_5 := map[string]interface{}{
+		"check_block":       "https_health_check",
+		"health_check_name": "tf-test-" + randomSuffix,
+		"port":              443,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/healthChecks", compute.ComputeHealthCheckApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeHealthCheckDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeHealthCheck_healthCheckTypeTransitionExample(context),
+			},
+			{
+				Config: testAccComputeHealthCheck_healthCheckTypeTransitionExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_health_check.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				Config: testAccComputeHealthCheck_healthCheckTypeTransitionExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_health_check.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				Config: testAccComputeHealthCheck_healthCheckTypeTransitionExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_health_check.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				Config: testAccComputeHealthCheck_healthCheckTypeTransitionExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_health_check.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				Config: testAccComputeHealthCheck_healthCheckTypeTransitionExample(context_5),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_health_check.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+		},
+	})
+}
+
+func testAccComputeHealthCheck_healthCheckTypeTransitionExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_health_check" "foobar" {
+  check_interval_sec  = 3
+  description         = "Resource created for Terraform acceptance testing"
+  healthy_threshold   = 3
+  name                = "%{health_check_name}"
+  timeout_sec         = 2
+  unhealthy_threshold = 3
+  %{check_block} {
+    port = %{port}
+  }
+}
+`, context)
+}
+
 func testAccCheckComputeHealthCheckDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -983,7 +1137,7 @@ func testAccCheckComputeHealthCheckDestroyProducer(t *testing.T) func(s *terrafo
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/global/healthChecks/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/global/healthChecks/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -995,11 +1149,12 @@ func testAccCheckComputeHealthCheckDestroyProducer(t *testing.T) func(s *terrafo
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeHealthCheckApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeHealthCheck still exists at %s", url)
