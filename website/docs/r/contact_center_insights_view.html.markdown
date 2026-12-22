@@ -26,7 +26,7 @@ Insights View resource for filtering conversations
 
 To get more information about View, see:
 
-* [API documentation](https://cloud.google.com/contact-center/insights/docs/reference/rest/v1/projects.locations.views)
+* [API documentation](https://docs.cloud.google.com/contact-center/insights/docs/reference/rest/v1/projects.locations.views)
 
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
   <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=contact_center_insights_view_basic&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
@@ -78,7 +78,7 @@ The following arguments are supported:
 * `value` -
   (Optional)
   A filter to reduce conversation results to a specific subset.
-  Refer to https://cloud.google.com/contact-center/insights/docs/filtering
+  Refer to https://docs.cloud.google.com/contact-center/insights/docs/filtering
   for details.
 
 * `project` - (Optional) The ID of the project in which the resource belongs.
