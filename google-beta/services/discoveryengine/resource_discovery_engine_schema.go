@@ -174,7 +174,21 @@ reindexing of all documents in the data store, which can take hours for large
 data stores and may incur costs. See
 [Update a schema for structured data](https://cloud.google.com/generative-ai-app-builder/docs/update-schemas)
 for details.`,
-				ExactlyOneOf: []string{"json_schema"},
+				ExactlyOneOf: []string{"json_schema", "struct_schema"},
+			},
+			"struct_schema": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ValidateFunc: validation.StringIsJSON,
+				StateFunc:    func(v interface{}) string { s, _ := structure.NormalizeJsonString(v); return s },
+				Description: `The structured representation of the schema.
+Changes are applied in place and must be backward compatible: existing fields
+can't be removed or have their type changed. Updating the schema triggers
+reindexing of all documents in the data store, which can take hours for large
+data stores and may incur costs. See
+[Update a schema for structured data](https://cloud.google.com/generative-ai-app-builder/docs/update-schemas)
+for details.`,
+				ExactlyOneOf: []string{"json_schema", "struct_schema"},
 			},
 			"name": {
 				Type:     schema.TypeString,
@@ -220,6 +234,12 @@ func resourceDiscoveryEngineSchemaCreate(d *schema.ResourceData, meta interface{
 		return err
 	} else if v, ok := d.GetOkExists("json_schema"); !tpgresource.IsEmptyValue(reflect.ValueOf(jsonSchemaProp)) && (ok || !reflect.DeepEqual(v, jsonSchemaProp)) {
 		obj["jsonSchema"] = jsonSchemaProp
+	}
+	structSchemaProp, err := expandDiscoveryEngineSchemaStructSchema(d.Get("struct_schema"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("struct_schema"); !tpgresource.IsEmptyValue(reflect.ValueOf(structSchemaProp)) && (ok || !reflect.DeepEqual(v, structSchemaProp)) {
+		obj["structSchema"] = structSchemaProp
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/collections/default_collection/dataStores/{{data_store_id}}/schemas?schemaId={{schema_id}}")
@@ -467,6 +487,12 @@ func resourceDiscoveryEngineSchemaUpdate(d *schema.ResourceData, meta interface{
 	} else if v, ok := d.GetOkExists("json_schema"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, jsonSchemaProp)) {
 		obj["jsonSchema"] = jsonSchemaProp
 	}
+	structSchemaProp, err := expandDiscoveryEngineSchemaStructSchema(d.Get("struct_schema"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("struct_schema"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, structSchemaProp)) {
+		obj["structSchema"] = structSchemaProp
+	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/collections/default_collection/dataStores/{{data_store_id}}/schemas/{{schema_id}}")
 	if err != nil {
@@ -616,8 +642,31 @@ func flattenDiscoveryEngineSchemaJsonSchema(v interface{}, d *schema.ResourceDat
 	return s
 }
 
+func flattenDiscoveryEngineSchemaStructSchema(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		log.Printf("[ERROR] failed to marshal schema to JSON: %v", err)
+	}
+	return string(b)
+}
+
 func expandDiscoveryEngineSchemaJsonSchema(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
+}
+
+func expandDiscoveryEngineSchemaStructSchema(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	b := []byte(v.(string))
+	if len(b) == 0 {
+		return nil, nil
+	}
+	var j interface{}
+	if err := json.Unmarshal(b, &j); err != nil {
+		return nil, err
+	}
+	return j, nil
 }
 
 func ResourceDiscoveryEngineSchemaFlatten(d *schema.ResourceData, meta interface{}, res map[string]interface{}, config *transport_tpg.Config, project string, userAgent string, billingProject string, url string, headers http.Header) error {
@@ -627,6 +676,9 @@ func ResourceDiscoveryEngineSchemaFlatten(d *schema.ResourceData, meta interface
 		return fmt.Errorf("Error reading Schema: %s", err)
 	}
 	if err = d.Set("json_schema", flattenDiscoveryEngineSchemaJsonSchema(res["jsonSchema"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Schema: %s", err)
+	}
+	if err = d.Set("struct_schema", flattenDiscoveryEngineSchemaStructSchema(res["structSchema"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Schema: %s", err)
 	}
 
