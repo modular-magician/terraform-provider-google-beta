@@ -60,7 +60,8 @@ func TestAccDataformTeamFolder_dataformTeamFolderBasicExample(t *testing.T) {
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"random_suffix": randomSuffix,
+		"team_folder_name": "tf-test-Basic TeamFolder" + randomSuffix,
+		"random_suffix":    randomSuffix,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -91,7 +92,7 @@ func testAccDataformTeamFolder_dataformTeamFolderBasicExample(context map[string
 	return acctest.Nprintf(`
 resource "google_dataform_team_folder" "dataform_team_folder_basic" {
   region = "us-central1"
-  display_name = "Basic TeamFolder-%{random_suffix}"
+  display_name = "%{team_folder_name}"
 }
 `, context)
 }

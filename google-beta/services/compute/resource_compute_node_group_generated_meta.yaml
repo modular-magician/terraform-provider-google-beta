@@ -16,6 +16,8 @@ fields:
       provider_only: true
     - api_field: maintenanceInterval
     - api_field: maintenancePolicy
+    - api_field: maintenanceWindow.maintenanceDuration.nanos
+    - api_field: maintenanceWindow.maintenanceDuration.seconds
     - api_field: maintenanceWindow.startTime
     - api_field: name
     - api_field: nodeTemplate
@@ -25,6 +27,7 @@ fields:
       field: share_settings.project_map.project_id
     - api_field: shareSettings.shareType
     - api_field: size
+    - api_field: status
     - api_field: zone
     - api_field: selfLink
     - field: deletion_policy
