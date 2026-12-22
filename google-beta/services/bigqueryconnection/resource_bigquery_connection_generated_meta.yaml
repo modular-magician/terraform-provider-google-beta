@@ -9,8 +9,10 @@ api_resource_type_kind: Connection
 fields:
     - api_field: aws.accessRole.iamRoleId
     - api_field: aws.accessRole.identity
+    - api_field: aws.crossCloudCacheOptions.enabled
     - api_field: azure.application
     - api_field: azure.clientId
+    - api_field: azure.crossCloudCacheOptions.enabled
     - api_field: azure.customerTenantId
     - api_field: azure.federatedApplicationClientId
     - api_field: azure.identity
@@ -42,6 +44,9 @@ fields:
     - api_field: configuration.connectorId
     - api_field: configuration.endpoint.hostPort
     - api_field: configuration.network.privateServiceConnect.networkAttachment
+    - api_field: configuration.tls.mode
+    - api_field: configuration.tls.privatePki.trustedCertificatesPem
+    - api_field: configuration.tls.webPki
     - api_field: connectionId
     - api_field: description
     - api_field: friendlyName
