@@ -259,6 +259,12 @@ supported is 1.`,
 					Type: schema.TypeString,
 				},
 			},
+			"metadata": {
+				Type:        schema.TypeMap,
+				Optional:    true,
+				Description: `Metadata of the service attachment.`,
+				Elem:        &schema.Schema{Type: schema.TypeString},
+			},
 			"nat_ips_per_endpoint": {
 				Type:        schema.TypeInt,
 				Optional:    true,
@@ -338,6 +344,11 @@ attachment.`,
 							Computed:    true,
 							Description: `The URL of the consumer forwarding rule.`,
 						},
+						"endpoint_with_id": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The URL of a connected endpoint with resource id.`,
+						},
 						"nat_ips": {
 							Type:     schema.TypeList,
 							Computed: true,
@@ -366,6 +377,11 @@ this service attachment.`,
 						},
 					},
 				},
+			},
+			"creation_timestamp": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Creation timestamp in RFC3339 text format.`,
 			},
 			"fingerprint": {
 				Type:     schema.TypeString,
@@ -560,6 +576,12 @@ func resourceComputeServiceAttachmentCreate(d *schema.ResourceData, meta interfa
 		return err
 	} else if v, ok := d.GetOkExists("propagated_connection_limit"); !tpgresource.IsEmptyValue(reflect.ValueOf(propagatedConnectionLimitProp)) && (ok || !reflect.DeepEqual(v, propagatedConnectionLimitProp)) {
 		obj["propagatedConnectionLimit"] = propagatedConnectionLimitProp
+	}
+	metadataProp, err := expandComputeServiceAttachmentMetadata(d.Get("metadata"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("metadata"); ok || !reflect.DeepEqual(v, metadataProp) {
+		obj["metadata"] = metadataProp
 	}
 	regionProp, err := expandComputeServiceAttachmentRegion(d.Get("region"), d, config)
 	if err != nil {
@@ -873,6 +895,12 @@ func resourceComputeServiceAttachmentUpdate(d *schema.ResourceData, meta interfa
 	} else if v, ok := d.GetOkExists("propagated_connection_limit"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, propagatedConnectionLimitProp)) {
 		obj["propagatedConnectionLimit"] = propagatedConnectionLimitProp
 	}
+	metadataProp, err := expandComputeServiceAttachmentMetadata(d.Get("metadata"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("metadata"); ok || !reflect.DeepEqual(v, metadataProp) {
+		obj["metadata"] = metadataProp
+	}
 
 	obj, err = resourceComputeServiceAttachmentUpdateEncoder(d, meta, obj)
 	if err != nil {
@@ -1033,6 +1061,10 @@ func flattenComputeServiceAttachmentServiceAttachmentId(v interface{}, d *schema
 	return v // let terraform core handle it otherwise
 }
 
+func flattenComputeServiceAttachmentCreationTimestamp(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenComputeServiceAttachmentFingerprint(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -1079,6 +1111,7 @@ func flattenComputeServiceAttachmentConnectedEndpoints(v interface{}, d *schema.
 		}
 		transformed = append(transformed, map[string]interface{}{
 			"endpoint":                    flattenComputeServiceAttachmentConnectedEndpointsEndpoint(original["endpoint"], d, config),
+			"endpoint_with_id":            flattenComputeServiceAttachmentConnectedEndpointsEndpointWithId(original["endpointWithId"], d, config),
 			"status":                      flattenComputeServiceAttachmentConnectedEndpointsStatus(original["status"], d, config),
 			"consumer_network":            flattenComputeServiceAttachmentConnectedEndpointsConsumerNetwork(original["consumerNetwork"], d, config),
 			"psc_connection_id":           flattenComputeServiceAttachmentConnectedEndpointsPscConnectionId(original["pscConnectionId"], d, config),
@@ -1089,6 +1122,10 @@ func flattenComputeServiceAttachmentConnectedEndpoints(v interface{}, d *schema.
 	return transformed
 }
 func flattenComputeServiceAttachmentConnectedEndpointsEndpoint(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeServiceAttachmentConnectedEndpointsEndpointWithId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1238,6 +1275,10 @@ func flattenComputeServiceAttachmentPropagatedConnectionLimit(v interface{}, d *
 	}
 
 	return v // let terraform core handle it otherwise
+}
+
+func flattenComputeServiceAttachmentMetadata(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
 }
 
 func expandComputeServiceAttachmentName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -1407,6 +1448,17 @@ func expandComputeServiceAttachmentPropagatedConnectionLimit(v interface{}, d tp
 	return v, nil
 }
 
+func expandComputeServiceAttachmentMetadata(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
 func expandComputeServiceAttachmentRegion(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	f, err := tpgresource.ParseGlobalFieldValue("regions", v.(string), "project", d, config, true)
 	if err != nil {
@@ -1461,6 +1513,9 @@ func ResourceComputeServiceAttachmentFlatten(d *schema.ResourceData, meta interf
 	if err = d.Set("service_attachment_id", flattenComputeServiceAttachmentServiceAttachmentId(res["id"], d, config)); err != nil {
 		return fmt.Errorf("Error reading ServiceAttachment: %s", err)
 	}
+	if err = d.Set("creation_timestamp", flattenComputeServiceAttachmentCreationTimestamp(res["creationTimestamp"], d, config)); err != nil {
+		return fmt.Errorf("Error reading ServiceAttachment: %s", err)
+	}
 	if err = d.Set("fingerprint", flattenComputeServiceAttachmentFingerprint(res["fingerprint"], d, config)); err != nil {
 		return fmt.Errorf("Error reading ServiceAttachment: %s", err)
 	}
@@ -1498,6 +1553,9 @@ func ResourceComputeServiceAttachmentFlatten(d *schema.ResourceData, meta interf
 		return fmt.Errorf("Error reading ServiceAttachment: %s", err)
 	}
 	if err = d.Set("propagated_connection_limit", flattenComputeServiceAttachmentPropagatedConnectionLimit(res["propagatedConnectionLimit"], d, config)); err != nil {
+		return fmt.Errorf("Error reading ServiceAttachment: %s", err)
+	}
+	if err = d.Set("metadata", flattenComputeServiceAttachmentMetadata(res["metadata"], d, config)); err != nil {
 		return fmt.Errorf("Error reading ServiceAttachment: %s", err)
 	}
 	if selfLink, ok := res["selfLink"].(string); ok && selfLink != "" {
