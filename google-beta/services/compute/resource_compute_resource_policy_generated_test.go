@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -214,6 +215,107 @@ resource "google_compute_resource_policy" "bar" {
       }
       storage_locations = ["us"]
       guest_flush       = true
+    }
+  }
+}
+`, context)
+}
+
+func TestAccComputeResourcePolicy_resourcePolicyWeeklyScheduleExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"day":           "MONDAY",
+		"name":          "tf-test-gce-policy" + randomSuffix,
+		"start_time":    "04:00",
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"day":           "TUESDAY",
+		"name":          "tf-test-gce-policy" + randomSuffix,
+		"start_time":    "08:00",
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeResourcePolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeResourcePolicy_resourcePolicyWeeklyScheduleExample(context),
+			},
+			{
+				ResourceName:            "google_compute_resource_policy.weekly",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region"},
+			},
+			{
+				ResourceName:       "google_compute_resource_policy.weekly",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeResourcePolicy_resourcePolicyWeeklyScheduleUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_resource_policy.weekly", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_resource_policy.weekly",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region"},
+			},
+			{
+				ResourceName:       "google_compute_resource_policy.weekly",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeResourcePolicy_resourcePolicyWeeklyScheduleExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_resource_policy" "weekly" {
+  name   = "%{name}"
+  region = "us-central1"
+  snapshot_schedule_policy {
+    schedule {
+      weekly_schedule {
+        day_of_weeks {
+          day        = "%{day}"
+          start_time = "%{start_time}"
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccComputeResourcePolicy_resourcePolicyWeeklyScheduleUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_resource_policy" "weekly" {
+  name   = "%{name}"
+  region = "us-central1"
+  snapshot_schedule_policy {
+    schedule {
+      weekly_schedule {
+        day_of_weeks {
+          day        = "%{day}"
+          start_time = "%{start_time}"
+        }
+      }
     }
   }
 }
