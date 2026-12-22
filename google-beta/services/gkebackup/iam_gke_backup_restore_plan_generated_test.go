@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -70,6 +71,11 @@ func TestAccGKEBackupRestorePlanIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccGKEBackupRestorePlanIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gke_backup_restore_plan_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_gke_backup_restore_plan_iam_binding.foo",
@@ -146,6 +152,11 @@ func TestAccGKEBackupRestorePlanIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccGKEBackupRestorePlanIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gke_backup_restore_plan_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_gke_backup_restore_plan_iam_policy.foo",
@@ -279,14 +290,14 @@ resource "google_gke_backup_restore_plan" "all_ns" {
   }
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_gke_backup_restore_plan_iam_policy" "foo" {
   project = google_gke_backup_restore_plan.all_ns.project
   location = google_gke_backup_restore_plan.all_ns.location
   name = google_gke_backup_restore_plan.all_ns.name
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }
