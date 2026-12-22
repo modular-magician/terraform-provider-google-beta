@@ -18,7 +18,13 @@ fields:
     - api_field: config.subjectConfig.subject.organizationalUnit
     - api_field: config.subjectConfig.subject.postalCode
     - api_field: config.subjectConfig.subject.province
+    - api_field: config.subjectConfig.subject.rdnSequence.attributes.objectId.objectIdPath
+    - api_field: config.subjectConfig.subject.rdnSequence.attributes.type
+    - api_field: config.subjectConfig.subject.rdnSequence.attributes.value
     - api_field: config.subjectConfig.subject.streetAddress
+    - api_field: config.subjectConfig.subjectAltName.customSans.critical
+    - api_field: config.subjectConfig.subjectAltName.customSans.objectId.objectIdPath
+    - api_field: config.subjectConfig.subjectAltName.customSans.value
     - api_field: config.subjectConfig.subjectAltName.dnsNames
     - api_field: config.subjectConfig.subjectAltName.emailAddresses
     - api_field: config.subjectConfig.subjectAltName.ipAddresses
