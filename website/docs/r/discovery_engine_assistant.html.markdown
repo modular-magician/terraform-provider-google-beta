@@ -84,6 +84,86 @@ resource "google_discovery_engine_assistant" "basic" {
   web_grounding_type            = "WEB_GROUNDING_TYPE_GOOGLE_SEARCH"
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=discoveryengine_assistant_full&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Discoveryengine Assistant Full
+
+
+```hcl
+resource "google_discovery_engine_data_store" "full" {
+  location                      = "global"
+  data_store_id                 = "example-data-store-id"
+  display_name                  = "tf-test-structured-datastore"
+  industry_vertical             = "GENERIC"
+  content_config                = "NO_CONTENT"
+  solution_types                = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search   = false
+}
+
+resource "google_discovery_engine_search_engine" "full" {
+  location                      = "global"
+  collection_id                 = "default_collection"
+  engine_id                     = "example-engine-id"
+  display_name                  = "Example Display Name"
+  data_store_ids                = [google_discovery_engine_data_store.full.data_store_id]
+  search_engine_config {
+  }
+}
+
+resource "google_discovery_engine_data_connector" "connector1" {
+  location                     = "global"
+  collection_id                = "example-connector-1"
+  collection_display_name      = "Example Connector 1"
+  data_source                  = "onedrive_federated_search"
+  params = {
+    auth_type                  = "OAUTH"
+    client_id                  = "client_id_1"
+    client_secret              = "client_secret_1"
+    tenant_id                  = "tenant_id_1"
+  }
+  refresh_interval             = "86400s"
+  entities {
+    entity_name                = "file"
+    params = jsonencode({
+      "custom_id" : "123"
+    })
+  }
+  static_ip_enabled            = false
+  incremental_refresh_interval = "21600s"
+  connector_modes              = ["FEDERATED"]
+  auto_run_disabled            = true
+  incremental_sync_disabled    = true
+}
+
+resource "google_discovery_engine_assistant" "full" {
+  location                      = "global"
+  collection_id                 = "default_collection"
+  engine_id                     = google_discovery_engine_search_engine.full.engine_id
+  assistant_id                  = "default_assistant"
+  display_name                  = "Full Assistant"
+  description                   = "Assistant Description"
+  generation_config {
+    default_model_id            = "gemini-2.5-flash"
+    allowed_model_ids           = ["gemini-2.5-flash", "gemini-2.5-pro"]
+    system_instruction {
+      additional_system_instruction = "foobar"
+    }
+    default_language            = "en"
+  }
+  enabled_tools {
+    data_connector              = google_discovery_engine_data_connector.connector1.name
+    tool_info {
+      tool_name                 = "create_issue"
+      tool_display_name         = "Create Issue"
+    }
+  }
+  web_grounding_type            = "WEB_GROUNDING_TYPE_GOOGLE_SEARCH"
+}
+```
 
 ## Argument Reference
 
@@ -145,6 +225,16 @@ The following arguments are supported:
   disabled by default on UI. End users can still enable web grounding in
   the UI if web grounding is enabled.
 
+* `enabled_tools` -
+  (Optional)
+  The enabled tools on this assistant.
+  The keys are data connector resource names, in the format
+  `projects/{project}/locations/{location}/collections/{collection}/dataConnector`.
+  The values consist of admin enabled tools towards the connector instance.
+  Admin can selectively enable multiple tools on any of the connector instances
+  that they created in the project.
+  Structure is [documented below](#nested_enabled_tools).
+
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
 
@@ -157,6 +247,14 @@ The following arguments are supported:
 
 
 <a name="nested_generation_config"></a>The `generation_config` block supports:
+
+* `default_model_id` -
+  (Optional)
+  The default model to use for assistant.
+
+* `allowed_model_ids` -
+  (Optional)
+  The list of models that are allowed to be used for assistant.
 
 * `system_instruction` -
   (Optional)
@@ -250,6 +348,28 @@ The following arguments are supported:
   Specifies the resource name of the Sensitive Data Protection content
   policy.
 
+<a name="nested_enabled_tools"></a>The `enabled_tools` block supports:
+
+* `data_connector` - (Required) The identifier for this object. Format specified above.
+
+* `tool_info` -
+  (Optional)
+  The list of tools with corresponding tool information.
+  Structure is [documented below](#nested_enabled_tools_tool_info).
+
+
+<a name="nested_enabled_tools_tool_info"></a>The `tool_info` block supports:
+
+* `tool_name` -
+  (Optional)
+  The name of the tool as defined by `DataConnectorService.QueryAvailableActions`.
+  Note: it's using `action` in the DataConnectorService APIs, but they are
+  the same as the `tool` here.
+
+* `tool_display_name` -
+  (Optional)
+  The display name of the tool.
+
 ## Attributes Reference
 
 In addition to the arguments listed above, the following computed attributes are exported:
@@ -261,6 +381,12 @@ In addition to the arguments listed above, the following computed attributes are
   Format:
   `projects/{project}/locations/{location}/collections/{collection}/engines/{engine}/assistants/{assistant}`
   It must be a UTF-8 encoded string with a length limit of 1024 characters.
+
+* `create_time` -
+  Represents the time when this Assistant was created.
+
+* `update_time` -
+  Represents the time when this Assistant was most recently updated.
 
 
 ## Timeouts
