@@ -99,6 +99,51 @@ resource "google_compute_global_address" "default" {
 `, context)
 }
 
+func TestAccComputeGlobalAddress_globalAddressNetworkTierExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"global_address_name": "tf-test-global-appserver-ip" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/addresses", compute.ComputeGlobalAddressApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeGlobalAddressDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeGlobalAddress_globalAddressNetworkTierExample(context),
+			},
+			{
+				ResourceName:            "google_compute_global_address.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "network", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_global_address.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeGlobalAddress_globalAddressNetworkTierExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_global_address" "default" {
+  name         = "%{global_address_name}"
+  network_tier = "PREMIUM"
+}
+`, context)
+}
+
 func TestAccComputeGlobalAddress_globalAddressPrivateServicesConnectExample(t *testing.T) {
 	t.Parallel()
 

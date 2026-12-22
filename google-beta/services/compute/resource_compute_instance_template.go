@@ -1354,6 +1354,13 @@ be from 0 to 999,999,999 inclusive.`,
 				ValidateFunc: validation.StringInSlice([]string{"NONE", "STOP", ""}, false),
 				Description:  `Action to be taken when a customer's encryption key is revoked. Supports "STOP" and "NONE", with "NONE" being the default.`,
 			},
+			"private_ipv6_google_access": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ForceNew:     true,
+				ValidateFunc: validation.StringInSlice([]string{"INHERIT_FROM_SUBNETWORK", "ENABLE_OUTBOUND_VM_ACCESS_TO_GOOGLE", "ENABLE_BIDIRECTIONAL_ACCESS_TO_GOOGLE", ""}, false),
+				Description:  `The private IPv6 google access type for VMs. If not specified, use INHERIT_FROM_SUBNETWORK as default. Possible values are "INHERIT_FROM_SUBNETWORK", "ENABLE_OUTBOUND_VM_ACCESS_TO_GOOGLE", and "ENABLE_BIDIRECTIONAL_ACCESS_TO_GOOGLE".`,
+			},
 			"workload_identity_config": {
 				Type:        schema.TypeList,
 				MaxItems:    1,
@@ -1521,7 +1528,7 @@ func buildDisks(d *schema.ResourceData, config *transport_tpg.Config) ([]*comput
 		}
 		if v, ok := d.GetOk(prefix + ".source"); ok {
 			disk.Source = v.(string)
-			conflicts := []string{"disk_size_gb", "disk_name", "disk_type", "provisioned_iops", "provisioned_throughput", "source_image", "source_snapshot", "labels"}
+			conflicts := []string{"disk_size_gb", "disk_name", "disk_type", "provisioned_iops", "provisioned_throughput", "source_image", "source_snapshot", "labels", "architecture"}
 			for _, conflict := range conflicts {
 				if _, ok := d.GetOk(prefix + "." + conflict); ok {
 					return nil, fmt.Errorf("Cannot use `source` with any of the fields in %s", conflicts)
@@ -1529,6 +1536,10 @@ func buildDisks(d *schema.ResourceData, config *transport_tpg.Config) ([]*comput
 			}
 		} else {
 			disk.InitializeParams = &compute.AttachedDiskInitializeParams{}
+
+			if v, ok := d.GetOk(prefix + ".architecture"); ok {
+				disk.InitializeParams.Architecture = v.(string)
+			}
 
 			if v, ok := d.GetOk(prefix + ".disk_name"); ok {
 				disk.InitializeParams.DiskName = v.(string)
@@ -1637,10 +1648,6 @@ func buildDisks(d *schema.ResourceData, config *transport_tpg.Config) ([]*comput
 					}
 				}
 			}
-		}
-
-		if v, ok := d.GetOk(prefix + ".architecture"); ok {
-			disk.Architecture = v.(string)
 		}
 
 		disks = append(disks, &disk)
@@ -1773,6 +1780,7 @@ func resourceComputeInstanceTemplateCreate(d *schema.ResourceData, meta interfac
 		ResourcePolicies:         resourcePolicies,
 		ReservationAffinity:      reservationAffinity,
 		KeyRevocationActionType:  d.Get("key_revocation_action_type").(string),
+		PrivateIpv6GoogleAccess:  d.Get("private_ipv6_google_access").(string),
 	}
 	if wic := expandWorkloadIdentityConfig(d); wic != nil {
 		instanceProperties.WorkloadIdentityConfig = &compute.WorkloadIdentityConfig{
@@ -1899,6 +1907,7 @@ func flattenDisk(disk *compute.AttachedDisk, configDisk map[string]any, defaultP
 		diskMap["provisioned_iops"] = disk.InitializeParams.ProvisionedIops
 		diskMap["provisioned_throughput"] = disk.InitializeParams.ProvisionedThroughput
 		diskMap["disk_name"] = disk.InitializeParams.DiskName
+		diskMap["architecture"] = disk.InitializeParams.Architecture
 		diskMap["labels"] = disk.InitializeParams.Labels
 		// The API does not return a disk size value for scratch disks. They are largely only one size,
 		// so we can assume that size here. Prefer disk.DiskSizeGb over the deprecated
@@ -1945,7 +1954,6 @@ func flattenDisk(disk *compute.AttachedDisk, configDisk map[string]any, defaultP
 	diskMap["mode"] = disk.Mode
 	diskMap["type"] = disk.Type
 	diskMap["guest_os_features"] = flattenComputeInstanceGuestOsFeatures(guestOsFeaturesSlice)
-	diskMap["architecture"] = configDisk["architecture"]
 
 	return diskMap, nil
 }
@@ -2117,6 +2125,9 @@ func resourceComputeInstanceTemplateRead(d *schema.ResourceData, meta interface{
 	}
 	if err = d.Set("key_revocation_action_type", instanceTemplate.Properties.KeyRevocationActionType); err != nil {
 		return fmt.Errorf("Error setting key_revocation_action_type: %s", err)
+	}
+	if err = d.Set("private_ipv6_google_access", instanceTemplate.Properties.PrivateIpv6GoogleAccess); err != nil {
+		return fmt.Errorf("Error setting private_ipv6_google_access: %s", err)
 	}
 	if err = d.Set("project", project); err != nil {
 		return fmt.Errorf("Error setting project: %s", err)

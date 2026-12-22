@@ -154,7 +154,7 @@ func ResourceContactCenterInsightsView() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 				Description: `A filter to reduce conversation results to a specific subset.
-Refer to https://cloud.google.com/contact-center/insights/docs/filtering
+Refer to https://docs.cloud.google.com/contact-center/insights/docs/filtering
 for details.`,
 			},
 			"create_time": {
