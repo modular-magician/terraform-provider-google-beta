@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -139,6 +140,730 @@ resource "google_discovery_engine_assistant" "basic" {
 `, context)
 }
 
+func TestAccDiscoveryEngineAssistant_discoveryengineAssistantFullExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"connector1_collection_id": "tf-test-example-connector-1" + randomSuffix,
+		"data_store_id":            "tf-test-example-data-store-id" + randomSuffix,
+		"engine_id":                "tf-test-example-engine-id" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"connector1_collection_id": "tf-test-example-connector-1" + randomSuffix,
+		"connector2_collection_id": "tf-test-example-connector-2" + randomSuffix,
+		"data_store_id":            "tf-test-example-data-store-id" + randomSuffix,
+		"engine_id":                "tf-test-example-engine-id" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"connector1_collection_id": "tf-test-example-connector-1" + randomSuffix,
+		"connector2_collection_id": "tf-test-example-connector-2" + randomSuffix,
+		"data_store_id":            "tf-test-example-data-store-id" + randomSuffix,
+		"engine_id":                "tf-test-example-engine-id" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"connector1_collection_id": "tf-test-example-connector-1" + randomSuffix,
+		"connector2_collection_id": "tf-test-example-connector-2" + randomSuffix,
+		"data_store_id":            "tf-test-example-data-store-id" + randomSuffix,
+		"engine_id":                "tf-test-example-engine-id" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"connector1_collection_id": "tf-test-example-connector-1" + randomSuffix,
+		"connector2_collection_id": "tf-test-example-connector-2" + randomSuffix,
+		"data_store_id":            "tf-test-example-data-store-id" + randomSuffix,
+		"engine_id":                "tf-test-example-engine-id" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	context_5 := map[string]interface{}{
+		"connector1_collection_id": "tf-test-example-connector-1" + randomSuffix,
+		"connector2_collection_id": "tf-test-example-connector-2" + randomSuffix,
+		"data_store_id":            "tf-test-example-data-store-id" + randomSuffix,
+		"engine_id":                "tf-test-example-engine-id" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDiscoveryEngineAssistantDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDiscoveryEngineAssistant_discoveryengineAssistantFullExample(context),
+			},
+			{
+				ResourceName:            "google_discovery_engine_assistant.full",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"assistant_id", "collection_id", "engine_id", "location"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_assistant.full",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDiscoveryEngineAssistant_discoveryengineAssistantFullUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_discovery_engine_assistant.full", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_discovery_engine_assistant.full",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"assistant_id", "collection_id", "engine_id", "location"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_assistant.full",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDiscoveryEngineAssistant_discoveryengineAssistantFullUnsetFirstExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_discovery_engine_assistant.full", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_discovery_engine_assistant.full",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"assistant_id", "collection_id", "engine_id", "location"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_assistant.full",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDiscoveryEngineAssistant_discoveryengineAssistantFullUnsetSecondExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_discovery_engine_assistant.full", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_discovery_engine_assistant.full",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"assistant_id", "collection_id", "engine_id", "location"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_assistant.full",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDiscoveryEngineAssistant_discoveryengineAssistantFullUnsetToolInfoExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_discovery_engine_assistant.full", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_discovery_engine_assistant.full",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"assistant_id", "collection_id", "engine_id", "location"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_assistant.full",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDiscoveryEngineAssistant_discoveryengineAssistantFullUnsetEnabledToolsExample(context_5),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_discovery_engine_assistant.full", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_discovery_engine_assistant.full",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"assistant_id", "collection_id", "engine_id", "location"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_assistant.full",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDiscoveryEngineAssistant_discoveryengineAssistantFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_data_store" "full" {
+  location                      = "global"
+  data_store_id                 = "%{data_store_id}"
+  display_name                  = "tf-test-structured-datastore"
+  industry_vertical             = "GENERIC"
+  content_config                = "NO_CONTENT"
+  solution_types                = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search   = false
+}
+
+resource "google_discovery_engine_search_engine" "full" {
+  location                      = "global"
+  collection_id                 = "default_collection"
+  engine_id                     = "%{engine_id}"
+  display_name                  = "Example Display Name"
+  data_store_ids                = [google_discovery_engine_data_store.full.data_store_id]
+  search_engine_config {
+  }
+}
+
+resource "google_discovery_engine_data_connector" "connector1" {
+  location                     = "global"
+  collection_id                = "%{connector1_collection_id}"
+  collection_display_name      = "Example Connector 1"
+  data_source                  = "onedrive_federated_search"
+  params = {
+    auth_type                  = "OAUTH"
+    client_id                  = "client_id_1"
+    client_secret              = "client_secret_1"
+    tenant_id                  = "tenant_id_1"
+  }
+  refresh_interval             = "86400s"
+  entities {
+    entity_name                = "file"
+    params = jsonencode({
+      "custom_id" : "123"
+    })
+  }
+  static_ip_enabled            = false
+  incremental_refresh_interval = "21600s"
+  connector_modes              = ["FEDERATED"]
+  auto_run_disabled            = true
+  incremental_sync_disabled    = true
+}
+
+resource "google_discovery_engine_assistant" "full" {
+  location                      = "global"
+  collection_id                 = "default_collection"
+  engine_id                     = google_discovery_engine_search_engine.full.engine_id
+  assistant_id                  = "default_assistant"
+  display_name                  = "Full Assistant"
+  description                   = "Assistant Description"
+  generation_config {
+    default_model_id            = "gemini-2.5-flash"
+    allowed_model_ids           = ["gemini-2.5-flash", "gemini-2.5-pro"]
+    system_instruction {
+      additional_system_instruction = "foobar"
+    }
+    default_language            = "en"
+  }
+  enabled_tools {
+    data_connector              = google_discovery_engine_data_connector.connector1.name
+    tool_info {
+      tool_name                 = "create_issue"
+      tool_display_name         = "Create Issue"
+    }
+  }
+  web_grounding_type            = "WEB_GROUNDING_TYPE_GOOGLE_SEARCH"
+}
+`, context)
+}
+
+func testAccDiscoveryEngineAssistant_discoveryengineAssistantFullUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_data_store" "full" {
+  location                      = "global"
+  data_store_id                 = "%{data_store_id}"
+  display_name                  = "tf-test-structured-datastore"
+  industry_vertical             = "GENERIC"
+  content_config                = "NO_CONTENT"
+  solution_types                = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search   = false
+}
+
+resource "google_discovery_engine_search_engine" "full" {
+  location                      = "global"
+  collection_id                 = "default_collection"
+  engine_id                     = "%{engine_id}"
+  display_name                  = "Example Display Name"
+  data_store_ids                = [google_discovery_engine_data_store.full.data_store_id]
+  search_engine_config {
+  }
+}
+
+resource "google_discovery_engine_data_connector" "connector1" {
+  location                     = "global"
+  collection_id                = "%{connector1_collection_id}"
+  collection_display_name      = "Example Connector 1"
+  data_source                  = "onedrive_federated_search"
+  params = {
+    auth_type                  = "OAUTH"
+    client_id                  = "client_id_1"
+    client_secret              = "client_secret_1"
+    tenant_id                  = "tenant_id_1"
+  }
+  refresh_interval             = "86400s"
+  entities {
+    entity_name                = "file"
+    params = jsonencode({
+      "custom_id" : "123"
+    })
+  }
+  static_ip_enabled            = false
+  incremental_refresh_interval = "21600s"
+  connector_modes              = ["FEDERATED"]
+  auto_run_disabled            = true
+  incremental_sync_disabled    = true
+}
+
+resource "google_discovery_engine_data_connector" "connector2" {
+  location                     = "global"
+  collection_id                = "%{connector2_collection_id}"
+  collection_display_name      = "Example Connector 2"
+  data_source                  = "onedrive_federated_search"
+  params = {
+    auth_type                  = "OAUTH"
+    client_id                  = "client_id_2"
+    client_secret              = "client_secret_2"
+    tenant_id                  = "tenant_id_2"
+  }
+  refresh_interval             = "86400s"
+  entities {
+    entity_name                = "file"
+    params = jsonencode({
+      "custom_id" : "456"
+    })
+  }
+  static_ip_enabled            = false
+  incremental_refresh_interval = "21600s"
+  connector_modes              = ["FEDERATED"]
+  auto_run_disabled            = true
+  incremental_sync_disabled    = true
+}
+
+resource "google_discovery_engine_assistant" "full" {
+  location                      = "global"
+  collection_id                 = "default_collection"
+  engine_id                     = google_discovery_engine_search_engine.full.engine_id
+  assistant_id                  = "default_assistant"
+  display_name                  = "Full Assistant"
+  description                   = "Assistant Description"
+  generation_config {
+    default_model_id            = "gemini-2.5-pro"
+    allowed_model_ids           = ["gemini-2.5-pro"]
+    system_instruction {
+      additional_system_instruction = "foobar"
+    }
+    default_language            = "en"
+  }
+  enabled_tools {
+    data_connector              = google_discovery_engine_data_connector.connector2.name
+    tool_info {
+      tool_name                 = "update_issue"
+      tool_display_name         = "Update Issue"
+    }
+  }
+  web_grounding_type            = "WEB_GROUNDING_TYPE_GOOGLE_SEARCH"
+}
+`, context)
+}
+
+func testAccDiscoveryEngineAssistant_discoveryengineAssistantFullUnsetFirstExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_data_store" "full" {
+  location                      = "global"
+  data_store_id                 = "%{data_store_id}"
+  display_name                  = "tf-test-structured-datastore"
+  industry_vertical             = "GENERIC"
+  content_config                = "NO_CONTENT"
+  solution_types                = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search   = false
+}
+
+resource "google_discovery_engine_search_engine" "full" {
+  location                      = "global"
+  collection_id                 = "default_collection"
+  engine_id                     = "%{engine_id}"
+  display_name                  = "Example Display Name"
+  data_store_ids                = [google_discovery_engine_data_store.full.data_store_id]
+  search_engine_config {
+  }
+}
+
+resource "google_discovery_engine_data_connector" "connector1" {
+  location                     = "global"
+  collection_id                = "%{connector1_collection_id}"
+  collection_display_name      = "Example Connector 1"
+  data_source                  = "onedrive_federated_search"
+  params = {
+    auth_type                  = "OAUTH"
+    client_id                  = "client_id_1"
+    client_secret              = "client_secret_1"
+    tenant_id                  = "tenant_id_1"
+  }
+  refresh_interval             = "86400s"
+  entities {
+    entity_name                = "file"
+    params = jsonencode({
+      "custom_id" : "123"
+    })
+  }
+  static_ip_enabled            = false
+  incremental_refresh_interval = "21600s"
+  connector_modes              = ["FEDERATED"]
+  auto_run_disabled            = true
+  incremental_sync_disabled    = true
+}
+
+resource "google_discovery_engine_data_connector" "connector2" {
+  location                     = "global"
+  collection_id                = "%{connector2_collection_id}"
+  collection_display_name      = "Example Connector 2"
+  data_source                  = "onedrive_federated_search"
+  params = {
+    auth_type                  = "OAUTH"
+    client_id                  = "client_id_2"
+    client_secret              = "client_secret_2"
+    tenant_id                  = "tenant_id_2"
+  }
+  refresh_interval             = "86400s"
+  entities {
+    entity_name                = "file"
+    params = jsonencode({
+      "custom_id" : "456"
+    })
+  }
+  static_ip_enabled            = false
+  incremental_refresh_interval = "21600s"
+  connector_modes              = ["FEDERATED"]
+  auto_run_disabled            = true
+  incremental_sync_disabled    = true
+}
+
+resource "google_discovery_engine_assistant" "full" {
+  location                      = "global"
+  collection_id                 = "default_collection"
+  engine_id                     = google_discovery_engine_search_engine.full.engine_id
+  assistant_id                  = "default_assistant"
+  display_name                  = "Full Assistant"
+  description                   = "Assistant Description"
+  generation_config {
+    system_instruction {
+      additional_system_instruction = "foobar"
+    }
+    default_language            = "en"
+  }
+  enabled_tools {
+    data_connector              = google_discovery_engine_data_connector.connector2.name
+    tool_info {
+      tool_name                 = "update_issue"
+    }
+  }
+  web_grounding_type            = "WEB_GROUNDING_TYPE_GOOGLE_SEARCH"
+}
+`, context)
+}
+
+func testAccDiscoveryEngineAssistant_discoveryengineAssistantFullUnsetSecondExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_data_store" "full" {
+  location                      = "global"
+  data_store_id                 = "%{data_store_id}"
+  display_name                  = "tf-test-structured-datastore"
+  industry_vertical             = "GENERIC"
+  content_config                = "NO_CONTENT"
+  solution_types                = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search   = false
+}
+
+resource "google_discovery_engine_search_engine" "full" {
+  location                      = "global"
+  collection_id                 = "default_collection"
+  engine_id                     = "%{engine_id}"
+  display_name                  = "Example Display Name"
+  data_store_ids                = [google_discovery_engine_data_store.full.data_store_id]
+  search_engine_config {
+  }
+}
+
+resource "google_discovery_engine_data_connector" "connector1" {
+  location                     = "global"
+  collection_id                = "%{connector1_collection_id}"
+  collection_display_name      = "Example Connector 1"
+  data_source                  = "onedrive_federated_search"
+  params = {
+    auth_type                  = "OAUTH"
+    client_id                  = "client_id_1"
+    client_secret              = "client_secret_1"
+    tenant_id                  = "tenant_id_1"
+  }
+  refresh_interval             = "86400s"
+  entities {
+    entity_name                = "file"
+    params = jsonencode({
+      "custom_id" : "123"
+    })
+  }
+  static_ip_enabled            = false
+  incremental_refresh_interval = "21600s"
+  connector_modes              = ["FEDERATED"]
+  auto_run_disabled            = true
+  incremental_sync_disabled    = true
+}
+
+resource "google_discovery_engine_data_connector" "connector2" {
+  location                     = "global"
+  collection_id                = "%{connector2_collection_id}"
+  collection_display_name      = "Example Connector 2"
+  data_source                  = "onedrive_federated_search"
+  params = {
+    auth_type                  = "OAUTH"
+    client_id                  = "client_id_2"
+    client_secret              = "client_secret_2"
+    tenant_id                  = "tenant_id_2"
+  }
+  refresh_interval             = "86400s"
+  entities {
+    entity_name                = "file"
+    params = jsonencode({
+      "custom_id" : "456"
+    })
+  }
+  static_ip_enabled            = false
+  incremental_refresh_interval = "21600s"
+  connector_modes              = ["FEDERATED"]
+  auto_run_disabled            = true
+  incremental_sync_disabled    = true
+}
+
+resource "google_discovery_engine_assistant" "full" {
+  location                      = "global"
+  collection_id                 = "default_collection"
+  engine_id                     = google_discovery_engine_search_engine.full.engine_id
+  assistant_id                  = "default_assistant"
+  display_name                  = "Full Assistant"
+  description                   = "Assistant Description"
+  generation_config {
+    system_instruction {
+      additional_system_instruction = "foobar"
+    }
+    default_language            = "en"
+  }
+  enabled_tools {
+    data_connector              = google_discovery_engine_data_connector.connector2.name
+    tool_info {
+      tool_display_name         = "Update Issue"
+    }
+  }
+  web_grounding_type            = "WEB_GROUNDING_TYPE_GOOGLE_SEARCH"
+}
+`, context)
+}
+
+func testAccDiscoveryEngineAssistant_discoveryengineAssistantFullUnsetToolInfoExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_data_store" "full" {
+  location                      = "global"
+  data_store_id                 = "%{data_store_id}"
+  display_name                  = "tf-test-structured-datastore"
+  industry_vertical             = "GENERIC"
+  content_config                = "NO_CONTENT"
+  solution_types                = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search   = false
+}
+
+resource "google_discovery_engine_search_engine" "full" {
+  location                      = "global"
+  collection_id                 = "default_collection"
+  engine_id                     = "%{engine_id}"
+  display_name                  = "Example Display Name"
+  data_store_ids                = [google_discovery_engine_data_store.full.data_store_id]
+  search_engine_config {
+  }
+}
+
+resource "google_discovery_engine_data_connector" "connector1" {
+  location                     = "global"
+  collection_id                = "%{connector1_collection_id}"
+  collection_display_name      = "Example Connector 1"
+  data_source                  = "onedrive_federated_search"
+  params = {
+    auth_type                  = "OAUTH"
+    client_id                  = "client_id_1"
+    client_secret              = "client_secret_1"
+    tenant_id                  = "tenant_id_1"
+  }
+  refresh_interval             = "86400s"
+  entities {
+    entity_name                = "file"
+    params = jsonencode({
+      "custom_id" : "123"
+    })
+  }
+  static_ip_enabled            = false
+  incremental_refresh_interval = "21600s"
+  connector_modes              = ["FEDERATED"]
+  auto_run_disabled            = true
+  incremental_sync_disabled    = true
+}
+
+resource "google_discovery_engine_data_connector" "connector2" {
+  location                     = "global"
+  collection_id                = "%{connector2_collection_id}"
+  collection_display_name      = "Example Connector 2"
+  data_source                  = "onedrive_federated_search"
+  params = {
+    auth_type                  = "OAUTH"
+    client_id                  = "client_id_2"
+    client_secret              = "client_secret_2"
+    tenant_id                  = "tenant_id_2"
+  }
+  refresh_interval             = "86400s"
+  entities {
+    entity_name                = "file"
+    params = jsonencode({
+      "custom_id" : "456"
+    })
+  }
+  static_ip_enabled            = false
+  incremental_refresh_interval = "21600s"
+  connector_modes              = ["FEDERATED"]
+  auto_run_disabled            = true
+  incremental_sync_disabled    = true
+}
+
+resource "google_discovery_engine_assistant" "full" {
+  location                      = "global"
+  collection_id                 = "default_collection"
+  engine_id                     = google_discovery_engine_search_engine.full.engine_id
+  assistant_id                  = "default_assistant"
+  display_name                  = "Full Assistant"
+  description                   = "Assistant Description"
+  generation_config {
+    system_instruction {
+      additional_system_instruction = "foobar"
+    }
+    default_language            = "en"
+  }
+  enabled_tools {
+    data_connector              = google_discovery_engine_data_connector.connector2.name
+  }
+  web_grounding_type            = "WEB_GROUNDING_TYPE_GOOGLE_SEARCH"
+}
+`, context)
+}
+
+func testAccDiscoveryEngineAssistant_discoveryengineAssistantFullUnsetEnabledToolsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_data_store" "full" {
+  location                      = "global"
+  data_store_id                 = "%{data_store_id}"
+  display_name                  = "tf-test-structured-datastore"
+  industry_vertical             = "GENERIC"
+  content_config                = "NO_CONTENT"
+  solution_types                = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search   = false
+}
+
+resource "google_discovery_engine_search_engine" "full" {
+  location                      = "global"
+  collection_id                 = "default_collection"
+  engine_id                     = "%{engine_id}"
+  display_name                  = "Example Display Name"
+  data_store_ids                = [google_discovery_engine_data_store.full.data_store_id]
+  search_engine_config {
+  }
+}
+
+resource "google_discovery_engine_data_connector" "connector1" {
+  location                     = "global"
+  collection_id                = "%{connector1_collection_id}"
+  collection_display_name      = "Example Connector 1"
+  data_source                  = "onedrive_federated_search"
+  params = {
+    auth_type                  = "OAUTH"
+    client_id                  = "client_id_1"
+    client_secret              = "client_secret_1"
+    tenant_id                  = "tenant_id_1"
+  }
+  refresh_interval             = "86400s"
+  entities {
+    entity_name                = "file"
+    params = jsonencode({
+      "custom_id" : "123"
+    })
+  }
+  static_ip_enabled            = false
+  incremental_refresh_interval = "21600s"
+  connector_modes              = ["FEDERATED"]
+  auto_run_disabled            = true
+  incremental_sync_disabled    = true
+}
+
+resource "google_discovery_engine_data_connector" "connector2" {
+  location                     = "global"
+  collection_id                = "%{connector2_collection_id}"
+  collection_display_name      = "Example Connector 2"
+  data_source                  = "onedrive_federated_search"
+  params = {
+    auth_type                  = "OAUTH"
+    client_id                  = "client_id_2"
+    client_secret              = "client_secret_2"
+    tenant_id                  = "tenant_id_2"
+  }
+  refresh_interval             = "86400s"
+  entities {
+    entity_name                = "file"
+    params = jsonencode({
+      "custom_id" : "456"
+    })
+  }
+  static_ip_enabled            = false
+  incremental_refresh_interval = "21600s"
+  connector_modes              = ["FEDERATED"]
+  auto_run_disabled            = true
+  incremental_sync_disabled    = true
+}
+
+resource "google_discovery_engine_assistant" "full" {
+  location                      = "global"
+  collection_id                 = "default_collection"
+  engine_id                     = google_discovery_engine_search_engine.full.engine_id
+  assistant_id                  = "default_assistant"
+  display_name                  = "Full Assistant"
+  description                   = "Assistant Description"
+  generation_config {
+    system_instruction {
+      additional_system_instruction = "foobar"
+    }
+    default_language            = "en"
+  }
+  web_grounding_type            = "WEB_GROUNDING_TYPE_GOOGLE_SEARCH"
+}
+`, context)
+}
+
 func testAccCheckDiscoveryEngineAssistantDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -150,12 +875,19 @@ func testAccCheckDiscoveryEngineAssistantDestroyProducer(t *testing.T) func(s *t
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(discoveryengine.Product, config)+"projects/{{project}}/locations/{{location}}/collections/{{collection_id}}/engines/{{engine_id}}/assistants/{{assistant_id}}")
+			baseUrl := transport_tpg.BaseUrl(discoveryengine.Product, config)
+			if strings.Contains(baseUrl, "{{location}}") {
+				regionalVal, err := tpgresource.ReplaceVarsForTest(config, rs, "{{location}}")
+				if err != nil {
+					return err
+				}
+				if regionalVal == "" {
+					return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", baseUrl)
+				}
+			}
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, baseUrl+"projects/{{project}}/locations/{{location}}/collections/{{collection_id}}/engines/{{engine_id}}/assistants/{{assistant_id}}")
 			if err != nil {
 				return err
-			}
-			if strings.Contains(url, "{{location}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 			}
 
 			billingProject := ""
