@@ -64,6 +64,68 @@ func sha256DiffSuppress(_, old, new string, _ *schema.ResourceData) bool {
 	return hex.EncodeToString(sha256.New().Sum([]byte(old))) == new
 }
 
+// SslCertificatePrivateKeyDiffSuppress suppresses diffs on private_key and
+// self_managed.0.private_key when old matches new via sha256DiffSuppress or
+// when migrating in place between top-level private_key and
+// self_managed.0.private_key with the same private key value.
+func SslCertificatePrivateKeyDiffSuppress(k, old, new string, d *schema.ResourceData) bool {
+	if sha256DiffSuppress(k, old, new, d) {
+		return true
+	}
+	if d == nil {
+		return false
+	}
+
+	var otherKey string
+	switch k {
+	case "private_key":
+		otherKey = "self_managed.0.private_key"
+	case "self_managed.0.private_key":
+		otherKey = "private_key"
+	default:
+		return false
+	}
+
+	otherOldRaw, otherNewRaw := d.GetChange(otherKey)
+	otherOld, _ := otherOldRaw.(string)
+	otherNew, _ := otherNewRaw.(string)
+
+	// Migrating away from this field while setting the counterpart field in
+	// config to the same key.
+	if old != "" && new == "" && otherNew != "" {
+		return old == otherNew || sha256DiffSuppress(k, old, otherNew, d)
+	}
+
+	// Migrating onto this field while the counterpart field in state holds
+	// the same key.
+	if old == "" && new != "" && otherOld != "" {
+		return otherOld == new || sha256DiffSuppress(k, otherOld, new, d)
+	}
+
+	return false
+}
+
+// SslCertificateSelfManagedDiffSuppress suppresses diffs on self_managed when
+// the block is omitted from configuration (for example, when legacy top-level
+// certificate/private_key fields are used instead), because the Compute API
+// always returns selfManaged alongside top-level certificate on GET.
+func SslCertificateSelfManagedDiffSuppress(_, _, _ string, d *schema.ResourceData) bool {
+	if d == nil {
+		return false
+	}
+	rawCfg := d.GetRawConfig()
+	if rawCfg.IsNull() || !rawCfg.Type().IsObjectType() {
+		return false
+	}
+	sm := rawCfg.GetAttr("self_managed")
+	if sm.IsNull() {
+		return true
+	}
+	return sm.IsKnown() && sm.LengthInt() == 0
+}
+
+const ComputeRegionSslCertificateApiVersion = "2026-11-01"
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -318,7 +380,7 @@ func resourceComputeRegionSslCertificateCreate(d *schema.ResourceData, meta inte
 		obj["region"] = regionProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/sslCertificates")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/sslCertificates")
 	if err != nil {
 		return err
 	}
@@ -339,14 +401,15 @@ func resourceComputeRegionSslCertificateCreate(d *schema.ResourceData, meta inte
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutCreate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutCreate),
+		Headers:    headers,
+		ApiVersion: ComputeRegionSslCertificateApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating RegionSslCertificate: %s", err)
@@ -402,7 +465,7 @@ func resourceComputeRegionSslCertificateRead(d *schema.ResourceData, meta interf
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/sslCertificates/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/sslCertificates/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -422,12 +485,13 @@ func resourceComputeRegionSslCertificateRead(d *schema.ResourceData, meta interf
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Headers:   headers,
+		Config:     config,
+		Method:     "GET",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Headers:    headers,
+		ApiVersion: ComputeRegionSslCertificateApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputeRegionSslCertificate %q", d.Id()))
@@ -510,7 +574,7 @@ func resourceComputeRegionSslCertificateDelete(d *schema.ResourceData, meta inte
 		return fmt.Errorf("Error fetching project for RegionSslCertificate: %s", err)
 	}
 	billingProject = project
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/sslCertificates/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/sslCertificates/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -526,14 +590,15 @@ func resourceComputeRegionSslCertificateDelete(d *schema.ResourceData, meta inte
 
 	log.Printf("[DEBUG] Deleting RegionSslCertificate %q", d.Id())
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "DELETE",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutDelete),
-		Headers:   headers,
+		Config:     config,
+		Method:     "DELETE",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutDelete),
+		Headers:    headers,
+		ApiVersion: ComputeRegionSslCertificateApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "RegionSslCertificate")
