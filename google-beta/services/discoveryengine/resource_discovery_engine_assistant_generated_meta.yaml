@@ -11,6 +11,7 @@ fields:
       provider_only: true
     - field: collection_id
       provider_only: true
+    - api_field: createTime
     - api_field: customerPolicy.bannedPhrases.ignoreDiacritics
     - api_field: customerPolicy.bannedPhrases.matchType
     - api_field: customerPolicy.bannedPhrases.phrase
@@ -21,13 +22,22 @@ fields:
     - api_field: defaultWebGroundingToggleOff
     - api_field: description
     - api_field: displayName
+    - api_field: enabledTools.key
+      field: enabled_tools.data_connector
+    - api_field: enabledTools.value.toolInfo.toolDisplayName
+      field: enabled_tools.tool_info.tool_display_name
+    - api_field: enabledTools.value.toolInfo.toolName
+      field: enabled_tools.tool_info.tool_name
     - field: engine_id
       provider_only: true
+    - api_field: generationConfig.allowedModelIds
     - api_field: generationConfig.defaultLanguage
+    - api_field: generationConfig.defaultModelId
     - api_field: generationConfig.systemInstruction.additionalSystemInstruction
     - field: location
       provider_only: true
     - api_field: name
+    - api_field: updateTime
     - api_field: webGroundingType
     - field: deletion_policy
       provider_only: true
