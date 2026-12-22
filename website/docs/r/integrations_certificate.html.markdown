@@ -50,8 +50,8 @@ resource "google_integrations_certificate" "example" {
   display_name = "test-certificate"
 
   raw_certificate {
-    ssl_certificate       = file("test-fixtures/cert.pem")
-    encrypted_private_key = file("test-fixtures/private-key.pem")
+    ssl_certificate       = file("/path/to/cert.pem")
+    encrypted_private_key = file("/path/to/private-key.pem")
   }
 }
 ```
@@ -72,8 +72,8 @@ resource "google_integrations_certificate" "example" {
   certificate_status = "EXPIRED"
 
   raw_certificate {
-    ssl_certificate       = file("test-fixtures/cert-2.pem")
-    encrypted_private_key = file("test-fixtures/private-key-2.pem")
+    ssl_certificate       = file("/path/to/cert-2.pem")
+    encrypted_private_key = file("/path/to/private-key-2.pem")
     passphrase            = "tf-test-passphrase-1"
   }
 }
