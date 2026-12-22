@@ -35,6 +35,7 @@ func TestAccDeveloperConnectConnection_developerConnectConnectionGithubUpdate(t 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDeveloperConnectConnectionDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccDeveloperConnectConnection_Github(context),
@@ -109,6 +110,7 @@ func TestAccDeveloperConnectConnection_developerConnectConnectionGithubEnterpris
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDeveloperConnectConnectionDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccDeveloperConnectConnection_GithubEnterprise(context),
@@ -181,6 +183,7 @@ func TestAccDeveloperConnectConnection_GhePrivConnection(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDeveloperConnectConnectionDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccDeveloperConnectConnection_GhePrivConnection(context),
@@ -231,6 +234,7 @@ func TestAccDeveloperConnectConnection_developerConnectConnectionGitlabUpdate(t 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDeveloperConnectConnectionDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccDeveloperConnectConnection_Gitlab(context),
@@ -312,6 +316,7 @@ func TestAccDeveloperConnectConnection_GlePrivConnection(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDeveloperConnectConnectionDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccDeveloperConnectConnection_GlePrivConnection(context),
@@ -369,6 +374,7 @@ func TestAccDeveloperConnectConnection_developerConnectConnectionGitlabEnterpris
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDeveloperConnectConnectionDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccDeveloperConnectConnection_GitlabEnterprise(context),
@@ -454,6 +460,7 @@ func TestAccDeveloperConnectConnection_developerConnectConnectionBitbucketCloudU
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDeveloperConnectConnectionDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccDeveloperConnectConnection_BitbucketCloud(context),
@@ -544,6 +551,7 @@ func TestAccDeveloperConnectConnection_developerConnectConnectionBitbucketDataCe
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDeveloperConnectConnectionDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccDeveloperConnectConnection_BitbucketDataCenter(context),
@@ -634,6 +642,7 @@ func TestAccDeveloperConnectConnection_BbdcPrivConnection(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDeveloperConnectConnectionDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccDeveloperConnectConnection_BbdcPrivConnection(context),
@@ -689,6 +698,7 @@ func TestAccDeveloperConnectConnection_developerConnectConnectionHttpBasicConfig
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDeveloperConnectConnectionDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccDeveloperConnectConnection_HttpBasicConfig(context),
@@ -765,6 +775,7 @@ func TestAccDeveloperConnectConnection_developerConnectConnectionHttpBearerConfi
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDeveloperConnectConnectionDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccDeveloperConnectConnection_HttpBearerConfig(context),
@@ -837,6 +848,7 @@ func TestAccDeveloperConnectConnection_HttpConfigPrivConnection(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDeveloperConnectConnectionDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccDeveloperConnectConnection_HttpConfigPrivConnection(context),

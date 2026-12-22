@@ -53,6 +53,38 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+// Switching an occurrence between attestation and build requires replacing it.
+func containerAnalysisOccurrenceKindCustomizeDiff(_ context.Context, diff *schema.ResourceDiff, _ interface{}) error {
+	if diff.Id() == "" {
+		return nil
+	}
+	kinds := []string{"attestation", "build"}
+	var oldKind, newKind string
+	unknownKind := false
+	for _, kind := range kinds {
+		if !diff.NewValueKnown(kind) {
+			unknownKind = true
+		}
+		oldVal, newVal := diff.GetChange(kind)
+		if !tpgresource.IsEmptyValue(reflect.ValueOf(oldVal)) {
+			oldKind = kind
+		}
+		if !tpgresource.IsEmptyValue(reflect.ValueOf(newVal)) {
+			newKind = kind
+		}
+	}
+	if unknownKind || (oldKind != "" && oldKind != newKind) {
+		for _, kind := range kinds {
+			if diff.HasChange(kind) {
+				if err := diff.ForceNew(kind); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
+}
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -111,6 +143,7 @@ func ResourceContainerAnalysisOccurrence() *schema.Resource {
 		},
 
 		CustomizeDiff: customdiff.All(
+			containerAnalysisOccurrenceKindCustomizeDiff,
 			tpgresource.DefaultProviderProject,
 			tpgresource.DefaultProviderDeletionPolicy("DELETE"),
 		),
@@ -135,9 +168,25 @@ func ResourceContainerAnalysisOccurrence() *schema.Resource {
 		},
 
 		Schema: map[string]*schema.Schema{
+			"note_name": {
+				Type:     schema.TypeString,
+				Required: true,
+				ForceNew: true,
+				Description: `The analysis note associated with this occurrence, in the form of
+projects/[PROJECT]/notes/[NOTE_ID]. This field can be used as a
+filter in list requests.`,
+			},
+			"resource_uri": {
+				Type:     schema.TypeString,
+				Required: true,
+				ForceNew: true,
+				Description: `Required. Immutable. A URI that represents the resource for which
+the occurrence applies. For example,
+https://gcr.io/project/image@sha256:123abc for a Docker image.`,
+			},
 			"attestation": {
 				Type:     schema.TypeList,
-				Required: true,
+				Optional: true,
 				Description: `Occurrence that represents a single "attestation". The authenticity
 of an attestation can be verified using the attached signature.
 If the verifier trusts the public key of the signer, then verifying
@@ -168,22 +217,233 @@ details on signature structure and verification.`,
 						},
 					},
 				},
+				ExactlyOneOf: []string{"attestation", "build"},
 			},
-			"note_name": {
-				Type:     schema.TypeString,
-				Required: true,
-				ForceNew: true,
-				Description: `The analysis note associated with this occurrence, in the form of
-projects/[PROJECT]/notes/[NOTE_ID]. This field can be used as a
-filter in list requests.`,
-			},
-			"resource_uri": {
-				Type:     schema.TypeString,
-				Required: true,
-				ForceNew: true,
-				Description: `Required. Immutable. A URI that represents the resource for which
-the occurrence applies. For example,
-https://gcr.io/project/image@sha256:123abc for a Docker image.`,
+			"build": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `Verifiable build provenance for the occurrence.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"intoto_statement": {
+							Type:        schema.TypeList,
+							Required:    true,
+							Description: `In-toto Statement conforming to the in-toto attestation specification.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"predicate_type": {
+										Type:         schema.TypeString,
+										Optional:     true,
+										Description:  `The type identifier of the predicate, such as SLSA provenance.`,
+										AtLeastOneOf: []string{"build.0.intoto_statement.0.predicate_type", "build.0.intoto_statement.0.slsa_provenance", "build.0.intoto_statement.0.subject", "build.0.intoto_statement.0.type"},
+									},
+									"slsa_provenance": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `The SLSA v0.1 provenance predicate.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"builder": {
+													Type:     schema.TypeList,
+													Optional: true,
+													Description: `Identifies the entity that executed the recipe, which is trusted to have
+correctly performed the operation and whose configuration is represented
+by the recipe.`,
+													MaxItems: 1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"id": {
+																Type:        schema.TypeString,
+																Required:    true,
+																Description: `URI indicating what type of build environment executed the build.`,
+															},
+														},
+													},
+													AtLeastOneOf: []string{"build.0.intoto_statement.0.slsa_provenance.0.builder", "build.0.intoto_statement.0.slsa_provenance.0.materials", "build.0.intoto_statement.0.slsa_provenance.0.metadata", "build.0.intoto_statement.0.slsa_provenance.0.recipe"},
+												},
+												"materials": {
+													Type:     schema.TypeList,
+													Optional: true,
+													Description: `The collection of artifacts that influenced the build including sources,
+dependencies, build tools, base images, and so on.`,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"digest": {
+																Type:     schema.TypeMap,
+																Optional: true,
+																Description: `A collection of cryptographic digests for the contents of this
+artifact, keyed by algorithm name (for example, 'sha256').`,
+																Elem: &schema.Schema{Type: schema.TypeString},
+															},
+															"uri": {
+																Type:        schema.TypeString,
+																Optional:    true,
+																Description: `The URI of the material artifact.`,
+															},
+														},
+													},
+													AtLeastOneOf: []string{"build.0.intoto_statement.0.slsa_provenance.0.builder", "build.0.intoto_statement.0.slsa_provenance.0.materials", "build.0.intoto_statement.0.slsa_provenance.0.metadata", "build.0.intoto_statement.0.slsa_provenance.0.recipe"},
+												},
+												"metadata": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													Description: `Other properties of the build.`,
+													MaxItems:    1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"build_finished_on": {
+																Type:        schema.TypeString,
+																Optional:    true,
+																Description: `The timestamp of when the build completed, in RFC3339 format.`,
+															},
+															"build_invocation_id": {
+																Type:     schema.TypeString,
+																Optional: true,
+																Description: `Identifies the particular build invocation, which can be useful for
+finding associated logs or other ad-hoc analysis.`,
+															},
+															"build_started_on": {
+																Type:        schema.TypeString,
+																Optional:    true,
+																Description: `The timestamp of when the build started, in RFC3339 format.`,
+															},
+															"completeness": {
+																Type:     schema.TypeList,
+																Optional: true,
+																Description: `Indicates that the builder claims certain fields in this message to be
+complete.`,
+																MaxItems: 1,
+																Elem: &schema.Resource{
+																	Schema: map[string]*schema.Schema{
+																		"arguments": {
+																			Type:     schema.TypeBool,
+																			Optional: true,
+																			Description: `If true, the builder claims that 'recipe.arguments' is complete,
+meaning that all external inputs are properly captured in the
+provenance.`,
+																		},
+																		"environment": {
+																			Type:        schema.TypeBool,
+																			Optional:    true,
+																			Description: `If true, the builder claims that 'recipe.environment' is complete.`,
+																		},
+																		"materials": {
+																			Type:     schema.TypeBool,
+																			Optional: true,
+																			Description: `If true, the builder claims that 'materials' are complete, usually
+through some controls to prevent network access. Sometimes called
+"hermetic".`,
+																		},
+																	},
+																},
+															},
+															"reproducible": {
+																Type:     schema.TypeBool,
+																Optional: true,
+																Description: `If true, the builder claims that running the recipe on materials will
+produce bit-for-bit identical output.`,
+															},
+														},
+													},
+													AtLeastOneOf: []string{"build.0.intoto_statement.0.slsa_provenance.0.builder", "build.0.intoto_statement.0.slsa_provenance.0.materials", "build.0.intoto_statement.0.slsa_provenance.0.metadata", "build.0.intoto_statement.0.slsa_provenance.0.recipe"},
+												},
+												"recipe": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													Description: `Identifies the configuration used for the build.`,
+													MaxItems:    1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"arguments": {
+																Type:         schema.TypeString,
+																Optional:     true,
+																ValidateFunc: validation.StringIsJSON,
+																StateFunc:    func(v interface{}) string { s, _ := structure.NormalizeJsonString(v); return s },
+																Description: `Collection of all external inputs that influenced the build on top of
+'recipe.defined_in_material' and 'recipe.entry_point', encoded as a JSON
+string representing a protobuf 'Any' message (must include a valid
+'@type' field).`,
+																AtLeastOneOf: []string{"build.0.intoto_statement.0.slsa_provenance.0.recipe.0.arguments", "build.0.intoto_statement.0.slsa_provenance.0.recipe.0.defined_in_material", "build.0.intoto_statement.0.slsa_provenance.0.recipe.0.entry_point", "build.0.intoto_statement.0.slsa_provenance.0.recipe.0.environment", "build.0.intoto_statement.0.slsa_provenance.0.recipe.0.type"},
+															},
+															"defined_in_material": {
+																Type:     schema.TypeInt,
+																Optional: true,
+																Description: `Index in 'materials' containing the recipe steps that are not implied by
+'recipe.type'. For example, if the recipe type were "make", then this
+would point to the source containing the Makefile, not the 'make'
+program itself. Set to '-1' if the recipe does not come from a material,
+as zero is the default unset value for this field.`,
+																AtLeastOneOf: []string{"build.0.intoto_statement.0.slsa_provenance.0.recipe.0.arguments", "build.0.intoto_statement.0.slsa_provenance.0.recipe.0.defined_in_material", "build.0.intoto_statement.0.slsa_provenance.0.recipe.0.entry_point", "build.0.intoto_statement.0.slsa_provenance.0.recipe.0.environment", "build.0.intoto_statement.0.slsa_provenance.0.recipe.0.type"},
+															},
+															"entry_point": {
+																Type:     schema.TypeString,
+																Optional: true,
+																Description: `String identifying which build invocation to run within
+'defined_in_material'.`,
+																AtLeastOneOf: []string{"build.0.intoto_statement.0.slsa_provenance.0.recipe.0.arguments", "build.0.intoto_statement.0.slsa_provenance.0.recipe.0.defined_in_material", "build.0.intoto_statement.0.slsa_provenance.0.recipe.0.entry_point", "build.0.intoto_statement.0.slsa_provenance.0.recipe.0.environment", "build.0.intoto_statement.0.slsa_provenance.0.recipe.0.type"},
+															},
+															"environment": {
+																Type:         schema.TypeString,
+																Optional:     true,
+																ValidateFunc: validation.StringIsJSON,
+																StateFunc:    func(v interface{}) string { s, _ := structure.NormalizeJsonString(v); return s },
+																Description: `Any other builder-controlled inputs necessary for correctly evaluating
+the recipe, encoded as a JSON string representing a protobuf 'Any'
+message (must include a valid '@type' field).`,
+																AtLeastOneOf: []string{"build.0.intoto_statement.0.slsa_provenance.0.recipe.0.arguments", "build.0.intoto_statement.0.slsa_provenance.0.recipe.0.defined_in_material", "build.0.intoto_statement.0.slsa_provenance.0.recipe.0.entry_point", "build.0.intoto_statement.0.slsa_provenance.0.recipe.0.environment", "build.0.intoto_statement.0.slsa_provenance.0.recipe.0.type"},
+															},
+															"type": {
+																Type:     schema.TypeString,
+																Optional: true,
+																Description: `URI indicating what type of recipe was performed. It determines the
+meaning of 'entry_point', 'arguments', 'environment', and 'materials'.`,
+																AtLeastOneOf: []string{"build.0.intoto_statement.0.slsa_provenance.0.recipe.0.arguments", "build.0.intoto_statement.0.slsa_provenance.0.recipe.0.defined_in_material", "build.0.intoto_statement.0.slsa_provenance.0.recipe.0.entry_point", "build.0.intoto_statement.0.slsa_provenance.0.recipe.0.environment", "build.0.intoto_statement.0.slsa_provenance.0.recipe.0.type"},
+															},
+														},
+													},
+													AtLeastOneOf: []string{"build.0.intoto_statement.0.slsa_provenance.0.builder", "build.0.intoto_statement.0.slsa_provenance.0.materials", "build.0.intoto_statement.0.slsa_provenance.0.metadata", "build.0.intoto_statement.0.slsa_provenance.0.recipe"},
+												},
+											},
+										},
+										AtLeastOneOf: []string{"build.0.intoto_statement.0.predicate_type", "build.0.intoto_statement.0.slsa_provenance", "build.0.intoto_statement.0.subject", "build.0.intoto_statement.0.type"},
+									},
+									"subject": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `The set of software artifacts that the statement applies to.`,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"digest": {
+													Type:     schema.TypeMap,
+													Optional: true,
+													Description: `A collection of cryptographic digests for the contents of this artifact,
+keyed by algorithm name (for example, 'sha256').`,
+													Elem: &schema.Schema{Type: schema.TypeString},
+												},
+												"name": {
+													Type:        schema.TypeString,
+													Optional:    true,
+													Description: `Name of the subject artifact.`,
+												},
+											},
+										},
+										AtLeastOneOf: []string{"build.0.intoto_statement.0.predicate_type", "build.0.intoto_statement.0.slsa_provenance", "build.0.intoto_statement.0.subject", "build.0.intoto_statement.0.type"},
+									},
+									"type": {
+										Type:         schema.TypeString,
+										Optional:     true,
+										Description:  `The type identifier of the in-toto statement.`,
+										AtLeastOneOf: []string{"build.0.intoto_statement.0.predicate_type", "build.0.intoto_statement.0.slsa_provenance", "build.0.intoto_statement.0.subject", "build.0.intoto_statement.0.type"},
+									},
+								},
+							},
+						},
+					},
+				},
+				ExactlyOneOf: []string{"attestation", "build"},
 			},
 			"remediation": {
 				Type:        schema.TypeString,
@@ -300,6 +560,12 @@ func resourceContainerAnalysisOccurrenceCreate(d *schema.ResourceData, meta inte
 	} else if v, ok := d.GetOkExists("attestation"); !tpgresource.IsEmptyValue(reflect.ValueOf(attestationProp)) && (ok || !reflect.DeepEqual(v, attestationProp)) {
 		obj["attestation"] = attestationProp
 	}
+	buildProp, err := expandContainerAnalysisOccurrenceBuild(d.Get("build"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("build"); !tpgresource.IsEmptyValue(reflect.ValueOf(buildProp)) && (ok || !reflect.DeepEqual(v, buildProp)) {
+		obj["build"] = buildProp
+	}
 
 	obj, err = resourceContainerAnalysisOccurrenceEncoder(d, meta, obj)
 	if err != nil {
@@ -333,6 +599,11 @@ func resourceContainerAnalysisOccurrenceCreate(d *schema.ResourceData, meta inte
 	}
 
 	headers := make(http.Header)
+	// Only v1 returns the in-toto statement. Imports start without a kind, so
+	// use v1 until we know this is an attestation.
+	if _, hasAttestation := d.GetOk("attestation"); !hasAttestation {
+		url = strings.Replace(url, "/v1beta1/", "/v1/", 1)
+	}
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
 		Config:    config,
 		Method:    "POST",
@@ -407,6 +678,11 @@ func resourceContainerAnalysisOccurrenceRead(d *schema.ResourceData, meta interf
 	}
 
 	headers := make(http.Header)
+	// Only v1 returns the in-toto statement. Imports start without a kind, so
+	// use v1 until we know this is an attestation.
+	if _, hasAttestation := d.GetOk("attestation"); !hasAttestation {
+		url = strings.Replace(url, "/v1beta1/", "/v1/", 1)
+	}
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
 		Config:    config,
 		Method:    "GET",
@@ -532,6 +808,12 @@ func resourceContainerAnalysisOccurrenceUpdate(d *schema.ResourceData, meta inte
 	} else if v, ok := d.GetOkExists("attestation"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, attestationProp)) {
 		obj["attestation"] = attestationProp
 	}
+	buildProp, err := expandContainerAnalysisOccurrenceBuild(d.Get("build"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("build"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, buildProp)) {
+		obj["build"] = buildProp
+	}
 
 	obj, err = resourceContainerAnalysisOccurrenceUpdateEncoder(d, meta, obj)
 	if err != nil {
@@ -561,11 +843,21 @@ func resourceContainerAnalysisOccurrenceUpdate(d *schema.ResourceData, meta inte
 	if d.HasChange("attestation") {
 		updateMask = append(updateMask, "attestation")
 	}
+
+	if d.HasChange("build") {
+		updateMask = append(updateMask, "build")
+	}
 	// updateMask is a URL parameter but not present in the schema, so ReplaceVars
 	// won't set it
 	url, err = transport_tpg.AddQueryParams(url, map[string]string{"updateMask": strings.Join(updateMask, ",")})
 	if err != nil {
 		return err
+	}
+
+	// Only v1 returns the in-toto statement. Imports start without a kind, so
+	// use v1 until we know this is an attestation.
+	if _, hasAttestation := d.GetOk("attestation"); !hasAttestation {
+		url = strings.Replace(url, "/v1beta1/", "/v1/", 1)
 	}
 
 	// err == nil indicates that the billing_project value was found
@@ -638,6 +930,11 @@ func resourceContainerAnalysisOccurrenceDelete(d *schema.ResourceData, meta inte
 	}
 
 	headers := make(http.Header)
+	// Only v1 returns the in-toto statement. Imports start without a kind, so
+	// use v1 until we know this is an attestation.
+	if _, hasAttestation := d.GetOk("attestation"); !hasAttestation {
+		url = strings.Replace(url, "/v1beta1/", "/v1/", 1)
+	}
 
 	log.Printf("[DEBUG] Deleting Occurrence %q", d.Id())
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
@@ -756,6 +1053,266 @@ func flattenContainerAnalysisOccurrenceAttestationSignaturesPublicKeyId(v interf
 	return v
 }
 
+func flattenContainerAnalysisOccurrenceBuild(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["intoto_statement"] =
+		flattenContainerAnalysisOccurrenceBuildIntotoStatement(original["intotoStatement"], d, config)
+	return []interface{}{transformed}
+}
+func flattenContainerAnalysisOccurrenceBuildIntotoStatement(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["type"] =
+		flattenContainerAnalysisOccurrenceBuildIntotoStatementType(original["_type"], d, config)
+	transformed["predicate_type"] =
+		flattenContainerAnalysisOccurrenceBuildIntotoStatementPredicateType(original["predicateType"], d, config)
+	transformed["subject"] =
+		flattenContainerAnalysisOccurrenceBuildIntotoStatementSubject(original["subject"], d, config)
+	transformed["slsa_provenance"] =
+		flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenance(original["slsaProvenance"], d, config)
+	return []interface{}{transformed}
+}
+func flattenContainerAnalysisOccurrenceBuildIntotoStatementType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisOccurrenceBuildIntotoStatementPredicateType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisOccurrenceBuildIntotoStatementSubject(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"name":   flattenContainerAnalysisOccurrenceBuildIntotoStatementSubjectName(original["name"], d, config),
+			"digest": flattenContainerAnalysisOccurrenceBuildIntotoStatementSubjectDigest(original["digest"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenContainerAnalysisOccurrenceBuildIntotoStatementSubjectName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisOccurrenceBuildIntotoStatementSubjectDigest(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenance(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["builder"] =
+		flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceBuilder(original["builder"], d, config)
+	transformed["recipe"] =
+		flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceRecipe(original["recipe"], d, config)
+	transformed["metadata"] =
+		flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadata(original["metadata"], d, config)
+	transformed["materials"] =
+		flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMaterials(original["materials"], d, config)
+	return []interface{}{transformed}
+}
+func flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceBuilder(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["id"] =
+		flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceBuilderId(original["id"], d, config)
+	return []interface{}{transformed}
+}
+func flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceBuilderId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceRecipe(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["type"] =
+		flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceRecipeType(original["type"], d, config)
+	transformed["defined_in_material"] =
+		flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceRecipeDefinedInMaterial(original["definedInMaterial"], d, config)
+	transformed["entry_point"] =
+		flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceRecipeEntryPoint(original["entryPoint"], d, config)
+	transformed["arguments"] =
+		flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceRecipeArguments(original["arguments"], d, config)
+	transformed["environment"] =
+		flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceRecipeEnvironment(original["environment"], d, config)
+	return []interface{}{transformed}
+}
+func flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceRecipeType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceRecipeDefinedInMaterial(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceRecipeEntryPoint(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceRecipeArguments(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		log.Printf("[ERROR] failed to marshal schema to JSON: %v", err)
+	}
+	return string(b)
+}
+
+func flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceRecipeEnvironment(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		log.Printf("[ERROR] failed to marshal schema to JSON: %v", err)
+	}
+	return string(b)
+}
+
+func flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadata(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	transformed := make(map[string]interface{})
+	transformed["build_invocation_id"] =
+		flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataBuildInvocationId(original["buildInvocationId"], d, config)
+	transformed["build_started_on"] =
+		flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataBuildStartedOn(original["buildStartedOn"], d, config)
+	transformed["build_finished_on"] =
+		flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataBuildFinishedOn(original["buildFinishedOn"], d, config)
+	transformed["completeness"] =
+		flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataCompleteness(original["completeness"], d, config)
+	transformed["reproducible"] =
+		flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataReproducible(original["reproducible"], d, config)
+	return []interface{}{transformed}
+}
+func flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataBuildInvocationId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataBuildStartedOn(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataBuildFinishedOn(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataCompleteness(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	transformed := make(map[string]interface{})
+	transformed["arguments"] =
+		flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataCompletenessArguments(original["arguments"], d, config)
+	transformed["environment"] =
+		flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataCompletenessEnvironment(original["environment"], d, config)
+	transformed["materials"] =
+		flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataCompletenessMaterials(original["materials"], d, config)
+	return []interface{}{transformed}
+}
+func flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataCompletenessArguments(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataCompletenessEnvironment(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataCompletenessMaterials(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataReproducible(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMaterials(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"uri":    flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMaterialsUri(original["uri"], d, config),
+			"digest": flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMaterialsDigest(original["digest"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMaterialsUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMaterialsDigest(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandContainerAnalysisOccurrenceResourceUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -842,7 +1399,459 @@ func expandContainerAnalysisOccurrenceAttestationSignaturesPublicKeyId(v interfa
 	return v, nil
 }
 
+func expandContainerAnalysisOccurrenceBuild(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedIntotoStatement, err := expandContainerAnalysisOccurrenceBuildIntotoStatement(original["intoto_statement"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedIntotoStatement); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["intotoStatement"] = transformedIntotoStatement
+	}
+
+	return transformed, nil
+}
+
+func expandContainerAnalysisOccurrenceBuildIntotoStatement(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedType, err := expandContainerAnalysisOccurrenceBuildIntotoStatementType(original["type"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["_type"] = transformedType
+	}
+
+	transformedPredicateType, err := expandContainerAnalysisOccurrenceBuildIntotoStatementPredicateType(original["predicate_type"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPredicateType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["predicateType"] = transformedPredicateType
+	}
+
+	transformedSubject, err := expandContainerAnalysisOccurrenceBuildIntotoStatementSubject(original["subject"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSubject); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["subject"] = transformedSubject
+	}
+
+	transformedSlsaProvenance, err := expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenance(original["slsa_provenance"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSlsaProvenance); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["slsaProvenance"] = transformedSlsaProvenance
+	}
+
+	return transformed, nil
+}
+
+func expandContainerAnalysisOccurrenceBuildIntotoStatementType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisOccurrenceBuildIntotoStatementPredicateType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisOccurrenceBuildIntotoStatementSubject(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedName, err := expandContainerAnalysisOccurrenceBuildIntotoStatementSubjectName(original["name"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["name"] = transformedName
+		}
+
+		transformedDigest, err := expandContainerAnalysisOccurrenceBuildIntotoStatementSubjectDigest(original["digest"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedDigest); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["digest"] = transformedDigest
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandContainerAnalysisOccurrenceBuildIntotoStatementSubjectName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisOccurrenceBuildIntotoStatementSubjectDigest(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
+func expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenance(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedBuilder, err := expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceBuilder(original["builder"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedBuilder); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["builder"] = transformedBuilder
+	}
+
+	transformedRecipe, err := expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceRecipe(original["recipe"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRecipe); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["recipe"] = transformedRecipe
+	}
+
+	transformedMetadata, err := expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadata(original["metadata"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMetadata); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["metadata"] = transformedMetadata
+	}
+
+	transformedMaterials, err := expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMaterials(original["materials"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMaterials); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["materials"] = transformedMaterials
+	}
+
+	return transformed, nil
+}
+
+func expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceBuilder(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedId, err := expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceBuilderId(original["id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["id"] = transformedId
+	}
+
+	return transformed, nil
+}
+
+func expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceBuilderId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceRecipe(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedType, err := expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceRecipeType(original["type"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["type"] = transformedType
+	}
+
+	transformedDefinedInMaterial, err := expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceRecipeDefinedInMaterial(original["defined_in_material"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["definedInMaterial"] = transformedDefinedInMaterial
+	}
+
+	transformedEntryPoint, err := expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceRecipeEntryPoint(original["entry_point"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEntryPoint); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["entryPoint"] = transformedEntryPoint
+	}
+
+	transformedArguments, err := expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceRecipeArguments(original["arguments"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedArguments); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["arguments"] = transformedArguments
+	}
+
+	transformedEnvironment, err := expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceRecipeEnvironment(original["environment"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEnvironment); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["environment"] = transformedEnvironment
+	}
+
+	return transformed, nil
+}
+
+func expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceRecipeType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceRecipeDefinedInMaterial(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceRecipeEntryPoint(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceRecipeArguments(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	b := []byte(v.(string))
+	if len(b) == 0 {
+		return nil, nil
+	}
+	var j interface{}
+	if err := json.Unmarshal(b, &j); err != nil {
+		return nil, err
+	}
+	return j, nil
+}
+
+func expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceRecipeEnvironment(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	b := []byte(v.(string))
+	if len(b) == 0 {
+		return nil, nil
+	}
+	var j interface{}
+	if err := json.Unmarshal(b, &j); err != nil {
+		return nil, err
+	}
+	return j, nil
+}
+
+func expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadata(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedBuildInvocationId, err := expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataBuildInvocationId(original["build_invocation_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedBuildInvocationId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["buildInvocationId"] = transformedBuildInvocationId
+	}
+
+	transformedBuildStartedOn, err := expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataBuildStartedOn(original["build_started_on"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedBuildStartedOn); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["buildStartedOn"] = transformedBuildStartedOn
+	}
+
+	transformedBuildFinishedOn, err := expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataBuildFinishedOn(original["build_finished_on"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedBuildFinishedOn); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["buildFinishedOn"] = transformedBuildFinishedOn
+	}
+
+	transformedCompleteness, err := expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataCompleteness(original["completeness"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCompleteness); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["completeness"] = transformedCompleteness
+	}
+
+	transformedReproducible, err := expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataReproducible(original["reproducible"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["reproducible"] = transformedReproducible
+	}
+
+	return transformed, nil
+}
+
+func expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataBuildInvocationId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataBuildStartedOn(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataBuildFinishedOn(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataCompleteness(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedArguments, err := expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataCompletenessArguments(original["arguments"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["arguments"] = transformedArguments
+	}
+
+	transformedEnvironment, err := expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataCompletenessEnvironment(original["environment"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["environment"] = transformedEnvironment
+	}
+
+	transformedMaterials, err := expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataCompletenessMaterials(original["materials"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["materials"] = transformedMaterials
+	}
+
+	return transformed, nil
+}
+
+func expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataCompletenessArguments(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataCompletenessEnvironment(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataCompletenessMaterials(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMetadataReproducible(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMaterials(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedUri, err := expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMaterialsUri(original["uri"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedUri); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["uri"] = transformedUri
+		}
+
+		transformedDigest, err := expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMaterialsDigest(original["digest"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedDigest); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["digest"] = transformedDigest
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMaterialsUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandContainerAnalysisOccurrenceBuildIntotoStatementSlsaProvenanceMaterialsDigest(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
 func resourceContainerAnalysisOccurrenceEncoder(d *schema.ResourceData, meta interface{}, obj map[string]interface{}) (map[string]interface{}, error) {
+
+	// Non-attestation occurrences (such as build) use the v1 endpoint and payload, including partial updates.
+	if _, hasAttestation := d.GetOk("attestation"); !hasAttestation {
+		return obj, nil
+	}
+
 	// Resource object was flattened in GA API
 	if resourceuri, ok := obj["resourceUri"]; ok {
 		obj["resource"] = map[string]interface{}{
@@ -948,6 +1957,9 @@ func ResourceContainerAnalysisOccurrenceFlatten(d *schema.ResourceData, meta int
 		return fmt.Errorf("Error reading Occurrence: %s", err)
 	}
 	if err = d.Set("attestation", flattenContainerAnalysisOccurrenceAttestation(res["attestation"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Occurrence: %s", err)
+	}
+	if err = d.Set("build", flattenContainerAnalysisOccurrenceBuild(res["build"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Occurrence: %s", err)
 	}
 

@@ -10,6 +10,28 @@ fields:
     - api_field: attestation.serializedPayload
     - api_field: attestation.signatures.publicKeyId
     - api_field: attestation.signatures.signature
+    - api_field: build.intotoStatement.predicateType
+    - api_field: build.intotoStatement.slsaProvenance.builder.id
+    - api_field: build.intotoStatement.slsaProvenance.materials.digest
+    - api_field: build.intotoStatement.slsaProvenance.materials.uri
+    - api_field: build.intotoStatement.slsaProvenance.metadata.buildFinishedOn
+    - api_field: build.intotoStatement.slsaProvenance.metadata.buildInvocationId
+    - api_field: build.intotoStatement.slsaProvenance.metadata.buildStartedOn
+    - api_field: build.intotoStatement.slsaProvenance.metadata.completeness.arguments
+    - api_field: build.intotoStatement.slsaProvenance.metadata.completeness.environment
+    - api_field: build.intotoStatement.slsaProvenance.metadata.completeness.materials
+    - api_field: build.intotoStatement.slsaProvenance.metadata.reproducible
+    - api_field: build.intotoStatement.slsaProvenance.recipe.arguments
+      json: true
+    - api_field: build.intotoStatement.slsaProvenance.recipe.definedInMaterial
+    - api_field: build.intotoStatement.slsaProvenance.recipe.entryPoint
+    - api_field: build.intotoStatement.slsaProvenance.recipe.environment
+      json: true
+    - api_field: build.intotoStatement.slsaProvenance.recipe.type
+    - api_field: build.intotoStatement.subject.digest
+    - api_field: build.intotoStatement.subject.name
+    - api_field: build.intotoStatement._type
+      field: build.intoto_statement.type
     - api_field: createTime
     - api_field: kind
     - api_field: name

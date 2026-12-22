@@ -30,7 +30,7 @@ To get more information about Occurrence, see:
 
 * [API documentation](https://cloud.google.com/container-analysis/api/reference/rest/)
 * How-to Guides
-    * [Official Documentation](https://cloud.google.com/container-analysis/)
+    * [Official Documentation](https://docs.cloud.google.com/container-analysis/)
 
 
 ## Example Usage - Container Analysis Occurrence Kms
@@ -81,10 +81,10 @@ resource "google_container_analysis_occurrence" "occurrence" {
   // See "Creating Attestations" Guide for expected
   // payload and signature formats.
   attestation {
-    serialized_payload = filebase64("path/to/my/payload.json")
+    serialized_payload = filebase64("/path/to/my/payload.json")
     signatures {
       public_key_id = data.google_kms_crypto_key_version.version.id
-      serialized_payload = filebase64("path/to/my/payload.json.sig")
+      serialized_payload = filebase64("/path/to/my/payload.json.sig")
     }
   }
 }
@@ -107,8 +107,13 @@ The following arguments are supported:
   projects/[PROJECT]/notes/[NOTE_ID]. This field can be used as a
   filter in list requests.
 
+
+* `remediation` -
+  (Optional)
+  A description of actions that can be taken to remedy the note.
+
 * `attestation` -
-  (Required)
+  (Optional)
   Occurrence that represents a single "attestation". The authenticity
   of an attestation can be verified using the attached signature.
   If the verifier trusts the public key of the signer, then verifying
@@ -119,10 +124,10 @@ The following arguments are supported:
   which authority this attestation was intended to sign.
   Structure is [documented below](#nested_attestation).
 
-
-* `remediation` -
+* `build` -
   (Optional)
-  A description of actions that can be taken to remedy the note.
+  Verifiable build provenance for the occurrence.
+  Structure is [documented below](#nested_build).
 
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
@@ -176,6 +181,167 @@ The following arguments are supported:
       * `openpgp4fpr:74FAF3B861BDA0870C7B6DEF607E48D2A663AEEA`
   * RFC6920 digest-named SubjectPublicKeyInfo (digest of the DER serialization):
       * "ni:///sha-256;cD9o9Cq6LG3jD0iKXqEi_vdjJGecm_iXkbqVoScViaU"
+
+<a name="nested_build"></a>The `build` block supports:
+
+* `intoto_statement` -
+  (Required)
+  In-toto Statement conforming to the in-toto attestation specification.
+  Structure is [documented below](#nested_build_intoto_statement).
+
+
+<a name="nested_build_intoto_statement"></a>The `intoto_statement` block supports:
+
+* `type` -
+  (Optional)
+  The type identifier of the in-toto statement.
+
+* `predicate_type` -
+  (Optional)
+  The type identifier of the predicate, such as SLSA provenance.
+
+* `subject` -
+  (Optional)
+  The set of software artifacts that the statement applies to.
+  Structure is [documented below](#nested_build_intoto_statement_subject).
+
+* `slsa_provenance` -
+  (Optional)
+  The SLSA v0.1 provenance predicate.
+  Structure is [documented below](#nested_build_intoto_statement_slsa_provenance).
+
+
+<a name="nested_build_intoto_statement_subject"></a>The `subject` block supports:
+
+* `name` -
+  (Optional)
+  Name of the subject artifact.
+
+* `digest` -
+  (Optional)
+  A collection of cryptographic digests for the contents of this artifact,
+  keyed by algorithm name (for example, `sha256`).
+
+<a name="nested_build_intoto_statement_slsa_provenance"></a>The `slsa_provenance` block supports:
+
+* `builder` -
+  (Optional)
+  Identifies the entity that executed the recipe, which is trusted to have
+  correctly performed the operation and whose configuration is represented
+  by the recipe.
+  Structure is [documented below](#nested_build_intoto_statement_slsa_provenance_builder).
+
+* `recipe` -
+  (Optional)
+  Identifies the configuration used for the build.
+  Structure is [documented below](#nested_build_intoto_statement_slsa_provenance_recipe).
+
+* `metadata` -
+  (Optional)
+  Other properties of the build.
+  Structure is [documented below](#nested_build_intoto_statement_slsa_provenance_metadata).
+
+* `materials` -
+  (Optional)
+  The collection of artifacts that influenced the build including sources,
+  dependencies, build tools, base images, and so on.
+  Structure is [documented below](#nested_build_intoto_statement_slsa_provenance_materials).
+
+
+<a name="nested_build_intoto_statement_slsa_provenance_builder"></a>The `builder` block supports:
+
+* `id` -
+  (Required)
+  URI indicating what type of build environment executed the build.
+
+<a name="nested_build_intoto_statement_slsa_provenance_recipe"></a>The `recipe` block supports:
+
+* `type` -
+  (Optional)
+  URI indicating what type of recipe was performed. It determines the
+  meaning of `entry_point`, `arguments`, `environment`, and `materials`.
+
+* `defined_in_material` -
+  (Optional)
+  Index in `materials` containing the recipe steps that are not implied by
+  `recipe.type`. For example, if the recipe type were "make", then this
+  would point to the source containing the Makefile, not the `make`
+  program itself. Set to `-1` if the recipe does not come from a material,
+  as zero is the default unset value for this field.
+
+* `entry_point` -
+  (Optional)
+  String identifying which build invocation to run within
+  `defined_in_material`.
+
+* `arguments` -
+  (Optional)
+  Collection of all external inputs that influenced the build on top of
+  `recipe.defined_in_material` and `recipe.entry_point`, encoded as a JSON
+  string representing a protobuf `Any` message (must include a valid
+  `@type` field).
+
+* `environment` -
+  (Optional)
+  Any other builder-controlled inputs necessary for correctly evaluating
+  the recipe, encoded as a JSON string representing a protobuf `Any`
+  message (must include a valid `@type` field).
+
+<a name="nested_build_intoto_statement_slsa_provenance_metadata"></a>The `metadata` block supports:
+
+* `build_invocation_id` -
+  (Optional)
+  Identifies the particular build invocation, which can be useful for
+  finding associated logs or other ad-hoc analysis.
+
+* `build_started_on` -
+  (Optional)
+  The timestamp of when the build started, in RFC3339 format.
+
+* `build_finished_on` -
+  (Optional)
+  The timestamp of when the build completed, in RFC3339 format.
+
+* `completeness` -
+  (Optional)
+  Indicates that the builder claims certain fields in this message to be
+  complete.
+  Structure is [documented below](#nested_build_intoto_statement_slsa_provenance_metadata_completeness).
+
+* `reproducible` -
+  (Optional)
+  If true, the builder claims that running the recipe on materials will
+  produce bit-for-bit identical output.
+
+
+<a name="nested_build_intoto_statement_slsa_provenance_metadata_completeness"></a>The `completeness` block supports:
+
+* `arguments` -
+  (Optional)
+  If true, the builder claims that `recipe.arguments` is complete,
+  meaning that all external inputs are properly captured in the
+  provenance.
+
+* `environment` -
+  (Optional)
+  If true, the builder claims that `recipe.environment` is complete.
+
+* `materials` -
+  (Optional)
+  If true, the builder claims that `materials` are complete, usually
+  through some controls to prevent network access. Sometimes called
+  "hermetic".
+
+<a name="nested_build_intoto_statement_slsa_provenance_materials"></a>The `materials` block supports:
+
+* `uri` -
+  (Optional)
+  The URI of the material artifact.
+
+* `digest` -
+  (Optional)
+  A collection of cryptographic digests for the contents of this
+  artifact, keyed by algorithm name (for example, `sha256`).
 
 ## Attributes Reference
 
