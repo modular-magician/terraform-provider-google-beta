@@ -106,10 +106,12 @@ func ResourceColabNotebookExecution() *schema.Resource {
 
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(20 * time.Minute),
+			Update: schema.DefaultTimeout(20 * time.Minute),
 			Delete: schema.DefaultTimeout(20 * time.Minute),
 		},
 
 		CustomizeDiff: customdiff.All(
+			tpgresource.SetLabelsDiffWithoutAttributionLabel,
 			tpgresource.DefaultProviderProject,
 			tpgresource.DefaultProviderDeletionPolicy("DELETE"),
 		),
@@ -184,11 +186,57 @@ func ResourceColabNotebookExecution() *schema.Resource {
 										ForceNew:    true,
 										Description: `The type of hardware accelerator used by the runtime. If specified, acceleratorCount must also be specified.`,
 									},
+									"gpu_partition_size": {
+										Type:        schema.TypeString,
+										Optional:    true,
+										ForceNew:    true,
+										Description: `The Nvidia GPU partition size. When specified, the requested accelerators will be partitioned into smaller GPU partitions. The partition size must be a value supported by the requested accelerator. Refer to [Nvidia GPU Partitioning](https://cloud.google.com/kubernetes-engine/docs/how-to/gpus-multi#multi-instance_gpu_partitions) for the available partition sizes.`,
+									},
 									"machine_type": {
 										Type:        schema.TypeString,
 										Optional:    true,
 										ForceNew:    true,
 										Description: `The Compute Engine machine type selected for the runtime.`,
+									},
+									"reservation_affinity": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										ForceNew:    true,
+										Description: `Configuration controlling how this resource consumes reservation capacity.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"reservation_affinity_type": {
+													Type:     schema.TypeString,
+													Required: true,
+													ForceNew: true,
+													Description: `Specifies the reservation affinity type.
+Possible values are: 'NO_RESERVATION', 'ANY_RESERVATION', 'SPECIFIC_RESERVATION'.
+See [ReservationAffinity](https://cloud.google.com/vertex-ai/docs/reference/rest/v1/ReservationAffinity) for details.`,
+												},
+												"key": {
+													Type:        schema.TypeString,
+													Optional:    true,
+													ForceNew:    true,
+													Description: `Corresponds to the label key of a reservation resource. To target a 'SPECIFIC_RESERVATION' by name, use 'compute.googleapis.com/reservation-name' as the key and specify the name of your reservation as its value.`,
+												},
+												"values": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													ForceNew:    true,
+													Description: `Corresponds to the label values of a reservation resource. This must be the full resource name of the reservation or reservation block.`,
+													Elem: &schema.Schema{
+														Type: schema.TypeString,
+													},
+												},
+											},
+										},
+									},
+									"tpu_topology": {
+										Type:        schema.TypeString,
+										Optional:    true,
+										ForceNew:    true,
+										Description: `The topology of the TPUs. Corresponds to the TPU topologies available from GKE. (Example: 'tpu_topology: "2x2x1"').`,
 									},
 								},
 							},
@@ -323,6 +371,24 @@ func ResourceColabNotebookExecution() *schema.Resource {
 				},
 				ExactlyOneOf: []string{"dataform_repository_source", "direct_notebook_source", "gcs_notebook_source"},
 			},
+			"encryption_spec": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Optional:    true,
+				ForceNew:    true,
+				Description: `Customer-managed encryption key spec for the notebook execution job. This field is auto-populated if the NotebookRuntimeTemplate has an encryption spec.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"kms_key_name": {
+							Type:        schema.TypeString,
+							Required:    true,
+							ForceNew:    true,
+							Description: `The Cloud KMS resource identifier of the customer managed encryption key used to protect a resource. Has the form: 'projects/my-project/locations/my-region/keyRings/my-kr/cryptoKeys/my-key'. The key needs to be in the same region as where the compute resource is created.`,
+						},
+					},
+				},
+			},
 			"execution_timeout": {
 				Type:        schema.TypeString,
 				Optional:    true,
@@ -366,6 +432,17 @@ func ResourceColabNotebookExecution() *schema.Resource {
 				ForceNew:    true,
 				Description: `The name of the kernel to use during notebook execution. If unset, the default kernel is used.`,
 			},
+			"labels": {
+				Type:     schema.TypeMap,
+				Optional: true,
+				Description: `The labels with user-defined metadata to organize NotebookExecutionJobs.
+System reserved label keys are prefixed with 'aiplatform.googleapis.com/' and are immutable. Note that user-defined labels on a NotebookExecutionJob are inherited from the referenced NotebookRuntimeTemplate; non-system labels specified directly in the request are not persisted by the API.
+
+
+**Note**: This field is non-authoritative, and will only manage the labels present in your configuration.
+Please refer to the field 'effective_labels' for all of the labels present on the resource.`,
+				Elem: &schema.Schema{Type: schema.TypeString},
+			},
 			"notebook_execution_job_id": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -379,6 +456,12 @@ func ResourceColabNotebookExecution() *schema.Resource {
 				ForceNew:     true,
 				Description:  `The NotebookRuntimeTemplate to source compute configuration from.`,
 				ExactlyOneOf: []string{"custom_environment_spec", "notebook_runtime_template_resource_name"},
+			},
+			"schedule_resource_name": {
+				Type:        schema.TypeString,
+				Optional:    true,
+				ForceNew:    true,
+				Description: `The Schedule resource name if this job is triggered by one. Format: 'projects/{project_id}/locations/{location}/schedules/{schedule_id}'.`,
 			},
 			"service_account": {
 				Type:         schema.TypeString,
@@ -454,6 +537,62 @@ For example: gcr.io/{project_id}/{imageName}`,
 						},
 					},
 				},
+			},
+			"create_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Timestamp when this NotebookExecutionJob was created.`,
+			},
+			"effective_labels": {
+				Type:        schema.TypeMap,
+				Computed:    true,
+				ForceNew:    true,
+				Description: `All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.`,
+				Elem:        &schema.Schema{Type: schema.TypeString},
+			},
+			"job_state": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The state of the NotebookExecutionJob.`,
+			},
+			"status": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `Populated when the NotebookExecutionJob is completed. When there is an error during notebook execution, the error details are populated.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"code": {
+							Type:        schema.TypeInt,
+							Computed:    true,
+							Description: `The status code, which should be an enum value of 'google.rpc.Code'.`,
+						},
+						"details": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `A list of messages that carry the error details. There is a common set of message types for APIs to use.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeMap,
+							},
+						},
+						"message": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `A developer-facing error message, which should be in English. Any user-facing error message should be localized and sent in the 'google.rpc.Status.details' field, or localized by the client.`,
+						},
+					},
+				},
+			},
+			"terraform_labels": {
+				Type:     schema.TypeMap,
+				Computed: true,
+				Description: `The combination of labels configured directly on the resource
+ and default labels configured on the provider.`,
+				Elem: &schema.Schema{Type: schema.TypeString},
+			},
+			"update_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Timestamp when this NotebookExecutionJob was most recently updated.`,
 			},
 			"project": {
 				Type:     schema.TypeString,
@@ -557,6 +696,24 @@ func resourceColabNotebookExecutionCreate(d *schema.ResourceData, meta interface
 		return err
 	} else if v, ok := d.GetOkExists("service_account"); !tpgresource.IsEmptyValue(reflect.ValueOf(serviceAccountProp)) && (ok || !reflect.DeepEqual(v, serviceAccountProp)) {
 		obj["serviceAccount"] = serviceAccountProp
+	}
+	scheduleResourceNameProp, err := expandColabNotebookExecutionScheduleResourceName(d.Get("schedule_resource_name"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("schedule_resource_name"); !tpgresource.IsEmptyValue(reflect.ValueOf(scheduleResourceNameProp)) && (ok || !reflect.DeepEqual(v, scheduleResourceNameProp)) {
+		obj["scheduleResourceName"] = scheduleResourceNameProp
+	}
+	encryptionSpecProp, err := expandColabNotebookExecutionEncryptionSpec(d.Get("encryption_spec"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("encryption_spec"); !tpgresource.IsEmptyValue(reflect.ValueOf(encryptionSpecProp)) && (ok || !reflect.DeepEqual(v, encryptionSpecProp)) {
+		obj["encryptionSpec"] = encryptionSpecProp
+	}
+	effectiveLabelsProp, err := expandColabNotebookExecutionEffectiveLabels(d.Get("effective_labels"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("effective_labels"); !tpgresource.IsEmptyValue(reflect.ValueOf(effectiveLabelsProp)) && (ok || !reflect.DeepEqual(v, effectiveLabelsProp)) {
+		obj["labels"] = effectiveLabelsProp
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/notebookExecutionJobs?notebook_execution_job_id={{notebook_execution_job_id}}")
@@ -978,6 +1135,12 @@ func flattenColabNotebookExecutionCustomEnvironmentSpecMachineSpec(v interface{}
 		flattenColabNotebookExecutionCustomEnvironmentSpecMachineSpecAcceleratorType(original["acceleratorType"], d, config)
 	transformed["accelerator_count"] =
 		flattenColabNotebookExecutionCustomEnvironmentSpecMachineSpecAcceleratorCount(original["acceleratorCount"], d, config)
+	transformed["gpu_partition_size"] =
+		flattenColabNotebookExecutionCustomEnvironmentSpecMachineSpecGpuPartitionSize(original["gpuPartitionSize"], d, config)
+	transformed["tpu_topology"] =
+		flattenColabNotebookExecutionCustomEnvironmentSpecMachineSpecTpuTopology(original["tpuTopology"], d, config)
+	transformed["reservation_affinity"] =
+		flattenColabNotebookExecutionCustomEnvironmentSpecMachineSpecReservationAffinity(original["reservationAffinity"], d, config)
 	return []interface{}{transformed}
 }
 func flattenColabNotebookExecutionCustomEnvironmentSpecMachineSpecMachineType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1003,6 +1166,43 @@ func flattenColabNotebookExecutionCustomEnvironmentSpecMachineSpecAcceleratorCou
 	}
 
 	return v // let terraform core handle it otherwise
+}
+
+func flattenColabNotebookExecutionCustomEnvironmentSpecMachineSpecGpuPartitionSize(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabNotebookExecutionCustomEnvironmentSpecMachineSpecTpuTopology(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabNotebookExecutionCustomEnvironmentSpecMachineSpecReservationAffinity(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["reservation_affinity_type"] =
+		flattenColabNotebookExecutionCustomEnvironmentSpecMachineSpecReservationAffinityReservationAffinityType(original["reservationAffinityType"], d, config)
+	transformed["key"] =
+		flattenColabNotebookExecutionCustomEnvironmentSpecMachineSpecReservationAffinityKey(original["key"], d, config)
+	transformed["values"] =
+		flattenColabNotebookExecutionCustomEnvironmentSpecMachineSpecReservationAffinityValues(original["values"], d, config)
+	return []interface{}{transformed}
+}
+func flattenColabNotebookExecutionCustomEnvironmentSpecMachineSpecReservationAffinityReservationAffinityType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabNotebookExecutionCustomEnvironmentSpecMachineSpecReservationAffinityKey(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabNotebookExecutionCustomEnvironmentSpecMachineSpecReservationAffinityValues(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
 }
 
 func flattenColabNotebookExecutionCustomEnvironmentSpecPersistentDiskSpec(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1085,6 +1285,115 @@ func flattenColabNotebookExecutionExecutionUser(v interface{}, d *schema.Resourc
 }
 
 func flattenColabNotebookExecutionServiceAccount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabNotebookExecutionScheduleResourceName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabNotebookExecutionEncryptionSpec(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["kms_key_name"] =
+		flattenColabNotebookExecutionEncryptionSpecKmsKeyName(original["kmsKeyName"], d, config)
+	return []interface{}{transformed}
+}
+func flattenColabNotebookExecutionEncryptionSpecKmsKeyName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabNotebookExecutionLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+
+	transformed := make(map[string]interface{})
+	if l, ok := d.GetOkExists("labels"); ok {
+		for k := range l.(map[string]interface{}) {
+			transformed[k] = v.(map[string]interface{})[k]
+		}
+	}
+
+	return transformed
+}
+
+func flattenColabNotebookExecutionJobState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabNotebookExecutionStatus(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["code"] =
+		flattenColabNotebookExecutionStatusCode(original["code"], d, config)
+	transformed["message"] =
+		flattenColabNotebookExecutionStatusMessage(original["message"], d, config)
+	transformed["details"] =
+		flattenColabNotebookExecutionStatusDetails(original["details"], d, config)
+	return []interface{}{transformed}
+}
+func flattenColabNotebookExecutionStatusCode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenColabNotebookExecutionStatusMessage(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabNotebookExecutionStatusDetails(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabNotebookExecutionCreateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabNotebookExecutionUpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabNotebookExecutionTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+
+	transformed := make(map[string]interface{})
+	if l, ok := d.GetOkExists("terraform_labels"); ok {
+		for k := range l.(map[string]interface{}) {
+			transformed[k] = v.(map[string]interface{})[k]
+		}
+	}
+
+	return transformed
+}
+
+func flattenColabNotebookExecutionEffectiveLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1276,6 +1585,27 @@ func expandColabNotebookExecutionCustomEnvironmentSpecMachineSpec(v interface{},
 		transformed["acceleratorCount"] = transformedAcceleratorCount
 	}
 
+	transformedGpuPartitionSize, err := expandColabNotebookExecutionCustomEnvironmentSpecMachineSpecGpuPartitionSize(original["gpu_partition_size"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGpuPartitionSize); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["gpuPartitionSize"] = transformedGpuPartitionSize
+	}
+
+	transformedTpuTopology, err := expandColabNotebookExecutionCustomEnvironmentSpecMachineSpecTpuTopology(original["tpu_topology"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTpuTopology); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["tpuTopology"] = transformedTpuTopology
+	}
+
+	transformedReservationAffinity, err := expandColabNotebookExecutionCustomEnvironmentSpecMachineSpecReservationAffinity(original["reservation_affinity"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedReservationAffinity); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["reservationAffinity"] = transformedReservationAffinity
+	}
+
 	return transformed, nil
 }
 
@@ -1288,6 +1618,62 @@ func expandColabNotebookExecutionCustomEnvironmentSpecMachineSpecAcceleratorType
 }
 
 func expandColabNotebookExecutionCustomEnvironmentSpecMachineSpecAcceleratorCount(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandColabNotebookExecutionCustomEnvironmentSpecMachineSpecGpuPartitionSize(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandColabNotebookExecutionCustomEnvironmentSpecMachineSpecTpuTopology(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandColabNotebookExecutionCustomEnvironmentSpecMachineSpecReservationAffinity(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedReservationAffinityType, err := expandColabNotebookExecutionCustomEnvironmentSpecMachineSpecReservationAffinityReservationAffinityType(original["reservation_affinity_type"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedReservationAffinityType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["reservationAffinityType"] = transformedReservationAffinityType
+	}
+
+	transformedKey, err := expandColabNotebookExecutionCustomEnvironmentSpecMachineSpecReservationAffinityKey(original["key"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedKey); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["key"] = transformedKey
+	}
+
+	transformedValues, err := expandColabNotebookExecutionCustomEnvironmentSpecMachineSpecReservationAffinityValues(original["values"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedValues); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["values"] = transformedValues
+	}
+
+	return transformed, nil
+}
+
+func expandColabNotebookExecutionCustomEnvironmentSpecMachineSpecReservationAffinityReservationAffinityType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandColabNotebookExecutionCustomEnvironmentSpecMachineSpecReservationAffinityKey(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandColabNotebookExecutionCustomEnvironmentSpecMachineSpecReservationAffinityValues(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1554,6 +1940,47 @@ func expandColabNotebookExecutionServiceAccount(v interface{}, d tpgresource.Ter
 	return v, nil
 }
 
+func expandColabNotebookExecutionScheduleResourceName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandColabNotebookExecutionEncryptionSpec(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedKmsKeyName, err := expandColabNotebookExecutionEncryptionSpecKmsKeyName(original["kms_key_name"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedKmsKeyName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["kmsKeyName"] = transformedKmsKeyName
+	}
+
+	return transformed, nil
+}
+
+func expandColabNotebookExecutionEncryptionSpecKmsKeyName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandColabNotebookExecutionEffectiveLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
 func resourceColabNotebookExecutionDecoder(d *schema.ResourceData, meta interface{}, res map[string]interface{}) (map[string]interface{}, error) {
 	if v, ok := res["name"].(string); ok && v != "" {
 		res["notebookExecutionJobId"] = tpgresource.GetResourceNameFromSelfLink(v)
@@ -1595,6 +2022,33 @@ func ResourceColabNotebookExecutionFlatten(d *schema.ResourceData, meta interfac
 		return fmt.Errorf("Error reading NotebookExecution: %s", err)
 	}
 	if err = d.Set("service_account", flattenColabNotebookExecutionServiceAccount(res["serviceAccount"], d, config)); err != nil {
+		return fmt.Errorf("Error reading NotebookExecution: %s", err)
+	}
+	if err = d.Set("schedule_resource_name", flattenColabNotebookExecutionScheduleResourceName(res["scheduleResourceName"], d, config)); err != nil {
+		return fmt.Errorf("Error reading NotebookExecution: %s", err)
+	}
+	if err = d.Set("encryption_spec", flattenColabNotebookExecutionEncryptionSpec(res["encryptionSpec"], d, config)); err != nil {
+		return fmt.Errorf("Error reading NotebookExecution: %s", err)
+	}
+	if err = d.Set("labels", flattenColabNotebookExecutionLabels(res["labels"], d, config)); err != nil {
+		return fmt.Errorf("Error reading NotebookExecution: %s", err)
+	}
+	if err = d.Set("job_state", flattenColabNotebookExecutionJobState(res["jobState"], d, config)); err != nil {
+		return fmt.Errorf("Error reading NotebookExecution: %s", err)
+	}
+	if err = d.Set("status", flattenColabNotebookExecutionStatus(res["status"], d, config)); err != nil {
+		return fmt.Errorf("Error reading NotebookExecution: %s", err)
+	}
+	if err = d.Set("create_time", flattenColabNotebookExecutionCreateTime(res["createTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading NotebookExecution: %s", err)
+	}
+	if err = d.Set("update_time", flattenColabNotebookExecutionUpdateTime(res["updateTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading NotebookExecution: %s", err)
+	}
+	if err = d.Set("terraform_labels", flattenColabNotebookExecutionTerraformLabels(res["labels"], d, config)); err != nil {
+		return fmt.Errorf("Error reading NotebookExecution: %s", err)
+	}
+	if err = d.Set("effective_labels", flattenColabNotebookExecutionEffectiveLabels(res["labels"], d, config)); err != nil {
 		return fmt.Errorf("Error reading NotebookExecution: %s", err)
 	}
 
