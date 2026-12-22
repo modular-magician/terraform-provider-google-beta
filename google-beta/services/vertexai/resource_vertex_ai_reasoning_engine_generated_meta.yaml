@@ -38,6 +38,14 @@ fields:
     - api_field: contextSpec.memoryBankConfig.customizationConfigs.generateMemoriesExamples.conversationSource.events.content.parts.speechMetadata.style
     - api_field: contextSpec.memoryBankConfig.customizationConfigs.generateMemoriesExamples.conversationSource.events.content.parts.text
     - api_field: contextSpec.memoryBankConfig.customizationConfigs.generateMemoriesExamples.conversationSource.events.content.parts.thought
+    - api_field: contextSpec.memoryBankConfig.customizationConfigs.generateMemoriesExamples.conversationSource.events.content.parts.toolCall.args
+      json: true
+    - api_field: contextSpec.memoryBankConfig.customizationConfigs.generateMemoriesExamples.conversationSource.events.content.parts.toolCall.id
+    - api_field: contextSpec.memoryBankConfig.customizationConfigs.generateMemoriesExamples.conversationSource.events.content.parts.toolCall.toolType
+    - api_field: contextSpec.memoryBankConfig.customizationConfigs.generateMemoriesExamples.conversationSource.events.content.parts.toolResponse.id
+    - api_field: contextSpec.memoryBankConfig.customizationConfigs.generateMemoriesExamples.conversationSource.events.content.parts.toolResponse.response
+      json: true
+    - api_field: contextSpec.memoryBankConfig.customizationConfigs.generateMemoriesExamples.conversationSource.events.content.parts.toolResponse.toolType
     - api_field: contextSpec.memoryBankConfig.customizationConfigs.generateMemoriesExamples.conversationSource.events.content.parts.videoMetadata.endOffset
     - api_field: contextSpec.memoryBankConfig.customizationConfigs.generateMemoriesExamples.conversationSource.events.content.parts.videoMetadata.startOffset
     - api_field: contextSpec.memoryBankConfig.customizationConfigs.generateMemoriesExamples.conversationSource.events.content.role
