@@ -38,6 +38,7 @@ func TestAccNetappStoragePool_storagePoolCreateExample_update(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetappStoragePoolDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccNetappStoragePool_storagePoolCreateExample_full(context),
@@ -754,6 +755,7 @@ func TestAccNetappStoragePool_unifiedStoragePoolCreate(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetappStoragePoolDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccNetappStoragePool_unifiedStoragePoolCreate(context),
@@ -835,6 +837,7 @@ func TestAccNetappStoragePool_ontapMode(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetappStoragePoolDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccNetappStoragePool_ontapMode(context),

@@ -565,6 +565,171 @@ resource "google_cloud_run_service" "default" {
 `, context)
 }
 
+func TestAccEventarcTrigger_eventarcTriggerAlternateFormExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_name":  envvar.GetTestProjectFromEnv(),
+		"region":        envvar.GetTestRegionFromEnv(),
+		"service_name":  "tf-test-eventarc-service" + randomSuffix,
+		"topic_name":    "tf-test-topic" + randomSuffix,
+		"trigger_name":  "tf-test-trigger" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckEventarcTriggerDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccEventarcTrigger_eventarcTriggerAlternateFormExample(context),
+			},
+			{
+				ResourceName:            "google_eventarc_trigger.primary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "project", "terraform_labels", "transport.0.pubsub.0.topic"},
+			},
+		},
+	})
+}
+
+func testAccEventarcTrigger_eventarcTriggerAlternateFormExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_pubsub_topic" "foo" {
+  name = "%{topic_name}"
+}
+
+resource "google_cloud_run_service" "default" {
+  name     = "%{service_name}"
+  location = "%{region}"
+  template {
+    spec {
+      containers {
+        image = "gcr.io/cloudrun/hello"
+        ports {
+          container_port = 8080
+        }
+      }
+      container_concurrency = 50
+      timeout_seconds       = 100
+    }
+  }
+  traffic {
+    percent         = 100
+    latest_revision = true
+  }
+}
+
+resource "google_eventarc_trigger" "primary" {
+  name     = "projects/%{project_name}/locations/%{region}/triggers/%{trigger_name}"
+  project  = "projects/%{project_name}"
+  location = "long/form/%{region}"
+  matching_criteria {
+    attribute = "type"
+    value     = "google.cloud.pubsub.topic.v1.messagePublished"
+  }
+  destination {
+    cloud_run_service {
+      service = google_cloud_run_service.default.name
+      region  = "%{region}"
+    }
+  }
+  transport {
+    pubsub {
+      topic = "%{topic_name}"
+    }
+  }
+  depends_on = [google_cloud_run_service.default, google_pubsub_topic.foo]
+}
+`, context)
+}
+
+func TestAccEventarcTrigger_eventarcTriggerShortFormWorkflowExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"region":          envvar.GetTestRegionFromEnv(),
+		"service_account": envvar.GetTestServiceAccountFromEnv(t),
+		"trigger_name":    "tf-test-name" + randomSuffix,
+		"workflow_name":   "tf-test-eventarc-workflow" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckEventarcTriggerDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccEventarcTrigger_eventarcTriggerShortFormWorkflowExample(context),
+			},
+			{
+				ResourceName:            "google_eventarc_trigger.primary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+		},
+	})
+}
+
+func testAccEventarcTrigger_eventarcTriggerShortFormWorkflowExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_eventarc_trigger" "primary" {
+  name     = "%{trigger_name}"
+  location = "%{region}"
+  matching_criteria {
+    attribute = "type"
+    value     = "google.cloud.pubsub.topic.v1.messagePublished"
+  }
+  destination {
+    workflow = "%{workflow_name}"
+  }
+  service_account = "%{service_account}"
+  depends_on      = [google_workflows_workflow.example]
+}
+
+resource "google_workflows_workflow" "example" {
+  name                = "%{workflow_name}"
+  deletion_protection = false
+  region              = "%{region}"
+  source_contents     = <<-EOF
+  # This is a sample workflow, feel free to replace it with your source code
+  #
+  # This workflow does the following:
+  # - reads current time and date information from an external API and stores
+  #   the response in CurrentDateTime variable
+  # - retrieves a list of Wikipedia articles related to the day of the week
+  #   from CurrentDateTime
+  # - returns the list of articles as an output of the workflow
+  # FYI, In terraform you need to escape the $$ or it will cause errors.
+
+  - getCurrentTime:
+      call: http.get
+      args:
+          url: $${sys.get_env("url")}
+      result: CurrentDateTime
+  - readWikipedia:
+      call: http.get
+      args:
+          url: https://en.wikipedia.org/w/api.php
+          query:
+              action: opensearch
+              search: $${CurrentDateTime.body.dayOfTheWeek}
+      result: WikiResult
+  - returnOutput:
+      return: $${WikiResult.body[1]}
+EOF
+}
+`, context)
+}
+
 func testAccCheckEventarcTriggerDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
