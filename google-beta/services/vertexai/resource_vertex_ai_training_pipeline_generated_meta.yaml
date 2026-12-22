@@ -51,6 +51,23 @@ fields:
     - api_field: modelToUpload.containerSpec.healthProbe.timeoutSeconds
     - api_field: modelToUpload.containerSpec.healthRoute
     - api_field: modelToUpload.containerSpec.imageUri
+    - api_field: modelToUpload.containerSpec.invokeRoutePrefix
+    - api_field: modelToUpload.containerSpec.livenessProbe.exec.command
+    - api_field: modelToUpload.containerSpec.livenessProbe.failureThreshold
+    - api_field: modelToUpload.containerSpec.livenessProbe.grpc.port
+    - api_field: modelToUpload.containerSpec.livenessProbe.grpc.service
+    - api_field: modelToUpload.containerSpec.livenessProbe.httpGet.host
+    - api_field: modelToUpload.containerSpec.livenessProbe.httpGet.httpHeaders.name
+    - api_field: modelToUpload.containerSpec.livenessProbe.httpGet.httpHeaders.value
+    - api_field: modelToUpload.containerSpec.livenessProbe.httpGet.path
+    - api_field: modelToUpload.containerSpec.livenessProbe.httpGet.port
+    - api_field: modelToUpload.containerSpec.livenessProbe.httpGet.scheme
+    - api_field: modelToUpload.containerSpec.livenessProbe.initialDelaySeconds
+    - api_field: modelToUpload.containerSpec.livenessProbe.periodSeconds
+    - api_field: modelToUpload.containerSpec.livenessProbe.successThreshold
+    - api_field: modelToUpload.containerSpec.livenessProbe.tcpSocket.host
+    - api_field: modelToUpload.containerSpec.livenessProbe.tcpSocket.port
+    - api_field: modelToUpload.containerSpec.livenessProbe.timeoutSeconds
     - api_field: modelToUpload.containerSpec.ports.containerPort
     - api_field: modelToUpload.containerSpec.predictRoute
     - api_field: modelToUpload.containerSpec.sharedMemorySizeMb
