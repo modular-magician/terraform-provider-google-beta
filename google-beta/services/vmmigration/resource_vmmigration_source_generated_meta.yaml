@@ -1,0 +1,52 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_vmmigration_source
+generation_type: mmv1
+source_file: products/vmmigration/Source.yaml
+api_service_name: vmmigration.googleapis.com
+api_version: v1
+api_resource_type_kind: Source
+fields:
+    - api_field: aws.accessKeyCreds.accessKeyId
+    - api_field: aws.accessKeyCreds.secretAccessKey
+    - api_field: aws.accessKeyCreds.sessionToken
+    - api_field: aws.awsRegion
+    - api_field: aws.error.code
+    - api_field: aws.error.message
+    - api_field: aws.inventorySecurityGroupNames
+    - api_field: aws.inventoryTagList.key
+    - api_field: aws.inventoryTagList.value
+    - api_field: aws.migrationResourcesUserTags
+    - api_field: aws.publicIp
+    - api_field: aws.state
+    - api_field: azure.azureLocation
+    - api_field: azure.clientSecretCreds.clientId
+    - api_field: azure.clientSecretCreds.clientSecret
+    - api_field: azure.clientSecretCreds.tenantId
+    - api_field: azure.error.code
+    - api_field: azure.error.message
+    - api_field: azure.migrationResourcesUserTags
+    - api_field: azure.resourceGroupId
+    - api_field: azure.state
+    - api_field: azure.subscriptionId
+    - api_field: createTime
+    - api_field: description
+    - field: effective_labels
+      provider_only: true
+    - api_field: encryption.kmsKey
+    - api_field: labels
+    - field: location
+      provider_only: true
+    - api_field: name
+    - field: source_id
+      provider_only: true
+    - field: terraform_labels
+      provider_only: true
+    - api_field: updateTime
+    - api_field: vmware.password
+    - api_field: vmware.resolvedVcenterHost
+    - api_field: vmware.thumbprint
+    - api_field: vmware.username
+    - api_field: vmware.vcenterIp
+    - field: deletion_policy
+      provider_only: true
