@@ -351,6 +351,42 @@ for details.`,
 					Type: schema.TypeString,
 				},
 			},
+			"session_config": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Optional:    true,
+				Description: `Configurations for the session.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"session_management_policy": {
+							Type:         schema.TypeString,
+							Computed:     true,
+							Optional:     true,
+							ForceNew:     true,
+							ValidateFunc: verify.ValidateEnum([]string{"NOT_MANAGED", "VERTEX_AI_MANAGED", ""}),
+							Description:  `Session management policy that defines who will manage the session. Possible values: ["NOT_MANAGED", "VERTEX_AI_MANAGED"]`,
+						},
+						"session_ttl": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Optional:    true,
+							Description: `The TTL for the session. If unset, the default value is 60 days.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"days": {
+										Type:        schema.TypeInt,
+										Computed:    true,
+										Optional:    true,
+										Description: `Defines the number of days for session TTL.`,
+									},
+								},
+							},
+						},
+					},
+				},
+			},
 			"create_time": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -471,6 +507,12 @@ func resourceDiscoveryEngineSearchEngineCreate(d *schema.ResourceData, meta inte
 		return err
 	} else if v, ok := d.GetOkExists("model_configs"); !tpgresource.IsEmptyValue(reflect.ValueOf(modelConfigsProp)) && (ok || !reflect.DeepEqual(v, modelConfigsProp)) {
 		obj["modelConfigs"] = modelConfigsProp
+	}
+	sessionConfigProp, err := expandDiscoveryEngineSearchEngineSessionConfig(d.Get("session_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("session_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(sessionConfigProp)) && (ok || !reflect.DeepEqual(v, sessionConfigProp)) {
+		obj["sessionConfig"] = sessionConfigProp
 	}
 
 	obj, err = resourceDiscoveryEngineSearchEngineEncoder(d, meta, obj)
@@ -765,6 +807,12 @@ func resourceDiscoveryEngineSearchEngineUpdate(d *schema.ResourceData, meta inte
 	} else if v, ok := d.GetOkExists("model_configs"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, modelConfigsProp)) {
 		obj["modelConfigs"] = modelConfigsProp
 	}
+	sessionConfigProp, err := expandDiscoveryEngineSearchEngineSessionConfig(d.Get("session_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("session_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, sessionConfigProp)) {
+		obj["sessionConfig"] = sessionConfigProp
+	}
 
 	obj, err = resourceDiscoveryEngineSearchEngineEncoder(d, meta, obj)
 	if err != nil {
@@ -813,6 +861,10 @@ func resourceDiscoveryEngineSearchEngineUpdate(d *schema.ResourceData, meta inte
 
 	if d.HasChange("model_configs") {
 		updateMask = append(updateMask, "modelConfigs")
+	}
+
+	if d.HasChange("session_config") {
+		updateMask = append(updateMask, "sessionConfig.sessionTtl")
 	}
 	// updateMask is a URL parameter but not present in the schema, so ReplaceVars
 	// won't set it
@@ -1119,6 +1171,55 @@ func flattenDiscoveryEngineSearchEngineModelConfigs(v interface{}, d *schema.Res
 	return v
 }
 
+func flattenDiscoveryEngineSearchEngineSessionConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["session_management_policy"] =
+		flattenDiscoveryEngineSearchEngineSessionConfigSessionManagementPolicy(original["sessionManagementPolicy"], d, config)
+	transformed["session_ttl"] =
+		flattenDiscoveryEngineSearchEngineSessionConfigSessionTtl(original["sessionTtl"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDiscoveryEngineSearchEngineSessionConfigSessionManagementPolicy(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDiscoveryEngineSearchEngineSessionConfigSessionTtl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["days"] =
+		flattenDiscoveryEngineSearchEngineSessionConfigSessionTtlDays(original["days"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDiscoveryEngineSearchEngineSessionConfigSessionTtlDays(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
 func expandDiscoveryEngineSearchEngineIndustryVertical(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -1357,6 +1458,65 @@ func expandDiscoveryEngineSearchEngineModelConfigs(v interface{}, d tpgresource.
 	return m, nil
 }
 
+func expandDiscoveryEngineSearchEngineSessionConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedSessionManagementPolicy, err := expandDiscoveryEngineSearchEngineSessionConfigSessionManagementPolicy(original["session_management_policy"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSessionManagementPolicy); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["sessionManagementPolicy"] = transformedSessionManagementPolicy
+	}
+
+	transformedSessionTtl, err := expandDiscoveryEngineSearchEngineSessionConfigSessionTtl(original["session_ttl"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSessionTtl); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["sessionTtl"] = transformedSessionTtl
+	}
+
+	return transformed, nil
+}
+
+func expandDiscoveryEngineSearchEngineSessionConfigSessionManagementPolicy(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDiscoveryEngineSearchEngineSessionConfigSessionTtl(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedDays, err := expandDiscoveryEngineSearchEngineSessionConfigSessionTtlDays(original["days"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDays); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["days"] = transformedDays
+	}
+
+	return transformed, nil
+}
+
+func expandDiscoveryEngineSearchEngineSessionConfigSessionTtlDays(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func resourceDiscoveryEngineSearchEngineEncoder(d *schema.ResourceData, meta interface{}, obj map[string]interface{}) (map[string]interface{}, error) {
 	// hard code solutionType to "SOLUTION_TYPE_SEARCH" for search engine resource
 	obj["solutionType"] = "SOLUTION_TYPE_SEARCH"
@@ -1406,6 +1566,9 @@ func ResourceDiscoveryEngineSearchEngineFlatten(d *schema.ResourceData, meta int
 		return fmt.Errorf("Error reading SearchEngine: %s", err)
 	}
 	if err = d.Set("model_configs", flattenDiscoveryEngineSearchEngineModelConfigs(res["modelConfigs"], d, config)); err != nil {
+		return fmt.Errorf("Error reading SearchEngine: %s", err)
+	}
+	if err = d.Set("session_config", flattenDiscoveryEngineSearchEngineSessionConfig(res["sessionConfig"], d, config)); err != nil {
 		return fmt.Errorf("Error reading SearchEngine: %s", err)
 	}
 

@@ -814,6 +814,74 @@ resource "google_developer_connect_connection" "my-connection" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=developer_connect_connection_git_proxy_config&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Developer Connect Connection Git Proxy Config
+
+
+```hcl
+resource "google_developer_connect_connection" "my-connection" {
+  location      = "us-central1"
+  connection_id = "my-connection"
+
+  github_config {
+    github_app = "DEVELOPER_CONNECT"
+  }
+
+  git_proxy_config {
+    enabled = true
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=developer_connect_connection_github_enterprise_organization&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Developer Connect Connection Github Enterprise Organization
+
+
+```hcl
+resource "google_developer_connect_connection" "my-connection" {
+  location      = "us-central1"
+  connection_id = "my-connection"
+
+  github_enterprise_config {
+    host_uri     = "https://ghe.proctor-staging-test.com"
+    organization = "test-org"
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=developer_connect_connection_secure_source_manager_instance&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Developer Connect Connection Secure Source Manager Instance
+
+
+```hcl
+resource "google_secure_source_manager_instance" "instance" {
+  location        = "us-central1"
+  instance_id     = "my-instance"
+  deletion_policy = "PREVENT"
+}
+
+resource "google_developer_connect_connection" "my-connection" {
+  location      = google_secure_source_manager_instance.instance.location
+  connection_id = "my-connection"
+
+  secure_source_manager_instance_config {
+    instance = google_secure_source_manager_instance.instance.name
+  }
+}
+```
 
 ## Argument Reference
 
@@ -895,6 +963,18 @@ The following arguments are supported:
   The crypto key configuration. This field is used by the Customer-managed
   encryption keys (CMEK) feature.
   Structure is [documented below](#nested_crypto_key_config).
+
+* `git_proxy_config` -
+  (Optional)
+  Configuration for the git proxy feature. Enabling the git proxy allows
+  clients to perform git operations on the repositories linked in the
+  connection.
+  Structure is [documented below](#nested_git_proxy_config).
+
+* `secure_source_manager_instance_config` -
+  (Optional)
+  Configuration for connections to an instance of Secure Source Manager.
+  Structure is [documented below](#nested_secure_source_manager_instance_config).
 
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
@@ -991,6 +1071,10 @@ The following arguments are supported:
 * `app_installation_id` -
   (Optional)
   Optional. ID of the installation of the GitHub App.
+
+* `organization` -
+  (Optional)
+  GitHub Enterprise organization in which the GitHub App is created.
 
 
 <a name="nested_github_enterprise_config_service_directory_config"></a>The `service_directory_config` block supports:
@@ -1297,6 +1381,28 @@ The following arguments are supported:
   Required. The name of the key which is used to encrypt/decrypt customer data. For key
   in Cloud KMS, the key should be in the format of
   `projects/*/locations/*/keyRings/*/cryptoKeys/*`.
+
+<a name="nested_git_proxy_config"></a>The `git_proxy_config` block supports:
+
+* `enabled` -
+  (Optional)
+  Setting this to true allows the git proxy to be used for performing git
+  operations on the repositories linked in the connection.
+
+* `http_proxy_base_uri` -
+  (Output)
+  The base URI for the HTTP proxy endpoint. Has the format
+  `https://{generatedID}-c-h-{shortRegion}.developerconnect.dev`
+  Populated only when enabled is set to true.
+  This endpoint is used by other Google services that integrate with
+  Developer Connect.
+
+<a name="nested_secure_source_manager_instance_config"></a>The `secure_source_manager_instance_config` block supports:
+
+* `instance` -
+  (Required)
+  Secure Source Manager instance resource, formatted as
+  `projects/*/locations/*/instances/*`.
 
 ## Attributes Reference
 
