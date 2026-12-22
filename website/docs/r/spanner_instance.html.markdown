@@ -92,6 +92,75 @@ resource "google_spanner_instance" "example" {
 }
 ```
 
+## Example Usage - Spanner Instance Free Instance
+
+
+```hcl
+resource "google_project" "project" {
+  project_id      = "spanner-fi"
+  name            = "spanner-fi"
+  org_id          = "123456789"
+  billing_account = "000000-0000000-0000000-000000"
+  deletion_policy = "DELETE"
+}
+
+resource "time_sleep" "wait_60_seconds" {
+  create_duration = "60s"
+  depends_on      = [google_project.project]
+}
+
+resource "google_project_service" "spanner" {
+  project    = google_project.project.project_id
+  service    = "spanner.googleapis.com"
+  depends_on = [time_sleep.wait_60_seconds]
+}
+
+resource "google_spanner_instance" "example" {
+  project       = google_project.project.project_id
+  name          = "free-inst"
+  config        = "regional-us-central1"
+  display_name  = "free-inst"
+  instance_type = "FREE_INSTANCE"
+  free_instance_metadata {
+    expire_behavior = "FREE_TO_PROVISIONED"
+  }
+  depends_on = [google_project_service.spanner]
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=spanner_instance_tags&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Spanner Instance Tags
+
+
+```hcl
+resource "google_spanner_instance" "example" {
+  name             = "tags-inst"
+  config           = "regional-us-central1"
+  display_name     = "Spanner Tags Instance"
+  processing_units = 100
+  edition          = "ENTERPRISE"
+  tags = {
+    (data.google_tags_tag_key.tag_key.namespaced_name) = data.google_tags_tag_value.tag_value.short_name
+  }
+}
+
+data "google_project" "project" {}
+
+data "google_tags_tag_key" "tag_key" {
+  parent     = data.google_project.project.id
+  short_name = "tag_key"
+}
+
+data "google_tags_tag_value" "tag_value" {
+  parent     = data.google_tags_tag_key.tag_key.id
+  short_name = "tag_value"
+}
+```
+
 ## Argument Reference
 
 The following arguments are supported:
@@ -165,6 +234,21 @@ The following arguments are supported:
   Note that `AUTOMATIC` is not permitted for free instances, as backups and backup schedules are not allowed for free instances.
   if unset or NONE, no default backup schedule will be created for new databases within the instance.
   Possible values are: `NONE`, `AUTOMATIC`.
+
+* `free_instance_metadata` -
+  (Optional)
+  Free instance metadata. Only populated for free instances.
+  Structure is [documented below](#nested_free_instance_metadata).
+
+* `tags` -
+  (Optional)
+  Input only. Resource manager tags bound to this resource.
+  For example:
+  `"123/environment" = "production"`,
+  `"123/costCenter" = "marketing"`.
+  This field is only set at create time and modifying this field after creation
+  will trigger recreation. To apply tags to an existing resource, see the
+  `google_tags_tag_binding` resource.
 
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
@@ -318,6 +402,27 @@ This must be set to true if you created a backup manually in the console.
   If set, this number should be multiples of 1000 and be greater than or equal to
   min_processing_units.
 
+<a name="nested_free_instance_metadata"></a>The `free_instance_metadata` block supports:
+
+* `expire_time` -
+  (Output)
+  Timestamp after which the instance will either be upgraded or scheduled for
+  deletion after a grace period. ExpireBehavior is used to choose between
+  upgrading or scheduling the free instance for deletion. This timestamp is
+  set during the creation of a free instance.
+
+* `upgrade_time` -
+  (Output)
+  If present, the timestamp at which the free instance was upgraded to a
+  provisioned instance.
+
+* `expire_behavior` -
+  (Optional)
+  Specifies the expiration behavior of a free instance. The default of
+  ExpireBehavior is `REMOVE_AFTER_GRACE_PERIOD`. This can be modified during
+  or after creation, and before expiration.
+  Possible values are: `FREE_TO_PROVISIONED`, `REMOVE_AFTER_GRACE_PERIOD`.
+
 ## Attributes Reference
 
 In addition to the arguments listed above, the following computed attributes are exported:
@@ -327,6 +432,18 @@ In addition to the arguments listed above, the following computed attributes are
 * `state` -
   Instance status: `CREATING` or `READY`.
 
+* `create_time` -
+  The time at which the instance was created.
+
+* `update_time` -
+  The time at which the instance was most recently updated.
+
+* `replica_compute_capacity` -
+  Lists the compute capacity per ReplicaSelection. A replica selection
+  identifies a set of replicas with common properties. Replicas identified by
+  a ReplicaSelection are scaled with the same compute capacity.
+  Structure is [documented below](#nested_replica_compute_capacity).
+
 * `terraform_labels` -
   The combination of labels configured directly on the resource
    and default labels configured on the provider.
@@ -334,6 +451,33 @@ In addition to the arguments listed above, the following computed attributes are
 * `effective_labels` -
   All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.
 
+
+<a name="nested_replica_compute_capacity"></a>The `replica_compute_capacity` block contains:
+
+* `replica_selection` -
+  (Output)
+  Identifies replicas by specified properties.
+  All replicas in the selection have the same amount of compute capacity.
+  Structure is [documented below](#nested_replica_compute_capacity_replica_selection).
+
+* `node_count` -
+  (Output)
+  The number of nodes allocated to each replica.
+  This may be zero in API responses for instances that are not yet in
+  state `READY`.
+
+* `processing_units` -
+  (Output)
+  The number of processing units allocated to each replica.
+  This may be zero in API responses for instances that are not yet in
+  state `READY`.
+
+
+<a name="nested_replica_compute_capacity_replica_selection"></a>The `replica_selection` block contains:
+
+* `location` -
+  (Output)
+  Name of the location of the replicas (for example, "us-central1").
 
 ## Timeouts
 

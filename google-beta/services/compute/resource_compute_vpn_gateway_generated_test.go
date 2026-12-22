@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -73,6 +74,8 @@ func TestAccComputeVpnGateway_targetVpnGatewayBasicExample(t *testing.T) {
 		"random_suffix":                randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/targetVpnGateways", compute.ComputeVpnGatewayApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -85,7 +88,7 @@ func TestAccComputeVpnGateway_targetVpnGatewayBasicExample(t *testing.T) {
 				ResourceName:            "google_compute_vpn_gateway.target_gateway",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"network", "params", "region"},
+				ImportStateVerifyIgnore: []string{"forwarding_rules", "labels", "network", "params", "region", "terraform_labels", "tunnels"},
 			},
 			{
 				ResourceName:       "google_compute_vpn_gateway.target_gateway",
@@ -180,6 +183,8 @@ func TestAccComputeVpnGateway_targetVpnGatewayTagsExample(t *testing.T) {
 		"random_suffix":                randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/targetVpnGateways", compute.ComputeVpnGatewayApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -192,7 +197,7 @@ func TestAccComputeVpnGateway_targetVpnGatewayTagsExample(t *testing.T) {
 				ResourceName:            "google_compute_vpn_gateway.target_gateway_tags",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"network", "params", "region"},
+				ImportStateVerifyIgnore: []string{"forwarding_rules", "labels", "network", "params", "region", "terraform_labels", "tunnels"},
 			},
 			{
 				ResourceName:       "google_compute_vpn_gateway.target_gateway_tags",
@@ -285,6 +290,142 @@ resource "google_compute_route" "route1" {
 `, context)
 }
 
+func TestAccComputeVpnGateway_targetVpnGatewayLabelsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"network_name":            "tf-test-network-labels" + randomSuffix,
+		"target_vpn_gateway_name": "tf-test-vpn-labels" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"network_name":            "tf-test-network-labels" + randomSuffix,
+		"target_vpn_gateway_name": "tf-test-vpn-labels" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"network_name":            "tf-test-network-labels" + randomSuffix,
+		"target_vpn_gateway_name": "tf-test-vpn-labels" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/targetVpnGateways", compute.ComputeVpnGatewayApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeVpnGatewayDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeVpnGateway_targetVpnGatewayLabelsExample(context),
+			},
+			{
+				ResourceName:            "google_compute_vpn_gateway.target_gateway",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "network", "params", "region", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_vpn_gateway.target_gateway",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeVpnGateway_targetVpnGatewayLabelsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_vpn_gateway.target_gateway", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_vpn_gateway.target_gateway",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "network", "params", "region", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_vpn_gateway.target_gateway",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeVpnGateway_targetVpnGatewayLabelsUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_vpn_gateway.target_gateway", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_vpn_gateway.target_gateway",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "network", "params", "region", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_vpn_gateway.target_gateway",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeVpnGateway_targetVpnGatewayLabelsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_vpn_gateway" "target_gateway" {
+  name    = "%{target_vpn_gateway_name}"
+  network = google_compute_network.network1.id
+  labels = {
+    env  = "test"
+    team = "networking"
+  }
+}
+
+resource "google_compute_network" "network1" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func testAccComputeVpnGateway_targetVpnGatewayLabelsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_vpn_gateway" "target_gateway" {
+  name    = "%{target_vpn_gateway_name}"
+  network = google_compute_network.network1.id
+  labels = {
+    env   = "prod"
+    owner = "infra"
+  }
+}
+
+resource "google_compute_network" "network1" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func testAccComputeVpnGateway_targetVpnGatewayLabelsUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_vpn_gateway" "target_gateway" {
+  name    = "%{target_vpn_gateway_name}"
+  network = google_compute_network.network1.id
+}
+
+resource "google_compute_network" "network1" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
 func testAccCheckComputeVpnGatewayDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -296,7 +437,7 @@ func testAccCheckComputeVpnGatewayDestroyProducer(t *testing.T) func(s *terrafor
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/targetVpnGateways/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/targetVpnGateways/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -308,11 +449,12 @@ func testAccCheckComputeVpnGatewayDestroyProducer(t *testing.T) func(s *terrafor
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeVpnGatewayApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeVpnGateway still exists at %s", url)

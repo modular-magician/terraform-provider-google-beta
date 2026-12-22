@@ -86,6 +86,31 @@ resource "google_compute_resource_policy" "bar" {
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=resource_policy_weekly_schedule&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Resource Policy Weekly Schedule
+
+
+```hcl
+resource "google_compute_resource_policy" "weekly" {
+  name   = "gce-policy"
+  region = "us-central1"
+  snapshot_schedule_policy {
+    schedule {
+      weekly_schedule {
+        day_of_weeks {
+          day        = "MONDAY"
+          start_time = "04:00"
+        }
+      }
+    }
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
   <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=resource_policy_placement_policy&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
     <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
   </a>
@@ -429,6 +454,10 @@ The following arguments are supported:
   It must be in an hourly format "HH:MM",
   where HH : [00-23] and MM : [00] GMT. eg: 21:00
 
+* `duration` -
+  (Output)
+  Duration of the time window, automatically chosen to be smallest possible in the given scenario.
+
 <a name="nested_snapshot_schedule_policy_schedule_daily_schedule"></a>The `daily_schedule` block supports:
 
 * `days_in_cycle` -
@@ -440,6 +469,10 @@ The following arguments are supported:
   This must be in UTC format that resolves to one of
   00:00, 04:00, 08:00, 12:00, 16:00, or 20:00. For example,
   both 13:00-5 and 08:00 are valid.
+
+* `duration` -
+  (Output)
+  A predetermined duration for the window, automatically chosen to be the smallest possible in the given scenario.
 
 <a name="nested_snapshot_schedule_policy_schedule_weekly_schedule"></a>The `weekly_schedule` block supports:
 
@@ -460,6 +493,10 @@ The following arguments are supported:
   (Required)
   The day of the week to create the snapshot. e.g. MONDAY
   Possible values are: `MONDAY`, `TUESDAY`, `WEDNESDAY`, `THURSDAY`, `FRIDAY`, `SATURDAY`, `SUNDAY`.
+
+* `duration` -
+  (Output)
+  Duration of the time window, automatically chosen to be smallest possible in the given scenario.
 
 <a name="nested_snapshot_schedule_policy_retention_policy"></a>The `retention_policy` block supports:
 
@@ -605,8 +642,38 @@ The following arguments are supported:
 In addition to the arguments listed above, the following computed attributes are exported:
 
 * `id` - an identifier for the resource with format `projects/{{project}}/regions/{{region}}/resourcePolicies/{{name}}`
+
+* `creation_timestamp` -
+  Creation timestamp in RFC3339 text format.
+
+* `status` -
+  The status of resource policy creation. Possible values include `INVALID`, `CREATING`, `READY`, `DELETING`, and `EXPIRED`.
+  See the [API documentation](https://cloud.google.com/compute/docs/reference/rest/v1/resourcePolicies) for details.
+
+* `resource_status` -
+  The system status of the resource policy.
+  Structure is [documented below](#nested_resource_status).
 * `self_link` - The URI of the created resource.
 
+
+<a name="nested_resource_status"></a>The `resource_status` block contains:
+
+* `instance_schedule_policy` -
+  (Output)
+  Specifies a set of output values referring to the instance_schedule_policy system status.
+  Structure is [documented below](#nested_resource_status_instance_schedule_policy).
+
+
+<a name="nested_resource_status_instance_schedule_policy"></a>The `instance_schedule_policy` block contains:
+
+* `last_run_start_time` -
+  (Output)
+  The last time the schedule successfully ran. The timestamp is an RFC3339 string.
+
+* `next_run_start_time` -
+  (Output)
+  The next time the schedule is planned to run. The actual time might be slightly different.
+  The timestamp is an RFC3339 string.
 
 ## Timeouts
 
