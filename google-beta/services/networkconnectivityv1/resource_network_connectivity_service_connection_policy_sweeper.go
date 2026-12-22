@@ -38,6 +38,12 @@ func init() {
 		ListAndAction:  listAndActionNetworkConnectivityv1ServiceConnectionPolicy,
 		DeleteFunction: testSweepNetworkConnectivityv1ServiceConnectionPolicy,
 	}
+	// Add dependencies
+	s.Dependencies = []string{
+		"google_memorystore_instance",
+		"google_redis_cluster",
+		"google_filestore_instance",
+	}
 
 	// Register the sweeper
 	sweeper.AddTestSweepers(s)
