@@ -191,8 +191,7 @@ Policy Enforcement, the policy will be evaluated in encrypt, decrypt, and
 sign operations, and the operation will fail if rejected by the policy. The
 policy is defined by specifying zero or more allowed justification codes.
 https://cloud.google.com/assured-workloads/key-access-justifications/docs/justification-codes
-By default, this field is absent, and all justification codes are allowed.
-This field is currently in beta and is subject to change.`,
+By default, this field is absent, and all justification codes are allowed.`,
 				MaxItems: 1,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
@@ -201,7 +200,8 @@ This field is currently in beta and is subject to change.`,
 							Optional: true,
 							Description: `The list of allowed reasons for access to this CryptoKey. Zero allowed
 access reasons means all encrypt, decrypt, and sign operations for
-this CryptoKey will fail.`,
+this CryptoKey will fail. Values are deduplicated and returned sorted
+in canonical enum order by the API.`,
 							Elem: &schema.Schema{
 								Type: schema.TypeString,
 							},
@@ -828,9 +828,6 @@ func flattenKMSCryptoKeyKeyAccessJustificationsPolicy(v interface{}, d *schema.R
 		return nil
 	}
 	original := v.(map[string]interface{})
-	if len(original) == 0 {
-		return nil
-	}
 	transformed := make(map[string]interface{})
 	transformed["allowed_access_reasons"] =
 		flattenKMSCryptoKeyKeyAccessJustificationsPolicyAllowedAccessReasons(original["allowedAccessReasons"], d, config)
@@ -921,8 +918,13 @@ func expandKMSCryptoKeyKeyAccessJustificationsPolicy(v interface{}, d tpgresourc
 		return nil, nil
 	}
 	l := v.([]interface{})
-	if len(l) == 0 || l[0] == nil {
+	if len(l) == 0 {
 		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
 	}
 	raw := l[0]
 	original := raw.(map[string]interface{})
@@ -931,7 +933,7 @@ func expandKMSCryptoKeyKeyAccessJustificationsPolicy(v interface{}, d tpgresourc
 	transformedAllowedAccessReasons, err := expandKMSCryptoKeyKeyAccessJustificationsPolicyAllowedAccessReasons(original["allowed_access_reasons"], d, config)
 	if err != nil {
 		return nil, err
-	} else if val := reflect.ValueOf(transformedAllowedAccessReasons); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+	} else {
 		transformed["allowedAccessReasons"] = transformedAllowedAccessReasons
 	}
 
@@ -964,6 +966,14 @@ func resourceKMSCryptoKeyEncoder(d *schema.ResourceData, meta interface{}, obj m
 		}
 
 		obj["nextRotationTime"] = nextRotation
+	}
+
+	// Preserve an explicitly configured empty key_access_justifications_policy {} block (deny-all)
+	// on Create, because omitting it allows all access (or uses the default policy).
+	if v, ok := d.Get("key_access_justifications_policy").([]interface{}); ok && len(v) > 0 {
+		if _, exists := obj["keyAccessJustificationsPolicy"]; !exists {
+			obj["keyAccessJustificationsPolicy"] = map[string]interface{}{}
+		}
 	}
 
 	// set to false if it is not true explicitly
