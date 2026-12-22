@@ -11,6 +11,7 @@ fields:
     - api_field: description
     - api_field: disabled
     - api_field: displayName
+    - api_field: expireTime
     - api_field: inlineCertificateIssuanceConfig.caPools
     - api_field: inlineCertificateIssuanceConfig.keyAlgorithm
     - api_field: inlineCertificateIssuanceConfig.lifetime

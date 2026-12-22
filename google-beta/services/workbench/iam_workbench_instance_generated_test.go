@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -68,6 +69,11 @@ func TestAccWorkbenchInstanceIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccWorkbenchInstanceIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_workbench_instance_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_workbench_instance_iam_binding.foo",
@@ -142,6 +148,11 @@ func TestAccWorkbenchInstanceIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccWorkbenchInstanceIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_workbench_instance_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_workbench_instance_iam_policy.foo",
@@ -230,14 +241,14 @@ resource "google_workbench_instance" "instance" {
   }
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_workbench_instance_iam_policy" "foo" {
   project = google_workbench_instance.instance.project
   location = google_workbench_instance.instance.location
   name = google_workbench_instance.instance.name
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }

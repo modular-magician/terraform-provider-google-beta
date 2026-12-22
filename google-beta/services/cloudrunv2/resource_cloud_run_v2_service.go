@@ -172,6 +172,20 @@ All system annotations in v1 now have a corresponding field in v2 RevisionTempla
 This field follows Kubernetes annotations' namespacing, limits, and rules.`,
 							Elem: &schema.Schema{Type: schema.TypeString},
 						},
+						"client": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Optional: true,
+							Description: `Arbitrary identifier for the API client.
+Cloud Run applies a change to this field only together with a change to another field in 'template'.`,
+						},
+						"client_version": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Optional: true,
+							Description: `Arbitrary version identifier for the API client.
+Cloud Run applies a change to this field only together with a change to another field in 'template'.`,
+						},
 						"containers": {
 							Type:        schema.TypeList,
 							Optional:    true,
@@ -489,7 +503,7 @@ Defaults to 1 second. Must be smaller than period_seconds.`,
 									"source_code": {
 										Type:        schema.TypeList,
 										Optional:    true,
-										Description: `Location of the source.`,
+										Description: `Location of the source. Only one of 'cloud_storage_source' or 'inlined_source' can be set.`,
 										MaxItems:    1,
 										Elem: &schema.Resource{
 											Schema: map[string]*schema.Schema{
@@ -514,6 +528,38 @@ Defaults to 1 second. Must be smaller than period_seconds.`,
 																Type:        schema.TypeString,
 																Optional:    true,
 																Description: `The Cloud Storage object generation. The is an int64 value. As with most Google APIs, its JSON representation will be a string instead of an integer.`,
+															},
+														},
+													},
+												},
+												"inlined_source": {
+													Type:     schema.TypeList,
+													Optional: true,
+													Description: `Source code inlined in the configuration. Cloud Run stores it in Cloud Storage and returns a Cloud Storage source instead.
+Terraform keeps the configured value in state rather than reading it back, so it isn't populated on import.`,
+													MaxItems: 1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"sources": {
+																Type:        schema.TypeList,
+																Required:    true,
+																Description: `The source code files.`,
+																Elem: &schema.Resource{
+																	Schema: map[string]*schema.Schema{
+																		"content": {
+																			Type:        schema.TypeString,
+																			Required:    true,
+																			Description: `Represents the exact, literal, and complete source code of the file.`,
+																		},
+																		"filename": {
+																			Type:     schema.TypeString,
+																			Required: true,
+																			Description: `The file name for the source code, for example 'index.js' or 'node_modules/dependency.js'.
+The file name must be at most 255 characters, can't contain '..', './' or '//', and can't end with '/'.
+Cloud Run places the files in subdirectories of the container, so use relative paths to access them.`,
+																		},
+																	},
+																},
 															},
 														},
 													},
@@ -695,6 +741,20 @@ If not specified, defaults to the same value as container.ports[0].containerPort
 							Type:        schema.TypeString,
 							Optional:    true,
 							Description: `A reference to a customer managed encryption key (CMEK) to use to encrypt this container image. For more information, go to https://cloud.google.com/run/docs/securing/using-cmek`,
+						},
+						"encryption_key_revocation_action": {
+							Type:         schema.TypeString,
+							Computed:     true,
+							Optional:     true,
+							ValidateFunc: verify.ValidateEnum([]string{"PREVENT_NEW", "SHUTDOWN", ""}),
+							Description:  `The action to take if the encryption key is revoked. Requires 'encryption_key'. Possible values: ["PREVENT_NEW", "SHUTDOWN"]`,
+						},
+						"encryption_key_shutdown_duration": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Description: `If 'encryption_key_revocation_action' is 'SHUTDOWN', the duration before shutting down all instances. The minimum increment is 1 hour.
+
+A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.5s".`,
 						},
 						"execution_environment": {
 							Type:         schema.TypeString,
@@ -2004,6 +2064,18 @@ func resourceCloudRunV2ServiceRead(d *schema.ResourceData, meta interface{}) err
 
 	log.Printf("[DEBUG] Finished reading CloudRunV2Service %q: %#v", d.Id(), res)
 
+	res, err = resourceCloudRunV2ServiceDecoder(d, meta, res)
+	if err != nil {
+		return err
+	}
+
+	if res == nil {
+		// Decoding the object has resulted in it being gone. It may be marked deleted
+		log.Printf("[DEBUG] Removing CloudRunV2Service because it no longer exists.")
+		d.SetId("")
+		return nil
+	}
+
 	// Explicitly set virtual fields to default values if unset
 	if _, ok := d.GetOkExists("deletion_protection"); !ok {
 		if err := d.Set("deletion_protection", true); err != nil {
@@ -2565,6 +2637,10 @@ func flattenCloudRunV2ServiceTemplate(v interface{}, d *schema.ResourceData, con
 		flattenCloudRunV2ServiceTemplateLabels(original["labels"], d, config)
 	transformed["annotations"] =
 		flattenCloudRunV2ServiceTemplateAnnotations(original["annotations"], d, config)
+	transformed["client"] =
+		flattenCloudRunV2ServiceTemplateClient(original["client"], d, config)
+	transformed["client_version"] =
+		flattenCloudRunV2ServiceTemplateClientVersion(original["clientVersion"], d, config)
 	transformed["scaling"] =
 		flattenCloudRunV2ServiceTemplateScaling(original["scaling"], d, config)
 	transformed["vpc_access"] =
@@ -2581,6 +2657,10 @@ func flattenCloudRunV2ServiceTemplate(v interface{}, d *schema.ResourceData, con
 		flattenCloudRunV2ServiceTemplateExecutionEnvironment(original["executionEnvironment"], d, config)
 	transformed["encryption_key"] =
 		flattenCloudRunV2ServiceTemplateEncryptionKey(original["encryptionKey"], d, config)
+	transformed["encryption_key_revocation_action"] =
+		flattenCloudRunV2ServiceTemplateEncryptionKeyRevocationAction(original["encryptionKeyRevocationAction"], d, config)
+	transformed["encryption_key_shutdown_duration"] =
+		flattenCloudRunV2ServiceTemplateEncryptionKeyShutdownDuration(original["encryptionKeyShutdownDuration"], d, config)
 	transformed["max_instance_request_concurrency"] =
 		flattenCloudRunV2ServiceTemplateMaxInstanceRequestConcurrency(original["maxInstanceRequestConcurrency"], d, config)
 	transformed["session_affinity"] =
@@ -2608,6 +2688,14 @@ func flattenCloudRunV2ServiceTemplateLabels(v interface{}, d *schema.ResourceDat
 }
 
 func flattenCloudRunV2ServiceTemplateAnnotations(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunV2ServiceTemplateClient(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunV2ServiceTemplateClientVersion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -3577,7 +3665,7 @@ func flattenCloudRunV2ServiceTemplateContainersBuildInfo(v interface{}, d *schem
 	transformed["function_target"] =
 		flattenCloudRunV2ServiceTemplateContainersBuildInfoFunctionTarget(original["functionTarget"], d, config)
 	transformed["source_location"] =
-		flattenCloudRunV2ServiceTemplateContainersBuildInfoSourceLocation(original["source_location"], d, config)
+		flattenCloudRunV2ServiceTemplateContainersBuildInfoSourceLocation(original["sourceLocation"], d, config)
 	return []interface{}{transformed}
 }
 func flattenCloudRunV2ServiceTemplateContainersBuildInfoFunctionTarget(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -3599,6 +3687,8 @@ func flattenCloudRunV2ServiceTemplateContainersSourceCode(v interface{}, d *sche
 	transformed := make(map[string]interface{})
 	transformed["cloud_storage_source"] =
 		flattenCloudRunV2ServiceTemplateContainersSourceCodeCloudStorageSource(original["cloudStorageSource"], d, config)
+	transformed["inlined_source"] =
+		flattenCloudRunV2ServiceTemplateContainersSourceCodeInlinedSource(original["inlinedSource"], d, config)
 	return []interface{}{transformed}
 }
 func flattenCloudRunV2ServiceTemplateContainersSourceCodeCloudStorageSource(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -3627,6 +3717,47 @@ func flattenCloudRunV2ServiceTemplateContainersSourceCodeCloudStorageSourceObjec
 }
 
 func flattenCloudRunV2ServiceTemplateContainersSourceCodeCloudStorageSourceGeneration(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunV2ServiceTemplateContainersSourceCodeInlinedSource(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["sources"] =
+		flattenCloudRunV2ServiceTemplateContainersSourceCodeInlinedSourceSources(original["sources"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCloudRunV2ServiceTemplateContainersSourceCodeInlinedSourceSources(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"filename": flattenCloudRunV2ServiceTemplateContainersSourceCodeInlinedSourceSourcesFilename(original["filename"], d, config),
+			"content":  flattenCloudRunV2ServiceTemplateContainersSourceCodeInlinedSourceSourcesContent(original["content"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenCloudRunV2ServiceTemplateContainersSourceCodeInlinedSourceSourcesFilename(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunV2ServiceTemplateContainersSourceCodeInlinedSourceSourcesContent(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -3848,6 +3979,14 @@ func flattenCloudRunV2ServiceTemplateExecutionEnvironment(v interface{}, d *sche
 }
 
 func flattenCloudRunV2ServiceTemplateEncryptionKey(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunV2ServiceTemplateEncryptionKeyRevocationAction(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunV2ServiceTemplateEncryptionKeyShutdownDuration(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -4620,6 +4759,20 @@ func expandCloudRunV2ServiceTemplate(v interface{}, d tpgresource.TerraformResou
 		transformed["annotations"] = transformedAnnotations
 	}
 
+	transformedClient, err := expandCloudRunV2ServiceTemplateClient(original["client"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedClient); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["client"] = transformedClient
+	}
+
+	transformedClientVersion, err := expandCloudRunV2ServiceTemplateClientVersion(original["client_version"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedClientVersion); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["clientVersion"] = transformedClientVersion
+	}
+
 	transformedScaling, err := expandCloudRunV2ServiceTemplateScaling(original["scaling"], d, config)
 	if err != nil {
 		return nil, err
@@ -4674,6 +4827,20 @@ func expandCloudRunV2ServiceTemplate(v interface{}, d tpgresource.TerraformResou
 		return nil, err
 	} else if val := reflect.ValueOf(transformedEncryptionKey); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 		transformed["encryptionKey"] = transformedEncryptionKey
+	}
+
+	transformedEncryptionKeyRevocationAction, err := expandCloudRunV2ServiceTemplateEncryptionKeyRevocationAction(original["encryption_key_revocation_action"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEncryptionKeyRevocationAction); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["encryptionKeyRevocationAction"] = transformedEncryptionKeyRevocationAction
+	}
+
+	transformedEncryptionKeyShutdownDuration, err := expandCloudRunV2ServiceTemplateEncryptionKeyShutdownDuration(original["encryption_key_shutdown_duration"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEncryptionKeyShutdownDuration); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["encryptionKeyShutdownDuration"] = transformedEncryptionKeyShutdownDuration
 	}
 
 	transformedMaxInstanceRequestConcurrency, err := expandCloudRunV2ServiceTemplateMaxInstanceRequestConcurrency(original["max_instance_request_concurrency"], d, config)
@@ -4759,6 +4926,14 @@ func expandCloudRunV2ServiceTemplateAnnotations(v interface{}, d tpgresource.Ter
 		m[k] = val.(string)
 	}
 	return m, nil
+}
+
+func expandCloudRunV2ServiceTemplateClient(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunV2ServiceTemplateClientVersion(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
 }
 
 // expandCloudRunV2ServiceTemplateScaling uses raw config inspection to support explicitly
@@ -5983,7 +6158,7 @@ func expandCloudRunV2ServiceTemplateContainersBuildInfo(v interface{}, d tpgreso
 	if err != nil {
 		return nil, err
 	} else if val := reflect.ValueOf(transformedSourceLocation); val.IsValid() && !tpgresource.IsEmptyValue(val) {
-		transformed["source_location"] = transformedSourceLocation
+		transformed["sourceLocation"] = transformedSourceLocation
 	}
 
 	return transformed, nil
@@ -6014,6 +6189,13 @@ func expandCloudRunV2ServiceTemplateContainersSourceCode(v interface{}, d tpgres
 		return nil, err
 	} else if val := reflect.ValueOf(transformedCloudStorageSource); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 		transformed["cloudStorageSource"] = transformedCloudStorageSource
+	}
+
+	transformedInlinedSource, err := expandCloudRunV2ServiceTemplateContainersSourceCodeInlinedSource(original["inlined_source"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedInlinedSource); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["inlinedSource"] = transformedInlinedSource
 	}
 
 	return transformed, nil
@@ -6064,6 +6246,68 @@ func expandCloudRunV2ServiceTemplateContainersSourceCodeCloudStorageSourceObject
 }
 
 func expandCloudRunV2ServiceTemplateContainersSourceCodeCloudStorageSourceGeneration(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunV2ServiceTemplateContainersSourceCodeInlinedSource(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedSources, err := expandCloudRunV2ServiceTemplateContainersSourceCodeInlinedSourceSources(original["sources"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSources); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["sources"] = transformedSources
+	}
+
+	return transformed, nil
+}
+
+func expandCloudRunV2ServiceTemplateContainersSourceCodeInlinedSourceSources(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedFilename, err := expandCloudRunV2ServiceTemplateContainersSourceCodeInlinedSourceSourcesFilename(original["filename"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedFilename); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["filename"] = transformedFilename
+		}
+
+		transformedContent, err := expandCloudRunV2ServiceTemplateContainersSourceCodeInlinedSourceSourcesContent(original["content"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedContent); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["content"] = transformedContent
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandCloudRunV2ServiceTemplateContainersSourceCodeInlinedSourceSourcesFilename(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunV2ServiceTemplateContainersSourceCodeInlinedSourceSourcesContent(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -6391,6 +6635,14 @@ func expandCloudRunV2ServiceTemplateExecutionEnvironment(v interface{}, d tpgres
 }
 
 func expandCloudRunV2ServiceTemplateEncryptionKey(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunV2ServiceTemplateEncryptionKeyRevocationAction(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunV2ServiceTemplateEncryptionKeyShutdownDuration(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -6963,6 +7215,47 @@ func expandCloudRunV2ServiceEffectiveAnnotations(v interface{}, d tpgresource.Te
 		m[k] = val.(string)
 	}
 	return m, nil
+}
+
+func resourceCloudRunV2ServiceDecoder(d *schema.ResourceData, meta interface{}, res map[string]interface{}) (map[string]interface{}, error) {
+	// Cloud Run stores the input-only inlinedSource in Cloud Storage and returns a
+	// cloudStorageSource instead. Keep the inlined source from state so it doesn't
+	// cause a permanent diff.
+	template, ok := res["template"].(map[string]interface{})
+	if !ok {
+		return res, nil
+	}
+	containers, ok := template["containers"].([]interface{})
+	if !ok {
+		return res, nil
+	}
+	for i, raw := range containers {
+		container, ok := raw.(map[string]interface{})
+		if !ok || container["sourceCode"] == nil {
+			continue
+		}
+		sources, ok := d.GetOk(fmt.Sprintf("template.0.containers.%d.source_code.0.inlined_source.0.sources", i))
+		if !ok {
+			continue
+		}
+		apiSources := make([]interface{}, 0)
+		for _, s := range sources.([]interface{}) {
+			source, ok := s.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			apiSources = append(apiSources, map[string]interface{}{
+				"filename": source["filename"],
+				"content":  source["content"],
+			})
+		}
+		container["sourceCode"] = map[string]interface{}{
+			"inlinedSource": map[string]interface{}{
+				"sources": apiSources,
+			},
+		}
+	}
+	return res, nil
 }
 
 func ResourceCloudRunV2ServiceFlatten(d *schema.ResourceData, meta interface{}, res map[string]interface{}, config *transport_tpg.Config, project string, userAgent string, billingProject string, url string, headers http.Header) error {

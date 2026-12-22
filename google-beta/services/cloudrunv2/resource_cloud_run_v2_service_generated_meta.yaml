@@ -69,10 +69,12 @@ fields:
     - api_field: sshEnabled
     - api_field: tags
     - api_field: template.annotations
+    - api_field: template.client
+    - api_field: template.clientVersion
     - api_field: template.containers.args
     - api_field: template.containers.baseImageUri
     - api_field: template.containers.buildInfo.functionTarget
-    - api_field: template.containers.buildInfo.source_location
+    - api_field: template.containers.buildInfo.sourceLocation
     - api_field: template.containers.command
     - api_field: template.containers.dependsOn
     - api_field: template.containers.env.name
@@ -109,6 +111,8 @@ fields:
     - api_field: template.containers.sourceCode.cloudStorageSource.bucket
     - api_field: template.containers.sourceCode.cloudStorageSource.generation
     - api_field: template.containers.sourceCode.cloudStorageSource.object
+    - api_field: template.containers.sourceCode.inlinedSource.sources.content
+    - api_field: template.containers.sourceCode.inlinedSource.sources.filename
     - api_field: template.containers.startupProbe.failureThreshold
     - api_field: template.containers.startupProbe.grpc.port
     - api_field: template.containers.startupProbe.grpc.service
@@ -125,6 +129,8 @@ fields:
     - api_field: template.containers.volumeMounts.subPath
     - api_field: template.containers.workingDir
     - api_field: template.encryptionKey
+    - api_field: template.encryptionKeyRevocationAction
+    - api_field: template.encryptionKeyShutdownDuration
     - api_field: template.executionEnvironment
     - api_field: template.gpuZonalRedundancyDisabled
     - api_field: template.healthCheckDisabled
