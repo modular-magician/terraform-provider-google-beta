@@ -39,6 +39,7 @@ func TestAccBackupDRBackupPlan_fullUpdate(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBackupDRBackupPlanDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccBackupDRBackupPlan_fullCreate(context),
@@ -259,6 +260,7 @@ func TestAccBackupDRBackupPlan_diskUpdate(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBackupDRBackupPlanDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccBackupDRBackupPlan_diskCreate(context),

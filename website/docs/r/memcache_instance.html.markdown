@@ -150,6 +150,11 @@ The following arguments are supported:
   Maintenance policy for an instance.
   Structure is [documented below](#nested_maintenance_policy).
 
+* `maintenance_version` -
+  (Optional)
+  This field can be used to trigger self service update to indicate the desired maintenance version. The input to this field can be determined by the available_maintenance_versions field.
+  *Note*: This field can only be specified when updating an existing instance to a newer version. Downgrades are currently not supported!
+
 * `reserved_ip_range_id` -
   (Optional)
   Contains the name of allocated IP address ranges associated with
@@ -286,6 +291,17 @@ In addition to the arguments listed above, the following computed attributes are
 * `create_time` -
   Creation timestamp in RFC3339 text format.
 
+* `update_time` -
+  Last update timestamp in RFC3339 text format.
+
+* `state` -
+  The state of this Memcached instance.
+  Possible values are: `STATE_UNSPECIFIED`, `CREATING`, `READY`, `UPDATING`, `DELETING`, `PERFORMING_MAINTENANCE`, `MEMCACHE_VERSION_UPGRADING`.
+
+* `instance_messages` -
+  List of messages that describe the current state of the Memcached instance.
+  Structure is [documented below](#nested_instance_messages).
+
 * `discovery_endpoint` -
   Endpoint for Discovery API
 
@@ -295,6 +311,18 @@ In addition to the arguments listed above, the following computed attributes are
 * `maintenance_schedule` -
   Output only. Published maintenance schedule.
   Structure is [documented below](#nested_maintenance_schedule).
+
+* `effective_maintenance_version` -
+  The effective maintenance version of the instance.
+
+* `available_maintenance_versions` -
+  The available maintenance versions that can be applied to the instance.
+
+* `satisfies_pzs` -
+  Reserved for future use.
+
+* `satisfies_pzi` -
+  Reserved for future use.
 
 * `terraform_labels` -
   The combination of labels configured directly on the resource
@@ -325,6 +353,41 @@ In addition to the arguments listed above, the following computed attributes are
 * `state` -
   (Output)
   Current state of the Memcached node.
+
+* `memcache_version` -
+  (Output)
+  Major version of memcached server running on this node, e.g. `MEMCACHE_1_5`.
+
+* `memcache_full_version` -
+  (Output)
+  The full version of memcached server running on this node, e.g. `memcached-1.5.16`.
+
+* `parameters` -
+  (Output)
+  User defined parameters currently applied to the node.
+  Structure is [documented below](#nested_memcache_nodes_parameters).
+
+
+<a name="nested_memcache_nodes_parameters"></a>The `parameters` block contains:
+
+* `id` -
+  (Output)
+  The unique ID associated with this set of parameters. Users can use this id to determine if the parameters associated with the instance differ from the parameters associated with the nodes. A discrepancy between parameter ids can inform users that they may need to take action to apply parameters on nodes.
+
+* `params` -
+  (Output)
+  User defined set of parameters to use in the memcached process.
+
+<a name="nested_instance_messages"></a>The `instance_messages` block contains:
+
+* `code` -
+  (Output)
+  A code that corresponds to one type of user-facing message.
+  Possible values are: `CODE_UNSPECIFIED`, `ZONE_DISTRIBUTION_UNBALANCED`.
+
+* `message` -
+  (Output)
+  Message on memcached instance which will be exposed to users.
 
 <a name="nested_maintenance_schedule"></a>The `maintenance_schedule` block contains:
 
