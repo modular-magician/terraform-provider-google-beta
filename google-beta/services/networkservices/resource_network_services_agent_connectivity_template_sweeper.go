@@ -38,6 +38,10 @@ func init() {
 		ListAndAction:  listAndActionNetworkServicesAgentConnectivityTemplate,
 		DeleteFunction: testSweepNetworkServicesAgentConnectivityTemplate,
 	}
+	// Add dependencies
+	s.Dependencies = []string{
+		"google_network_services_agent_gateway",
+	}
 
 	// Register the sweeper
 	sweeper.AddTestSweepers(s)
@@ -56,12 +60,12 @@ func listAndActionNetworkServicesAgentConnectivityTemplate(action sweeper.Resour
 	var configs []*tpgresource.ResourceDataMock
 	t := &testing.T{}
 	billingId := envvar.GetTestBillingAccountFromEnv(t)
-	// Default single config
-	intermediateValues := []map[string]string{
-		{
-			"region": "us-central1",
-		},
-	}
+	// Build URL substitution maps individually to ensure proper formatting
+	intermediateValues := make([]map[string]string, 2)
+	intermediateValues[0] = map[string]string{}
+	intermediateValues[0]["location"] = "us-central1"
+	intermediateValues[1] = map[string]string{}
+	intermediateValues[1]["location"] = "us-west2"
 
 	// Create configs from intermediate values
 	for _, values := range intermediateValues {
