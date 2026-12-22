@@ -38,6 +38,12 @@ func init() {
 		ListAndAction:  listAndActionComputeUrlMap,
 		DeleteFunction: testSweepComputeUrlMap,
 	}
+	// Add dependencies
+	s.Dependencies = []string{
+		"google_compute_target_http_proxy",
+		"google_compute_target_https_proxy",
+		"google_compute_target_grpc_proxy",
+	}
 
 	// Register the sweeper
 	sweeper.AddTestSweepers(s)
