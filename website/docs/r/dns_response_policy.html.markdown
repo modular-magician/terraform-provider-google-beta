@@ -108,6 +108,34 @@ resource "google_dns_response_policy" "example-response-policy" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=dns_response_policy_labels&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Dns Response Policy Labels
+
+
+```hcl
+resource "google_compute_network" "network-1" {
+  name                    = "network-1"
+  auto_create_subnetworks = false
+}
+
+resource "google_dns_response_policy" "example-response-policy" {
+  response_policy_name = "example-response-policy-labels"
+
+  networks {
+    network_url = google_compute_network.network-1.id
+  }
+
+  labels = {
+    env  = "test"
+    team = "dns"
+  }
+}
+```
 
 ## Argument Reference
 
@@ -133,6 +161,13 @@ The following arguments are supported:
   The list of Google Kubernetes Engine clusters that can see this zone.
   Structure is [documented below](#nested_gke_clusters).
 
+* `labels` -
+  (Optional)
+  A set of key/value label pairs to assign to this ResponsePolicy.
+
+  **Note**: This field is non-authoritative, and will only manage the labels present in your configuration.
+  Please refer to the field `effective_labels` for all of the labels present on the resource.
+
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
 
@@ -152,6 +187,10 @@ The following arguments are supported:
   This should be formatted like
   `https://www.googleapis.com/compute/v1/projects/{project}/global/networks/{network}`
 
+* `kind` -
+  (Output)
+  Identifies what kind of resource this is. Value: the fixed string `dns#responsePolicyNetwork`.
+
 <a name="nested_gke_clusters"></a>The `gke_clusters` block supports:
 
 * `gke_cluster_name` -
@@ -160,11 +199,22 @@ The following arguments are supported:
   This should be specified in the format like
   `projects/*/locations/*/clusters/*`
 
+* `kind` -
+  (Output)
+  Identifies what kind of resource this is. Value: the fixed string `dns#responsePolicyGKECluster`.
+
 ## Attributes Reference
 
 In addition to the arguments listed above, the following computed attributes are exported:
 
 * `id` - an identifier for the resource with format `projects/{{project}}/responsePolicies/{{response_policy_name}}`
+
+* `terraform_labels` -
+  The combination of labels configured directly on the resource
+   and default labels configured on the provider.
+
+* `effective_labels` -
+  All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.
 
 
 ## Timeouts

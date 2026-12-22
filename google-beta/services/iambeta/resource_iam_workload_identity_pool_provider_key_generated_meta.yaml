@@ -1,0 +1,26 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_iam_workload_identity_pool_provider_key
+generation_type: mmv1
+source_file: products/iambeta/WorkloadIdentityPoolProviderKey.yaml
+api_service_name: iam.googleapis.com
+api_version: v1
+api_resource_type_kind: WorkloadIdentityPoolProviderKey
+fields:
+    - api_field: expireTime
+    - api_field: keyData.format
+    - api_field: keyData.key
+    - api_field: keyData.keySpec
+    - api_field: keyData.notAfterTime
+    - api_field: keyData.notBeforeTime
+    - api_field: name
+    - api_field: state
+    - api_field: use
+    - field: workload_identity_pool_id
+      provider_only: true
+    - field: workload_identity_pool_provider_id
+      provider_only: true
+    - field: workload_identity_pool_provider_key_id
+      provider_only: true
+    - field: deletion_policy
+      provider_only: true
