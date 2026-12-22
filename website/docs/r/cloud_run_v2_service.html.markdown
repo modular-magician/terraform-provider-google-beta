@@ -750,7 +750,7 @@ resource "google_storage_bucket_object" "source_tar" {
   provider = google-beta
   name   = "function-source.zip"
   bucket = google_storage_bucket.sourcebucket.name
-  source = "./test-fixtures/cr-zip-nodejs-hello.tar.gz"
+  source = "/path/to/cr-zip-nodejs-hello.tar.gz"
 }
 
 resource "google_cloud_run_v2_service" "default" {
@@ -1340,7 +1340,7 @@ When the field is set to false, deleting the service is allowed.
 
 * `source_code` -
   (Optional, [Beta](../guides/provider_versions.html.markdown))
-  Location of the source.
+  Location of the source. Only one of `cloud_storage_source` or `inlined_source` can be set.
   Structure is [documented below](#nested_template_containers_source_code).
 
 
@@ -1654,6 +1654,12 @@ When the field is set to false, deleting the service is allowed.
   Cloud Storage source.
   Structure is [documented below](#nested_template_containers_source_code_cloud_storage_source).
 
+* `inlined_source` -
+  (Optional)
+  Source code inlined in the configuration. Cloud Run stores it in Cloud Storage and returns a Cloud Storage source instead.
+  Terraform keeps the configured value in state rather than reading it back, so it isn't populated on import.
+  Structure is [documented below](#nested_template_containers_source_code_inlined_source).
+
 
 <a name="nested_template_containers_source_code_cloud_storage_source"></a>The `cloud_storage_source` block supports:
 
@@ -1668,6 +1674,26 @@ When the field is set to false, deleting the service is allowed.
 * `generation` -
   (Optional)
   The Cloud Storage object generation. The is an int64 value. As with most Google APIs, its JSON representation will be a string instead of an integer.
+
+<a name="nested_template_containers_source_code_inlined_source"></a>The `inlined_source` block supports:
+
+* `sources` -
+  (Required)
+  The source code files.
+  Structure is [documented below](#nested_template_containers_source_code_inlined_source_sources).
+
+
+<a name="nested_template_containers_source_code_inlined_source_sources"></a>The `sources` block supports:
+
+* `filename` -
+  (Required)
+  The file name for the source code, for example `index.js` or `node_modules/dependency.js`.
+  The file name must be at most 255 characters, can't contain `..`, `./` or `//`, and can't end with `/`.
+  Cloud Run places the files in subdirectories of the container, so use relative paths to access them.
+
+* `content` -
+  (Required)
+  Represents the exact, literal, and complete source code of the file.
 
 <a name="nested_template_volumes"></a>The `volumes` block supports:
 
