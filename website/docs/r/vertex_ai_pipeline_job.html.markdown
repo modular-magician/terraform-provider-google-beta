@@ -550,7 +550,7 @@ cancelling it first, which will fail if the pipeline job is still in an active s
 <a name="nested_runtime_config_default_runtime"></a>The `default_runtime` block supports:
 
 * `persistent_resource_runtime_detail` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   Persistent resource based runtime detail.
   Structure is [documented below](#nested_runtime_config_default_runtime_persistent_resource_runtime_detail).
 
@@ -558,15 +558,15 @@ cancelling it first, which will fail if the pipeline job is still in an active s
 <a name="nested_runtime_config_default_runtime_persistent_resource_runtime_detail"></a>The `persistent_resource_runtime_detail` block supports:
 
 * `persistent_resource_name` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   PersistentResource name, format: `projects/{project}/locations/{location}/persistentResources/{persistent_resource}`.
 
 * `task_resource_unavailable_wait_time_ms` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   The maxWaitTime for the task if the persistent resource is unavailable.
 
 * `task_resource_unavailable_timeout_behavior` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   Sets the behavior when a task has reached the defined wait duration while waiting for task resources to become available in the specified persistent resource.
   Possible values are: `TASK_RESOURCE_UNAVAILABLE_TIMEOUT_BEHAVIOR_UNSPECIFIED`, `FAIL`, `FALL_BACK_TO_ON_DEMAND`.
 
