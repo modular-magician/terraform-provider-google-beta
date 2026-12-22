@@ -1395,6 +1395,682 @@ resource "google_compute_region_health_check" "default" {
 `, context)
 }
 
+func TestAccComputeRegionBackendService_regionBackendServiceBackendPreferenceExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"default_neg_name":            "tf-test-network-endpoint" + randomSuffix,
+		"health_check_name":           "tf-test-rbs-health-check" + randomSuffix,
+		"network_name":                "tf-test-network" + randomSuffix,
+		"preference":                  "DEFAULT",
+		"region_backend_service_name": "tf-test-region-service" + randomSuffix,
+		"subnetwork_name":             "tf-test-subnet" + randomSuffix,
+		"random_suffix":               randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"default_neg_name":            "tf-test-network-endpoint" + randomSuffix,
+		"health_check_name":           "tf-test-rbs-health-check" + randomSuffix,
+		"network_name":                "tf-test-network" + randomSuffix,
+		"preference":                  "PREFERRED",
+		"region_backend_service_name": "tf-test-region-service" + randomSuffix,
+		"subnetwork_name":             "tf-test-subnet" + randomSuffix,
+		"random_suffix":               randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"default_neg_name":            "tf-test-network-endpoint" + randomSuffix,
+		"health_check_name":           "tf-test-rbs-health-check" + randomSuffix,
+		"network_name":                "tf-test-network" + randomSuffix,
+		"preference":                  nil,
+		"region_backend_service_name": "tf-test-region-service" + randomSuffix,
+		"subnetwork_name":             "tf-test-subnet" + randomSuffix,
+		"random_suffix":               randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionBackendServiceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionBackendService_regionBackendServiceBackendPreferenceExample(context),
+			},
+			{
+				ResourceName:            "google_compute_region_backend_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_secret", "network", "params", "region"},
+			},
+			{
+				ResourceName:       "google_compute_region_backend_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeRegionBackendService_regionBackendServiceBackendPreferenceExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_backend_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_backend_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_secret", "network", "params", "region"},
+			},
+			{
+				ResourceName:       "google_compute_region_backend_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeRegionBackendService_regionBackendServiceBackendPreferenceExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_backend_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_backend_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_secret", "network", "params", "region"},
+			},
+			{
+				ResourceName:       "google_compute_region_backend_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeRegionBackendService_regionBackendServiceBackendPreferenceExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "default" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "default" {
+  name          = "%{subnetwork_name}"
+  ip_cidr_range = "10.0.0.0/24"
+  region        = "us-central1"
+  network       = google_compute_network.default.id
+}
+
+resource "google_compute_network_endpoint_group" "default" {
+  name                  = "%{default_neg_name}"
+  network               = google_compute_network.default.id
+  subnetwork            = google_compute_subnetwork.default.id
+  default_port          = "90"
+  zone                  = "us-central1-a"
+  network_endpoint_type = "GCE_VM_IP_PORT"
+}
+
+resource "google_compute_region_health_check" "default" {
+  name   = "%{health_check_name}"
+  region = "us-central1"
+  http_health_check {
+    port = 80
+  }
+}
+
+resource "google_compute_region_backend_service" "default" {
+  region                = "us-central1"
+  name                  = "%{region_backend_service_name}"
+  health_checks         = [google_compute_region_health_check.default.self_link]
+  protocol              = "HTTP"
+  load_balancing_scheme = "INTERNAL_MANAGED"
+
+  backend {
+    group                 = google_compute_network_endpoint_group.default.self_link
+    balancing_mode        = "RATE"
+    max_rate_per_endpoint = 100
+    capacity_scaler       = 1.0
+    preference            = "%{preference}"
+  }
+}
+`, context)
+}
+
+func TestAccComputeRegionBackendService_regionBackendServiceTrafficDirectorExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"client_tls_policy_name":      "tf-test-client-tls-policy" + randomSuffix,
+		"health_check_name":           "tf-test-rbs-health-check" + randomSuffix,
+		"region_backend_service_name": "tf-test-region-service" + randomSuffix,
+		"random_suffix":               randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"client_tls_policy_name":      "tf-test-client-tls-policy" + randomSuffix,
+		"client_tls_policy_name_2":    "tf-test-client-tls-policy-2" + randomSuffix,
+		"health_check_name":           "tf-test-rbs-health-check" + randomSuffix,
+		"region_backend_service_name": "tf-test-region-service" + randomSuffix,
+		"random_suffix":               randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"client_tls_policy_name_2":    "tf-test-client-tls-policy-2" + randomSuffix,
+		"health_check_name":           "tf-test-rbs-health-check" + randomSuffix,
+		"region_backend_service_name": "tf-test-region-service" + randomSuffix,
+		"random_suffix":               randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"client_tls_policy_name_2":    "tf-test-client-tls-policy-2" + randomSuffix,
+		"health_check_name":           "tf-test-rbs-health-check" + randomSuffix,
+		"region_backend_service_name": "tf-test-region-service" + randomSuffix,
+		"random_suffix":               randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"health_check_name":           "tf-test-rbs-health-check" + randomSuffix,
+		"region_backend_service_name": "tf-test-region-service" + randomSuffix,
+		"random_suffix":               randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionBackendServiceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionBackendService_regionBackendServiceTrafficDirectorFullExample(context),
+			},
+			{
+				ResourceName:            "google_compute_region_backend_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_secret", "network", "params", "region"},
+			},
+			{
+				ResourceName:       "google_compute_region_backend_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeRegionBackendService_regionBackendServiceTrafficDirectorUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_backend_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_backend_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_secret", "network", "params", "region"},
+			},
+			{
+				ResourceName:       "google_compute_region_backend_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeRegionBackendService_regionBackendServiceTrafficDirectorUnsetChildrenAExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_backend_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_backend_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_secret", "network", "params", "region"},
+			},
+			{
+				ResourceName:       "google_compute_region_backend_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeRegionBackendService_regionBackendServiceTrafficDirectorUnsetChildrenBExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_backend_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_backend_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_secret", "network", "params", "region"},
+			},
+			{
+				ResourceName:       "google_compute_region_backend_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeRegionBackendService_regionBackendServiceTrafficDirectorUnsetParentsExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_backend_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_backend_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_secret", "network", "params", "region"},
+			},
+			{
+				ResourceName:       "google_compute_region_backend_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeRegionBackendService_regionBackendServiceTrafficDirectorFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_health_check" "default" {
+  name   = "%{health_check_name}"
+  region = "us-central1"
+  http_health_check {
+    port = 80
+  }
+}
+
+resource "google_network_security_client_tls_policy" "default" {
+  name        = "%{client_tls_policy_name}"
+  location    = "us-central1"
+  description = "example description"
+  sni         = "secure.example.com"
+  client_certificate {
+    certificate_provider_instance {
+      plugin_instance = "google_cloud_private_spiffe"
+    }
+  }
+  server_validation_ca {
+    certificate_provider_instance {
+      plugin_instance = "google_cloud_private_spiffe"
+    }
+  }
+}
+
+resource "google_compute_region_backend_service" "default" {
+  region                = "us-central1"
+  name                  = "%{region_backend_service_name}"
+  health_checks         = [google_compute_region_health_check.default.self_link]
+  protocol              = "HTTPS"
+  load_balancing_scheme = "INTERNAL_SELF_MANAGED"
+
+  locality_lb_policies {
+    custom_policy {
+      name = "myorg.CustomPolicy"
+      data = "{\"foo\": \"bar\"}"
+    }
+  }
+  locality_lb_policies {
+    policy {
+      name = "ROUND_ROBIN"
+    }
+  }
+
+  max_stream_duration {
+    seconds = "10"
+    nanos   = 500
+  }
+
+  security_settings {
+    client_tls_policy = "//networksecurity.googleapis.com/${google_network_security_client_tls_policy.default.id}"
+    subject_alt_names = ["test-ca"]
+  }
+}
+`, context)
+}
+
+func testAccComputeRegionBackendService_regionBackendServiceTrafficDirectorUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_health_check" "default" {
+  name   = "%{health_check_name}"
+  region = "us-central1"
+  http_health_check {
+    port = 80
+  }
+}
+
+resource "google_network_security_client_tls_policy" "default" {
+  name        = "%{client_tls_policy_name}"
+  location    = "us-central1"
+  description = "example description"
+  sni         = "secure.example.com"
+  client_certificate {
+    certificate_provider_instance {
+      plugin_instance = "google_cloud_private_spiffe"
+    }
+  }
+  server_validation_ca {
+    certificate_provider_instance {
+      plugin_instance = "google_cloud_private_spiffe"
+    }
+  }
+}
+
+resource "google_network_security_client_tls_policy" "secondary" {
+  name        = "%{client_tls_policy_name_2}"
+  location    = "us-central1"
+  description = "secondary example description"
+  sni         = "secure2.example.com"
+  client_certificate {
+    certificate_provider_instance {
+      plugin_instance = "google_cloud_private_spiffe"
+    }
+  }
+  server_validation_ca {
+    certificate_provider_instance {
+      plugin_instance = "google_cloud_private_spiffe"
+    }
+  }
+}
+
+resource "google_compute_region_backend_service" "default" {
+  region                = "us-central1"
+  name                  = "%{region_backend_service_name}"
+  health_checks         = [google_compute_region_health_check.default.self_link]
+  protocol              = "HTTPS"
+  load_balancing_scheme = "INTERNAL_SELF_MANAGED"
+
+  locality_lb_policies {
+    custom_policy {
+      name = "myorg.AnotherCustomPolicy"
+      data = "{\"foo\": \"baz\"}"
+    }
+  }
+  locality_lb_policies {
+    policy {
+      name = "LEAST_REQUEST"
+    }
+  }
+
+  max_stream_duration {
+    seconds = "20"
+    nanos   = 1000
+  }
+
+  security_settings {
+    client_tls_policy = "//networksecurity.googleapis.com/${google_network_security_client_tls_policy.secondary.id}"
+    subject_alt_names = ["test-ca", "test-ca-2"]
+  }
+}
+`, context)
+}
+
+func testAccComputeRegionBackendService_regionBackendServiceTrafficDirectorUnsetChildrenAExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_health_check" "default" {
+  name   = "%{health_check_name}"
+  region = "us-central1"
+  http_health_check {
+    port = 80
+  }
+}
+
+resource "google_network_security_client_tls_policy" "secondary" {
+  name        = "%{client_tls_policy_name_2}"
+  location    = "us-central1"
+  description = "secondary example description"
+  sni         = "secure2.example.com"
+  client_certificate {
+    certificate_provider_instance {
+      plugin_instance = "google_cloud_private_spiffe"
+    }
+  }
+  server_validation_ca {
+    certificate_provider_instance {
+      plugin_instance = "google_cloud_private_spiffe"
+    }
+  }
+}
+
+resource "google_compute_region_backend_service" "default" {
+  region                = "us-central1"
+  name                  = "%{region_backend_service_name}"
+  health_checks         = [google_compute_region_health_check.default.self_link]
+  protocol              = "HTTPS"
+  load_balancing_scheme = "INTERNAL_SELF_MANAGED"
+
+  locality_lb_policies {
+    custom_policy {
+      name = "myorg.AnotherCustomPolicy"
+      data = "{\"foo\": \"baz\"}"
+    }
+  }
+
+  max_stream_duration {
+    seconds = "20"
+  }
+
+  security_settings {
+    client_tls_policy = "//networksecurity.googleapis.com/${google_network_security_client_tls_policy.secondary.id}"
+  }
+}
+`, context)
+}
+
+func testAccComputeRegionBackendService_regionBackendServiceTrafficDirectorUnsetChildrenBExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_health_check" "default" {
+  name   = "%{health_check_name}"
+  region = "us-central1"
+  http_health_check {
+    port = 80
+  }
+}
+
+resource "google_network_security_client_tls_policy" "secondary" {
+  name        = "%{client_tls_policy_name_2}"
+  location    = "us-central1"
+  description = "secondary example description"
+  sni         = "secure2.example.com"
+  client_certificate {
+    certificate_provider_instance {
+      plugin_instance = "google_cloud_private_spiffe"
+    }
+  }
+  server_validation_ca {
+    certificate_provider_instance {
+      plugin_instance = "google_cloud_private_spiffe"
+    }
+  }
+}
+
+resource "google_compute_region_backend_service" "default" {
+  region                = "us-central1"
+  name                  = "%{region_backend_service_name}"
+  health_checks         = [google_compute_region_health_check.default.self_link]
+  protocol              = "HTTPS"
+  load_balancing_scheme = "INTERNAL_SELF_MANAGED"
+
+  locality_lb_policies {
+    policy {
+      name = "ROUND_ROBIN"
+    }
+  }
+
+  max_stream_duration {
+    seconds = "20"
+  }
+
+  security_settings {
+    subject_alt_names = ["test-ca"]
+  }
+}
+`, context)
+}
+
+func testAccComputeRegionBackendService_regionBackendServiceTrafficDirectorUnsetParentsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_health_check" "default" {
+  name   = "%{health_check_name}"
+  region = "us-central1"
+  http_health_check {
+    port = 80
+  }
+}
+
+resource "google_compute_region_backend_service" "default" {
+  region                = "us-central1"
+  name                  = "%{region_backend_service_name}"
+  health_checks         = [google_compute_region_health_check.default.self_link]
+  protocol              = "HTTPS"
+  load_balancing_scheme = "INTERNAL_SELF_MANAGED"
+}
+`, context)
+}
+
+func TestAccComputeRegionBackendService_regionBackendServiceMetadatasExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"region_backend_service_name": "tf-test-region-service" + randomSuffix,
+		"random_suffix":               randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"region_backend_service_name": "tf-test-region-service" + randomSuffix,
+		"random_suffix":               randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"region_backend_service_name": "tf-test-region-service" + randomSuffix,
+		"random_suffix":               randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionBackendServiceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionBackendService_regionBackendServiceMetadatasExample(context),
+			},
+			{
+				ResourceName:            "google_compute_region_backend_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_secret", "network", "params", "region"},
+			},
+			{
+				ResourceName:       "google_compute_region_backend_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeRegionBackendService_regionBackendServiceMetadatasUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_backend_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_backend_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_secret", "network", "params", "region"},
+			},
+			{
+				ResourceName:       "google_compute_region_backend_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeRegionBackendService_regionBackendServiceMetadatasUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_backend_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_backend_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_secret", "network", "params", "region"},
+			},
+			{
+				ResourceName:       "google_compute_region_backend_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeRegionBackendService_regionBackendServiceMetadatasExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_backend_service" "default" {
+  name                  = "%{region_backend_service_name}"
+  region                = "us-central1"
+  load_balancing_scheme = "INTERNAL_SELF_MANAGED"
+  protocol              = "HTTP"
+
+  metadatas = {
+    "k1" = "v1"
+  }
+}
+`, context)
+}
+
+func testAccComputeRegionBackendService_regionBackendServiceMetadatasUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_backend_service" "default" {
+  name                  = "%{region_backend_service_name}"
+  region                = "us-central1"
+  load_balancing_scheme = "INTERNAL_SELF_MANAGED"
+  protocol              = "HTTP"
+
+  metadatas = {
+    "k1" = "v1-updated"
+    "k2" = "v2"
+  }
+}
+`, context)
+}
+
+func testAccComputeRegionBackendService_regionBackendServiceMetadatasUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_backend_service" "default" {
+  name                  = "%{region_backend_service_name}"
+  region                = "us-central1"
+  load_balancing_scheme = "INTERNAL_SELF_MANAGED"
+  protocol              = "HTTP"
+}
+`, context)
+}
+
 func testAccCheckComputeRegionBackendServiceDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
