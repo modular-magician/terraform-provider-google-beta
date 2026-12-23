@@ -6,6 +6,8 @@ source_file: products/compute/UrlMap.yaml
 api_service_name: compute.googleapis.com
 api_version: beta
 api_resource_type_kind: UrlMap
+api_variant_patterns:
+    - projects/{project}/global/urlMaps/{urlMap}
 fields:
     - api_field: creationTimestamp
     - api_field: defaultCustomErrorResponsePolicy.errorResponseRules.matchResponseCodes
@@ -410,6 +412,8 @@ fields:
       field: path_matcher.route_rules.custom_error_response_policy.error_response_rule.path
     - api_field: pathMatchers.routeRules.customErrorResponsePolicy.errorService
       field: path_matcher.route_rules.custom_error_response_policy.error_service
+    - api_field: pathMatchers.routeRules.description
+      field: path_matcher.route_rules.description
     - api_field: pathMatchers.routeRules.headerAction.requestHeadersToAdd.headerName
       field: path_matcher.route_rules.header_action.request_headers_to_add.header_name
     - api_field: pathMatchers.routeRules.headerAction.requestHeadersToAdd.headerValue

@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -96,6 +97,82 @@ resource "google_scc_mute_config" "default" {
   parent         = "organizations/%{org_id}"
   filter         = "category: \"OS_VULNERABILITY\""
   description    = "My Mute Config"
+  type           = "DYNAMIC"
+  expiry_time    = "2215-02-03T15:01:23Z"
+}
+`, context)
+}
+
+func TestAccSecurityCenterMuteConfig_sccMuteConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":         envvar.GetTestOrgFromEnv(t),
+		"description":    "A Test Mute Config",
+		"mute_config_id": "tf-test-mute-config-" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":         envvar.GetTestOrgFromEnv(t),
+		"description":    "An Updated Test Mute Config",
+		"mute_config_id": "tf-test-mute-config-" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSecurityCenterMuteConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSecurityCenterMuteConfig_sccMuteConfigUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_scc_mute_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"mute_config_id", "parent"},
+			},
+			{
+				ResourceName:       "google_scc_mute_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecurityCenterMuteConfig_sccMuteConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_scc_mute_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_scc_mute_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"mute_config_id", "parent"},
+			},
+			{
+				ResourceName:       "google_scc_mute_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSecurityCenterMuteConfig_sccMuteConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_scc_mute_config" "default" {
+  mute_config_id = "%{mute_config_id}"
+  parent         = "organizations/%{org_id}"
+  filter         = "category: \"OS_VULNERABILITY\""
+  description    = "%{description}"
   type           = "DYNAMIC"
   expiry_time    = "2215-02-03T15:01:23Z"
 }

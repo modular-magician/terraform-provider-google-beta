@@ -39,6 +39,7 @@ func TestAccChronicleDataTable_DeletionPolicy_DefaultFail(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckChronicleDataTableDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccChronicleDataTable_DefaultDeletion(context),
@@ -73,6 +74,7 @@ func TestAccChronicleDataTable_DeletionPolicy_Force(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckChronicleDataTableDestroyProducer(t),
 		Steps: []resource.TestStep{
 			// Step 1: Create table and a row, with Deletion policy FORCE.
 			{
