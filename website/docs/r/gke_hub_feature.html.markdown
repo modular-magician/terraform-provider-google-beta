@@ -26,7 +26,7 @@ Feature represents the settings and status of any Hub Feature.
 
 To get more information about Feature, see:
 
-* [API documentation](https://cloud.google.com/anthos/fleet-management/docs/reference/rest/v1/projects.locations.features)
+* [API documentation](https://docs.cloud.google.com/anthos/fleet-management/docs/reference/rest/v1/projects.locations.features)
 * How-to Guides
     * [Registering a Cluster](https://cloud.google.com/anthos/multicluster-management/connect/registering-a-cluster#register_cluster)
 

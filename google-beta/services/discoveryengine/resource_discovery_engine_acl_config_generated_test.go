@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -95,6 +96,73 @@ resource "google_discovery_engine_acl_config" "basic" {
     external_idp_config {
       workforce_pool_name = "locations/global/workforcePools/cloud-console-pool-manual"
     }
+  }
+}
+`, context)
+}
+
+func TestAccDiscoveryEngineAclConfig_discoveryengineAclconfigBasicUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDiscoveryEngineAclConfig_discoveryengineAclconfigBasicExample(context),
+			},
+			{
+				ResourceName:            "google_discovery_engine_acl_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_acl_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDiscoveryEngineAclConfig_discoveryengineAclconfigBasicUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_discovery_engine_acl_config.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_discovery_engine_acl_config.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_acl_config.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDiscoveryEngineAclConfig_discoveryengineAclconfigBasicUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_acl_config" "basic" {
+  location = "global"
+  idp_config {
+    idp_type = "GSUITE"
   }
 }
 `, context)

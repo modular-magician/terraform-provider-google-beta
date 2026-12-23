@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -132,6 +133,177 @@ resource "google_iam_workforce_pool_provider_scim_tenant" "example" {
   scim_tenant_id      = "example-scim-tenant"
   display_name        = "Example SCIM Tenant"
   description         = "A basic SCIM tenant for IAM Workforce Pool Provider"
+  claim_mapping       = {
+    "google.subject"  = "user.externalId",
+    "google.group"    = "group.externalId"
+  }
+  hard_delete         = true
+  # state, base_uri, purge_time and service_agent are output only, not settable
+}
+
+  
+`, context)
+}
+
+func TestAccIAMWorkforcePoolWorkforcePoolProviderScimTenant_iamWorkforcePoolProviderScimTenantUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":            envvar.GetTestOrgFromEnv(t),
+		"provider_id":       "tf-test-provider-" + randomSuffix,
+		"workforce_pool_id": "tf-test-example-pool" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":            envvar.GetTestOrgFromEnv(t),
+		"provider_id":       "tf-test-provider-" + randomSuffix,
+		"workforce_pool_id": "tf-test-example-pool" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckIAMWorkforcePoolWorkforcePoolProviderScimTenantDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccIAMWorkforcePoolWorkforcePoolProviderScimTenant_iamWorkforcePoolProviderScimTenantUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_iam_workforce_pool_provider_scim_tenant.scim_tenant",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"hard_delete", "location", "provider_id", "scim_tenant_id", "workforce_pool_id"},
+			},
+			{
+				ResourceName:       "google_iam_workforce_pool_provider_scim_tenant.scim_tenant",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIAMWorkforcePoolWorkforcePoolProviderScimTenant_iamWorkforcePoolProviderScimTenantUpdateStep2Example(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iam_workforce_pool_provider_scim_tenant.scim_tenant", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_iam_workforce_pool_provider_scim_tenant.scim_tenant",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"hard_delete", "location", "provider_id", "scim_tenant_id", "workforce_pool_id"},
+			},
+			{
+				ResourceName:       "google_iam_workforce_pool_provider_scim_tenant.scim_tenant",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccIAMWorkforcePoolWorkforcePoolProviderScimTenant_iamWorkforcePoolProviderScimTenantUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_iam_workforce_pool" "pool" {
+  workforce_pool_id = "%{workforce_pool_id}"
+  parent            = "organizations/%{org_id}"
+  location          = "global"
+}
+
+resource "google_iam_workforce_pool_provider" "provider" {
+    location = "global"
+    workforce_pool_id = google_iam_workforce_pool.pool.workforce_pool_id
+    provider_id = "%{provider_id}"
+    attribute_mapping   = {
+    "google.subject"  = "assertion.sub"
+    }
+    oidc {
+      issuer_uri        = "https://accounts.thirdparty.com"
+      client_id         = "client-id"
+      client_secret {
+        value {
+          plain_text = "client-secret"
+        }
+      }
+      web_sso_config {
+        response_type             = "CODE"
+        assertion_claims_behavior = "MERGE_USER_INFO_OVER_ID_TOKEN_CLAIMS"
+        additional_scopes         = ["groups", "roles"]
+      }
+    }
+    display_name        = "Display name"
+    description         = "A sample OIDC workforce pool provider."
+    disabled            = false
+    attribute_condition = "true"
+}
+
+resource "google_iam_workforce_pool_provider_scim_tenant" "scim_tenant" {
+  location            = "global"
+  workforce_pool_id   = google_iam_workforce_pool.pool.workforce_pool_id
+  provider_id         = google_iam_workforce_pool_provider.provider.provider_id
+  scim_tenant_id      = "example-scim-tenant"
+  display_name        = "Example SCIM Tenant"
+  description         = "A basic SCIM tenant for IAM Workforce Pool Provider"
+  claim_mapping       = {
+    "google.subject"  = "user.externalId",
+    "google.group"    = "group.externalId"
+  }
+  hard_delete         = true
+  # state, base_uri, purge_time and service_agent are output only, not settable
+}
+
+  
+`, context)
+}
+
+func testAccIAMWorkforcePoolWorkforcePoolProviderScimTenant_iamWorkforcePoolProviderScimTenantUpdateStep2Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_iam_workforce_pool" "pool" {
+  workforce_pool_id = "%{workforce_pool_id}"
+  parent            = "organizations/%{org_id}"
+  location          = "global"
+}
+
+resource "google_iam_workforce_pool_provider" "provider" {
+    location = "global"
+    workforce_pool_id = google_iam_workforce_pool.pool.workforce_pool_id
+    provider_id = "%{provider_id}"
+    attribute_mapping   = {
+    "google.subject"  = "assertion.sub"
+    }
+    oidc {
+      issuer_uri        = "https://accounts.thirdparty.com"
+      client_id         = "client-id"
+      client_secret {
+        value {
+          plain_text = "client-secret"
+        }
+      }
+      web_sso_config {
+        response_type             = "CODE"
+        assertion_claims_behavior = "MERGE_USER_INFO_OVER_ID_TOKEN_CLAIMS"
+        additional_scopes         = ["groups", "roles"]
+      }
+    }
+    display_name        = "Display name"
+    description         = "A sample OIDC workforce pool provider."
+    disabled            = false
+    attribute_condition = "true"
+}
+
+resource "google_iam_workforce_pool_provider_scim_tenant" "scim_tenant" {
+  location            = "global"
+  workforce_pool_id   = google_iam_workforce_pool.pool.workforce_pool_id
+  provider_id         = google_iam_workforce_pool_provider.provider.provider_id
+  scim_tenant_id      = "example-scim-tenant"
+  display_name        = "Example SCIM Tenant - Updated"
+  description         = "A basic SCIM tenant for IAM Workforce Pool Provider - Updated"
   claim_mapping       = {
     "google.subject"  = "user.externalId",
     "google.group"    = "group.externalId"
