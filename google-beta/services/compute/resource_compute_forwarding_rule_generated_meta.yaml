@@ -12,6 +12,7 @@ fields:
     - api_field: allPorts
     - api_field: allowGlobalAccess
     - api_field: allowPscGlobalAccess
+    - api_field: attachedExtensions.reference
     - api_field: backendService
     - api_field: baseForwardingRule
     - api_field: creationTimestamp
@@ -28,6 +29,9 @@ fields:
     - api_field: labelFingerprint
     - api_field: labels
     - api_field: loadBalancingScheme
+    - api_field: metadataFilters.filterLabels.name
+    - api_field: metadataFilters.filterLabels.value
+    - api_field: metadataFilters.filterMatchCriteria
     - api_field: name
     - api_field: network
     - api_field: networkTier
@@ -39,6 +43,7 @@ fields:
     - field: recreate_closed_psc
       provider_only: true
     - api_field: region
+    - api_field: selfLinkWithId
     - api_field: serviceDirectoryRegistrations.namespace
     - api_field: serviceDirectoryRegistrations.service
     - api_field: serviceLabel

@@ -1844,6 +1844,128 @@ resource "google_compute_subnetwork" "default" {
 `, context)
 }
 
+func TestAccComputeForwardingRule_forwardingRuleInternalManagedMetadataFiltersExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"forwarding_rule_name":          "tf-test-metadata-filters-forwarding-rule" + randomSuffix,
+		"network_name":                  "tf-test-metadata-filters-net" + randomSuffix,
+		"region_backend_service_name":   "tf-test-metadata-filters-backend" + randomSuffix,
+		"region_target_http_proxy_name": "tf-test-metadata-filters-proxy" + randomSuffix,
+		"region_url_map_name":           "tf-test-metadata-filters-url-map" + randomSuffix,
+		"random_suffix":                 randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeForwardingRuleDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeForwardingRule_forwardingRuleInternalManagedMetadataFiltersExample(context),
+			},
+			{
+				ResourceName:            "google_compute_forwarding_rule.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"backend_service", "labels", "network", "no_automate_dns_zone", "region", "subnetwork", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_forwarding_rule.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeForwardingRule_forwardingRuleInternalManagedMetadataFiltersExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_forwarding_rule" "base" {
+  depends_on = [google_compute_subnetwork.proxy]
+
+  name                  = "%{forwarding_rule_name}-base"
+  region                = "us-central1"
+  ip_protocol           = "TCP"
+  load_balancing_scheme = "INTERNAL_MANAGED"
+  port_range            = "80-80"
+  target                = google_compute_region_target_http_proxy.default.self_link
+  network               = google_compute_network.default.id
+  subnetwork            = google_compute_subnetwork.default.id
+  network_tier          = "PREMIUM"
+}
+
+resource "google_compute_forwarding_rule" "default" {
+  depends_on = [
+    google_compute_subnetwork.proxy,
+    google_compute_forwarding_rule.base,
+  ]
+
+  name                  = "%{forwarding_rule_name}"
+  region                = "us-central1"
+  ip_protocol           = "TCP"
+  load_balancing_scheme = "INTERNAL_MANAGED"
+  port_range            = "80-80"
+  target                = google_compute_region_target_http_proxy.default.self_link
+  network               = google_compute_network.default.id
+  subnetwork            = google_compute_subnetwork.default.id
+  network_tier          = "PREMIUM"
+
+  metadata_filters {
+    filter_match_criteria = "MATCH_ANY"
+    filter_labels {
+      name  = "PLANET"
+      value = "MARS"
+    }
+  }
+}
+
+resource "google_compute_region_target_http_proxy" "default" {
+  region  = "us-central1"
+  name    = "%{region_target_http_proxy_name}"
+  url_map = google_compute_region_url_map.default.id
+}
+
+resource "google_compute_region_url_map" "default" {
+  region          = "us-central1"
+  name            = "%{region_url_map_name}"
+  default_service = google_compute_region_backend_service.default.id
+}
+
+resource "google_compute_region_backend_service" "default" {
+  region                = "us-central1"
+  name                  = "%{region_backend_service_name}"
+  load_balancing_scheme = "INTERNAL_MANAGED"
+  protocol              = "HTTP"
+}
+
+resource "google_compute_network" "default" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+  routing_mode            = "REGIONAL"
+}
+
+resource "google_compute_subnetwork" "default" {
+  name          = "%{network_name}-default"
+  ip_cidr_range = "10.1.2.0/24"
+  region        = "us-central1"
+  network       = google_compute_network.default.id
+}
+
+resource "google_compute_subnetwork" "proxy" {
+  name          = "%{network_name}-proxy"
+  ip_cidr_range = "10.129.0.0/26"
+  region        = "us-central1"
+  network       = google_compute_network.default.id
+  purpose       = "REGIONAL_MANAGED_PROXY"
+  role          = "ACTIVE"
+}
+`, context)
+}
+
 func testAccCheckComputeForwardingRuleDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {

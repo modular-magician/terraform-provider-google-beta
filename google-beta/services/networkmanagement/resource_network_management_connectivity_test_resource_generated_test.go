@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -247,8 +248,55 @@ func TestAccNetworkManagementConnectivityTest_networkManagementConnectivityTestE
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"primary_resource_name": "tf-test-conn-test-endpoints" + randomSuffix,
-		"random_suffix":         randomSuffix,
+		"primary_resource_name":                "tf-test-conn-test-endpoints" + randomSuffix,
+		"source_cloud_run_job":                 "projects/test-project/locations/us-central1/jobs/name",
+		"source_datastream_private_connection": "projects/test-project/locations/us-central1/privateConnections/name",
+		"source_dms_private_connection":        "projects/test-project/locations/us-central1/privateConnections/name",
+		"source_forwarding_rule":               nil,
+		"source_fqdn":                          nil,
+		"source_gke_pod":                       "projects/test-project/locations/us-central1/clusters/cluster-name/namespaces/default/pods/pod-name",
+		"source_redis_cluster":                 nil,
+		"source_redis_instance":                nil,
+		"random_suffix":                        randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"primary_resource_name":                "tf-test-conn-test-endpoints" + randomSuffix,
+		"source_cloud_run_job":                 "projects/test-project/locations/us-central1/jobs/name-updated",
+		"source_datastream_private_connection": "projects/test-project/locations/us-central1/privateConnections/name-updated",
+		"source_dms_private_connection":        "projects/test-project/locations/us-central1/privateConnections/name-updated",
+		"source_forwarding_rule":               "projects/test-project/regions/us-central1/forwardingRules/name",
+		"source_fqdn":                          "name.us-central1.gke.goog",
+		"source_gke_pod":                       "projects/test-project/locations/us-central1/clusters/cluster-name/namespaces/default/pods/pod-name-updated",
+		"source_redis_cluster":                 "projects/test-project/locations/us-central1/clusters/name",
+		"source_redis_instance":                "projects/test-project/locations/us-central1/instances/name",
+		"random_suffix":                        randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"primary_resource_name":                "tf-test-conn-test-endpoints" + randomSuffix,
+		"source_cloud_run_job":                 nil,
+		"source_datastream_private_connection": nil,
+		"source_dms_private_connection":        nil,
+		"source_forwarding_rule":               "projects/test-project/regions/us-central1/forwardingRules/name-updated",
+		"source_fqdn":                          "name-updated.us-central1.gke.goog",
+		"source_gke_pod":                       nil,
+		"source_redis_cluster":                 "projects/test-project/locations/us-central1/clusters/name-updated",
+		"source_redis_instance":                "projects/test-project/locations/us-central1/instances/name-updated",
+		"random_suffix":                        randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"primary_resource_name":                "tf-test-conn-test-endpoints" + randomSuffix,
+		"source_cloud_run_job":                 nil,
+		"source_datastream_private_connection": nil,
+		"source_dms_private_connection":        nil,
+		"source_forwarding_rule":               nil,
+		"source_fqdn":                          nil,
+		"source_gke_pod":                       nil,
+		"source_redis_cluster":                 nil,
+		"source_redis_instance":                nil,
+		"random_suffix":                        randomSuffix,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -271,6 +319,66 @@ func TestAccNetworkManagementConnectivityTest_networkManagementConnectivityTestE
 				ExpectNonEmptyPlan: true,
 				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
 			},
+			{
+				Config: testAccNetworkManagementConnectivityTest_networkManagementConnectivityTestEndpointsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_management_connectivity_test.endpoints-test", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_management_connectivity_test.endpoints-test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_management_connectivity_test.endpoints-test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkManagementConnectivityTest_networkManagementConnectivityTestEndpointsUpdateDestOnlyExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_management_connectivity_test.endpoints-test", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_management_connectivity_test.endpoints-test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_management_connectivity_test.endpoints-test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkManagementConnectivityTest_networkManagementConnectivityTestEndpointsUnsetExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_management_connectivity_test.endpoints-test", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_management_connectivity_test.endpoints-test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_management_connectivity_test.endpoints-test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
 		},
 	})
 }
@@ -280,8 +388,139 @@ func testAccNetworkManagementConnectivityTest_networkManagementConnectivityTestE
 resource "google_network_management_connectivity_test" "endpoints-test" {
   name = "%{primary_resource_name}"
   source {
-    gke_master_cluster =  "projects/test-project/locations/us-central1/clusters/name"
+    gke_master_cluster            = "projects/test-project/locations/us-central1/clusters/name"
+    cloud_sql_instance            = "projects/test-project/instances/name"
+    cloud_run_job                 = "%{source_cloud_run_job}"
+    datastream_private_connection = "%{source_datastream_private_connection}"
+    dms_private_connection        = "%{source_dms_private_connection}"
+    gke_pod                       = "%{source_gke_pod}"
+    forwarding_rule               = "%{source_forwarding_rule}"
+    fqdn                          = "%{source_fqdn}"
+    redis_instance                = "%{source_redis_instance}"
+    redis_cluster                 = "%{source_redis_cluster}"
+    app_engine_version {
+         uri = "apps/test-project/services/default/versions/name"
+    }
+    cloud_function {
+      uri = "projects/test-project/locations/us-central1/functions/name"
+    }
+    cloud_run_revision {
+        uri = "projects/test-project/locations/us-central1/revisions/name"
+    }
+    port = 80
+  }
+  destination {
+    port = 443
+    forwarding_rule = "projects/test-project/regions/us-central1/forwardingRules/name"
+    gke_master_cluster = "projects/test-project/locations/us-central1/clusters/name"
+    fqdn = "name.us-central1.gke.goog"
     cloud_sql_instance = "projects/test-project/instances/name"
+    redis_instance = "projects/test-project/locations/us-central1/instances/name"
+    redis_cluster = "projects/test-project/locations/us-central1/clusters/name"
+  }
+  bypass_firewall_checks = true
+  round_trip = true
+}
+`, context)
+}
+
+func testAccNetworkManagementConnectivityTest_networkManagementConnectivityTestEndpointsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_management_connectivity_test" "endpoints-test" {
+  name = "%{primary_resource_name}"
+  source {
+    gke_master_cluster            = "projects/test-project/locations/us-central1/clusters/name"
+    cloud_sql_instance            = "projects/test-project/instances/name"
+    cloud_run_job                 = "%{source_cloud_run_job}"
+    datastream_private_connection = "%{source_datastream_private_connection}"
+    dms_private_connection        = "%{source_dms_private_connection}"
+    gke_pod                       = "%{source_gke_pod}"
+    forwarding_rule               = "%{source_forwarding_rule}"
+    fqdn                          = "%{source_fqdn}"
+    redis_instance                = "%{source_redis_instance}"
+    redis_cluster                 = "%{source_redis_cluster}"
+    app_engine_version {
+         uri = "apps/test-project/services/default/versions/name"
+    }
+    cloud_function {
+      uri = "projects/test-project/locations/us-central1/functions/name"
+    }
+    cloud_run_revision {
+        uri = "projects/test-project/locations/us-central1/revisions/name"
+    }
+    port = 80
+  }
+  destination {
+    port = 443
+    forwarding_rule = "projects/test-project/regions/us-central1/forwardingRules/name"
+    gke_master_cluster = "projects/test-project/locations/us-central1/clusters/name"
+    fqdn = "name.us-central1.gke.goog"
+    cloud_sql_instance = "projects/test-project/instances/name"
+    redis_instance = "projects/test-project/locations/us-central1/instances/name"
+    redis_cluster = "projects/test-project/locations/us-central1/clusters/name"
+  }
+  bypass_firewall_checks = true
+  round_trip = true
+}
+`, context)
+}
+
+func testAccNetworkManagementConnectivityTest_networkManagementConnectivityTestEndpointsUpdateDestOnlyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_management_connectivity_test" "endpoints-test" {
+  name = "%{primary_resource_name}"
+  source {
+    gke_master_cluster            = "projects/test-project/locations/us-central1/clusters/name"
+    cloud_sql_instance            = "projects/test-project/instances/name"
+    cloud_run_job                 = "%{source_cloud_run_job}"
+    datastream_private_connection = "%{source_datastream_private_connection}"
+    dms_private_connection        = "%{source_dms_private_connection}"
+    gke_pod                       = "%{source_gke_pod}"
+    forwarding_rule               = "%{source_forwarding_rule}"
+    fqdn                          = "%{source_fqdn}"
+    redis_instance                = "%{source_redis_instance}"
+    redis_cluster                 = "%{source_redis_cluster}"
+    app_engine_version {
+         uri = "apps/test-project/services/default/versions/name"
+    }
+    cloud_function {
+      uri = "projects/test-project/locations/us-central1/functions/name"
+    }
+    cloud_run_revision {
+        uri = "projects/test-project/locations/us-central1/revisions/name"
+    }
+    port = 80
+  }
+  destination {
+    port = 443
+    forwarding_rule = "projects/test-project/regions/us-central1/forwardingRules/name"
+    gke_master_cluster = "projects/test-project/locations/us-central1/clusters/name"
+    fqdn = "name.us-central1.gke.goog"
+    cloud_sql_instance = "projects/test-project/instances/name"
+    redis_instance = "projects/test-project/locations/us-central1/instances/name"
+    redis_cluster = "projects/test-project/locations/us-central1/clusters/name"
+  }
+  bypass_firewall_checks = true
+  round_trip = true
+}
+`, context)
+}
+
+func testAccNetworkManagementConnectivityTest_networkManagementConnectivityTestEndpointsUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_management_connectivity_test" "endpoints-test" {
+  name = "%{primary_resource_name}"
+  source {
+    gke_master_cluster            = "projects/test-project/locations/us-central1/clusters/name"
+    cloud_sql_instance            = "projects/test-project/instances/name"
+    cloud_run_job                 = "%{source_cloud_run_job}"
+    datastream_private_connection = "%{source_datastream_private_connection}"
+    dms_private_connection        = "%{source_dms_private_connection}"
+    gke_pod                       = "%{source_gke_pod}"
+    forwarding_rule               = "%{source_forwarding_rule}"
+    fqdn                          = "%{source_fqdn}"
+    redis_instance                = "%{source_redis_instance}"
+    redis_cluster                 = "%{source_redis_cluster}"
     app_engine_version {
          uri = "apps/test-project/services/default/versions/name"
     }

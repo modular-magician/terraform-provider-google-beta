@@ -16,6 +16,7 @@ fields:
     - api_field: encryptionSpec.kmsKeyName
     - api_field: endTime
     - api_field: error.code
+    - api_field: error.details
     - api_field: error.message
     - api_field: jobSpec.baseOutputDirectory.outputUriPrefix
     - api_field: jobSpec.enableDashboardAccess
@@ -70,6 +71,8 @@ fields:
     - api_field: name
     - field: region
       provider_only: true
+    - api_field: satisfiesPzi
+    - api_field: satisfiesPzs
     - api_field: startTime
     - api_field: state
     - field: terraform_labels
