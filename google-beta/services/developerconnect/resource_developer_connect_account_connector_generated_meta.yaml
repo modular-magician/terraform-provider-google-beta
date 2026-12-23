@@ -37,8 +37,10 @@ fields:
     - api_field: providerOauthConfig.scopes
     - api_field: providerOauthConfig.systemProviderId
     - api_field: proxyConfig.enabled
+    - api_field: proxyConfig.httpProxyBaseUri
     - field: terraform_labels
       provider_only: true
+    - api_field: uid
     - api_field: updateTime
     - field: deletion_policy
       provider_only: true
