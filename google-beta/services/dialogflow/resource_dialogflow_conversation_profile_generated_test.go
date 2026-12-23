@@ -35,6 +35,7 @@ import (
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/ces"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/dialogflow"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/pubsub"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -57,9 +58,7 @@ var (
 	_ = dialogflow.Product
 )
 
-func TestAccDialogflowConversationProfile_dialogflowConversationProfileBasicExample(t *testing.T) {
-	t.Parallel()
-
+func testAccDialogflowConversationProfile_dialogflowConversationProfileBasicExampleTest(t *testing.T) {
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
@@ -77,6 +76,28 @@ func TestAccDialogflowConversationProfile_dialogflowConversationProfileBasicExam
 		"end_of_speech_sensitivity":   "END_SENSITIVITY_HIGH",
 		"prefix_padding_ms":           800,
 		"profanity_filter":            false,
+		"profile_name":                "tf-test-dialogflow-profile" + randomSuffix,
+		"silence_duration_ms":         2000,
+		"start_of_speech_sensitivity": "START_SENSITIVITY_HIGH",
+		"use_gemini_asr":              false,
+		"random_suffix":               randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"end_of_speech_sensitivity":   "END_SENSITIVITY_HIGH",
+		"prefix_padding_ms":           800,
+		"profanity_filter":            true,
+		"profile_name":                "tf-test-dialogflow-profile" + randomSuffix,
+		"silence_duration_ms":         2000,
+		"start_of_speech_sensitivity": "START_SENSITIVITY_HIGH",
+		"use_gemini_asr":              false,
+		"random_suffix":               randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"end_of_speech_sensitivity":   "END_SENSITIVITY_HIGH",
+		"prefix_padding_ms":           800,
+		"profanity_filter":            nil,
 		"profile_name":                "tf-test-dialogflow-profile" + randomSuffix,
 		"silence_duration_ms":         2000,
 		"start_of_speech_sensitivity": "START_SENSITIVITY_HIGH",
@@ -106,6 +127,46 @@ func TestAccDialogflowConversationProfile_dialogflowConversationProfileBasicExam
 			},
 			{
 				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileBasicExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_conversation_profile.basic_profile", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.basic_profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+			{
+				ResourceName:       "google_dialogflow_conversation_profile.basic_profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileBasicExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_conversation_profile.basic_profile", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.basic_profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+			{
+				ResourceName:       "google_dialogflow_conversation_profile.basic_profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileBasicExample(context_3),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction("google_dialogflow_conversation_profile.basic_profile", plancheck.ResourceActionUpdate),
@@ -272,6 +333,1146 @@ resource "google_ces_app" "ces_app_for_agent" {
   display_name = "my-app"
   time_zone_settings {
     time_zone = "America/Los_Angeles"
+  }
+}
+`, context)
+}
+
+func TestAccDialogflowConversationProfile_dialogflowConversationProfileSalesforceLiveAgentExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"button_id":       "573f4123456XXXX",
+		"deployment_id":   "572f4123456XXXX",
+		"endpoint_domain": "d.la4-c2-phx.salesforceliveagent.com",
+		"organization_id": "00Df1234561XY2Z",
+		"profile_name":    "tf-test-dialogflow-profile-salesforce" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"button_id":       "573f4987654YYYY",
+		"deployment_id":   "572f4987654YYYY",
+		"endpoint_domain": "d.la1-c1-iad.salesforceliveagent.com",
+		"organization_id": "00Df9876543AB1C",
+		"profile_name":    "tf-test-dialogflow-profile-salesforce" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"profile_name":  "tf-test-dialogflow-profile-salesforce" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDialogflowConversationProfileDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileSalesforceLiveAgentExample(context),
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.salesforce_profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+			{
+				ResourceName:       "google_dialogflow_conversation_profile.salesforce_profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileSalesforceLiveAgentExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_conversation_profile.salesforce_profile", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.salesforce_profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+			{
+				ResourceName:       "google_dialogflow_conversation_profile.salesforce_profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileSalesforceLiveAgentUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_conversation_profile.salesforce_profile", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.salesforce_profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+			{
+				ResourceName:       "google_dialogflow_conversation_profile.salesforce_profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDialogflowConversationProfile_dialogflowConversationProfileSalesforceLiveAgentExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_conversation_profile" "salesforce_profile" {
+  display_name  = "%{profile_name}"
+  location      = "global"
+  language_code = "en-US"
+  human_agent_handoff_config {
+    salesforce_live_agent_config {
+      organization_id = "%{organization_id}"
+      deployment_id   = "%{deployment_id}"
+      button_id       = "%{button_id}"
+      endpoint_domain = "%{endpoint_domain}"
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowConversationProfile_dialogflowConversationProfileSalesforceLiveAgentUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_conversation_profile" "salesforce_profile" {
+  display_name  = "%{profile_name}"
+  location      = "global"
+  language_code = "en-US"
+  human_agent_handoff_config {
+    live_person_config {
+      account_number = "12345"
+    }
+  }
+}
+`, context)
+}
+
+func TestAccDialogflowConversationProfile_dialogflowConversationProfileSttConfigExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"alternative_language_codes": "[\"es-ES\"]",
+		"profile_name":               "tf-test-dialogflow-profile-" + randomSuffix,
+		"random_suffix":              randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"alternative_language_codes": "[\"fr-FR\", \"de-DE\"]",
+		"profile_name":               "tf-test-dialogflow-profile-" + randomSuffix,
+		"random_suffix":              randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"alternative_language_codes": nil,
+		"profile_name":               "tf-test-dialogflow-profile-" + randomSuffix,
+		"random_suffix":              randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDialogflowConversationProfileDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileSttConfigExample(context),
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+			{
+				ResourceName:       "google_dialogflow_conversation_profile.profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileSttConfigExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_conversation_profile.profile", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+			{
+				ResourceName:       "google_dialogflow_conversation_profile.profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileSttConfigExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_conversation_profile.profile", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+			{
+				ResourceName:       "google_dialogflow_conversation_profile.profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDialogflowConversationProfile_dialogflowConversationProfileSttConfigExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_conversation_profile" "profile" {
+  display_name  = "%{profile_name}"
+  location      = "global"
+  language_code = "en-US"
+  stt_config {
+    language_code              = "en-US"
+    alternative_language_codes = %{alternative_language_codes}
+  }
+}
+`, context)
+}
+
+func TestAccDialogflowConversationProfile_dialogflowConversationProfileSipConfigExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"allow_virtual_agent_interaction": true,
+		"copy_inbound_call_leg_headers":   "[\"X-Header-1\"]",
+		"create_conversation_on_the_fly":  true,
+		"ignore_reinvite_media_direction": true,
+		"inactive_start":                  true,
+		"keep_conversation_running":       true,
+		"max_audio_recording_duration":    "300s",
+		"profile_name":                    "tf-test-dialogflow-profile-" + randomSuffix,
+		"random_suffix":                   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"allow_virtual_agent_interaction": false,
+		"copy_inbound_call_leg_headers":   "[\"X-Header-1\", \"X-Header-2\"]",
+		"create_conversation_on_the_fly":  false,
+		"ignore_reinvite_media_direction": false,
+		"inactive_start":                  false,
+		"keep_conversation_running":       false,
+		"max_audio_recording_duration":    "600s",
+		"profile_name":                    "tf-test-dialogflow-profile-" + randomSuffix,
+		"random_suffix":                   randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"allow_virtual_agent_interaction": true,
+		"copy_inbound_call_leg_headers":   nil,
+		"create_conversation_on_the_fly":  true,
+		"ignore_reinvite_media_direction": true,
+		"inactive_start":                  true,
+		"keep_conversation_running":       true,
+		"max_audio_recording_duration":    nil,
+		"profile_name":                    "tf-test-dialogflow-profile-" + randomSuffix,
+		"random_suffix":                   randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"allow_virtual_agent_interaction": nil,
+		"copy_inbound_call_leg_headers":   nil,
+		"create_conversation_on_the_fly":  nil,
+		"ignore_reinvite_media_direction": nil,
+		"inactive_start":                  nil,
+		"keep_conversation_running":       nil,
+		"max_audio_recording_duration":    "600s",
+		"profile_name":                    "tf-test-dialogflow-profile-" + randomSuffix,
+		"random_suffix":                   randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"profile_name":  "tf-test-dialogflow-profile-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDialogflowConversationProfileDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileSipConfigExample(context),
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+			{
+				ResourceName:       "google_dialogflow_conversation_profile.profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileSipConfigExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_conversation_profile.profile", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+			{
+				ResourceName:       "google_dialogflow_conversation_profile.profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileSipConfigExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_conversation_profile.profile", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+			{
+				ResourceName:       "google_dialogflow_conversation_profile.profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileSipConfigExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_conversation_profile.profile", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+			{
+				ResourceName:       "google_dialogflow_conversation_profile.profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileSipConfigUnsetExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_conversation_profile.profile", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+			{
+				ResourceName:       "google_dialogflow_conversation_profile.profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDialogflowConversationProfile_dialogflowConversationProfileSipConfigExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_conversation_profile" "profile" {
+  display_name  = "%{profile_name}"
+  location      = "europe-west1"
+  language_code = "en-US"
+  sip_config {
+    create_conversation_on_the_fly  = %{create_conversation_on_the_fly}
+    inactive_start                  = %{inactive_start}
+    max_audio_recording_duration    = "%{max_audio_recording_duration}"
+    allow_virtual_agent_interaction = %{allow_virtual_agent_interaction}
+    keep_conversation_running       = %{keep_conversation_running}
+    copy_inbound_call_leg_headers   = %{copy_inbound_call_leg_headers}
+    ignore_reinvite_media_direction = %{ignore_reinvite_media_direction}
+  }
+}
+`, context)
+}
+
+func testAccDialogflowConversationProfile_dialogflowConversationProfileSipConfigUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_conversation_profile" "profile" {
+  display_name  = "%{profile_name}"
+  location      = "europe-west1"
+  language_code = "en-US"
+}
+`, context)
+}
+
+func TestAccDialogflowConversationProfile_dialogflowConversationProfileHumanAgentAssistantExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"companion_agent_1": "tf-test-companion-agent-1" + randomSuffix,
+		"profile_name":      "tf-test-dialogflow-profile-assistant" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"companion_agent_1": "tf-test-companion-agent-1" + randomSuffix,
+		"companion_agent_2": "tf-test-companion-agent-2" + randomSuffix,
+		"profile_name":      "tf-test-dialogflow-profile-assistant" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"companion_agent_1": "tf-test-companion-agent-1" + randomSuffix,
+		"companion_agent_2": "tf-test-companion-agent-2" + randomSuffix,
+		"profile_name":      "tf-test-dialogflow-profile-assistant" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"companion_agent_1": "tf-test-companion-agent-1" + randomSuffix,
+		"companion_agent_2": "tf-test-companion-agent-2" + randomSuffix,
+		"profile_name":      "tf-test-dialogflow-profile-assistant" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"companion_agent_1": "tf-test-companion-agent-1" + randomSuffix,
+		"companion_agent_2": "tf-test-companion-agent-2" + randomSuffix,
+		"profile_name":      "tf-test-dialogflow-profile-assistant" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDialogflowConversationProfileDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileHumanAgentAssistantExample(context),
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.assistant_profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+			{
+				ResourceName:       "google_dialogflow_conversation_profile.assistant_profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileHumanAgentAssistantUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_conversation_profile.assistant_profile", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.assistant_profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+			{
+				ResourceName:       "google_dialogflow_conversation_profile.assistant_profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileHumanAgentAssistantUnsetRaiSensitivityExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_conversation_profile.assistant_profile", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.assistant_profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+			{
+				ResourceName:       "google_dialogflow_conversation_profile.assistant_profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileHumanAgentAssistantUnsetRaiCategoryExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_conversation_profile.assistant_profile", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.assistant_profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+			{
+				ResourceName:       "google_dialogflow_conversation_profile.assistant_profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowConversationProfile_dialogflowConversationProfileHumanAgentAssistantUnsetRaiSettingsExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_conversation_profile.assistant_profile", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.assistant_profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+			{
+				ResourceName:       "google_dialogflow_conversation_profile.assistant_profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDialogflowConversationProfile_dialogflowConversationProfileHumanAgentAssistantExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_dialogflow_companion_agent" "companion_1" {
+  location           = "global"
+  companion_agent_id = "%{companion_agent_1}"
+  display_name       = "%{companion_agent_1}"
+}
+
+resource "google_dialogflow_conversation_profile" "assistant_profile" {
+  display_name  = "%{profile_name}"
+  location      = "global"
+  language_code = "en-US"
+
+  human_agent_assistant_config {
+    message_analysis_config {
+      enable_entity_extraction     = true
+      enable_sentiment_analysis_v3 = true
+    }
+
+    human_agent_suggestion_config {
+      skip_empty_event_based_suggestion = true
+      use_unredacted_conversation_data  = true
+      companion_agent                   = google_dialogflow_companion_agent.companion_1.name
+
+      feature_configs {
+        suggestion_feature {
+          type = "KNOWLEDGE_ASSIST"
+        }
+        enable_response_debug_info   = true
+        suggestion_trigger_event     = "END_OF_UTTERANCE"
+        disable_query_search_context = true
+        rai_settings {
+          rai_category_configs {
+            category          = "DANGEROUS_CONTENT"
+            sensitivity_level = "BLOCK_SOME"
+          }
+          rai_category_configs {
+            category          = "HATE_SPEECH"
+            sensitivity_level = "BLOCK_MOST"
+          }
+        }
+        suggestion_trigger_settings {
+          no_small_talk = true
+          only_end_user = true
+        }
+        query_config {
+          context_size = 5
+          context_filter_settings {
+            drop_handoff_messages       = false
+            drop_ivr_messages           = false
+            drop_virtual_agent_messages = false
+          }
+          dialogflow_query_source {
+            agent = "projects/${data.google_project.project.project_id}/locations/global/agent"
+          }
+        }
+        conversation_model_config {
+          baseline_model_version = "2.0"
+        }
+      }
+
+      feature_configs {
+        suggestion_feature {
+          type = "CONVERSATION_SUMMARIZATION"
+        }
+        suggestion_trigger_settings {
+          no_small_talk = true
+          only_end_user = false
+        }
+        query_config {
+          context_filter_settings {
+            drop_handoff_messages       = false
+            drop_ivr_messages           = false
+            drop_virtual_agent_messages = false
+          }
+          knowledge_base_query_source {
+            knowledge_bases = ["projects/${data.google_project.project.project_id}/locations/global/knowledgeBases/kb1"]
+          }
+        }
+      }
+    }
+
+    end_user_suggestion_config {
+      skip_empty_event_based_suggestion = true
+      use_unredacted_conversation_data  = true
+
+      feature_configs {
+        suggestion_feature {
+          type = "KNOWLEDGE_ASSIST"
+        }
+        enable_response_debug_info   = true
+        suggestion_trigger_event     = "END_OF_UTTERANCE"
+        disable_query_search_context = true
+        rai_settings {
+          rai_category_configs {
+            category          = "DANGEROUS_CONTENT"
+            sensitivity_level = "BLOCK_SOME"
+          }
+          rai_category_configs {
+            category          = "HATE_SPEECH"
+            sensitivity_level = "BLOCK_MOST"
+          }
+        }
+        suggestion_trigger_settings {
+          no_small_talk = true
+          only_end_user = true
+        }
+        query_config {
+          context_size = 5
+          context_filter_settings {
+            drop_handoff_messages       = false
+            drop_ivr_messages           = false
+            drop_virtual_agent_messages = false
+          }
+          dialogflow_query_source {
+            agent = "projects/${data.google_project.project.project_id}/locations/global/agent"
+          }
+        }
+        conversation_model_config {
+          baseline_model_version = "2.0"
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowConversationProfile_dialogflowConversationProfileHumanAgentAssistantUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_dialogflow_companion_agent" "companion_1" {
+  location           = "global"
+  companion_agent_id = "%{companion_agent_1}"
+  display_name       = "%{companion_agent_1}"
+}
+
+resource "google_dialogflow_companion_agent" "companion_2" {
+  location           = "global"
+  companion_agent_id = "%{companion_agent_2}"
+  display_name       = "%{companion_agent_2}"
+}
+
+resource "google_dialogflow_conversation_profile" "assistant_profile" {
+  display_name  = "%{profile_name}"
+  location      = "global"
+  language_code = "en-US"
+
+  human_agent_assistant_config {
+    message_analysis_config {
+      enable_entity_extraction     = true
+      enable_sentiment_analysis_v3 = false
+    }
+
+    human_agent_suggestion_config {
+      skip_empty_event_based_suggestion = false
+      use_unredacted_conversation_data  = false
+      companion_agent                   = google_dialogflow_companion_agent.companion_2.name
+
+      feature_configs {
+        suggestion_feature {
+          type = "KNOWLEDGE_ASSIST"
+        }
+        enable_response_debug_info   = false
+        suggestion_trigger_event     = "AGENT_MESSAGE"
+        disable_query_search_context = false
+        rai_settings {
+          rai_category_configs {
+            category          = "HARASSMENT"
+            sensitivity_level = "BLOCK_FEW"
+          }
+        }
+        suggestion_trigger_settings {
+          no_small_talk = false
+          only_end_user = false
+        }
+        query_config {
+          context_size = 10
+          context_filter_settings {
+            drop_handoff_messages       = false
+            drop_ivr_messages           = false
+            drop_virtual_agent_messages = false
+          }
+          dialogflow_query_source {
+            agent = "projects/${data.google_project.project.project_id}/locations/global/agent"
+          }
+        }
+        conversation_model_config {
+          baseline_model_version = "2.0"
+        }
+      }
+
+      feature_configs {
+        suggestion_feature {
+          type = "CONVERSATION_SUMMARIZATION"
+        }
+        suggestion_trigger_settings {
+          no_small_talk = false
+          only_end_user = true
+        }
+        query_config {
+          context_filter_settings {
+            drop_handoff_messages       = false
+            drop_ivr_messages           = false
+            drop_virtual_agent_messages = false
+          }
+          knowledge_base_query_source {
+            knowledge_bases = ["projects/${data.google_project.project.project_id}/locations/global/knowledgeBases/kb2"]
+          }
+        }
+      }
+    }
+
+    end_user_suggestion_config {
+      skip_empty_event_based_suggestion = false
+      use_unredacted_conversation_data  = false
+
+      feature_configs {
+        suggestion_feature {
+          type = "KNOWLEDGE_ASSIST"
+        }
+        enable_response_debug_info   = false
+        suggestion_trigger_event     = "CUSTOMER_MESSAGE"
+        disable_query_search_context = false
+        rai_settings {
+          rai_category_configs {
+            category          = "SEXUALLY_EXPLICIT"
+            sensitivity_level = "BLOCK_NONE"
+          }
+        }
+        suggestion_trigger_settings {
+          no_small_talk = false
+          only_end_user = false
+        }
+        query_config {
+          context_size = 10
+          context_filter_settings {
+            drop_handoff_messages       = false
+            drop_ivr_messages           = false
+            drop_virtual_agent_messages = false
+          }
+          dialogflow_query_source {
+            agent = "projects/${data.google_project.project.project_id}/locations/global/agent"
+          }
+        }
+        conversation_model_config {
+          baseline_model_version = "2.0"
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowConversationProfile_dialogflowConversationProfileHumanAgentAssistantUnsetRaiSensitivityExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_dialogflow_companion_agent" "companion_1" {
+  location           = "global"
+  companion_agent_id = "%{companion_agent_1}"
+  display_name       = "%{companion_agent_1}"
+}
+
+resource "google_dialogflow_companion_agent" "companion_2" {
+  location           = "global"
+  companion_agent_id = "%{companion_agent_2}"
+  display_name       = "%{companion_agent_2}"
+}
+
+resource "google_dialogflow_conversation_profile" "assistant_profile" {
+  display_name  = "%{profile_name}"
+  location      = "global"
+  language_code = "en-US"
+
+  human_agent_assistant_config {
+    message_analysis_config {
+      enable_entity_extraction     = true
+      enable_sentiment_analysis_v3 = true
+    }
+
+    human_agent_suggestion_config {
+      skip_empty_event_based_suggestion = true
+      use_unredacted_conversation_data  = true
+
+      feature_configs {
+        suggestion_feature {
+          type = "KNOWLEDGE_ASSIST"
+        }
+        enable_response_debug_info   = true
+        disable_query_search_context = true
+        rai_settings {
+          rai_category_configs {
+            category = "HARASSMENT"
+          }
+        }
+        suggestion_trigger_settings {
+          no_small_talk = true
+          only_end_user = false
+        }
+        query_config {
+          context_filter_settings {
+            drop_handoff_messages       = false
+            drop_ivr_messages           = false
+            drop_virtual_agent_messages = false
+          }
+          dialogflow_query_source {
+            agent = "projects/${data.google_project.project.project_id}/locations/global/agent"
+          }
+        }
+        conversation_model_config {
+          baseline_model_version = "2.0"
+        }
+      }
+
+      feature_configs {
+        suggestion_feature {
+          type = "CONVERSATION_SUMMARIZATION"
+        }
+        suggestion_trigger_settings {
+          no_small_talk = true
+          only_end_user = true
+        }
+        query_config {
+          context_filter_settings {
+            drop_handoff_messages       = false
+            drop_ivr_messages           = false
+            drop_virtual_agent_messages = false
+          }
+          document_query_source {
+            documents = ["projects/${data.google_project.project.project_id}/locations/global/knowledgeBases/kb1/documents/doc1"]
+          }
+        }
+      }
+    }
+
+    end_user_suggestion_config {
+      skip_empty_event_based_suggestion = true
+      use_unredacted_conversation_data  = true
+
+      feature_configs {
+        suggestion_feature {
+          type = "KNOWLEDGE_ASSIST"
+        }
+        enable_response_debug_info   = true
+        disable_query_search_context = true
+        rai_settings {
+          rai_category_configs {
+            category = "SEXUALLY_EXPLICIT"
+          }
+        }
+        suggestion_trigger_settings {
+          no_small_talk = true
+          only_end_user = false
+        }
+        query_config {
+          context_filter_settings {
+            drop_handoff_messages       = false
+            drop_ivr_messages           = false
+            drop_virtual_agent_messages = false
+          }
+          dialogflow_query_source {
+            agent = "projects/${data.google_project.project.project_id}/locations/global/agent"
+          }
+        }
+        conversation_model_config {
+          baseline_model_version = "2.0"
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowConversationProfile_dialogflowConversationProfileHumanAgentAssistantUnsetRaiCategoryExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_dialogflow_companion_agent" "companion_1" {
+  location           = "global"
+  companion_agent_id = "%{companion_agent_1}"
+  display_name       = "%{companion_agent_1}"
+}
+
+resource "google_dialogflow_companion_agent" "companion_2" {
+  location           = "global"
+  companion_agent_id = "%{companion_agent_2}"
+  display_name       = "%{companion_agent_2}"
+}
+
+resource "google_dialogflow_conversation_profile" "assistant_profile" {
+  display_name  = "%{profile_name}"
+  location      = "global"
+  language_code = "en-US"
+
+  human_agent_assistant_config {
+    message_analysis_config {
+      enable_entity_extraction = true
+    }
+
+    human_agent_suggestion_config {
+      feature_configs {
+        suggestion_feature {
+          type = "KNOWLEDGE_ASSIST"
+        }
+        rai_settings {
+          rai_category_configs {
+            sensitivity_level = "BLOCK_FEW"
+          }
+        }
+        suggestion_trigger_settings {
+          only_end_user = false
+        }
+        query_config {
+          context_filter_settings {
+            drop_handoff_messages       = false
+            drop_ivr_messages           = false
+            drop_virtual_agent_messages = false
+          }
+          dialogflow_query_source {
+            agent = "projects/${data.google_project.project.project_id}/locations/global/agent"
+          }
+        }
+        conversation_model_config {
+          baseline_model_version = "2.0"
+        }
+      }
+
+      feature_configs {
+        suggestion_feature {
+          type = "CONVERSATION_SUMMARIZATION"
+        }
+        suggestion_trigger_settings {
+          only_end_user = true
+        }
+        query_config {
+          context_filter_settings {
+            drop_handoff_messages       = false
+            drop_ivr_messages           = false
+            drop_virtual_agent_messages = false
+          }
+          document_query_source {
+            documents = ["projects/${data.google_project.project.project_id}/locations/global/knowledgeBases/kb1/documents/doc2"]
+          }
+        }
+      }
+    }
+
+    end_user_suggestion_config {
+      feature_configs {
+        suggestion_feature {
+          type = "KNOWLEDGE_ASSIST"
+        }
+        rai_settings {
+          rai_category_configs {
+            sensitivity_level = "BLOCK_NONE"
+          }
+        }
+        suggestion_trigger_settings {
+          only_end_user = false
+        }
+        query_config {
+          context_filter_settings {
+            drop_handoff_messages       = false
+            drop_ivr_messages           = false
+            drop_virtual_agent_messages = false
+          }
+          dialogflow_query_source {
+            agent = "projects/${data.google_project.project.project_id}/locations/global/agent"
+          }
+        }
+        conversation_model_config {
+          baseline_model_version = "2.0"
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowConversationProfile_dialogflowConversationProfileHumanAgentAssistantUnsetRaiSettingsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_dialogflow_companion_agent" "companion_1" {
+  location           = "global"
+  companion_agent_id = "%{companion_agent_1}"
+  display_name       = "%{companion_agent_1}"
+}
+
+resource "google_dialogflow_companion_agent" "companion_2" {
+  location           = "global"
+  companion_agent_id = "%{companion_agent_2}"
+  display_name       = "%{companion_agent_2}"
+}
+
+resource "google_dialogflow_conversation_profile" "assistant_profile" {
+  display_name  = "%{profile_name}"
+  location      = "global"
+  language_code = "en-US"
+
+  human_agent_assistant_config {
+    message_analysis_config {
+      enable_entity_extraction = true
+    }
+
+    human_agent_suggestion_config {
+      feature_configs {
+        suggestion_feature {
+          type = "KNOWLEDGE_ASSIST"
+        }
+        suggestion_trigger_settings {
+          only_end_user = false
+        }
+        query_config {
+          context_filter_settings {
+            drop_handoff_messages       = false
+            drop_ivr_messages           = false
+            drop_virtual_agent_messages = false
+          }
+          dialogflow_query_source {
+            agent = "projects/${data.google_project.project.project_id}/locations/global/agent"
+          }
+        }
+        conversation_model_config {
+          baseline_model_version = "2.0"
+        }
+      }
+
+      feature_configs {
+        suggestion_feature {
+          type = "CONVERSATION_SUMMARIZATION"
+        }
+        suggestion_trigger_settings {
+          only_end_user = true
+        }
+        query_config {
+          context_filter_settings {
+            drop_handoff_messages       = false
+            drop_ivr_messages           = false
+            drop_virtual_agent_messages = false
+          }
+        }
+      }
+    }
+
+    end_user_suggestion_config {
+      feature_configs {
+        suggestion_feature {
+          type = "KNOWLEDGE_ASSIST"
+        }
+        suggestion_trigger_settings {
+          only_end_user = false
+        }
+        query_config {
+          context_filter_settings {
+            drop_handoff_messages       = false
+            drop_ivr_messages           = false
+            drop_virtual_agent_messages = false
+          }
+          dialogflow_query_source {
+            agent = "projects/${data.google_project.project.project_id}/locations/global/agent"
+          }
+        }
+        conversation_model_config {
+          baseline_model_version = "2.0"
+        }
+      }
+    }
   }
 }
 `, context)

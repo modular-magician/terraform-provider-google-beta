@@ -419,6 +419,17 @@ BOOL`,
 				Computed:    true,
 				Description: `The current Release object for this Unit.`,
 			},
+			"satisfies_pzi": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Reserved for future use.`,
+			},
+			"satisfies_pzs": {
+				Type:     schema.TypeBool,
+				Computed: true,
+				Description: `Indicates whether the resource location satisfies Zone Separation
+constraints. This is false by default.`,
+			},
 			"scheduled_operations": {
 				Type:        schema.TypeList,
 				Computed:    true,
@@ -1175,6 +1186,14 @@ func flattenSaasRuntimeUnitRelease(v interface{}, d *schema.ResourceData, config
 	return v
 }
 
+func flattenSaasRuntimeUnitSatisfiesPzi(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenSaasRuntimeUnitSatisfiesPzs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenSaasRuntimeUnitScheduledOperations(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -1340,6 +1359,12 @@ func ResourceSaasRuntimeUnitFlatten(d *schema.ResourceData, meta interface{}, re
 		return fmt.Errorf("Error reading Unit: %s", err)
 	}
 	if err = d.Set("release", flattenSaasRuntimeUnitRelease(res["release"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Unit: %s", err)
+	}
+	if err = d.Set("satisfies_pzi", flattenSaasRuntimeUnitSatisfiesPzi(res["satisfiesPzi"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Unit: %s", err)
+	}
+	if err = d.Set("satisfies_pzs", flattenSaasRuntimeUnitSatisfiesPzs(res["satisfiesPzs"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Unit: %s", err)
 	}
 	if err = d.Set("scheduled_operations", flattenSaasRuntimeUnitScheduledOperations(res["scheduledOperations"], d, config)); err != nil {
