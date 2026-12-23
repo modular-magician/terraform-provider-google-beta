@@ -220,7 +220,7 @@ resource "google_iam_workload_identity_pool_provider" "example" {
     "attribute.environment" = "assertion.arn.contains(\":instance-profile/Production\") ? \"prod\" : \"test\""
   }
   saml {
-    idp_metadata_xml = file("test-fixtures/metadata.xml")
+    idp_metadata_xml = file("/path/to/metadata.xml")
   }
 }
 ```
@@ -250,7 +250,7 @@ resource "google_iam_workload_identity_pool_provider" "example" {
     "attribute.environment" = "assertion.arn.contains(\":instance-profile/Production\") ? \"prod\" : \"test\""
   }
   saml {
-    idp_metadata_xml = file("test-fixtures/metadata.xml")
+    idp_metadata_xml = file("/path/to/metadata.xml")
   }
 }
 ```
@@ -315,7 +315,7 @@ resource "google_iam_workload_identity_pool_provider" "example" {
   x509 {
     trust_store {
         trust_anchors {
-            pem_certificate = file("test-fixtures/trust_anchor.pem")
+            pem_certificate = file("/path/to/trust_anchor.pem")
         }
     }
   }
@@ -347,10 +347,10 @@ resource "google_iam_workload_identity_pool_provider" "example" {
   x509 {
     trust_store {
         trust_anchors {
-            pem_certificate = file("test-fixtures/trust_anchor.pem")
+            pem_certificate = file("/path/to/trust_anchor.pem")
         }
         intermediate_cas {
-            pem_certificate = file("test-fixtures/intermediate_ca.pem")
+            pem_certificate = file("/path/to/intermediate_ca.pem")
         }
     }
   }
@@ -643,6 +643,10 @@ In addition to the arguments listed above, the following computed attributes are
 * `name` -
   The resource name of the provider as
   `projects/{project_number}/locations/global/workloadIdentityPools/{workload_identity_pool_id}/providers/{workload_identity_pool_provider_id}`.
+
+* `expire_time` -
+  Time after which the workload identity pool provider will be permanently purged and cannot
+  be recovered.
 
 
 ## Timeouts
