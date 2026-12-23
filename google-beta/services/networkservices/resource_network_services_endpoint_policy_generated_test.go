@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -167,6 +168,115 @@ resource "google_network_services_endpoint_policy" "default" {
   }
 }
   
+`, context)
+}
+
+func TestAccNetworkServicesEndpointPolicy_networkServicesEndpointPolicyUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"endpoint_policy_name": "tf-test-endpoint-policy-" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"endpoint_policy_name": "tf-test-endpoint-policy-" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckNetworkServicesEndpointPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkServicesEndpointPolicy_networkServicesEndpointPolicyUpdateStartExample(context),
+			},
+			{
+				ResourceName:            "google_network_services_endpoint_policy.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_endpoint_policy.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkServicesEndpointPolicy_networkServicesEndpointPolicyUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_services_endpoint_policy.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_services_endpoint_policy.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_endpoint_policy.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkServicesEndpointPolicy_networkServicesEndpointPolicyUpdateStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_services_endpoint_policy" "foobar" {
+  provider = google-beta
+  name     = "%{endpoint_policy_name}"
+  labels = {
+    foo = "bar"
+  }
+  description = "my description"
+  type        = "SIDECAR_PROXY"
+  traffic_port_selector {
+    ports = ["8081"]
+  }
+  endpoint_matcher {
+    metadata_label_matcher {
+      metadata_label_match_criteria = "MATCH_ANY"
+      metadata_labels {
+        label_name  = "foo"
+        label_value = "bar"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccNetworkServicesEndpointPolicy_networkServicesEndpointPolicyUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_services_endpoint_policy" "foobar" {
+  provider = google-beta
+  name     = "%{endpoint_policy_name}"
+  labels = {
+    foo = "barbar"
+    baz = "qux"
+  }
+  description = "update description"
+  type        = "GRPC_SERVER"
+  endpoint_matcher {
+    metadata_label_matcher {
+      metadata_label_match_criteria = "MATCH_ALL"
+      metadata_labels {
+        label_name  = "baz"
+        label_value = "bux"
+      }
+    }
+  }
+}
 `, context)
 }
 

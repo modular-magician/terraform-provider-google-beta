@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -122,6 +123,155 @@ resource "google_managed_kafka_acl" "example" {
       principal = "User:producer-client@my-project.iam.gserviceaccount.com"
       permission_type = "ALLOW"
       operation = "WRITE"
+      host = "*"
+    }
+}
+
+data "google_project" "project" {
+}
+`, context)
+}
+
+func TestAccManagedKafkaAcl_managedkafkaAclUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"acl_id":        "tf-test-my-acl" + randomSuffix,
+		"cluster_id":    "tf-test-my-cluster" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"acl_id":        "tf-test-my-acl" + randomSuffix,
+		"cluster_id":    "tf-test-my-cluster" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckManagedKafkaAclDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccManagedKafkaAcl_managedkafkaAclUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_managed_kafka_acl.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"acl_id", "cluster", "location"},
+			},
+			{
+				ResourceName:       "google_managed_kafka_acl.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccManagedKafkaAcl_managedkafkaAclUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_managed_kafka_acl.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_managed_kafka_acl.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"acl_id", "cluster", "location"},
+			},
+			{
+				ResourceName:       "google_managed_kafka_acl.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccManagedKafkaAcl_managedkafkaAclUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_managed_kafka_cluster" "example" {
+  cluster_id = "%{cluster_id}"
+  location = "us-central1"
+  capacity_config {
+    vcpu_count = 3
+    memory_bytes = 3221225472
+  }
+  gcp_config {
+    access_config {
+      network_configs {
+        subnet = "projects/${data.google_project.project.number}/regions/us-central1/subnetworks/default"
+      }
+    }
+  }
+}
+
+resource "google_managed_kafka_acl" "example" {
+  cluster = google_managed_kafka_cluster.example.cluster_id
+  acl_id = "topic/%{acl_id}"
+  location = "us-central1"
+   acl_entries {
+      principal = "User:admin@my-project.iam.gserviceaccount.com"
+      permission_type = "ALLOW"
+      operation = "ALL"
+      host = "*"
+    }
+    acl_entries {
+      principal = "User:producer-client@my-project.iam.gserviceaccount.com"
+      permission_type = "ALLOW"
+      operation = "WRITE"
+      host = "*"
+    }
+}
+
+data "google_project" "project" {
+}
+`, context)
+}
+
+func testAccManagedKafkaAcl_managedkafkaAclUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_managed_kafka_cluster" "example" {
+  cluster_id = "%{cluster_id}"
+  location = "us-central1"
+  capacity_config {
+    vcpu_count = 3
+    memory_bytes = 3221225472
+  }
+  gcp_config {
+    access_config {
+      network_configs {
+        subnet = "projects/${data.google_project.project.number}/regions/us-central1/subnetworks/default"
+      }
+    }
+  }
+}
+
+resource "google_managed_kafka_acl" "example" {
+  cluster = google_managed_kafka_cluster.example.cluster_id
+  acl_id = "topic/%{acl_id}"
+  location = "us-central1"
+  acl_entries {
+      principal = "User:admin@project.iam.gserviceaccount.com"
+      permission_type = "ALLOW"
+      operation = "ALL"
+      host = "*"
+    }
+    acl_entries {
+      principal = "User:producer-client@my-project.iam.gserviceaccount.com"
+      permission_type = "ALLOW"
+      operation = "WRITE"
+      host = "*"
+    }
+    acl_entries {
+      principal = "User:producer-client@my-project.iam.gserviceaccount.com"
+      permission_type = "ALLOW"
+      operation = "CREATE"
       host = "*"
     }
 }
