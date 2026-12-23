@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -101,6 +102,132 @@ resource "google_netapp_backup_policy" "test_backup_policy_full" {
   labels = {
     "foo" = "bar"
   }
+}
+`, context)
+}
+
+func TestAccNetappBackupPolicy_netappBackupPolicyFullUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"backup_policy_full_name": "tf-test-test-backup-policy-full" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"backup_policy_full_name": "tf-test-test-backup-policy-full" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"backup_policy_full_name": "tf-test-test-backup-policy-full" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetappBackupPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetappBackupPolicy_netappBackupPolicyFullUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_netapp_backup_policy.test_backup_policy_full",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_backup_policy.test_backup_policy_full",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetappBackupPolicy_netappBackupPolicyFullUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_netapp_backup_policy.test_backup_policy_full", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_netapp_backup_policy.test_backup_policy_full",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_backup_policy.test_backup_policy_full",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetappBackupPolicy_netappBackupPolicyFullUpdateDisableExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_netapp_backup_policy.test_backup_policy_full", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_netapp_backup_policy.test_backup_policy_full",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_backup_policy.test_backup_policy_full",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetappBackupPolicy_netappBackupPolicyFullUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_netapp_backup_policy" "test_backup_policy_full" {
+  name                 = "%{backup_policy_full_name}"
+  location             = "us-east4"
+  daily_backup_limit   = 2
+  weekly_backup_limit  = 0
+  monthly_backup_limit = 0
+}
+`, context)
+}
+
+func testAccNetappBackupPolicy_netappBackupPolicyFullUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_netapp_backup_policy" "test_backup_policy_full" {
+  name                 = "%{backup_policy_full_name}"
+  location             = "us-east4"
+  daily_backup_limit   = 6
+  weekly_backup_limit  = 4
+  monthly_backup_limit = 3
+  description          = "TF test backup schedule"
+  enabled              = true
+  labels = {
+    "foo" = "bar"
+  }
+}
+`, context)
+}
+
+func testAccNetappBackupPolicy_netappBackupPolicyFullUpdateDisableExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_netapp_backup_policy" "test_backup_policy_full" {
+  name                 = "%{backup_policy_full_name}"
+  location             = "us-east4"
+  daily_backup_limit   = 2
+  weekly_backup_limit  = 1
+  monthly_backup_limit = 1
+  enabled              = false
 }
 `, context)
 }
