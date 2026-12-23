@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -136,6 +137,299 @@ resource "google_service_account" "test-account" {
   account_id   = "%{account_id}"
   display_name = "Test Service Account"
   project      = google_project.project.project_id
+}
+`, context)
+}
+
+func TestAccIAM2DenyPolicy_iamDenyPolicyUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":          envvar.GetTestOrgFromEnv(t),
+		"account_id":      "tf-test-deny-account" + randomSuffix,
+		"policy_name":     "tf-test-my-deny-policy" + randomSuffix,
+		"project_id":      "tf-test" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":          envvar.GetTestOrgFromEnv(t),
+		"account_id":      "tf-test-deny-account" + randomSuffix,
+		"policy_name":     "tf-test-my-deny-policy" + randomSuffix,
+		"project_id":      "tf-test" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":          envvar.GetTestOrgFromEnv(t),
+		"account_id":      "tf-test-deny-account" + randomSuffix,
+		"policy_name":     "tf-test-my-deny-policy" + randomSuffix,
+		"project_id":      "tf-test" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckIAM2DenyPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccIAM2DenyPolicy_iamDenyPolicyUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_iam_deny_policy.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"name", "parent"},
+			},
+			{
+				ResourceName:       "google_iam_deny_policy.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIAM2DenyPolicy_iamDenyPolicyUpdateSecondExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iam_deny_policy.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_iam_deny_policy.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"name", "parent"},
+			},
+			{
+				ResourceName:       "google_iam_deny_policy.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIAM2DenyPolicy_iamDenyPolicyUpdateExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iam_deny_policy.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_iam_deny_policy.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"name", "parent"},
+			},
+			{
+				ResourceName:       "google_iam_deny_policy.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccIAM2DenyPolicy_iamDenyPolicyUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "%{project_id}"
+  name            = "%{project_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_iam_deny_policy" "example" {
+  parent       = urlencode("cloudresourcemanager.googleapis.com/projects/${google_project.project.project_id}")
+  name         = "%{policy_name}"
+  display_name = "A deny rule"
+  rules {
+    description = "First rule"
+    deny_rule {
+      denied_principals = ["principal://iam.googleapis.com/projects/-/serviceAccounts/${google_service_account.test-account.email}"]
+      denial_condition {
+        title      = "Some expr"
+        expression = "!resource.matchTag('12345678/env', 'test')"
+      }
+      denied_permissions = ["cloudresourcemanager.googleapis.com/projects.update"]
+    }
+  }
+  rules {
+    description = "Second rule"
+    deny_rule {
+      denied_principals = ["principalSet://goog/public:all"]
+      denial_condition {
+        title      = "Some expr"
+        expression = "!resource.matchTag('12345678/env', 'test')"
+      }
+      denied_permissions   = ["cloudresourcemanager.googleapis.com/projects.update"]
+      exception_principals = ["principal://iam.googleapis.com/projects/-/serviceAccounts/${google_service_account.test-account.email}"]
+    }
+  }
+}
+
+resource "google_service_account" "test-account" {
+  account_id   = "%{account_id}"
+  display_name = "Test Service Account"
+  project      = google_project.project.project_id
+}
+`, context)
+}
+
+func testAccIAM2DenyPolicy_iamDenyPolicyUpdateSecondExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "%{project_id}"
+  name            = "%{project_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_iam_deny_policy" "example" {
+  parent       = urlencode("cloudresourcemanager.googleapis.com/projects/${google_project.project.project_id}")
+  name         = "%{policy_name}"
+  display_name = "A deny rule"
+  rules {
+    description = "Second rule"
+    deny_rule {
+      denied_principals = ["principalSet://goog/public:all"]
+      denial_condition {
+        title       = "Some other expr"
+        expression  = "!resource.matchTag('87654321/env', 'test')"
+        location    = "/some/file"
+        description = "A denial condition"
+      }
+      denied_permissions = ["cloudresourcemanager.googleapis.com/projects.update"]
+    }
+  }
+}
+
+resource "google_service_account" "test-account" {
+  account_id   = "%{account_id}"
+  display_name = "Test Service Account"
+  project      = google_project.project.project_id
+}
+`, context)
+}
+
+func TestAccIAM2DenyPolicy_iamDenyPolicyFolderParentExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgFromEnv(t),
+		"folder_name":   "tf-test-" + randomSuffix,
+		"policy_name":   "tf-test-my-deny-policy" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgFromEnv(t),
+		"folder_name":   "tf-test-" + randomSuffix,
+		"policy_name":   "tf-test-my-deny-policy" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckIAM2DenyPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccIAM2DenyPolicy_iamDenyPolicyFolderParentExample(context),
+			},
+			{
+				ResourceName:            "google_iam_deny_policy.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"name", "parent"},
+			},
+			{
+				ResourceName:       "google_iam_deny_policy.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIAM2DenyPolicy_iamDenyPolicyFolderParentUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iam_deny_policy.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_iam_deny_policy.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"name", "parent"},
+			},
+			{
+				ResourceName:       "google_iam_deny_policy.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccIAM2DenyPolicy_iamDenyPolicyFolderParentExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_iam_deny_policy" "example" {
+  parent       = urlencode("cloudresourcemanager.googleapis.com/${google_folder.folder.id}")
+  name         = "%{policy_name}"
+  display_name = "A deny rule"
+  rules {
+    description = "Second rule"
+    deny_rule {
+      denied_principals = ["principalSet://goog/public:all"]
+      denial_condition {
+        title      = "Some expr"
+        expression = "!resource.matchTag('12345678/env', 'test')"
+      }
+      denied_permissions = ["cloudresourcemanager.googleapis.com/projects.delete"]
+    }
+  }
+}
+
+resource "google_folder" "folder" {
+  display_name        = "%{folder_name}"
+  parent              = "organizations/%{org_id}"
+  deletion_protection = false
+}
+`, context)
+}
+
+func testAccIAM2DenyPolicy_iamDenyPolicyFolderParentUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_iam_deny_policy" "example" {
+  parent       = urlencode("cloudresourcemanager.googleapis.com/${google_folder.folder.id}")
+  name         = "%{policy_name}"
+  display_name = "A deny rule"
+  rules {
+    description = "Second rule"
+    deny_rule {
+      denied_principals  = ["principalSet://goog/public:all"]
+      denied_permissions = ["cloudresourcemanager.googleapis.com/projects.delete"]
+    }
+  }
+}
+
+resource "google_folder" "folder" {
+  display_name        = "%{folder_name}"
+  parent              = "organizations/%{org_id}"
+  deletion_protection = false
 }
 `, context)
 }

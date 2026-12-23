@@ -186,6 +186,58 @@ resource "google_compute_disk" "persistent" {
   zone  = "us-central1-a"
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=snapshot_source_instant_snapshot_encryption_key&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Snapshot Source Instant Snapshot Encryption Key
+
+
+```hcl
+data "google_compute_default_service_account" "default" {}
+
+resource "google_compute_snapshot" "snapshot" {
+  name                    = "my-snapshot"
+  zone                    = "us-central1-a"
+  source_instant_snapshot = google_compute_instant_snapshot.instant_snapshot.id
+
+  snapshot_encryption_key {
+    kms_key_self_link       = "projects/keys-project/locations/global/keyRings/key-ring/cryptoKeys/crypto-key"
+    kms_key_service_account = data.google_compute_default_service_account.default.email
+  }
+
+  source_instant_snapshot_encryption_key {
+    kms_key_name            = "projects/keys-project/locations/global/keyRings/key-ring/cryptoKeys/crypto-key"
+    kms_key_service_account = data.google_compute_default_service_account.default.email
+  }
+}
+
+resource "google_compute_instant_snapshot" "instant_snapshot" {
+  name        = "my-instant-snapshot"
+  source_disk = google_compute_disk.persistent.self_link
+  zone        = google_compute_disk.persistent.zone
+}
+
+data "google_compute_image" "debian" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+resource "google_compute_disk" "persistent" {
+  name  = "debian-disk"
+  image = data.google_compute_image.debian.self_link
+  size  = 10
+  type  = "pd-ssd"
+  zone  = "us-central1-a"
+
+  disk_encryption_key {
+    kms_key_self_link       = "projects/keys-project/locations/global/keyRings/key-ring/cryptoKeys/crypto-key"
+    kms_key_service_account = data.google_compute_default_service_account.default.email
+  }
+}
+```
 
 ## Argument Reference
 
@@ -210,6 +262,12 @@ The following arguments are supported:
 * `source_instant_snapshot` -
   (Optional)
   A reference to the instant snapshot used to create this snapshot.
+
+* `source_instant_snapshot_encryption_key` -
+  (Optional)
+  The customer-managed encryption key (CMEK) of the source instant snapshot. Required if
+  the source instant snapshot is protected by a customer-managed encryption key.
+  Structure is [documented below](#nested_source_instant_snapshot_encryption_key).
 
 * `chain_name` -
   (Optional)
@@ -286,6 +344,17 @@ The following arguments are supported:
 	management without updating or deleting the resource in the API.
 	When set to "DELETE", deleting the resource is allowed.
 
+
+<a name="nested_source_instant_snapshot_encryption_key"></a>The `source_instant_snapshot_encryption_key` block supports:
+
+* `kms_key_name` -
+  (Required)
+  The name of the encryption key that is stored in Google Cloud KMS.
+
+* `kms_key_service_account` -
+  (Optional)
+  The service account used for the encryption request for the given KMS key.
+  If absent, the Compute Engine Service Agent service account is used.
 
 <a name="nested_params"></a>The `params` block supports:
 

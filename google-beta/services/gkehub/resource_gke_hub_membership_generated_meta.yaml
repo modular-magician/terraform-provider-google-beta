@@ -10,7 +10,23 @@ fields:
     - api_field: authority.issuer
     - field: effective_labels
       provider_only: true
+    - api_field: endpoint.applianceCluster.resourceLink
+    - api_field: endpoint.edgeCluster.resourceLink
+    - api_field: endpoint.gkeCluster.clusterMissing
     - api_field: endpoint.gkeCluster.resourceLink
+    - api_field: endpoint.googleManaged
+    - api_field: endpoint.kubernetesMetadata.kubernetesApiServerVersion
+    - api_field: endpoint.kubernetesMetadata.memoryMb
+    - api_field: endpoint.kubernetesMetadata.nodeCount
+    - api_field: endpoint.kubernetesMetadata.nodeProviderId
+    - api_field: endpoint.kubernetesMetadata.updateTime
+    - api_field: endpoint.kubernetesMetadata.vcpuCount
+    - api_field: endpoint.multiCloudCluster.clusterMissing
+    - api_field: endpoint.multiCloudCluster.resourceLink
+    - api_field: endpoint.onPremCluster.adminCluster
+    - api_field: endpoint.onPremCluster.clusterMissing
+    - api_field: endpoint.onPremCluster.clusterType
+    - api_field: endpoint.onPremCluster.resourceLink
     - api_field: labels
     - field: location
       provider_only: true

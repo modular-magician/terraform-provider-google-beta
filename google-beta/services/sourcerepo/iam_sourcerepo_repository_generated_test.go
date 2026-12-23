@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -68,6 +69,11 @@ func TestAccSourceRepoRepositoryIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccSourceRepoRepositoryIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_sourcerepo_repository_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_sourcerepo_repository_iam_binding.foo",
@@ -142,6 +148,11 @@ func TestAccSourceRepoRepositoryIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccSourceRepoRepositoryIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_sourcerepo_repository_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_sourcerepo_repository_iam_policy.foo",
@@ -203,13 +214,13 @@ resource "google_sourcerepo_repository" "my-repo" {
   name = "%{repository_name}"
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_sourcerepo_repository_iam_policy" "foo" {
   project = google_sourcerepo_repository.my-repo.project
   repository = google_sourcerepo_repository.my-repo.name
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }

@@ -12,12 +12,14 @@ fields:
     - field: effective_labels
       provider_only: true
     - api_field: error.code
+    - api_field: error.details
     - api_field: error.message
     - api_field: evaluationItemType
     - api_field: evaluationRequest.candidateResponses.agentData
       json: true
     - api_field: evaluationRequest.candidateResponses.candidate
     - api_field: evaluationRequest.candidateResponses.error.code
+    - api_field: evaluationRequest.candidateResponses.error.details
     - api_field: evaluationRequest.candidateResponses.error.message
     - api_field: evaluationRequest.candidateResponses.text
     - api_field: evaluationRequest.candidateResponses.value
@@ -26,6 +28,7 @@ fields:
       json: true
     - api_field: evaluationRequest.goldenResponse.candidate
     - api_field: evaluationRequest.goldenResponse.error.code
+    - api_field: evaluationRequest.goldenResponse.error.details
     - api_field: evaluationRequest.goldenResponse.error.message
     - api_field: evaluationRequest.goldenResponse.text
     - api_field: evaluationRequest.goldenResponse.value
@@ -57,6 +60,7 @@ fields:
       json: true
     - api_field: evaluationResponse.candidateResults.candidate
     - api_field: evaluationResponse.candidateResults.error.code
+    - api_field: evaluationResponse.candidateResults.error.details
     - api_field: evaluationResponse.candidateResults.error.message
     - api_field: evaluationResponse.candidateResults.explanation
     - api_field: evaluationResponse.candidateResults.metric
