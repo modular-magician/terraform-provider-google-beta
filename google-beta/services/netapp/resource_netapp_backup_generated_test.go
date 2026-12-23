@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -131,6 +132,416 @@ resource "google_netapp_backup" "test_backup" {
   location = google_netapp_backup_vault.default.location
   vault_name = google_netapp_backup_vault.default.name
   source_volume = google_netapp_volume.default.id
+}
+`, context)
+}
+
+func TestAccNetappBackup_netappBackupFullUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"backup_name":       "tf-test-test-backup" + randomSuffix,
+		"backup_vault_name": "tf-test-backup-vault" + randomSuffix,
+		"network_name":      servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":         "tf-test-backup-pool" + randomSuffix,
+		"snapshot_name":     "tf-test-testvolumesnap" + randomSuffix,
+		"volume_name":       "tf-test-backup-volume" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"backup_name":       "tf-test-test-backup" + randomSuffix,
+		"backup_vault_name": "tf-test-backup-vault" + randomSuffix,
+		"network_name":      servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":         "tf-test-backup-pool" + randomSuffix,
+		"snapshot_name":     "tf-test-testvolumesnap" + randomSuffix,
+		"volume_name":       "tf-test-backup-volume" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		CheckDestroy: testAccCheckNetappBackupDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetappBackup_netappBackupFullUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_netapp_backup.test_backup",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels", "vault_name"},
+			},
+			{
+				ResourceName:       "google_netapp_backup.test_backup",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetappBackup_netappBackupFullUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_netapp_backup.test_backup", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_netapp_backup.test_backup",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels", "vault_name"},
+			},
+			{
+				ResourceName:       "google_netapp_backup.test_backup",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetappBackup_netappBackupFullUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+resource "google_netapp_storage_pool" "default" {
+  name          = "%{pool_name}"
+  location      = "us-west2"
+  service_level = "PREMIUM"
+  capacity_gib  = "2048"
+  network       = data.google_compute_network.default.id
+}
+
+resource "time_sleep" "wait_3_minutes" {
+  depends_on      = [google_netapp_storage_pool.default]
+  create_duration = "3m"
+}
+
+resource "google_netapp_volume" "default" {
+  name            = "%{volume_name}"
+  location        = google_netapp_storage_pool.default.location
+  capacity_gib    = "100"
+  share_name      = "%{volume_name}"
+  storage_pool    = google_netapp_storage_pool.default.name
+  protocols       = ["NFSV3"]
+  deletion_policy = "FORCE"
+  backup_config {
+    backup_vault = google_netapp_backup_vault.default.id
+  }
+}
+
+resource "google_netapp_backup_vault" "default" {
+  name     = "%{backup_vault_name}"
+  location = google_netapp_storage_pool.default.location
+}
+
+resource "google_netapp_volume_snapshot" "default" {
+  depends_on  = [google_netapp_volume.default]
+  location    = google_netapp_volume.default.location
+  volume_name = google_netapp_volume.default.name
+  description = "This is a test description"
+  name        = "%{snapshot_name}"
+  labels = {
+    key   = "test"
+    value = "snapshot"
+  }
+}
+
+resource "google_netapp_backup" "test_backup" {
+  name            = "%{backup_name}"
+  description     = "This is a test backup"
+  source_volume   = google_netapp_volume.default.id
+  location        = google_netapp_backup_vault.default.location
+  vault_name      = google_netapp_backup_vault.default.name
+  source_snapshot = google_netapp_volume_snapshot.default.id
+  labels = {
+    key   = "test"
+    value = "backup"
+  }
+}
+`, context)
+}
+
+func testAccNetappBackup_netappBackupFullUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+resource "google_netapp_storage_pool" "default" {
+  name          = "%{pool_name}"
+  location      = "us-west2"
+  service_level = "PREMIUM"
+  capacity_gib  = "2048"
+  network       = data.google_compute_network.default.id
+}
+
+resource "time_sleep" "wait_3_minutes" {
+  depends_on      = [google_netapp_storage_pool.default]
+  create_duration = "3m"
+}
+
+resource "google_netapp_volume" "default" {
+  name            = "%{volume_name}"
+  location        = google_netapp_storage_pool.default.location
+  capacity_gib    = "100"
+  share_name      = "%{volume_name}"
+  storage_pool    = google_netapp_storage_pool.default.name
+  protocols       = ["NFSV3"]
+  deletion_policy = "FORCE"
+  backup_config {
+    backup_vault = google_netapp_backup_vault.default.id
+  }
+}
+
+resource "google_netapp_backup_vault" "default" {
+  name     = "%{backup_vault_name}"
+  location = google_netapp_storage_pool.default.location
+}
+
+resource "google_netapp_volume_snapshot" "default" {
+  depends_on  = [google_netapp_volume.default]
+  location    = google_netapp_volume.default.location
+  volume_name = google_netapp_volume.default.name
+  description = "This is a test description"
+  name        = "%{snapshot_name}"
+  labels = {
+    key   = "test"
+    value = "snapshot"
+  }
+}
+
+resource "google_netapp_backup" "test_backup" {
+  name            = "%{backup_name}"
+  description     = "This is a test backup"
+  source_volume   = google_netapp_volume.default.id
+  location        = google_netapp_backup_vault.default.location
+  vault_name      = google_netapp_backup_vault.default.name
+  source_snapshot = google_netapp_volume_snapshot.default.id
+  labels = {
+    key   = "test_update"
+    value = "backup_update"
+  }
+}
+`, context)
+}
+
+func TestAccNetappBackup_netappBackupFlexExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"backup_name":       "tf-test-test-backup" + randomSuffix,
+		"backup_vault_name": "tf-test-backup-vault" + randomSuffix,
+		"network_name":      servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":         "tf-test-backup-pool" + randomSuffix,
+		"snapshot_name":     "tf-test-testvolumesnap" + randomSuffix,
+		"volume_name":       "tf-test-backup-volume" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		CheckDestroy: testAccCheckNetappBackupDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetappBackup_netappBackupFlexExample(context),
+			},
+			{
+				ResourceName:            "google_netapp_backup.test_backup",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels", "vault_name"},
+			},
+			{
+				ResourceName:       "google_netapp_backup.test_backup",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetappBackup_netappBackupFlexExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+resource "google_netapp_storage_pool" "default" {
+  name          = "%{pool_name}"
+  location      = "us-east4"
+  service_level = "FLEX"
+  capacity_gib  = "2048"
+  network       = data.google_compute_network.default.id
+  zone          = "us-east4-a"
+  replica_zone  = "us-east4-b"
+}
+
+resource "time_sleep" "wait_3_minutes" {
+  depends_on      = [google_netapp_storage_pool.default]
+  create_duration = "3m"
+}
+
+resource "google_netapp_volume" "default" {
+  name            = "%{volume_name}"
+  location        = google_netapp_storage_pool.default.location
+  capacity_gib    = "100"
+  share_name      = "%{volume_name}"
+  storage_pool    = google_netapp_storage_pool.default.name
+  protocols       = ["NFSV3"]
+  deletion_policy = "FORCE"
+  backup_config {
+    backup_vault = google_netapp_backup_vault.default.id
+  }
+}
+
+resource "google_netapp_backup_vault" "default" {
+  name     = "%{backup_vault_name}"
+  location = google_netapp_storage_pool.default.location
+}
+
+resource "google_netapp_volume_snapshot" "default" {
+  depends_on  = [google_netapp_volume.default]
+  location    = google_netapp_volume.default.location
+  volume_name = google_netapp_volume.default.name
+  description = "This is a test description"
+  name        = "%{snapshot_name}"
+  labels = {
+    key   = "test"
+    value = "snapshot"
+  }
+}
+
+resource "google_netapp_backup" "test_backup" {
+  name            = "%{backup_name}"
+  description     = "This is a flex test backup"
+  source_volume   = google_netapp_volume.default.id
+  location        = google_netapp_backup_vault.default.location
+  vault_name      = google_netapp_backup_vault.default.name
+  source_snapshot = google_netapp_volume_snapshot.default.id
+  labels = {
+    key   = "test"
+    value = "backup"
+  }
+}
+`, context)
+}
+
+func TestAccNetappBackup_netappBackupIntegratedExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"backup_name":       "tf-test-test-backup" + randomSuffix,
+		"backup_vault_name": "tf-test-backup-vault" + randomSuffix,
+		"network_name":      servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":         "tf-test-backup-pool" + randomSuffix,
+		"snapshot_name":     "tf-test-testvolumesnap" + randomSuffix,
+		"volume_name":       "tf-test-backup-volume" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		CheckDestroy: testAccCheckNetappBackupDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetappBackup_netappBackupIntegratedExample(context),
+			},
+			{
+				ResourceName:            "google_netapp_backup.test_backup",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels", "vault_name"},
+			},
+			{
+				ResourceName:       "google_netapp_backup.test_backup",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetappBackup_netappBackupIntegratedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+resource "google_netapp_storage_pool" "default" {
+  name          = "%{pool_name}"
+  location      = "us-east4"
+  service_level = "PREMIUM"
+  capacity_gib  = "2048"
+  network       = data.google_compute_network.default.id
+}
+resource "time_sleep" "wait_3_minutes" {
+  depends_on      = [google_netapp_storage_pool.default]
+  create_duration = "3m"
+}
+resource "google_netapp_volume" "default" {
+  name            = "%{volume_name}"
+  location        = google_netapp_storage_pool.default.location
+  capacity_gib    = "100"
+  share_name      = "%{volume_name}"
+  storage_pool    = google_netapp_storage_pool.default.name
+  protocols       = ["NFSV3"]
+  deletion_policy = "FORCE"
+  backup_config {
+    backup_vault = google_netapp_backup_vault.default.id
+  }
+}
+resource "google_netapp_backup_vault" "default" {
+  name              = "%{backup_vault_name}"
+  location          = google_netapp_storage_pool.default.location
+  backup_vault_type = "CROSS_REGION"
+  backup_region     = "us-west4"
+}
+resource "google_netapp_volume_snapshot" "default" {
+  depends_on  = [google_netapp_volume.default]
+  location    = google_netapp_volume.default.location
+  volume_name = google_netapp_volume.default.name
+  description = "This is a test description"
+  name        = "%{snapshot_name}"
+  labels = {
+    key   = "test"
+    value = "snapshot"
+  }
+}
+resource "google_netapp_backup" "test_backup" {
+  name            = "%{backup_name}"
+  description     = "This is a test integrated backup"
+  source_volume   = google_netapp_volume.default.id
+  location        = google_netapp_backup_vault.default.location
+  vault_name      = google_netapp_backup_vault.default.name
+  source_snapshot = google_netapp_volume_snapshot.default.id
+  labels = {
+    key   = "test"
+    value = "backup"
+  }
 }
 `, context)
 }
