@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -456,6 +457,286 @@ resource "google_database_migration_service_connection_profile" "postgresprofile
 `, context)
 }
 
+func TestAccDatabaseMigrationServiceConnectionProfile_databaseMigrationServiceConnectionProfilePostgresSslFlagsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"profile":       "tf-test-my-profileid" + randomSuffix,
+		"sqldb_pass":    "tf-test-my-password" + randomSuffix,
+		"sqldb_user":    "tf-test-my-username" + randomSuffix,
+		"ssl_hostname":  "example.com",
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"profile":       "tf-test-my-profileid" + randomSuffix,
+		"sqldb_pass":    "tf-test-my-password" + randomSuffix,
+		"sqldb_user":    "tf-test-my-username" + randomSuffix,
+		"ssl_hostname":  "updated.example.com",
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"profile":       "tf-test-my-profileid" + randomSuffix,
+		"sqldb_pass":    "tf-test-my-password" + randomSuffix,
+		"sqldb_user":    "tf-test-my-username" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDatabaseMigrationServiceConnectionProfileDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDatabaseMigrationServiceConnectionProfile_databaseMigrationServiceConnectionProfilePostgresSslFlagsExample(context),
+			},
+			{
+				ResourceName:            "google_database_migration_service_connection_profile.postgresprofile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "labels", "location", "postgresql.0.password", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_database_migration_service_connection_profile.postgresprofile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatabaseMigrationServiceConnectionProfile_databaseMigrationServiceConnectionProfilePostgresSslFlagsExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_database_migration_service_connection_profile.postgresprofile", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_database_migration_service_connection_profile.postgresprofile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "labels", "location", "postgresql.0.password", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_database_migration_service_connection_profile.postgresprofile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatabaseMigrationServiceConnectionProfile_databaseMigrationServiceConnectionProfilePostgresSslFlagsUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_database_migration_service_connection_profile.postgresprofile", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_database_migration_service_connection_profile.postgresprofile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "labels", "location", "postgresql.0.password", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_database_migration_service_connection_profile.postgresprofile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDatabaseMigrationServiceConnectionProfile_databaseMigrationServiceConnectionProfilePostgresSslFlagsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_database_migration_service_connection_profile" "postgresprofile" {
+  location              = "us-central1"
+  connection_profile_id = "%{profile}"
+  display_name          = "%{profile}-display"
+  labels = {
+    foo = "bar"
+  }
+  postgresql {
+    host     = "10.20.30.40"
+    port     = 5432
+    username = "%{sqldb_user}"
+    password = "%{sqldb_pass}"
+    database = "postgres"
+    ssl {
+      type = "REQUIRED"
+      ssl_flags = {
+        server_certificate_hostname = "%{ssl_hostname}"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDatabaseMigrationServiceConnectionProfile_databaseMigrationServiceConnectionProfilePostgresSslFlagsUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_database_migration_service_connection_profile" "postgresprofile" {
+  location              = "us-central1"
+  connection_profile_id = "%{profile}"
+  display_name          = "%{profile}-display"
+  labels = {
+    foo = "bar"
+  }
+  postgresql {
+    host     = "10.20.30.40"
+    port     = 5432
+    username = "%{sqldb_user}"
+    password = "%{sqldb_pass}"
+    database = "postgres"
+    ssl {
+      type = "REQUIRED"
+    }
+  }
+}
+`, context)
+}
+
+func TestAccDatabaseMigrationServiceConnectionProfile_databaseMigrationServiceConnectionProfileMysqlSslFlagsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"profile":       "tf-test-my-profileid" + randomSuffix,
+		"sqldb_pass":    "tf-test-my-password" + randomSuffix,
+		"sqldb_user":    "tf-test-my-username" + randomSuffix,
+		"ssl_hostname":  "example.com",
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"profile":       "tf-test-my-profileid" + randomSuffix,
+		"sqldb_pass":    "tf-test-my-password" + randomSuffix,
+		"sqldb_user":    "tf-test-my-username" + randomSuffix,
+		"ssl_hostname":  "updated.example.com",
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"profile":       "tf-test-my-profileid" + randomSuffix,
+		"sqldb_pass":    "tf-test-my-password" + randomSuffix,
+		"sqldb_user":    "tf-test-my-username" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDatabaseMigrationServiceConnectionProfileDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDatabaseMigrationServiceConnectionProfile_databaseMigrationServiceConnectionProfileMysqlSslFlagsExample(context),
+			},
+			{
+				ResourceName:            "google_database_migration_service_connection_profile.mysqlprofile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "labels", "location", "mysql.0.password", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_database_migration_service_connection_profile.mysqlprofile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatabaseMigrationServiceConnectionProfile_databaseMigrationServiceConnectionProfileMysqlSslFlagsExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_database_migration_service_connection_profile.mysqlprofile", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_database_migration_service_connection_profile.mysqlprofile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "labels", "location", "mysql.0.password", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_database_migration_service_connection_profile.mysqlprofile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatabaseMigrationServiceConnectionProfile_databaseMigrationServiceConnectionProfileMysqlSslFlagsUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_database_migration_service_connection_profile.mysqlprofile", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_database_migration_service_connection_profile.mysqlprofile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connection_profile_id", "labels", "location", "mysql.0.password", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_database_migration_service_connection_profile.mysqlprofile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDatabaseMigrationServiceConnectionProfile_databaseMigrationServiceConnectionProfileMysqlSslFlagsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_database_migration_service_connection_profile" "mysqlprofile" {
+  location              = "us-central1"
+  connection_profile_id = "%{profile}"
+  display_name          = "%{profile}-display"
+  labels = {
+    foo = "bar"
+  }
+  mysql {
+    host     = "10.20.30.40"
+    port     = 3306
+    username = "%{sqldb_user}"
+    password = "%{sqldb_pass}"
+    ssl {
+      type = "REQUIRED"
+      ssl_flags = {
+        server_certificate_hostname = "%{ssl_hostname}"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDatabaseMigrationServiceConnectionProfile_databaseMigrationServiceConnectionProfileMysqlSslFlagsUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_database_migration_service_connection_profile" "mysqlprofile" {
+  location              = "us-central1"
+  connection_profile_id = "%{profile}"
+  display_name          = "%{profile}-display"
+  labels = {
+    foo = "bar"
+  }
+  mysql {
+    host     = "10.20.30.40"
+    port     = 3306
+    username = "%{sqldb_user}"
+    password = "%{sqldb_pass}"
+    ssl {
+      type = "REQUIRED"
+    }
+  }
+}
+`, context)
+}
+
 func TestAccDatabaseMigrationServiceConnectionProfile_databaseMigrationServiceConnectionProfileExistingMysqlExample(t *testing.T) {
 	t.Parallel()
 
@@ -664,6 +945,84 @@ resource "google_database_migration_service_connection_profile" "existing-alloyd
     alloydb_cluster_id = "%{destination_alloydb}"
   }
   depends_on = [google_alloydb_cluster.destination_alloydb, google_alloydb_instance.destination_alloydb_primary]
+}
+`, context)
+}
+
+func TestAccDatabaseMigrationServiceConnectionProfile_databaseMigrationServiceConnectionProfileAlloydbSharedNetworkExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cluster_id":    "tf-test-dbmsalloycluster" + randomSuffix,
+		"network_name":  servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "vpc-network-1"),
+		"password":      "alloypass" + randomSuffix,
+		"profile":       "tf-test-my-profileid" + randomSuffix,
+		"user":          "alloyuser" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDatabaseMigrationServiceConnectionProfileDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDatabaseMigrationServiceConnectionProfile_databaseMigrationServiceConnectionProfileAlloydbSharedNetworkExample(context),
+			},
+			{
+				ResourceName:            "google_database_migration_service_connection_profile.alloydbprofile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"alloydb.0.settings.0.initial_user.0.password", "connection_profile_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_database_migration_service_connection_profile.alloydbprofile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDatabaseMigrationServiceConnectionProfile_databaseMigrationServiceConnectionProfileAlloydbSharedNetworkExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+resource "google_database_migration_service_connection_profile" "alloydbprofile" {
+  location              = "us-central1"
+  connection_profile_id = "%{profile}"
+  display_name          = "%{profile}-display"
+  labels = {
+    foo = "bar"
+  }
+  alloydb {
+    cluster_id = "%{cluster_id}"
+    settings {
+      initial_user {
+        user     = "%{user}"
+        password = "%{password}"
+      }
+      vpc_network = data.google_compute_network.default.id
+      labels = {
+        alloyfoo = "alloybar"
+      }
+      primary_instance_settings {
+        id = "priminstid"
+        machine_config {
+          cpu_count = 2
+        }
+        database_flags = {}
+        labels = {
+          alloysinstfoo = "allowinstbar"
+        }
+      }
+    }
+  }
 }
 `, context)
 }

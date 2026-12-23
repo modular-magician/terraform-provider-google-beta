@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -97,6 +98,92 @@ resource "google_netapp_kmsconfig" "kmsConfig" {
   description="this is a test description"
   crypto_key_name="%{kms_key_name}"
   location="us-central1"
+}
+`, context)
+}
+
+func TestAccNetappkmsconfig_kmsConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"kms_key_name":  kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "us-east4", "tf-bootstrap-netapp-kmsconfig-key2").CryptoKey.Name,
+		"kms_name":      "tf-test-kms-test" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"kms_key_name":  kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "us-east4", "tf-bootstrap-netapp-kmsconfig-key2").CryptoKey.Name,
+		"kms_name":      "tf-test-kms-test" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetappkmsconfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetappkmsconfig_kmsConfigUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_netapp_kmsconfig.kmsConfig",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_kmsconfig.kmsConfig",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetappkmsconfig_kmsConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_netapp_kmsconfig.kmsConfig", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_netapp_kmsconfig.kmsConfig",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_kmsconfig.kmsConfig",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetappkmsconfig_kmsConfigUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_netapp_kmsconfig" "kmsConfig" {
+  name            = "%{kms_name}"
+  description     = "this is a test description"
+  crypto_key_name = "%{kms_key_name}"
+  location        = "us-east4"
+}
+`, context)
+}
+
+func testAccNetappkmsconfig_kmsConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_netapp_kmsconfig" "kmsConfig" {
+  name            = "%{kms_name}"
+  description     = "kmsconfig update"
+  crypto_key_name = "%{kms_key_name}"
+  location        = "us-east4"
+  labels = {
+    "foo" : "bar",
+  }
 }
 `, context)
 }

@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -190,6 +191,139 @@ resource "google_firebase_ai_logic_prompt_template" "basic" {
 model: gemini-2.5-flash
 ---
 Hello world!
+EOF
+}
+`, context)
+}
+
+func TestAccFirebaseAILogicPromptTemplate_firebaseailogicPromptTemplateUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_id":       envvar.GetTestProjectFromEnv(),
+		"template_id":      "tf-test-update-" + randomSuffix,
+		"template_message": "Hello from Version 1",
+		"random_suffix":    randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_id":       envvar.GetTestProjectFromEnv(),
+		"template_id":      "tf-test-update-" + randomSuffix,
+		"template_message": "Hello from Updated Version 2",
+		"random_suffix":    randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckFirebaseAILogicPromptTemplateDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccFirebaseAILogicPromptTemplate_firebaseailogicPromptTemplateUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_firebase_ai_logic_prompt_template.updating",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "regional_propagation_disabled"},
+			},
+			{
+				ResourceName:       "google_firebase_ai_logic_prompt_template.updating",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccFirebaseAILogicPromptTemplate_firebaseailogicPromptTemplateUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_firebase_ai_logic_prompt_template.updating", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_firebase_ai_logic_prompt_template.updating",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "regional_propagation_disabled"},
+			},
+			{
+				ResourceName:       "google_firebase_ai_logic_prompt_template.updating",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccFirebaseAILogicPromptTemplate_firebaseailogicPromptTemplateUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_firebase_ai_logic_prompt_template" "updating" {
+  provider                      = google-beta
+  project                       = "%{project_id}"
+  location                      = "global"
+  template_id                   = "%{template_id}"
+  regional_propagation_disabled = false
+  template_string               = <<EOF
+---
+model: googleai/gemini-2.0-flash
+---
+%{template_message}
+EOF
+}
+`, context)
+}
+
+func TestAccFirebaseAILogicPromptTemplate_firebaseailogicPromptTemplateRegionalExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_id":    envvar.GetTestProjectFromEnv(),
+		"template_id":   "tf-test-regional-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckFirebaseAILogicPromptTemplateDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccFirebaseAILogicPromptTemplate_firebaseailogicPromptTemplateRegionalExample(context),
+			},
+			{
+				ResourceName:            "google_firebase_ai_logic_prompt_template.regional",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "regional_propagation_disabled"},
+			},
+			{
+				ResourceName:       "google_firebase_ai_logic_prompt_template.regional",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccFirebaseAILogicPromptTemplate_firebaseailogicPromptTemplateRegionalExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_firebase_ai_logic_prompt_template" "regional" {
+  provider        = google-beta
+  project         = "%{project_id}"
+  location        = "us-central1"
+  template_id     = "%{template_id}"
+  template_string = <<EOF
+---
+model: googleai/gemini-2.0-flash
+---
+Hello from US-Central1
 EOF
 }
 `, context)
