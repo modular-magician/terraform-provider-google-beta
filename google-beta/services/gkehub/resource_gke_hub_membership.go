@@ -188,7 +188,7 @@ with length <2000 characters. For example: 'https://container.googleapis.com/v1/
 				Type:        schema.TypeList,
 				Optional:    true,
 				ForceNew:    true,
-				Description: `If this Membership is a Kubernetes API server hosted on GKE, this is a self link to its GCP resource.`,
+				Description: `Endpoint information to reach this member.`,
 				MaxItems:    1,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
@@ -210,6 +210,141 @@ For example: '//container.googleapis.com/projects/my-project/locations/us-west1-
 It can be at the most 1000 characters in length. If the cluster is provisioned with Terraform,
 this can be '"//container.googleapis.com/${google_container_cluster.my-cluster.id}"' or
 'google_container_cluster.my-cluster.id'.`,
+									},
+									"cluster_missing": {
+										Type:        schema.TypeBool,
+										Computed:    true,
+										Description: `If cluster_missing is set then it denotes that the GKE cluster no longer exists in the GKE Control Plane.`,
+									},
+								},
+							},
+						},
+						"appliance_cluster": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `Specific information for a GDC Edge Appliance cluster.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"resource_link": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `Self-link of the Google Cloud resource for the Appliance Cluster. For example:
+'//transferappliance.googleapis.com/projects/my-project/locations/us-west1-a/appliances/my-appliance'`,
+									},
+								},
+							},
+						},
+						"edge_cluster": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `Specific information for a Google Edge cluster.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"resource_link": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `Self-link of the Google Cloud resource for the Edge Cluster. For example:
+'//edgecontainer.googleapis.com/projects/my-project/locations/us-west1-a/clusters/my-cluster'`,
+									},
+								},
+							},
+						},
+						"google_managed": {
+							Type:        schema.TypeBool,
+							Computed:    true,
+							Description: `Whether the lifecycle of this membership is managed by a google cluster platform service.`,
+						},
+						"kubernetes_metadata": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `Useful Kubernetes-specific metadata.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"kubernetes_api_server_version": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `Kubernetes API server version string as reported by '/version'.`,
+									},
+									"memory_mb": {
+										Type:        schema.TypeInt,
+										Computed:    true,
+										Description: `The total memory capacity as reported by the sum of all Kubernetes nodes resources, defined in MB.`,
+									},
+									"node_count": {
+										Type:        schema.TypeInt,
+										Computed:    true,
+										Description: `Node count as reported by Kubernetes nodes resources.`,
+									},
+									"node_provider_id": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `Node providerID as reported by the first node in the list of nodes on the Kubernetes endpoint.
+On Kubernetes platforms that support zero-node clusters (like GKE on Google Cloud),
+the node_count will be zero and the node_provider_id will be empty.`,
+									},
+									"update_time": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `The time at which these details were last updated. This update_time is different from the
+Membership-level update_time since EndpointDetails are updated internally for API consumers.`,
+									},
+									"vcpu_count": {
+										Type:        schema.TypeInt,
+										Computed:    true,
+										Description: `vCPU count as reported by Kubernetes nodes resources.`,
+									},
+								},
+							},
+						},
+						"multi_cloud_cluster": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `Specific information for a GKE Multi-Cloud cluster.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"cluster_missing": {
+										Type:        schema.TypeBool,
+										Computed:    true,
+										Description: `If cluster_missing is set then it denotes that API(gkemulticloud.googleapis.com) resource for this GKE Multi-Cloud cluster no longer exists.`,
+									},
+									"resource_link": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `Self-link of the Google Cloud resource for the GKE Multi-Cloud cluster. For example:
+'//gkemulticloud.googleapis.com/projects/my-project/locations/us-west1-a/awsClusters/my-cluster'
+'//gkemulticloud.googleapis.com/projects/my-project/locations/us-west1-a/azureClusters/my-cluster'
+'//gkemulticloud.googleapis.com/projects/my-project/locations/us-west1-a/attachedClusters/my-cluster'`,
+									},
+								},
+							},
+						},
+						"on_prem_cluster": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `Specific information for a GKE On-Prem cluster.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"admin_cluster": {
+										Type:        schema.TypeBool,
+										Computed:    true,
+										Description: `Whether the cluster is an admin cluster.`,
+									},
+									"cluster_missing": {
+										Type:        schema.TypeBool,
+										Computed:    true,
+										Description: `If cluster_missing is set then it denotes that API(gkeonprem.googleapis.com) resource for this GKE On-Prem cluster no longer exists.`,
+									},
+									"cluster_type": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `The on prem cluster's type, for example 'BOOTSTRAP', 'HYBRID', 'STANDALONE' or 'USER'.`,
+									},
+									"resource_link": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `Self-link of the Google Cloud resource for the GKE On-Prem cluster. For example:
+'//gkeonprem.googleapis.com/projects/my-project/locations/us-west1-a/vmwareClusters/my-cluster'
+'//gkeonprem.googleapis.com/projects/my-project/locations/us-west1-a/bareMetalClusters/my-cluster'`,
 									},
 								},
 							},
@@ -702,6 +837,18 @@ func flattenGKEHubMembershipEndpoint(v interface{}, d *schema.ResourceData, conf
 	transformed := make(map[string]interface{})
 	transformed["gke_cluster"] =
 		flattenGKEHubMembershipEndpointGkeCluster(original["gkeCluster"], d, config)
+	transformed["on_prem_cluster"] =
+		flattenGKEHubMembershipEndpointOnPremCluster(original["onPremCluster"], d, config)
+	transformed["multi_cloud_cluster"] =
+		flattenGKEHubMembershipEndpointMultiCloudCluster(original["multiCloudCluster"], d, config)
+	transformed["edge_cluster"] =
+		flattenGKEHubMembershipEndpointEdgeCluster(original["edgeCluster"], d, config)
+	transformed["appliance_cluster"] =
+		flattenGKEHubMembershipEndpointApplianceCluster(original["applianceCluster"], d, config)
+	transformed["kubernetes_metadata"] =
+		flattenGKEHubMembershipEndpointKubernetesMetadata(original["kubernetesMetadata"], d, config)
+	transformed["google_managed"] =
+		flattenGKEHubMembershipEndpointGoogleManaged(original["googleManaged"], d, config)
 	return []interface{}{transformed}
 }
 func flattenGKEHubMembershipEndpointGkeCluster(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -715,9 +862,197 @@ func flattenGKEHubMembershipEndpointGkeCluster(v interface{}, d *schema.Resource
 	transformed := make(map[string]interface{})
 	transformed["resource_link"] =
 		flattenGKEHubMembershipEndpointGkeClusterResourceLink(original["resourceLink"], d, config)
+	transformed["cluster_missing"] =
+		flattenGKEHubMembershipEndpointGkeClusterClusterMissing(original["clusterMissing"], d, config)
 	return []interface{}{transformed}
 }
 func flattenGKEHubMembershipEndpointGkeClusterResourceLink(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGKEHubMembershipEndpointGkeClusterClusterMissing(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGKEHubMembershipEndpointOnPremCluster(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["resource_link"] =
+		flattenGKEHubMembershipEndpointOnPremClusterResourceLink(original["resourceLink"], d, config)
+	transformed["cluster_missing"] =
+		flattenGKEHubMembershipEndpointOnPremClusterClusterMissing(original["clusterMissing"], d, config)
+	transformed["admin_cluster"] =
+		flattenGKEHubMembershipEndpointOnPremClusterAdminCluster(original["adminCluster"], d, config)
+	transformed["cluster_type"] =
+		flattenGKEHubMembershipEndpointOnPremClusterClusterType(original["clusterType"], d, config)
+	return []interface{}{transformed}
+}
+func flattenGKEHubMembershipEndpointOnPremClusterResourceLink(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGKEHubMembershipEndpointOnPremClusterClusterMissing(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGKEHubMembershipEndpointOnPremClusterAdminCluster(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGKEHubMembershipEndpointOnPremClusterClusterType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGKEHubMembershipEndpointMultiCloudCluster(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["resource_link"] =
+		flattenGKEHubMembershipEndpointMultiCloudClusterResourceLink(original["resourceLink"], d, config)
+	transformed["cluster_missing"] =
+		flattenGKEHubMembershipEndpointMultiCloudClusterClusterMissing(original["clusterMissing"], d, config)
+	return []interface{}{transformed}
+}
+func flattenGKEHubMembershipEndpointMultiCloudClusterResourceLink(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGKEHubMembershipEndpointMultiCloudClusterClusterMissing(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGKEHubMembershipEndpointEdgeCluster(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["resource_link"] =
+		flattenGKEHubMembershipEndpointEdgeClusterResourceLink(original["resourceLink"], d, config)
+	return []interface{}{transformed}
+}
+func flattenGKEHubMembershipEndpointEdgeClusterResourceLink(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGKEHubMembershipEndpointApplianceCluster(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["resource_link"] =
+		flattenGKEHubMembershipEndpointApplianceClusterResourceLink(original["resourceLink"], d, config)
+	return []interface{}{transformed}
+}
+func flattenGKEHubMembershipEndpointApplianceClusterResourceLink(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGKEHubMembershipEndpointKubernetesMetadata(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["kubernetes_api_server_version"] =
+		flattenGKEHubMembershipEndpointKubernetesMetadataKubernetesApiServerVersion(original["kubernetesApiServerVersion"], d, config)
+	transformed["node_provider_id"] =
+		flattenGKEHubMembershipEndpointKubernetesMetadataNodeProviderId(original["nodeProviderId"], d, config)
+	transformed["node_count"] =
+		flattenGKEHubMembershipEndpointKubernetesMetadataNodeCount(original["nodeCount"], d, config)
+	transformed["vcpu_count"] =
+		flattenGKEHubMembershipEndpointKubernetesMetadataVcpuCount(original["vcpuCount"], d, config)
+	transformed["memory_mb"] =
+		flattenGKEHubMembershipEndpointKubernetesMetadataMemoryMb(original["memoryMb"], d, config)
+	transformed["update_time"] =
+		flattenGKEHubMembershipEndpointKubernetesMetadataUpdateTime(original["updateTime"], d, config)
+	return []interface{}{transformed}
+}
+func flattenGKEHubMembershipEndpointKubernetesMetadataKubernetesApiServerVersion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGKEHubMembershipEndpointKubernetesMetadataNodeProviderId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGKEHubMembershipEndpointKubernetesMetadataNodeCount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenGKEHubMembershipEndpointKubernetesMetadataVcpuCount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenGKEHubMembershipEndpointKubernetesMetadataMemoryMb(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenGKEHubMembershipEndpointKubernetesMetadataUpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGKEHubMembershipEndpointGoogleManaged(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -776,6 +1111,48 @@ func expandGKEHubMembershipEndpoint(v interface{}, d tpgresource.TerraformResour
 		transformed["gkeCluster"] = transformedGkeCluster
 	}
 
+	transformedOnPremCluster, err := expandGKEHubMembershipEndpointOnPremCluster(original["on_prem_cluster"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedOnPremCluster); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["onPremCluster"] = transformedOnPremCluster
+	}
+
+	transformedMultiCloudCluster, err := expandGKEHubMembershipEndpointMultiCloudCluster(original["multi_cloud_cluster"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMultiCloudCluster); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["multiCloudCluster"] = transformedMultiCloudCluster
+	}
+
+	transformedEdgeCluster, err := expandGKEHubMembershipEndpointEdgeCluster(original["edge_cluster"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEdgeCluster); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["edgeCluster"] = transformedEdgeCluster
+	}
+
+	transformedApplianceCluster, err := expandGKEHubMembershipEndpointApplianceCluster(original["appliance_cluster"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedApplianceCluster); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["applianceCluster"] = transformedApplianceCluster
+	}
+
+	transformedKubernetesMetadata, err := expandGKEHubMembershipEndpointKubernetesMetadata(original["kubernetes_metadata"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedKubernetesMetadata); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["kubernetesMetadata"] = transformedKubernetesMetadata
+	}
+
+	transformedGoogleManaged, err := expandGKEHubMembershipEndpointGoogleManaged(original["google_managed"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGoogleManaged); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["googleManaged"] = transformedGoogleManaged
+	}
+
 	return transformed, nil
 }
 
@@ -798,6 +1175,13 @@ func expandGKEHubMembershipEndpointGkeCluster(v interface{}, d tpgresource.Terra
 		transformed["resourceLink"] = transformedResourceLink
 	}
 
+	transformedClusterMissing, err := expandGKEHubMembershipEndpointGkeClusterClusterMissing(original["cluster_missing"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedClusterMissing); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["clusterMissing"] = transformedClusterMissing
+	}
+
 	return transformed, nil
 }
 
@@ -808,6 +1192,243 @@ func expandGKEHubMembershipEndpointGkeClusterResourceLink(v interface{}, d tpgre
 		v = "//container.googleapis.com/" + v.(string)
 		return v, nil
 	}
+}
+
+func expandGKEHubMembershipEndpointGkeClusterClusterMissing(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGKEHubMembershipEndpointOnPremCluster(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedResourceLink, err := expandGKEHubMembershipEndpointOnPremClusterResourceLink(original["resource_link"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedResourceLink); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["resourceLink"] = transformedResourceLink
+	}
+
+	transformedClusterMissing, err := expandGKEHubMembershipEndpointOnPremClusterClusterMissing(original["cluster_missing"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedClusterMissing); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["clusterMissing"] = transformedClusterMissing
+	}
+
+	transformedAdminCluster, err := expandGKEHubMembershipEndpointOnPremClusterAdminCluster(original["admin_cluster"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedAdminCluster); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["adminCluster"] = transformedAdminCluster
+	}
+
+	transformedClusterType, err := expandGKEHubMembershipEndpointOnPremClusterClusterType(original["cluster_type"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedClusterType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["clusterType"] = transformedClusterType
+	}
+
+	return transformed, nil
+}
+
+func expandGKEHubMembershipEndpointOnPremClusterResourceLink(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGKEHubMembershipEndpointOnPremClusterClusterMissing(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGKEHubMembershipEndpointOnPremClusterAdminCluster(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGKEHubMembershipEndpointOnPremClusterClusterType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGKEHubMembershipEndpointMultiCloudCluster(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedResourceLink, err := expandGKEHubMembershipEndpointMultiCloudClusterResourceLink(original["resource_link"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedResourceLink); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["resourceLink"] = transformedResourceLink
+	}
+
+	transformedClusterMissing, err := expandGKEHubMembershipEndpointMultiCloudClusterClusterMissing(original["cluster_missing"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedClusterMissing); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["clusterMissing"] = transformedClusterMissing
+	}
+
+	return transformed, nil
+}
+
+func expandGKEHubMembershipEndpointMultiCloudClusterResourceLink(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGKEHubMembershipEndpointMultiCloudClusterClusterMissing(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGKEHubMembershipEndpointEdgeCluster(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedResourceLink, err := expandGKEHubMembershipEndpointEdgeClusterResourceLink(original["resource_link"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedResourceLink); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["resourceLink"] = transformedResourceLink
+	}
+
+	return transformed, nil
+}
+
+func expandGKEHubMembershipEndpointEdgeClusterResourceLink(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGKEHubMembershipEndpointApplianceCluster(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedResourceLink, err := expandGKEHubMembershipEndpointApplianceClusterResourceLink(original["resource_link"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedResourceLink); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["resourceLink"] = transformedResourceLink
+	}
+
+	return transformed, nil
+}
+
+func expandGKEHubMembershipEndpointApplianceClusterResourceLink(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGKEHubMembershipEndpointKubernetesMetadata(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedKubernetesApiServerVersion, err := expandGKEHubMembershipEndpointKubernetesMetadataKubernetesApiServerVersion(original["kubernetes_api_server_version"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedKubernetesApiServerVersion); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["kubernetesApiServerVersion"] = transformedKubernetesApiServerVersion
+	}
+
+	transformedNodeProviderId, err := expandGKEHubMembershipEndpointKubernetesMetadataNodeProviderId(original["node_provider_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedNodeProviderId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["nodeProviderId"] = transformedNodeProviderId
+	}
+
+	transformedNodeCount, err := expandGKEHubMembershipEndpointKubernetesMetadataNodeCount(original["node_count"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedNodeCount); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["nodeCount"] = transformedNodeCount
+	}
+
+	transformedVcpuCount, err := expandGKEHubMembershipEndpointKubernetesMetadataVcpuCount(original["vcpu_count"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedVcpuCount); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["vcpuCount"] = transformedVcpuCount
+	}
+
+	transformedMemoryMb, err := expandGKEHubMembershipEndpointKubernetesMetadataMemoryMb(original["memory_mb"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMemoryMb); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["memoryMb"] = transformedMemoryMb
+	}
+
+	transformedUpdateTime, err := expandGKEHubMembershipEndpointKubernetesMetadataUpdateTime(original["update_time"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedUpdateTime); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["updateTime"] = transformedUpdateTime
+	}
+
+	return transformed, nil
+}
+
+func expandGKEHubMembershipEndpointKubernetesMetadataKubernetesApiServerVersion(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGKEHubMembershipEndpointKubernetesMetadataNodeProviderId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGKEHubMembershipEndpointKubernetesMetadataNodeCount(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGKEHubMembershipEndpointKubernetesMetadataVcpuCount(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGKEHubMembershipEndpointKubernetesMetadataMemoryMb(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGKEHubMembershipEndpointKubernetesMetadataUpdateTime(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGKEHubMembershipEndpointGoogleManaged(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
 }
 
 func expandGKEHubMembershipAuthority(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
