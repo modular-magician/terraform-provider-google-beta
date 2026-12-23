@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -156,6 +157,138 @@ resource "google_biglake_table" "table" {
         "spark.sql.sources.provider" = "iceberg"
         "provider" = "iceberg"
       }
+  }
+}
+`, context)
+}
+
+func TestAccBiglakeTable_biglakeTableUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket":        "tf_test_my_bucket" + randomSuffix,
+		"catalog":       "tf_test_my_catalog" + randomSuffix,
+		"database":      "tf_test_my_database" + randomSuffix,
+		"name":          "tf_test_my_table" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"bucket":        "tf_test_my_bucket" + randomSuffix,
+		"catalog":       "tf_test_my_catalog" + randomSuffix,
+		"database":      "tf_test_my_database" + randomSuffix,
+		"name":          "tf_test_my_table" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBiglakeTableDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBiglakeTable_biglakeTableExample(context),
+			},
+			{
+				ResourceName:            "google_biglake_table.table",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"database", "name"},
+			},
+			{
+				ResourceName:       "google_biglake_table.table",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBiglakeTable_biglakeTableUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_biglake_table.table", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_biglake_table.table",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"database", "name"},
+			},
+			{
+				ResourceName:       "google_biglake_table.table",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBiglakeTable_biglakeTableUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_biglake_catalog" "catalog" {
+  name     = "%{catalog}"
+  location = "US"
+}
+
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket}"
+  location                    = "US"
+  force_destroy               = true
+  uniform_bucket_level_access = true
+}
+
+resource "google_storage_bucket_object" "metadata_folder" {
+  name    = "metadata/"
+  content = " "
+  bucket  = google_storage_bucket.bucket.name
+}
+
+resource "google_storage_bucket_object" "data_folder" {
+  name    = "data/"
+  content = " "
+  bucket  = google_storage_bucket.bucket.name
+}
+
+resource "google_biglake_database" "database" {
+  name    = "%{database}"
+  catalog = google_biglake_catalog.catalog.id
+  type    = "HIVE"
+  hive_options {
+    location_uri = "gs://${google_storage_bucket.bucket.name}/${google_storage_bucket_object.metadata_folder.name}"
+    parameters = {
+      "owner" = "Alex"
+    }
+  }
+}
+
+resource "google_biglake_table" "table" {
+  name     = "%{name}"
+  database = google_biglake_database.database.id
+  type     = "HIVE"
+  hive_options {
+    table_type = "EXTERNAL_TABLE"
+    storage_descriptor {
+      location_uri  = "gs://${google_storage_bucket.bucket.name}/${google_storage_bucket_object.data_folder.name}/data"
+      input_format  = "org.apache.hadoop.mapred.SequenceFileInputFormat2"
+      output_format = "org.apache.hadoop.hive.ql.io.HiveSequenceFileOutputFormat2"
+      serde_info {
+        serialization_lib = "org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe2"
+      }
+    }
+    parameters = {
+      "spark.sql.create.version"           = "3.1.7"
+      "spark.sql.sources.schema.numParts"  = "1"
+      "transient_lastDdlTime"              = "1680895000"
+      "spark.sql.partitionProvider"        = "catalog"
+      "owner"                              = "Dana"
+      "spark.sql.sources.schema.part.0"    = "{\"type\":\"struct\",\"fields\":[{\"name\":\"id\",\"type\":\"integer\",\"nullable\":true,\"metadata\":{}},{\"name\":\"name\",\"type\":\"string\",\"nullable\":true,\"metadata\":{}},{\"name\":\"age\",\"type\":\"integer\",\"nullable\":true,\"metadata\":{}}]}"
+      "spark.sql.sources.provider"         = "iceberg"
+      "provider"                           = "iceberg"
+    }
   }
 }
 `, context)

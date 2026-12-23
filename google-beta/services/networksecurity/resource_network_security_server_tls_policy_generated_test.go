@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -279,10 +280,10 @@ resource "google_certificate_manager_trust_config" "default" {
 
   trust_stores {
     trust_anchors {
-      pem_certificate = file("test-fixtures/ca_cert.pem")
+      pem_certificate = file("../../test-fixtures/cert.pem")
     }
     intermediate_cas {
-      pem_certificate = file("test-fixtures/ca_cert.pem")
+      pem_certificate = file("../../test-fixtures/cert.pem")
     }
   }
 
@@ -358,15 +359,342 @@ resource "google_certificate_manager_trust_config" "default" {
 
   trust_stores {
     trust_anchors {
-      pem_certificate = file("test-fixtures/ca_cert.pem")
+      pem_certificate = file("../../test-fixtures/cert.pem")
     }
     intermediate_cas {
-      pem_certificate = file("test-fixtures/ca_cert.pem")
+      pem_certificate = file("../../test-fixtures/cert.pem")
     }
   }
 
   labels = {
     foo = "bar"
+  }
+}
+`, context)
+}
+
+func TestAccNetworkSecurityServerTlsPolicy_networkSecurityServerTlsPolicyUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"description":   "my description",
+		"name":          "tf-test-server-tls-policy-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"description":   "updated description",
+		"name":          "tf-test-server-tls-policy-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkSecurityServerTlsPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkSecurityServerTlsPolicy_networkSecurityServerTlsPolicyUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_network_security_server_tls_policy.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_security_server_tls_policy.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkSecurityServerTlsPolicy_networkSecurityServerTlsPolicyUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_security_server_tls_policy.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_security_server_tls_policy.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_security_server_tls_policy.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkSecurityServerTlsPolicy_networkSecurityServerTlsPolicyUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_security_server_tls_policy" "foobar" {
+  name = "%{name}"
+  labels = {
+    foo = "bar"
+  }
+  description = "%{description}"
+  allow_open  = "false"
+  server_certificate {
+    certificate_provider_instance {
+      plugin_instance = "google_cloud_private_spiffe"
+    }
+  }
+}
+`, context)
+}
+
+func TestAccNetworkSecurityServerTlsPolicy_networkSecurityServerTlsPolicyMtlsValidationRelaxationsUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"name":           "tf-test-server-tls-policy-" + randomSuffix,
+		"trust_config_1": "tf-test-trust-config-1-" + randomSuffix,
+		"trust_config_2": "tf-test-trust-config-2-" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"name":           "tf-test-server-tls-policy-" + randomSuffix,
+		"trust_config_1": "tf-test-trust-config-1-" + randomSuffix,
+		"trust_config_2": "tf-test-trust-config-2-" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"name":           "tf-test-server-tls-policy-" + randomSuffix,
+		"trust_config_1": "tf-test-trust-config-1-" + randomSuffix,
+		"trust_config_2": "tf-test-trust-config-2-" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkSecurityServerTlsPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkSecurityServerTlsPolicy_networkSecurityServerTlsPolicyMtlsValidationRelaxationsUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_network_security_server_tls_policy.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_security_server_tls_policy.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkSecurityServerTlsPolicy_networkSecurityServerTlsPolicyMtlsValidationRelaxationsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_security_server_tls_policy.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_security_server_tls_policy.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_security_server_tls_policy.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkSecurityServerTlsPolicy_networkSecurityServerTlsPolicyMtlsValidationRelaxationsUpdateStrictExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_security_server_tls_policy.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_security_server_tls_policy.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_security_server_tls_policy.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkSecurityServerTlsPolicy_networkSecurityServerTlsPolicyMtlsValidationRelaxationsUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_certificate_manager_trust_config" "trust_config_1" {
+  name        = "%{trust_config_1}"
+  description = "initial trust config"
+  location    = "global"
+
+  trust_stores {
+    trust_anchors {
+      pem_certificate = file("../../test-fixtures/cert.pem")
+    }
+    intermediate_cas {
+      pem_certificate = file("../../test-fixtures/cert.pem")
+    }
+  }
+}
+
+resource "google_certificate_manager_trust_config" "trust_config_2" {
+  name        = "%{trust_config_2}"
+  description = "updated trust config"
+  location    = "global"
+
+  trust_stores {
+    trust_anchors {
+      pem_certificate = file("../../test-fixtures/cert.pem")
+    }
+    intermediate_cas {
+      pem_certificate = file("../../test-fixtures/cert.pem")
+    }
+  }
+}
+
+resource "google_network_security_server_tls_policy" "default" {
+  name        = "%{name}"
+  description = "initial mTLS policy with validation relaxations"
+  location    = "global"
+  allow_open  = "false"
+
+  mtls_policy {
+    client_validation_mode = "ALLOW_VALIDATION_RELAXATIONS"
+    client_validation_relaxations = [
+      "ALLOW_MISSING_EKU",
+      "ALLOW_SHA1_HASHING",
+    ]
+    client_validation_trust_config = google_certificate_manager_trust_config.trust_config_1.id
+  }
+
+  labels = {
+    env = "test"
+  }
+}
+`, context)
+}
+
+func testAccNetworkSecurityServerTlsPolicy_networkSecurityServerTlsPolicyMtlsValidationRelaxationsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_certificate_manager_trust_config" "trust_config_1" {
+  name        = "%{trust_config_1}"
+  description = "initial trust config"
+  location    = "global"
+
+  trust_stores {
+    trust_anchors {
+      pem_certificate = file("../../test-fixtures/cert.pem")
+    }
+    intermediate_cas {
+      pem_certificate = file("../../test-fixtures/cert.pem")
+    }
+  }
+}
+
+resource "google_certificate_manager_trust_config" "trust_config_2" {
+  name        = "%{trust_config_2}"
+  description = "updated trust config"
+  location    = "global"
+
+  trust_stores {
+    trust_anchors {
+      pem_certificate = file("../../test-fixtures/cert.pem")
+    }
+    intermediate_cas {
+      pem_certificate = file("../../test-fixtures/cert.pem")
+    }
+  }
+}
+
+resource "google_network_security_server_tls_policy" "default" {
+  name        = "%{name}"
+  description = "updated mTLS policy with validation relaxations and new trust config"
+  location    = "global"
+  allow_open  = "false"
+
+  mtls_policy {
+    client_validation_mode = "ALLOW_VALIDATION_RELAXATIONS"
+    client_validation_relaxations = [
+      "ALLOW_MISSING_EKU",
+      "ALLOW_EXPIRED_LEAF_CERTIFICATE",
+    ]
+    client_validation_trust_config = google_certificate_manager_trust_config.trust_config_2.id
+  }
+
+  labels = {
+    env = "updated"
+  }
+}
+`, context)
+}
+
+func testAccNetworkSecurityServerTlsPolicy_networkSecurityServerTlsPolicyMtlsValidationRelaxationsUpdateStrictExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_certificate_manager_trust_config" "trust_config_1" {
+  name        = "%{trust_config_1}"
+  description = "initial trust config"
+  location    = "global"
+
+  trust_stores {
+    trust_anchors {
+      pem_certificate = file("../../test-fixtures/cert.pem")
+    }
+    intermediate_cas {
+      pem_certificate = file("../../test-fixtures/cert.pem")
+    }
+  }
+}
+
+resource "google_certificate_manager_trust_config" "trust_config_2" {
+  name        = "%{trust_config_2}"
+  description = "updated trust config"
+  location    = "global"
+
+  trust_stores {
+    trust_anchors {
+      pem_certificate = file("../../test-fixtures/cert.pem")
+    }
+    intermediate_cas {
+      pem_certificate = file("../../test-fixtures/cert.pem")
+    }
+  }
+}
+
+resource "google_network_security_server_tls_policy" "default" {
+  name        = "%{name}"
+  description = "updated mTLS policy switched back to strict REJECT_INVALID"
+  location    = "global"
+  allow_open  = "false"
+
+  mtls_policy {
+    client_validation_mode         = "REJECT_INVALID"
+    client_validation_trust_config = google_certificate_manager_trust_config.trust_config_2.id
+  }
+
+  labels = {
+    env = "strict"
   }
 }
 `, context)

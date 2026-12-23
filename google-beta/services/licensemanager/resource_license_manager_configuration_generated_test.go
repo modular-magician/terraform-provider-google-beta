@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -96,6 +97,135 @@ resource "google_license_manager_configuration" "example-configuration" {
   configuration_id = "%{configuration_id}"
   product          = "Office2021ProfessionalPlus"
   license_count    = 10
+}
+`, context)
+}
+
+func TestAccLicenseManagerConfiguration_licensemanagerConfigurationLifecycleExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"active":           true,
+		"configuration_id": "tf-test-example-config-" + randomSuffix,
+		"license_count":    10,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"active":           true,
+		"configuration_id": "tf-test-example-config-" + randomSuffix,
+		"license_count":    15,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"active":           false,
+		"configuration_id": "tf-test-example-config-" + randomSuffix,
+		"license_count":    15,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"active":           true,
+		"configuration_id": "tf-test-example-config-" + randomSuffix,
+		"license_count":    15,
+		"random_suffix":    randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckLicenseManagerConfigurationDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccLicenseManagerConfiguration_licensemanagerConfigurationLifecycleActiveExample(context),
+			},
+			{
+				Config: testAccLicenseManagerConfiguration_licensemanagerConfigurationLifecycleUpdateCountExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_license_manager_configuration.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				Config: testAccLicenseManagerConfiguration_licensemanagerConfigurationLifecycleDeactivateExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_license_manager_configuration.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				Config: testAccLicenseManagerConfiguration_licensemanagerConfigurationLifecycleReactivateExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_license_manager_configuration.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_license_manager_configuration.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"active", "configuration_id", "labels", "license_count", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_license_manager_configuration.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccLicenseManagerConfiguration_licensemanagerConfigurationLifecycleActiveExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_license_manager_configuration" "example" {
+  location         = "us-central1"
+  configuration_id = "%{configuration_id}"
+  product          = "Office2021ProfessionalPlus"
+  license_count    = %{license_count}
+  active           = %{active}
+}
+`, context)
+}
+
+func testAccLicenseManagerConfiguration_licensemanagerConfigurationLifecycleUpdateCountExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_license_manager_configuration" "example" {
+  location         = "us-central1"
+  configuration_id = "%{configuration_id}"
+  product          = "Office2021ProfessionalPlus"
+  license_count    = %{license_count}
+  active           = %{active}
+}
+`, context)
+}
+
+func testAccLicenseManagerConfiguration_licensemanagerConfigurationLifecycleDeactivateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_license_manager_configuration" "example" {
+  location         = "us-central1"
+  configuration_id = "%{configuration_id}"
+  product          = "Office2021ProfessionalPlus"
+  license_count    = %{license_count}
+  active           = %{active}
+}
+`, context)
+}
+
+func testAccLicenseManagerConfiguration_licensemanagerConfigurationLifecycleReactivateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_license_manager_configuration" "example" {
+  location         = "us-central1"
+  configuration_id = "%{configuration_id}"
+  product          = "Office2021ProfessionalPlus"
+  license_count    = %{license_count}
+  active           = %{active}
 }
 `, context)
 }

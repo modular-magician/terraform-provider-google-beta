@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -124,6 +125,87 @@ resource "google_network_services_multicast_domain" "multicast_domain_b" {
   connection_config  { connection_type="SAME_VPC"}
   multicast_domain_group = google_network_services_multicast_domain_group.mdg_test.id
   depends_on = [google_compute_network.network]
+}
+`, context)
+}
+
+func TestAccNetworkServicesMulticastDomainGroup_networkServicesMulticastDomainGroupUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"domain_group_name": "tf-test-test-mdg-resource" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"domain_group_name": "tf-test-test-mdg-resource" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkServicesMulticastDomainGroupDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkServicesMulticastDomainGroup_networkServicesMulticastDomainGroupUpdateStartExample(context),
+			},
+			{
+				ResourceName:            "google_network_services_multicast_domain_group.mdg_test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "multicast_domain_group_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_multicast_domain_group.mdg_test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkServicesMulticastDomainGroup_networkServicesMulticastDomainGroupUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_services_multicast_domain_group.mdg_test", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_services_multicast_domain_group.mdg_test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "multicast_domain_group_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_multicast_domain_group.mdg_test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkServicesMulticastDomainGroup_networkServicesMulticastDomainGroupUpdateStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_services_multicast_domain_group" "mdg_test" {
+  multicast_domain_group_id = "%{domain_group_name}"
+  location                  = "global"
+}
+`, context)
+}
+
+func testAccNetworkServicesMulticastDomainGroup_networkServicesMulticastDomainGroupUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_services_multicast_domain_group" "mdg_test" {
+  multicast_domain_group_id = "%{domain_group_name}"
+  location                  = "global"
+  description               = "Updated description"
+  labels = {
+    "test" = "value-updated"
+  }
 }
 `, context)
 }

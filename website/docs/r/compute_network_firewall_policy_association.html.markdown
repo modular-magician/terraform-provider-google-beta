@@ -52,6 +52,30 @@ resource "google_compute_network_firewall_policy_association" "default" {
 }
 ```
 
+## Example Usage - Network Firewall Policy Association Priority
+
+
+```hcl
+resource "google_compute_network_firewall_policy" "policy" {
+  name = "my-policy"
+  project = "my-project-name"
+  description = "Sample global network firewall policy"
+}
+
+resource "google_compute_network" "network" {
+  name = "my-network"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_network_firewall_policy_association" "association" {
+  name = "my-association"
+  project = "my-project-name"
+  attachment_target = google_compute_network.network.id
+  firewall_policy = google_compute_network_firewall_policy.policy.id
+  priority = 1
+}
+```
+
 ## Argument Reference
 
 The following arguments are supported:
@@ -69,6 +93,10 @@ The following arguments are supported:
   (Required)
   The firewall policy of the resource.
 
+
+* `priority` -
+  (Optional)
+  An integer indicating the priority of an association.
 
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
