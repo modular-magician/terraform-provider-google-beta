@@ -33,7 +33,7 @@ import (
 	"google.golang.org/api/dataproc/v1"
 )
 
-var jobTypes = []string{"pyspark_config", "spark_config", "hadoop_config", "hive_config", "pig_config", "sparksql_config", "presto_config"}
+var jobTypes = []string{"pyspark_config", "spark_config", "hadoop_config", "hive_config", "pig_config", "sparksql_config", "presto_config", "trino_config"}
 
 func ResourceDataprocJob() *schema.Resource {
 	return &schema.Resource{
@@ -230,6 +230,7 @@ func ResourceDataprocJob() *schema.Resource {
 			"pig_config":      pigSchema,
 			"sparksql_config": sparkSqlSchema,
 			"presto_config":   prestoSchema,
+			"trino_config":    trinoSchema,
 			//UDP schema start
 			"deletion_policy": tpgresource.DeletionPolicySchemaEntry("DELETE"),
 			//UDP schema end
@@ -317,6 +318,11 @@ func resourceDataprocJobCreate(d *schema.ResourceData, meta interface{}) error {
 	if v, ok := d.GetOk("presto_config"); ok {
 		config := tpgresource.ExtractFirstMapConfig(v.([]interface{}))
 		submitReq.Job.PrestoJob = expandPrestoJob(config)
+	}
+
+	if v, ok := d.GetOk("trino_config"); ok {
+		config := tpgresource.ExtractFirstMapConfig(v.([]interface{}))
+		submitReq.Job.TrinoJob = expandTrinoJob(config)
 	}
 
 	// Submit the job
@@ -431,6 +437,12 @@ func resourceDataprocJobRead(d *schema.ResourceData, meta interface{}) error {
 	if job.PrestoJob != nil {
 		if err := d.Set("presto_config", flattenPrestoJob(job.PrestoJob)); err != nil {
 			return fmt.Errorf("Error setting presto_config: %s", err)
+		}
+	}
+
+	if job.TrinoJob != nil {
+		if err := d.Set("trino_config", flattenTrinoJob(job.TrinoJob)); err != nil {
+			return fmt.Errorf("setting trino_config: %w", err)
 		}
 	}
 
@@ -1080,6 +1092,7 @@ func flattenPigJob(job *dataproc.PigJob) []map[string]interface{} {
 			"script_variables":    job.ScriptVariables,
 			"properties":          job.Properties,
 			"jar_file_uris":       job.JarFileUris,
+			"logging_config":      flattenLoggingConfig(job.LoggingConfig),
 		},
 	}
 }
@@ -1111,6 +1124,12 @@ func expandPigJob(config map[string]interface{}) *dataproc.PigJob {
 	}
 	if v, ok := config["properties"]; ok {
 		job.Properties = tpgresource.ConvertStringMap(v.(map[string]interface{}))
+	}
+	// Guard len(l) > 0 to avoid sending an empty loggingConfig when omitted.
+	if v, ok := config["logging_config"]; ok {
+		if l := v.([]interface{}); len(l) > 0 {
+			job.LoggingConfig = expandLoggingConfig(tpgresource.ExtractFirstMapConfig(l))
+		}
 	}
 
 	return job
@@ -1187,6 +1206,7 @@ func flattenSparkSqlJob(job *dataproc.SparkSqlJob) []map[string]interface{} {
 			"script_variables": job.ScriptVariables,
 			"properties":       job.Properties,
 			"jar_file_uris":    job.JarFileUris,
+			"logging_config":   flattenLoggingConfig(job.LoggingConfig),
 		},
 	}
 }
@@ -1215,6 +1235,12 @@ func expandSparkSqlJob(config map[string]interface{}) *dataproc.SparkSqlJob {
 	}
 	if v, ok := config["properties"]; ok {
 		job.Properties = tpgresource.ConvertStringMap(v.(map[string]interface{}))
+	}
+	// Guard len(l) > 0 to avoid sending an empty loggingConfig when omitted.
+	if v, ok := config["logging_config"]; ok {
+		if l := v.([]interface{}); len(l) > 0 {
+			job.LoggingConfig = expandLoggingConfig(tpgresource.ExtractFirstMapConfig(l))
+		}
 	}
 
 	return job
@@ -1332,6 +1358,137 @@ func expandPrestoJob(config map[string]interface{}) *dataproc.PrestoJob {
 
 }
 
+// ---- Trino Job ----
+
+var trinoSchema = &schema.Schema{
+	Type:         schema.TypeList,
+	Optional:     true,
+	ForceNew:     true,
+	MaxItems:     1,
+	Description:  `Configuration for a Trino job.`,
+	ExactlyOneOf: jobTypes,
+	Elem: &schema.Resource{
+		Schema: map[string]*schema.Schema{
+			"client_tags": {
+				Type:        schema.TypeList,
+				Description: `Trino client tags to attach to this query.`,
+				Optional:    true,
+				ForceNew:    true,
+				Elem:        &schema.Schema{Type: schema.TypeString},
+			},
+			"continue_on_failure": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				ForceNew:    true,
+				Description: `Whether to continue executing queries if a query fails. Setting to true can be useful when executing independent parallel queries. Defaults to false.`,
+			},
+			"query_list": {
+				Type:         schema.TypeList,
+				Optional:     true,
+				ForceNew:     true,
+				MinItems:     1,
+				Description:  `The list of SQL queries or statements to execute as part of the job. Conflicts with query_file_uri.`,
+				Elem:         &schema.Schema{Type: schema.TypeString},
+				ExactlyOneOf: []string{"trino_config.0.query_file_uri", "trino_config.0.query_list"},
+			},
+			"query_file_uri": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ForceNew:     true,
+				Description:  `The HCFS URI of the script that contains SQL queries. Conflicts with query_list.`,
+				ExactlyOneOf: []string{"trino_config.0.query_file_uri", "trino_config.0.query_list"},
+			},
+			"properties": {
+				Type:        schema.TypeMap,
+				Optional:    true,
+				ForceNew:    true,
+				Description: `A mapping of property names to values. Used to set Trino session properties. Equivalent to using the --session flag in the Trino CLI.`,
+				Elem:        &schema.Schema{Type: schema.TypeString},
+			},
+			"output_format": {
+				Type:        schema.TypeString,
+				Optional:    true,
+				ForceNew:    true,
+				Description: `The format in which query output will be displayed. See the Trino documentation for supported output formats.`,
+			},
+			"logging_config": {
+				Type:        schema.TypeList,
+				Description: "The runtime logging config of the job.",
+				Optional:    true,
+				ForceNew:    true,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"driver_log_levels": {
+							Type:        schema.TypeMap,
+							Description: "The per-package log levels for the driver. This may include 'root' package name to configure rootLogger. Examples: 'com.google = FATAL', 'root = INFO', 'org.apache = DEBUG'.",
+							Required:    true,
+							ForceNew:    true,
+							Elem:        &schema.Schema{Type: schema.TypeString},
+						},
+					},
+				},
+			},
+		},
+	},
+}
+
+func flattenTrinoJob(job *dataproc.TrinoJob) []map[string]interface{} {
+	queries := []string{}
+	if job.QueryList != nil {
+		queries = job.QueryList.Queries
+	}
+	return []map[string]interface{}{
+		{
+			"client_tags":         job.ClientTags,
+			"continue_on_failure": job.ContinueOnFailure,
+			"query_list":          queries,
+			"query_file_uri":      job.QueryFileUri,
+			"properties":          job.Properties,
+			"output_format":       job.OutputFormat,
+			"logging_config":      flattenLoggingConfig(job.LoggingConfig),
+		},
+	}
+}
+
+func expandTrinoJob(config map[string]interface{}) *dataproc.TrinoJob {
+	job := &dataproc.TrinoJob{}
+	if v, ok := config["query_file_uri"]; ok {
+		queryFileUri := v.(string)
+		if len(queryFileUri) != 0 {
+			job.QueryFileUri = queryFileUri
+		}
+	}
+	if v, ok := config["query_list"]; ok {
+		queryList := v.([]interface{})
+		if len(queryList) != 0 {
+			job.QueryList = &dataproc.QueryList{
+				Queries: tpgresource.ConvertStringArr(queryList),
+			}
+		}
+	}
+	if v, ok := config["client_tags"]; ok {
+		job.ClientTags = tpgresource.ConvertStringArr(v.([]interface{}))
+	}
+	if v, ok := config["continue_on_failure"]; ok {
+		job.ContinueOnFailure = v.(bool)
+	}
+	if v, ok := config["properties"]; ok {
+		job.Properties = tpgresource.ConvertStringMap(v.(map[string]interface{}))
+	}
+	if v, ok := config["output_format"]; ok {
+		job.OutputFormat = v.(string)
+	}
+	if v, ok := config["logging_config"]; ok {
+		if len(v.([]interface{})) > 0 {
+			loggingConfig := tpgresource.ExtractFirstMapConfig(v.([]interface{}))
+			job.LoggingConfig = expandLoggingConfig(loggingConfig)
+		}
+	}
+
+	return job
+}
+
 // ---- Other flatten / expand methods ----
 
 func expandLoggingConfig(config map[string]interface{}) *dataproc.LoggingConfig {
@@ -1343,6 +1500,9 @@ func expandLoggingConfig(config map[string]interface{}) *dataproc.LoggingConfig 
 }
 
 func flattenLoggingConfig(l *dataproc.LoggingConfig) []map[string]interface{} {
+	if l == nil {
+		return nil
+	}
 	return []map[string]interface{}{
 		{
 			"driver_log_levels": l.DriverLogLevels,

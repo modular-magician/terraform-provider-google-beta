@@ -194,6 +194,30 @@ func TestAccDesignCenterComponent_designcenterComponentCompositeExample(t *testi
 
 	context_1 := map[string]interface{}{
 		"application_template_revision_uri": BootstrapDesignCenterSourceApplicationTemplateRevisionURI(t),
+		"business_channel_uri":              "https://example.com/channels/biz",
+		"component_id":                      "tf-test-example-composite-component" + randomSuffix,
+		"composite_application_template":    BootstrapDesignCenterCompositeApplicationTemplate(t),
+		"developer_channel_uri":             "https://example.com/channels/dev",
+		"operator_channel_uri":              "https://example.com/channels/ops",
+		"project":                           BootstrapDesignCenterProject(t),
+		"space":                             BootstrapDesignCenterSpace(t),
+		"random_suffix":                     randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"application_template_revision_uri": BootstrapDesignCenterSourceApplicationTemplateRevisionURI(t),
+		"business_channel_uri":              "https://example.com/channels/biz-updated",
+		"component_id":                      "tf-test-example-composite-component" + randomSuffix,
+		"composite_application_template":    BootstrapDesignCenterCompositeApplicationTemplate(t),
+		"developer_channel_uri":             "https://example.com/channels/dev-updated",
+		"operator_channel_uri":              "https://example.com/channels/ops-updated",
+		"project":                           BootstrapDesignCenterProject(t),
+		"space":                             BootstrapDesignCenterSpace(t),
+		"random_suffix":                     randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"application_template_revision_uri": BootstrapDesignCenterSourceApplicationTemplateRevisionURI(t),
 		"component_id":                      "tf-test-example-composite-component" + randomSuffix,
 		"composite_application_template":    BootstrapDesignCenterCompositeApplicationTemplate(t),
 		"project":                           BootstrapDesignCenterProject(t),
@@ -223,6 +247,46 @@ func TestAccDesignCenterComponent_designcenterComponentCompositeExample(t *testi
 			},
 			{
 				Config: testAccDesignCenterComponent_designcenterComponentCompositeUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_design_center_component.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_design_center_component.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"application_template", "component_id", "location", "space"},
+			},
+			{
+				ResourceName:       "google_design_center_component.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDesignCenterComponent_designcenterComponentCompositeUpdateExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_design_center_component.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_design_center_component.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"application_template", "component_id", "location", "space"},
+			},
+			{
+				ResourceName:       "google_design_center_component.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDesignCenterComponent_designcenterComponentCompositeUnsetExample(context_3),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction("google_design_center_component.example", plancheck.ResourceActionUpdate),
@@ -293,6 +357,68 @@ resource "google_design_center_component" "example" {
       developer_owners {
         display_name = "Example Developer"
         email        = "developer@example.com"
+
+        channel {
+          uri = "%{developer_channel_uri}"
+        }
+      }
+
+      operator_owners {
+        display_name = "Example Operator"
+        email        = "operator@example.com"
+
+        channel {
+          uri = "%{operator_channel_uri}"
+        }
+      }
+
+      business_owners {
+        display_name = "Example Business Owner"
+        email        = "business@example.com"
+
+        channel {
+          uri = "%{business_channel_uri}"
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDesignCenterComponent_designcenterComponentCompositeUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_design_center_component" "example" {
+  project                           = "%{project}"
+  location                          = "us-central1"
+  space                             = "%{space}"
+  application_template              = "%{composite_application_template}"
+  component_id                      = "%{component_id}"
+  display_name                      = "Updated Example Composite Component"
+  application_template_revision_uri = "%{application_template_revision_uri}"
+  use_as_root_module                = false
+
+  application_info {
+    apphub_application_id = "example-apphub-application"
+    display_name          = "Example App Hub Application"
+    deployment_region     = "us-central1"
+
+    scope {
+      type = "REGIONAL"
+    }
+
+    attributes {
+      criticality {
+        type = "HIGH"
+      }
+
+      environment {
+        type = "STAGING"
+      }
+
+      developer_owners {
+        display_name = "Example Developer"
+        email        = "developer@example.com"
       }
 
       operator_owners {
@@ -306,6 +432,152 @@ resource "google_design_center_component" "example" {
       }
     }
   }
+}
+`, context)
+}
+
+func TestAccDesignCenterComponent_designcenterComponentInputVariableAliasesExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"alias":                   "custom_service_name",
+		"application_template_id": "tf-test-example-composite-template" + randomSuffix,
+		"component_id":            "tf-test-example-aliased-component" + randomSuffix,
+		"project":                 BootstrapDesignCenterProject(t),
+		"space":                   BootstrapDesignCenterSpace(t),
+		"variable":                "service_name",
+		"random_suffix":           randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"alias":                   "custom_location",
+		"application_template_id": "tf-test-example-composite-template" + randomSuffix,
+		"component_id":            "tf-test-example-aliased-component" + randomSuffix,
+		"project":                 BootstrapDesignCenterProject(t),
+		"space":                   BootstrapDesignCenterSpace(t),
+		"variable":                "location",
+		"random_suffix":           randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"application_template_id": "tf-test-example-composite-template" + randomSuffix,
+		"component_id":            "tf-test-example-aliased-component" + randomSuffix,
+		"project":                 BootstrapDesignCenterProject(t),
+		"space":                   BootstrapDesignCenterSpace(t),
+		"random_suffix":           randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDesignCenterComponentDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDesignCenterComponent_designcenterComponentInputVariableAliasesExample(context),
+			},
+			{
+				ResourceName:            "google_design_center_component.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"application_template", "component_id", "location", "space"},
+			},
+			{
+				ResourceName:       "google_design_center_component.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDesignCenterComponent_designcenterComponentInputVariableAliasesExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_design_center_component.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_design_center_component.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"application_template", "component_id", "location", "space"},
+			},
+			{
+				ResourceName:       "google_design_center_component.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDesignCenterComponent_designcenterComponentInputVariableAliasesUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_design_center_component.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_design_center_component.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"application_template", "component_id", "location", "space"},
+			},
+			{
+				ResourceName:       "google_design_center_component.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDesignCenterComponent_designcenterComponentInputVariableAliasesExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_design_center_application_template" "composite" {
+  project                 = "%{project}"
+  location                = "us-central1"
+  space                   = "%{space}"
+  application_template_id = "%{application_template_id}"
+  composition_type        = "COMPOSITE"
+}
+
+resource "google_design_center_component" "example" {
+  project                      = "%{project}"
+  location                     = "us-central1"
+  space                        = "%{space}"
+  application_template         = google_design_center_application_template.composite.application_template_id
+  component_id                 = "%{component_id}"
+  display_name                 = "Example Aliased Component"
+  shared_template_revision_uri = "projects/gcpdesigncenter/locations/us-central1/spaces/googlespace/sharedTemplates/1b5e09c8-780f-484e-b8ed-c7178f4e4342/revisions/r-24"
+
+  input_variable_aliases {
+    variable = "%{variable}"
+    alias    = "%{alias}"
+  }
+}
+`, context)
+}
+
+func testAccDesignCenterComponent_designcenterComponentInputVariableAliasesUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_design_center_application_template" "composite" {
+  project                 = "%{project}"
+  location                = "us-central1"
+  space                   = "%{space}"
+  application_template_id = "%{application_template_id}"
+  composition_type        = "COMPOSITE"
+}
+
+resource "google_design_center_component" "example" {
+  project                      = "%{project}"
+  location                     = "us-central1"
+  space                        = "%{space}"
+  application_template         = google_design_center_application_template.composite.application_template_id
+  component_id                 = "%{component_id}"
+  display_name                 = "Example Aliased Component"
+  shared_template_revision_uri = "projects/gcpdesigncenter/locations/us-central1/spaces/googlespace/sharedTemplates/1b5e09c8-780f-484e-b8ed-c7178f4e4342/revisions/r-24"
 }
 `, context)
 }

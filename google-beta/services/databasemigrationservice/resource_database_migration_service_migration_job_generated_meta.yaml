@@ -27,6 +27,10 @@ fields:
     - field: migration_job_id
       provider_only: true
     - api_field: name
+    - api_field: objectsConfig.sourceObjectsConfig.excludedObjectConfigs.objectIdentifier.database
+    - api_field: objectsConfig.sourceObjectsConfig.excludedObjectConfigs.objectIdentifier.schema
+    - api_field: objectsConfig.sourceObjectsConfig.excludedObjectConfigs.objectIdentifier.table
+    - api_field: objectsConfig.sourceObjectsConfig.excludedObjectConfigs.objectIdentifier.type
     - api_field: objectsConfig.sourceObjectsConfig.objectConfigs.objectIdentifier.database
     - api_field: objectsConfig.sourceObjectsConfig.objectConfigs.objectIdentifier.schema
     - api_field: objectsConfig.sourceObjectsConfig.objectConfigs.objectIdentifier.table
@@ -41,6 +45,15 @@ fields:
     - api_field: reverseSshConnectivity.vmPort
     - api_field: reverseSshConnectivity.vpc
     - api_field: source
+    - api_field: sqlserverHomogeneousMigrationJobConfig.backupFilePattern
+    - api_field: sqlserverHomogeneousMigrationJobConfig.dagConfig.linkedServer
+    - api_field: sqlserverHomogeneousMigrationJobConfig.dagConfig.sourceAg
+    - api_field: sqlserverHomogeneousMigrationJobConfig.databaseBackups.database
+    - api_field: sqlserverHomogeneousMigrationJobConfig.databaseBackups.encryptionOptions.certPath
+    - api_field: sqlserverHomogeneousMigrationJobConfig.databaseBackups.encryptionOptions.pvkPassword
+    - api_field: sqlserverHomogeneousMigrationJobConfig.databaseBackups.encryptionOptions.pvkPath
+    - api_field: sqlserverHomogeneousMigrationJobConfig.promoteWhenReady
+    - api_field: sqlserverHomogeneousMigrationJobConfig.useDiffBackup
     - api_field: state
     - api_field: staticIpConnectivity
     - field: stop_on_warnings
