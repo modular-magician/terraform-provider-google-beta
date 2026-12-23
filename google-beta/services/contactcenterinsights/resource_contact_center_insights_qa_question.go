@@ -358,6 +358,16 @@ if the tuning operation failed.`,
 Format:
 projects/{project}/locations/{location}/qaScorecards/{qa_scorecard}/revisions/{revision}/qaQuestions/{qa_question}`,
 			},
+			"satisfies_pzi": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Whether this resource is zone isolated.`,
+			},
+			"satisfies_pzs": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Whether this resource is zone separated.`,
+			},
 			"update_time": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -1089,6 +1099,14 @@ func flattenContactCenterInsightsQaQuestionQuestionType(v interface{}, d *schema
 	return v
 }
 
+func flattenContactCenterInsightsQaQuestionSatisfiesPzi(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContactCenterInsightsQaQuestionSatisfiesPzs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenContactCenterInsightsQaQuestionTags(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -1424,6 +1442,12 @@ func ResourceContactCenterInsightsQaQuestionFlatten(d *schema.ResourceData, meta
 		return fmt.Errorf("Error reading QaQuestion: %s", err)
 	}
 	if err = d.Set("question_type", flattenContactCenterInsightsQaQuestionQuestionType(res["questionType"], d, config)); err != nil {
+		return fmt.Errorf("Error reading QaQuestion: %s", err)
+	}
+	if err = d.Set("satisfies_pzi", flattenContactCenterInsightsQaQuestionSatisfiesPzi(res["satisfiesPzi"], d, config)); err != nil {
+		return fmt.Errorf("Error reading QaQuestion: %s", err)
+	}
+	if err = d.Set("satisfies_pzs", flattenContactCenterInsightsQaQuestionSatisfiesPzs(res["satisfiesPzs"], d, config)); err != nil {
 		return fmt.Errorf("Error reading QaQuestion: %s", err)
 	}
 	if err = d.Set("tags", flattenContactCenterInsightsQaQuestionTags(res["tags"], d, config)); err != nil {

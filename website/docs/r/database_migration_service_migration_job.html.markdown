@@ -30,6 +30,10 @@ To get more information about MigrationJob, see:
 * How-to Guides
     * [Database Migration](https://cloud.google.com/database-migration/docs/)
 
+~> **Warning:** All arguments including the following potentially sensitive
+values will be stored in the raw state as plain text: `sqlserver_homogeneous_migration_job_config.database_backups.encryption_options.pvk_password`.
+[Read more about sensitive data in state](https://developer.hashicorp.com/terraform/language/manage-sensitive-data).
+
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
   <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=database_migration_service_migration_job_mysql_to_mysql&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
     <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
@@ -484,6 +488,307 @@ resource "google_database_migration_service_migration_job" "psqltoalloydb" {
 
 
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=database_migration_service_migration_job_sqlserver_homogeneous&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Database Migration Service Migration Job Sqlserver Homogeneous
+
+
+```hcl
+resource "google_storage_bucket" "backups" {
+  name          = "sqlserver-backups"
+  location      = "US"
+  force_destroy = true
+}
+
+resource "google_sql_database_instance" "source_csql" {
+  name             = "source-csql"
+  database_version = "MYSQL_8_0"
+  settings {
+    tier                        = "db-f1-micro"
+    deletion_protection_enabled = false
+  }
+  deletion_protection = false
+}
+
+resource "google_sql_ssl_cert" "source_sql_client_cert" {
+  common_name = "cert"
+  instance    = google_sql_database_instance.source_csql.name
+
+  depends_on = [google_sql_database_instance.source_csql]
+}
+
+resource "google_sql_user" "source_sqldb_user" {
+  name     = "username"
+  instance = google_sql_database_instance.source_csql.name
+  password = "password"
+
+  depends_on = [google_sql_ssl_cert.source_sql_client_cert]
+}
+
+resource "google_database_migration_service_connection_profile" "source_cp" {
+  location              = "us-central1"
+  connection_profile_id = "source-cp"
+  display_name          = "source-cp-display"
+  mysql {
+    host     = google_sql_database_instance.source_csql.ip_address.0.ip_address
+    port     = 3306
+    username = google_sql_user.source_sqldb_user.name
+    password = google_sql_user.source_sqldb_user.password
+    ssl {
+      client_key         = google_sql_ssl_cert.source_sql_client_cert.private_key
+      client_certificate = google_sql_ssl_cert.source_sql_client_cert.cert
+      ca_certificate     = google_sql_ssl_cert.source_sql_client_cert.server_ca_cert
+      type               = "SERVER_CLIENT"
+    }
+    cloud_sql_id = "source-csql"
+  }
+
+  depends_on = [google_sql_user.source_sqldb_user]
+}
+
+resource "google_sql_database_instance" "destination_csql" {
+  name             = "destination-csql"
+  database_version = "MYSQL_8_0"
+  settings {
+    tier                        = "db-f1-micro"
+    deletion_protection_enabled = false
+  }
+  deletion_protection = false
+}
+
+resource "google_database_migration_service_connection_profile" "destination_cp" {
+  location              = "us-central1"
+  connection_profile_id = "destination-cp"
+  display_name          = "destination-cp-display"
+  mysql {
+    cloud_sql_id = "destination-csql"
+  }
+
+  depends_on = [google_sql_database_instance.destination_csql]
+}
+
+resource "google_database_migration_service_migration_job" "sqlserver" {
+  location         = "us-central1"
+  migration_job_id = "my-migrationid"
+  display_name     = "my-migrationid-display"
+  static_ip_connectivity {
+  }
+  source      = google_database_migration_service_connection_profile.source_cp.name
+  destination = google_database_migration_service_connection_profile.destination_cp.name
+  type        = "CONTINUOUS"
+
+  sqlserver_homogeneous_migration_job_config {
+    backup_file_pattern = "(?<database>.*)_backup_(?<yyyy>\\d{4})(?<mm>\\d{2})(?<dd>\\d{2})_(?<hh>\\d{2})(?<mi>\\d{2})(?<ss>\\d{2})\\.trn"
+    use_diff_backup     = false
+    promote_when_ready  = true
+    database_backups {
+      database = "my_database"
+      encryption_options {
+        cert_path    = "gs://${google_storage_bucket.backups.name}/cert.cer"
+        pvk_path     = "gs://${google_storage_bucket.backups.name}/key.pvk"
+        pvk_password = "initial-password"
+      }
+    }
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=database_migration_service_migration_job_sqlserver_diff_backup&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Database Migration Service Migration Job Sqlserver Diff Backup
+
+
+```hcl
+resource "google_sql_database_instance" "source_csql" {
+  name             = "source-csql"
+  database_version = "MYSQL_8_0"
+  settings {
+    tier                        = "db-f1-micro"
+    deletion_protection_enabled = false
+  }
+  deletion_protection = false
+}
+
+resource "google_sql_ssl_cert" "source_sql_client_cert" {
+  common_name = "cert"
+  instance    = google_sql_database_instance.source_csql.name
+
+  depends_on = [google_sql_database_instance.source_csql]
+}
+
+resource "google_sql_user" "source_sqldb_user" {
+  name     = "username"
+  instance = google_sql_database_instance.source_csql.name
+  password = "password"
+
+  depends_on = [google_sql_ssl_cert.source_sql_client_cert]
+}
+
+resource "google_database_migration_service_connection_profile" "source_cp" {
+  location              = "us-central1"
+  connection_profile_id = "source-cp"
+  display_name          = "source-cp-display"
+  mysql {
+    host     = google_sql_database_instance.source_csql.ip_address.0.ip_address
+    port     = 3306
+    username = google_sql_user.source_sqldb_user.name
+    password = google_sql_user.source_sqldb_user.password
+    ssl {
+      client_key         = google_sql_ssl_cert.source_sql_client_cert.private_key
+      client_certificate = google_sql_ssl_cert.source_sql_client_cert.cert
+      ca_certificate     = google_sql_ssl_cert.source_sql_client_cert.server_ca_cert
+      type               = "SERVER_CLIENT"
+    }
+    cloud_sql_id = "source-csql"
+  }
+
+  depends_on = [google_sql_user.source_sqldb_user]
+}
+
+resource "google_sql_database_instance" "destination_csql" {
+  name             = "destination-csql"
+  database_version = "MYSQL_8_0"
+  settings {
+    tier                        = "db-f1-micro"
+    deletion_protection_enabled = false
+  }
+  deletion_protection = false
+}
+
+resource "google_database_migration_service_connection_profile" "destination_cp" {
+  location              = "us-central1"
+  connection_profile_id = "destination-cp"
+  display_name          = "destination-cp-display"
+  mysql {
+    cloud_sql_id = "destination-csql"
+  }
+
+  depends_on = [google_sql_database_instance.destination_csql]
+}
+
+resource "google_database_migration_service_migration_job" "sqlserver_diff" {
+  location         = "us-central1"
+  migration_job_id = "my-migrationid"
+  display_name     = "my-migrationid-display"
+  static_ip_connectivity {
+  }
+  source      = google_database_migration_service_connection_profile.source_cp.name
+  destination = google_database_migration_service_connection_profile.destination_cp.name
+  type        = "CONTINUOUS"
+
+  sqlserver_homogeneous_migration_job_config {
+    backup_file_pattern = "(?<database>.*)_backup_(?<yyyy>\\d{4})(?<mm>\\d{2})(?<dd>\\d{2})_(?<hh>\\d{2})(?<mi>\\d{2})(?<ss>\\d{2})\\.trn"
+    use_diff_backup     = true
+    database_backups {
+      database = "my_database"
+    }
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=database_migration_service_migration_job_sqlserver_dag&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Database Migration Service Migration Job Sqlserver Dag
+
+
+```hcl
+resource "google_sql_database_instance" "source_csql" {
+  name             = "source-csql"
+  database_version = "MYSQL_8_0"
+  settings {
+    tier                        = "db-f1-micro"
+    deletion_protection_enabled = false
+  }
+  deletion_protection = false
+}
+
+resource "google_sql_ssl_cert" "source_sql_client_cert" {
+  common_name = "cert"
+  instance    = google_sql_database_instance.source_csql.name
+
+  depends_on = [google_sql_database_instance.source_csql]
+}
+
+resource "google_sql_user" "source_sqldb_user" {
+  name     = "username"
+  instance = google_sql_database_instance.source_csql.name
+  password = "password"
+
+  depends_on = [google_sql_ssl_cert.source_sql_client_cert]
+}
+
+resource "google_database_migration_service_connection_profile" "source_cp" {
+  location              = "us-central1"
+  connection_profile_id = "source-cp"
+  display_name          = "source-cp-display"
+  role                  = "SOURCE"
+  mysql {
+    host     = google_sql_database_instance.source_csql.ip_address.0.ip_address
+    port     = 3306
+    username = google_sql_user.source_sqldb_user.name
+    password = google_sql_user.source_sqldb_user.password
+    ssl {
+      client_key         = google_sql_ssl_cert.source_sql_client_cert.private_key
+      client_certificate = google_sql_ssl_cert.source_sql_client_cert.cert
+      ca_certificate     = google_sql_ssl_cert.source_sql_client_cert.server_ca_cert
+      type               = "SERVER_CLIENT"
+    }
+    cloud_sql_id = "source-csql"
+  }
+
+  depends_on = [google_sql_user.source_sqldb_user]
+}
+
+resource "google_sql_database_instance" "destination_csql" {
+  name             = "destination-csql"
+  database_version = "MYSQL_8_0"
+  settings {
+    tier                        = "db-f1-micro"
+    deletion_protection_enabled = false
+  }
+  deletion_protection = false
+}
+
+resource "google_database_migration_service_connection_profile" "destination_cp" {
+  location              = "us-central1"
+  connection_profile_id = "destination-cp"
+  display_name          = "destination-cp-display"
+  role                  = "DESTINATION"
+  mysql {
+    cloud_sql_id = "destination-csql"
+  }
+
+  depends_on = [google_sql_database_instance.destination_csql]
+}
+
+resource "google_database_migration_service_migration_job" "sqlserver_dag" {
+  location         = "us-central1"
+  migration_job_id = "my-migrationid"
+  display_name     = "my-migrationid-display"
+  static_ip_connectivity {
+  }
+  source      = google_database_migration_service_connection_profile.source_cp.name
+  destination = google_database_migration_service_connection_profile.destination_cp.name
+  type        = "CONTINUOUS"
+
+  sqlserver_homogeneous_migration_job_config {
+    dag_config {
+      source_ag     = "my_source_ag"
+      linked_server = "my_linked_server"
+    }
+  }
+}
+```
 
 ## Argument Reference
 
@@ -542,6 +847,11 @@ The following arguments are supported:
   (Optional)
   PostgreSQL to PostgreSQL configuration.
   Structure is [documented below](#nested_postgres_homogeneous_config).
+
+* `sqlserver_homogeneous_migration_job_config` -
+  (Optional)
+  Configuration for SQL Server homogeneous migration.
+  Structure is [documented below](#nested_sqlserver_homogeneous_migration_job_config).
 
 * `dump_path` -
   (Optional)
@@ -628,6 +938,88 @@ The following arguments are supported:
   (Optional)
   Maximum number of additional subscriptions to use for the migration job.
 
+<a name="nested_sqlserver_homogeneous_migration_job_config"></a>The `sqlserver_homogeneous_migration_job_config` block supports:
+
+* `backup_file_pattern` -
+  (Optional)
+  Pattern that describes the default backup naming strategy. The
+  specified pattern should ensure lexicographical order of backups. The
+  pattern must define one of the following capture group sets:
+  Capture group set #1
+  yy/yyyy - year, 2 or 4 digits mm - month number, 1-12 dd - day of month,
+  1-31 hh - hour of day, 00-23 mi - minutes, 00-59 ss - seconds, 00-59
+  Example: For backup file TestDB_20230802_155400.trn, use pattern:
+  `(?<database>.*)_backup_(?<yyyy>\d{4})(?<mm>\d{2})(?<dd>\d{2})_(?<hh>\d{2})(?<mi>\d{2})(?<ss>\d{2}).trn`
+  Capture group set #2
+  timestamp - unix timestamp
+  Example: For backup file TestDB.1691448254.trn, use pattern:
+  `(?<database>.*)\.(?<timestamp>\d*).trn` or
+  `(?<database>.*)\.(?<epoch>\d*).trn`
+
+* `database_backups` -
+  (Optional)
+  Backup details per database in Cloud Storage.
+  Structure is [documented below](#nested_sqlserver_homogeneous_migration_job_config_database_backups).
+
+* `use_diff_backup` -
+  (Optional)
+  Enable differential backups.
+
+* `promote_when_ready` -
+  (Optional)
+  Promote databases when ready.
+
+* `dag_config` -
+  (Optional)
+  Configuration for distributed availability group (DAG) for the SQL Server
+  homogeneous migration.
+  Structure is [documented below](#nested_sqlserver_homogeneous_migration_job_config_dag_config).
+
+
+<a name="nested_sqlserver_homogeneous_migration_job_config_database_backups"></a>The `database_backups` block supports:
+
+* `database` -
+  (Required)
+  Name of a SQL Server database for which to define backup configuration.
+
+* `encryption_options` -
+  (Optional)
+  Encryption settings for the database. Required if provided database backups
+  are encrypted. Encryption settings include path to certificate, path to
+  certificate private key, and key password.
+  Structure is [documented below](#nested_sqlserver_homogeneous_migration_job_config_database_backups_encryption_options).
+
+
+<a name="nested_sqlserver_homogeneous_migration_job_config_database_backups_encryption_options"></a>The `encryption_options` block supports:
+
+* `cert_path` -
+  (Required)
+  Path to the Certificate (.cer) in Cloud Storage, in the form
+  `gs://bucketName/fileName`. The instance must have write permissions
+  to the bucket and read access to the file.
+
+* `pvk_path` -
+  (Required)
+  Path to the Certificate Private Key (.pvk) in Cloud Storage, in the
+  form `gs://bucketName/fileName`. The instance must have write
+  permissions to the bucket and read access to the file.
+
+* `pvk_password` -
+  (Required)
+  Password that encrypts the private key.
+  **Note**: This property is sensitive and will not be displayed in the plan.
+
+<a name="nested_sqlserver_homogeneous_migration_job_config_dag_config"></a>The `dag_config` block supports:
+
+* `source_ag` -
+  (Required)
+  The name of the source availability group. Only used by DAG migrations.
+
+* `linked_server` -
+  (Required)
+  The name of the linked server that points to the source SQL Server
+  instance. Only used by DAG migrations.
+
 <a name="nested_reverse_ssh_connectivity"></a>The `reverse_ssh_connectivity` block supports:
 
 * `vm_ip` -
@@ -679,6 +1071,14 @@ The following arguments are supported:
   `objectsSelectionType` is `SPECIFIED_OBJECTS`.
   Structure is [documented below](#nested_objects_config_source_objects_config_object_configs).
 
+* `excluded_object_configs` -
+  (Optional)
+  The list of objects to be excluded from the migration. Should only
+  be set when `objects_selection_type` is `SPECIFIED_OBJECTS` for
+  PostgreSQL native logical migration jobs. Exclusion takes precedence
+  over inclusion in `object_configs`.
+  Structure is [documented below](#nested_objects_config_source_objects_config_excluded_object_configs).
+
 
 <a name="nested_objects_config_source_objects_config_object_configs"></a>The `object_configs` block supports:
 
@@ -694,6 +1094,38 @@ The following arguments are supported:
   (Required)
   The category of the migration job object: `DATABASE`,
   `SCHEMA`, or `TABLE`.
+  Possible values are: `DATABASE`, `SCHEMA`, `TABLE`.
+
+* `database` -
+  (Optional)
+  The database name. Required only if the object uses
+  a database name as part of its unique identifier.
+
+* `schema` -
+  (Optional)
+  The schema name. Required only if the object uses
+  a schema name as part of its unique identifier.
+
+* `table` -
+  (Optional)
+  The table name. Required only if the object is a level
+  below database or schema.
+
+<a name="nested_objects_config_source_objects_config_excluded_object_configs"></a>The `excluded_object_configs` block supports:
+
+* `object_identifier` -
+  (Optional)
+  The identifier of the migration job object to exclude.
+  Structure is [documented below](#nested_objects_config_source_objects_config_excluded_object_configs_object_identifier).
+
+
+<a name="nested_objects_config_source_objects_config_excluded_object_configs_object_identifier"></a>The `object_identifier` block supports:
+
+* `type` -
+  (Required)
+  The category of the migration job object: `DATABASE`,
+  `SCHEMA`, or `TABLE`. Note that `DATABASE` level exclusion
+  is not supported.
   Possible values are: `DATABASE`, `SCHEMA`, `TABLE`.
 
 * `database` -
