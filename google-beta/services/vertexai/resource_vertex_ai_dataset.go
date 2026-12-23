@@ -53,6 +53,50 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+func vertexAIDatasetFetchSavedQueries(d *schema.ResourceData, res map[string]interface{}, config *transport_tpg.Config, billingProject, userAgent, baseUrl string, headers http.Header) error {
+	if _, ok := res["savedQueries"]; ok {
+		return nil
+	}
+	readUrl, _, _ := strings.Cut(baseUrl, "?")
+	savedQueriesBaseUrl := readUrl + "/savedQueries"
+
+	var allSavedQueries []interface{}
+	nextPageToken := ""
+	for {
+		reqUrl := savedQueriesBaseUrl
+		if nextPageToken != "" {
+			var err error
+			reqUrl, err = transport_tpg.AddQueryParams(reqUrl, map[string]string{"pageToken": nextPageToken})
+			if err != nil {
+				return err
+			}
+		}
+		sqRes, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+			Config:    config,
+			Method:    "GET",
+			Project:   billingProject,
+			RawURL:    reqUrl,
+			UserAgent: userAgent,
+			Headers:   headers,
+		})
+		if err != nil {
+			return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("VertexAIDataset %q", d.Id()))
+		}
+		if sqList, ok := sqRes["savedQueries"].([]interface{}); ok {
+			allSavedQueries = append(allSavedQueries, sqList...)
+		}
+		if token, ok := sqRes["nextPageToken"].(string); ok && token != "" {
+			nextPageToken = token
+		} else {
+			break
+		}
+	}
+	if len(allSavedQueries) > 0 {
+		res["savedQueries"] = allSavedQueries
+	}
+	return nil
+}
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -180,6 +224,18 @@ Has the form: projects/my-project/locations/my-region/keyRings/my-kr/cryptoKeys/
 Please refer to the field 'effective_labels' for all of the labels present on the resource.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
 			},
+			"metadata": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ValidateFunc: validation.StringIsJSON,
+				StateFunc:    func(v interface{}) string { s, _ := structure.NormalizeJsonString(v); return s },
+				Description:  `Additional information about the Dataset as a JSON-encoded string. The schema is defined by 'metadata_schema_uri'.`,
+			},
+			"model_reference": {
+				Type:        schema.TypeString,
+				Optional:    true,
+				Description: `Reference to the public base model last used by the dataset. Only set for prompt datasets. Required when creating or updating 'text_prompt_1.0.0.yaml' datasets.`,
+			},
 			"region": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -187,10 +243,82 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 				ForceNew:    true,
 				Description: `The region of the dataset. eg us-central1`,
 			},
+			"saved_queries": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Optional: true,
+				ForceNew: true,
+				Description: `All SavedQueries belonging to the Dataset. In CreateDataset request, a SavedQuery is created together if this field is set; up to one SavedQuery can be set when creating a Dataset.
+If 'saved_queries' is explicitly configured and later data imports or operations add saved queries, subsequent applies will require replacement because this field is immutable.
+Not populated in list resource ('terraform query') results.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"display_name": {
+							Type:        schema.TypeString,
+							Required:    true,
+							ForceNew:    true,
+							Description: `The user-defined name of the SavedQuery. The name can be up to 128 characters long and can consist of any UTF-8 characters.`,
+						},
+						"problem_type": {
+							Type:     schema.TypeString,
+							Required: true,
+							ForceNew: true,
+							Description: `Problem type of the SavedQuery.
+Allowed values: 'IMAGE_CLASSIFICATION_SINGLE_LABEL', 'IMAGE_CLASSIFICATION_MULTI_LABEL', 'IMAGE_BOUNDING_POLY', 'IMAGE_BOUNDING_BOX', 'TEXT_CLASSIFICATION_SINGLE_LABEL', 'TEXT_CLASSIFICATION_MULTI_LABEL', 'TEXT_EXTRACTION', 'TEXT_SENTIMENT', 'VIDEO_CLASSIFICATION', 'VIDEO_OBJECT_TRACKING'.
+See the [SavedQuery API reference](https://cloud.google.com/vertex-ai/docs/reference/rest/v1/projects.locations.datasets#SavedQuery) for details.`,
+						},
+						"annotation_filter": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Filters on the Annotations in the dataset.`,
+						},
+						"annotation_spec_count": {
+							Type:        schema.TypeInt,
+							Computed:    true,
+							Description: `Number of AnnotationSpecs in the context of the SavedQuery.`,
+						},
+						"create_time": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Timestamp when this SavedQuery was created.`,
+						},
+						"etag": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Used to perform a consistent read-modify-write update.`,
+						},
+						"metadata": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Some additional information about the SavedQuery as a JSON-encoded string.`,
+						},
+						"name": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Resource name of the SavedQuery.`,
+						},
+						"support_automl_training": {
+							Type:        schema.TypeBool,
+							Computed:    true,
+							Description: `If the Annotations belonging to the SavedQuery can be used for AutoML training.`,
+						},
+						"update_time": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Timestamp when SavedQuery was last updated.`,
+						},
+					},
+				},
+			},
 			"create_time": {
 				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `The timestamp of when the dataset was created in RFC3339 UTC "Zulu" format, with nanosecond resolution and up to nine fractional digits.`,
+			},
+			"data_item_count": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The number of DataItems in this Dataset. Only applies for non-structured Datasets.`,
 			},
 			"effective_labels": {
 				Type:        schema.TypeMap,
@@ -198,10 +326,26 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 				Description: `All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.`,
 				Elem:        &schema.Schema{Type: schema.TypeString},
 			},
+			"metadata_artifact": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The resource name of the Artifact that was created in MetadataStore when creating the Dataset.
+The Artifact resource name pattern is 'projects/{project}/locations/{location}/metadataStores/{metadata_store}/artifacts/{artifact}'.`,
+			},
 			"name": {
 				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `The resource name of the Dataset. This value is set by Google.`,
+			},
+			"satisfies_pzi": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Reserved for future use.`,
+			},
+			"satisfies_pzs": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Reserved for future use.`,
 			},
 			"terraform_labels": {
 				Type:     schema.TypeMap,
@@ -269,6 +413,24 @@ func resourceVertexAIDatasetCreate(d *schema.ResourceData, meta interface{}) err
 		return err
 	} else if v, ok := d.GetOkExists("metadata_schema_uri"); !tpgresource.IsEmptyValue(reflect.ValueOf(metadataSchemaUriProp)) && (ok || !reflect.DeepEqual(v, metadataSchemaUriProp)) {
 		obj["metadataSchemaUri"] = metadataSchemaUriProp
+	}
+	metadataProp, err := expandVertexAIDatasetMetadata(d.Get("metadata"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("metadata"); !tpgresource.IsEmptyValue(reflect.ValueOf(metadataProp)) && (ok || !reflect.DeepEqual(v, metadataProp)) {
+		obj["metadata"] = metadataProp
+	}
+	modelReferenceProp, err := expandVertexAIDatasetModelReference(d.Get("model_reference"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("model_reference"); !tpgresource.IsEmptyValue(reflect.ValueOf(modelReferenceProp)) && (ok || !reflect.DeepEqual(v, modelReferenceProp)) {
+		obj["modelReference"] = modelReferenceProp
+	}
+	savedQueriesProp, err := expandVertexAIDatasetSavedQueries(d.Get("saved_queries"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("saved_queries"); !tpgresource.IsEmptyValue(reflect.ValueOf(savedQueriesProp)) && (ok || !reflect.DeepEqual(v, savedQueriesProp)) {
+		obj["savedQueries"] = savedQueriesProp
 	}
 	effectiveLabelsProp, err := expandVertexAIDatasetEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
@@ -415,6 +577,17 @@ func resourceVertexAIDatasetRead(d *schema.ResourceData, meta interface{}) error
 	}
 
 	log.Printf("[DEBUG] Finished reading VertexAIDataset %q: %#v", d.Id(), res)
+	// The GetDataset endpoint does not return savedQueries; fetch them via ListSavedQueries.
+	// Skip in ListVertexAIDatasets (where d.Id() is still empty) to avoid requiring
+	// aiplatform.datasets.get, issuing N+1 requests, or mishandling concurrent deletes.
+	if d.Id() != "" {
+		if err := vertexAIDatasetFetchSavedQueries(d, res, config, billingProject, userAgent, url, headers); err != nil {
+			return err
+		}
+		if d.Id() == "" {
+			return nil
+		}
+	}
 
 	// Explicitly set virtual fields to default values if unset
 	if _, ok := d.GetOkExists("deletion_policy"); !ok {
@@ -526,6 +699,18 @@ func resourceVertexAIDatasetUpdate(d *schema.ResourceData, meta interface{}) err
 	} else if v, ok := d.GetOkExists("description"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, descriptionProp)) {
 		obj["description"] = descriptionProp
 	}
+	metadataProp, err := expandVertexAIDatasetMetadata(d.Get("metadata"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("metadata"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, metadataProp)) {
+		obj["metadata"] = metadataProp
+	}
+	modelReferenceProp, err := expandVertexAIDatasetModelReference(d.Get("model_reference"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("model_reference"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, modelReferenceProp)) {
+		obj["modelReference"] = modelReferenceProp
+	}
 	effectiveLabelsProp, err := expandVertexAIDatasetEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
 		return err
@@ -551,6 +736,14 @@ func resourceVertexAIDatasetUpdate(d *schema.ResourceData, meta interface{}) err
 
 	if d.HasChange("description") {
 		updateMask = append(updateMask, "description")
+	}
+
+	if d.HasChange("metadata") {
+		updateMask = append(updateMask, "metadata")
+	}
+
+	if d.HasChange("model_reference") {
+		updateMask = append(updateMask, "modelReference")
 	}
 
 	if d.HasChange("effective_labels") {
@@ -715,6 +908,114 @@ func flattenVertexAIDatasetMetadataSchemaUri(v interface{}, d *schema.ResourceDa
 	return v
 }
 
+func flattenVertexAIDatasetDataItemCount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIDatasetMetadataArtifact(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIDatasetModelReference(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIDatasetSatisfiesPzs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIDatasetSatisfiesPzi(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIDatasetSavedQueries(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"name":                    flattenVertexAIDatasetSavedQueriesName(original["name"], d, config),
+			"display_name":            flattenVertexAIDatasetSavedQueriesDisplayName(original["displayName"], d, config),
+			"metadata":                flattenVertexAIDatasetSavedQueriesMetadata(original["metadata"], d, config),
+			"create_time":             flattenVertexAIDatasetSavedQueriesCreateTime(original["createTime"], d, config),
+			"update_time":             flattenVertexAIDatasetSavedQueriesUpdateTime(original["updateTime"], d, config),
+			"annotation_filter":       flattenVertexAIDatasetSavedQueriesAnnotationFilter(original["annotationFilter"], d, config),
+			"problem_type":            flattenVertexAIDatasetSavedQueriesProblemType(original["problemType"], d, config),
+			"annotation_spec_count":   flattenVertexAIDatasetSavedQueriesAnnotationSpecCount(original["annotationSpecCount"], d, config),
+			"etag":                    flattenVertexAIDatasetSavedQueriesEtag(original["etag"], d, config),
+			"support_automl_training": flattenVertexAIDatasetSavedQueriesSupportAutomlTraining(original["supportAutomlTraining"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenVertexAIDatasetSavedQueriesName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIDatasetSavedQueriesDisplayName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIDatasetSavedQueriesMetadata(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		log.Printf("[ERROR] failed to marshal schema to JSON: %v", err)
+	}
+	return string(b)
+}
+
+func flattenVertexAIDatasetSavedQueriesCreateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIDatasetSavedQueriesUpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIDatasetSavedQueriesAnnotationFilter(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIDatasetSavedQueriesProblemType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIDatasetSavedQueriesAnnotationSpecCount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenVertexAIDatasetSavedQueriesEtag(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIDatasetSavedQueriesSupportAutomlTraining(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenVertexAIDatasetTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -772,6 +1073,158 @@ func expandVertexAIDatasetMetadataSchemaUri(v interface{}, d tpgresource.Terrafo
 	return v, nil
 }
 
+func expandVertexAIDatasetMetadata(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	b := []byte(v.(string))
+	if len(b) == 0 {
+		return nil, nil
+	}
+	var j interface{}
+	if err := json.Unmarshal(b, &j); err != nil {
+		return nil, err
+	}
+	return j, nil
+}
+
+func expandVertexAIDatasetModelReference(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAIDatasetSavedQueries(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedName, err := expandVertexAIDatasetSavedQueriesName(original["name"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["name"] = transformedName
+		}
+
+		transformedDisplayName, err := expandVertexAIDatasetSavedQueriesDisplayName(original["display_name"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedDisplayName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["displayName"] = transformedDisplayName
+		}
+
+		transformedMetadata, err := expandVertexAIDatasetSavedQueriesMetadata(original["metadata"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedMetadata); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["metadata"] = transformedMetadata
+		}
+
+		transformedCreateTime, err := expandVertexAIDatasetSavedQueriesCreateTime(original["create_time"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedCreateTime); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["createTime"] = transformedCreateTime
+		}
+
+		transformedUpdateTime, err := expandVertexAIDatasetSavedQueriesUpdateTime(original["update_time"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedUpdateTime); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["updateTime"] = transformedUpdateTime
+		}
+
+		transformedAnnotationFilter, err := expandVertexAIDatasetSavedQueriesAnnotationFilter(original["annotation_filter"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedAnnotationFilter); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["annotationFilter"] = transformedAnnotationFilter
+		}
+
+		transformedProblemType, err := expandVertexAIDatasetSavedQueriesProblemType(original["problem_type"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedProblemType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["problemType"] = transformedProblemType
+		}
+
+		transformedAnnotationSpecCount, err := expandVertexAIDatasetSavedQueriesAnnotationSpecCount(original["annotation_spec_count"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedAnnotationSpecCount); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["annotationSpecCount"] = transformedAnnotationSpecCount
+		}
+
+		transformedEtag, err := expandVertexAIDatasetSavedQueriesEtag(original["etag"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedEtag); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["etag"] = transformedEtag
+		}
+
+		transformedSupportAutomlTraining, err := expandVertexAIDatasetSavedQueriesSupportAutomlTraining(original["support_automl_training"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedSupportAutomlTraining); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["supportAutomlTraining"] = transformedSupportAutomlTraining
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandVertexAIDatasetSavedQueriesName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAIDatasetSavedQueriesDisplayName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAIDatasetSavedQueriesMetadata(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	b := []byte(v.(string))
+	if len(b) == 0 {
+		return nil, nil
+	}
+	var j interface{}
+	if err := json.Unmarshal(b, &j); err != nil {
+		return nil, err
+	}
+	return j, nil
+}
+
+func expandVertexAIDatasetSavedQueriesCreateTime(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAIDatasetSavedQueriesUpdateTime(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAIDatasetSavedQueriesAnnotationFilter(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAIDatasetSavedQueriesProblemType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAIDatasetSavedQueriesAnnotationSpecCount(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAIDatasetSavedQueriesEtag(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAIDatasetSavedQueriesSupportAutomlTraining(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandVertexAIDatasetEffectiveLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
 	if v == nil {
 		return map[string]string{}, nil
@@ -808,6 +1261,24 @@ func ResourceVertexAIDatasetFlatten(d *schema.ResourceData, meta interface{}, re
 		return fmt.Errorf("Error reading Dataset: %s", err)
 	}
 	if err = d.Set("metadata_schema_uri", flattenVertexAIDatasetMetadataSchemaUri(res["metadataSchemaUri"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Dataset: %s", err)
+	}
+	if err = d.Set("data_item_count", flattenVertexAIDatasetDataItemCount(res["dataItemCount"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Dataset: %s", err)
+	}
+	if err = d.Set("metadata_artifact", flattenVertexAIDatasetMetadataArtifact(res["metadataArtifact"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Dataset: %s", err)
+	}
+	if err = d.Set("model_reference", flattenVertexAIDatasetModelReference(res["modelReference"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Dataset: %s", err)
+	}
+	if err = d.Set("satisfies_pzs", flattenVertexAIDatasetSatisfiesPzs(res["satisfiesPzs"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Dataset: %s", err)
+	}
+	if err = d.Set("satisfies_pzi", flattenVertexAIDatasetSatisfiesPzi(res["satisfiesPzi"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Dataset: %s", err)
+	}
+	if err = d.Set("saved_queries", flattenVertexAIDatasetSavedQueries(res["savedQueries"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Dataset: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenVertexAIDatasetTerraformLabels(res["labels"], d, config)); err != nil {

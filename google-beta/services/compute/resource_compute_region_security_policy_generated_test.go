@@ -27,11 +27,13 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -76,7 +78,7 @@ func TestAccComputeRegionSecurityPolicy_regionSecurityPolicyBasicExample(t *test
 				ResourceName:            "google_compute_region_security_policy.region-sec-policy-basic",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"region"},
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
 			},
 		},
 	})
@@ -114,7 +116,7 @@ func TestAccComputeRegionSecurityPolicy_regionSecurityPolicyWithDdosProtectionCo
 				ResourceName:            "google_compute_region_security_policy.region-sec-policy-ddos-protection",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"region"},
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
 			},
 		},
 	})
@@ -140,8 +142,10 @@ func TestAccComputeRegionSecurityPolicy_regionSecurityPolicyWithUserDefinedField
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"sec_policy_name": "tf-test-my-sec-policy-user-defined-fields" + randomSuffix,
-		"random_suffix":   randomSuffix,
+		"ddos_policy_name":  "tf-test-my-ddos-policy" + randomSuffix,
+		"edge_service_name": "tf-test-my-edge-sec-service" + randomSuffix,
+		"sec_policy_name":   "tf-test-my-sec-policy-user-defined-fields" + randomSuffix,
+		"random_suffix":     randomSuffix,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -156,7 +160,7 @@ func TestAccComputeRegionSecurityPolicy_regionSecurityPolicyWithUserDefinedField
 				ResourceName:            "google_compute_region_security_policy.region-sec-policy-user-defined-fields",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"region"},
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
 			},
 		},
 	})
@@ -164,24 +168,44 @@ func TestAccComputeRegionSecurityPolicy_regionSecurityPolicyWithUserDefinedField
 
 func testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithUserDefinedFieldsExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+# First activate advanced network DDoS protection for the desired region
+resource "google_compute_region_security_policy" "policyddosprotection" {
+  region      = "us-west1"
+  name        = "%{ddos_policy_name}"
+  description = "policy for activating network DDoS protection for the desired region"
+  type        = "CLOUD_ARMOR_NETWORK"
+  ddos_protection_config {
+    ddos_protection = "ADVANCED_PREVIEW"
+  }
+}
+
+resource "google_compute_network_edge_security_service" "edge_sec_service" {
+  region          = "us-west1"
+  name            = "%{edge_service_name}"
+  description     = "linking policy to edge security service"
+  security_policy = google_compute_region_security_policy.policyddosprotection.self_link
+}
+
 resource "google_compute_region_security_policy" "region-sec-policy-user-defined-fields" {
+  region      = "us-west1"
   name        = "%{sec_policy_name}"
   description = "with user defined fields"
   type        = "CLOUD_ARMOR_NETWORK"
   user_defined_fields {
-    name = "SIG1_AT_0"
-    base = "UDP"
+    name   = "SIG1_AT_0"
+    base   = "UDP"
     offset = 8
-    size = 2
-    mask = "0x8F00"
+    size   = 2
+    mask   = "0x8F00"
   }
   user_defined_fields {
-    name = "SIG2_AT_8"
-    base = "UDP"
+    name   = "SIG2_AT_8"
+    base   = "UDP"
     offset = 16
-    size = 4
-    mask = "0xFFFFFFFF"
+    size   = 4
+    mask   = "0xFFFFFFFF"
   }
+  depends_on = [google_compute_network_edge_security_service.edge_sec_service]
 }
 `, context)
 }
@@ -208,7 +232,7 @@ func TestAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesExample(t *
 				ResourceName:            "google_compute_region_security_policy.region-sec-policy-with-rules",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"region"},
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
 			},
 		},
 	})
@@ -222,7 +246,7 @@ resource "google_compute_region_security_policy" "region-sec-policy-with-rules" 
   type        = "CLOUD_ARMOR"
 
   rules {
-    action   = "deny"
+    action   = "deny(403)"
     priority = "1000"
     match {
       expr {
@@ -232,7 +256,7 @@ resource "google_compute_region_security_policy" "region-sec-policy-with-rules" 
   }
 
   rules {
-    action   = "deny"
+    action   = "deny(403)"
     priority = "2147483647"
     match {
       versioned_expr = "SRC_IPS_V1"
@@ -271,7 +295,7 @@ func TestAccComputeRegionSecurityPolicy_regionSecurityPolicyWithBodyExcludeExamp
 				ResourceName:            "google_compute_region_security_policy.policy_rule_one",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"region"},
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
 			},
 		},
 	})
@@ -418,7 +442,7 @@ func TestAccComputeRegionSecurityPolicy_regionSecurityPolicyRequestBodyExpressio
 				ResourceName:            "google_compute_region_security_policy.policy_rule",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"region"},
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
 			},
 		},
 	})
@@ -453,6 +477,1630 @@ resource "google_compute_region_security_policy" "policy_rule" {
     }
     description = "default rule"
   }
+}
+`, context)
+}
+
+func TestAccComputeRegionSecurityPolicy_regionSecurityPolicyWithExprOptionsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"action_token_site_keys":  "[\"placeholder-recaptcha-action-site-key-01\", \"placeholder-recaptcha-action-site-key-02\"]",
+		"sec_policy_name":         "tf-test-my-sec-policy-expr-options" + randomSuffix,
+		"session_token_site_keys": "[\"placeholder-recaptcha-session-site-key-1\", \"placeholder-recaptcha-session-site-key-2\"]",
+		"random_suffix":           randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"action_token_site_keys":  "[\"placeholder-recaptcha-action-site-key-09\", \"placeholder-recaptcha-action-site-key-08\", \"placeholder-recaptcha-action-site-key-07\"]",
+		"sec_policy_name":         "tf-test-my-sec-policy-expr-options" + randomSuffix,
+		"session_token_site_keys": "[\"placeholder-recaptcha-session-site-key-1\"]",
+		"random_suffix":           randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"action_token_site_keys":  "[\"placeholder-recaptcha-action-site-key-09\", \"placeholder-recaptcha-action-site-key-08\", \"placeholder-recaptcha-action-site-key-07\"]",
+		"sec_policy_name":         "tf-test-my-sec-policy-expr-options" + randomSuffix,
+		"session_token_site_keys": nil,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"action_token_site_keys":  nil,
+		"sec_policy_name":         "tf-test-my-sec-policy-expr-options" + randomSuffix,
+		"session_token_site_keys": "[\"placeholder-recaptcha-session-site-key-1\"]",
+		"random_suffix":           randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"sec_policy_name": "tf-test-my-sec-policy-expr-options" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionSecurityPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithExprOptionsExample(context),
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.region-sec-policy-expr-options",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithExprOptionsExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_security_policy.region-sec-policy-expr-options", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.region-sec-policy-expr-options",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithExprOptionsExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_security_policy.region-sec-policy-expr-options", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.region-sec-policy-expr-options",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithExprOptionsExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_security_policy.region-sec-policy-expr-options", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.region-sec-policy-expr-options",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithoutExprOptionsExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_security_policy.region-sec-policy-expr-options", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.region-sec-policy-expr-options",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+		},
+	})
+}
+
+func testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithExprOptionsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_security_policy" "region-sec-policy-expr-options" {
+  name        = "%{sec_policy_name}"
+  region      = "us-central1"
+  description = "basic region security policy with expr_options"
+  type        = "CLOUD_ARMOR"
+
+  rules {
+    action      = "deny(403)"
+    priority    = "2000"
+    description = "reCAPTCHA rule"
+    match {
+      expr {
+        expression = "request.path.endsWith('RegisterWithEmail') && token.recaptcha_action.score >= 0.8 && (token.recaptcha_action.valid)"
+      }
+      expr_options {
+        recaptcha_options {
+          action_token_site_keys  = %{action_token_site_keys}
+          session_token_site_keys = %{session_token_site_keys}
+        }
+      }
+    }
+  }
+
+  rules {
+    action      = "allow"
+    priority    = "2147483647"
+    description = "default rule"
+    match {
+      versioned_expr = "SRC_IPS_V1"
+      config {
+        src_ip_ranges = ["*"]
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithoutExprOptionsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_security_policy" "region-sec-policy-expr-options" {
+  name        = "%{sec_policy_name}"
+  region      = "us-central1"
+  description = "basic region security policy with expr_options"
+  type        = "CLOUD_ARMOR"
+
+  rules {
+    action      = "deny(403)"
+    priority    = "2000"
+    description = "reCAPTCHA rule"
+    match {
+      expr {
+        expression = "request.path.endsWith('RegisterWithEmail') && token.recaptcha_action.score >= 0.8 && (token.recaptcha_action.valid)"
+      }
+    }
+  }
+
+  rules {
+    action      = "allow"
+    priority    = "2147483647"
+    description = "default rule"
+    match {
+      versioned_expr = "SRC_IPS_V1"
+      config {
+        src_ip_ranges = ["*"]
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccComputeRegionSecurityPolicy_regionSecurityPolicyBasicUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"ddos_protection": "STANDARD",
+		"description":     "basic region security policy",
+		"sec_policy_name": "tf-test" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"ddos_protection": "ADVANCED",
+		"description":     "basic update region security policy",
+		"sec_policy_name": "tf-test" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionSecurityPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyBasicUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyBasicUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_security_policy.policy", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+		},
+	})
+}
+
+func testAccComputeRegionSecurityPolicy_regionSecurityPolicyBasicUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_security_policy" "policy" {
+  name        = "%{sec_policy_name}"
+  description = "%{description}"
+  type        = "CLOUD_ARMOR_NETWORK"
+
+  ddos_protection_config {
+    ddos_protection = "%{ddos_protection}"
+  }
+}
+`, context)
+}
+
+func TestAccComputeRegionSecurityPolicy_regionSecurityPolicyUserDefinedFieldsUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"sec_policy_name": "tf-test" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"sec_policy_name": "tf-test" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"sec_policy_name": "tf-test" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"sec_policy_name": "tf-test" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionSecurityPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyUserDefinedFieldsNoneExample(context),
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyUserDefinedFieldsOneExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_security_policy.policy", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyUserDefinedFieldsTwoExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_security_policy.policy", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyUserDefinedFieldsNoneExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_security_policy.policy", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+		},
+	})
+}
+
+func testAccComputeRegionSecurityPolicy_regionSecurityPolicyUserDefinedFieldsNoneExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_security_policy" "policy" {
+  name        = "%{sec_policy_name}"
+  description = "basic region security policy"
+  type        = "CLOUD_ARMOR_NETWORK"
+}
+`, context)
+}
+
+func testAccComputeRegionSecurityPolicy_regionSecurityPolicyUserDefinedFieldsOneExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_security_policy" "policy" {
+  name        = "%{sec_policy_name}"
+  description = "basic update region security policy"
+  type        = "CLOUD_ARMOR_NETWORK"
+  user_defined_fields {
+    name   = "SIG1_AT_0"
+    base   = "TCP"
+    offset = 8
+    size   = 2
+    mask   = "0x8F00"
+  }
+}
+`, context)
+}
+
+func testAccComputeRegionSecurityPolicy_regionSecurityPolicyUserDefinedFieldsTwoExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_security_policy" "policy" {
+  name        = "%{sec_policy_name}"
+  description = "basic update region security policy"
+  type        = "CLOUD_ARMOR_NETWORK"
+  user_defined_fields {
+    name   = "SIG1_AT_0"
+    base   = "UDP"
+    offset = 4
+    size   = 4
+    mask   = "0xFFFF"
+  }
+  user_defined_fields {
+    name   = "SIG2_AT_8"
+    base   = "TCP"
+    offset = 8
+    size   = 2
+    mask   = "0x8700"
+  }
+}
+`, context)
+}
+
+func TestAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesBasicUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"sec_policy_name": "tf-test" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"sec_policy_name": "tf-test" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionSecurityPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesBasicCreateExample(context),
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesBasicUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_security_policy.policy", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+		},
+	})
+}
+
+func testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesBasicCreateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_security_policy" "policy" {
+  name        = "%{sec_policy_name}"
+  description = "region security policy with rules updated"
+  type        = "CLOUD_ARMOR"
+
+  rules {
+    action   = "deny(403)"
+    priority = "1000"
+    match {
+      expr {
+        expression = "request.path.matches(\"/login.html\") && token.recaptcha_session.score < 0.2"
+      }
+    }
+  }
+
+  rules {
+    action   = "deny(403)"
+    priority = "2147483647"
+    match {
+      versioned_expr = "SRC_IPS_V1"
+      config {
+        src_ip_ranges = ["*"]
+      }
+    }
+    description = "default rule"
+  }
+}
+`, context)
+}
+
+func testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesBasicUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_security_policy" "policy" {
+  name        = "%{sec_policy_name}"
+  description = "region security policy with rules updated"
+  type        = "CLOUD_ARMOR"
+
+  rules {
+    action   = "allow"
+    priority = "2147483647"
+    match {
+      versioned_expr = "SRC_IPS_V1"
+      config {
+        src_ip_ranges = ["*"]
+      }
+    }
+    description = "default rule updated"
+  }
+}
+`, context)
+}
+
+func TestAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesPreconfiguredWafConfigExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"sec_policy_name": "tf-test" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"sec_policy_name": "tf-test" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionSecurityPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesPreconfiguredWafConfigCreateExample(context),
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesPreconfiguredWafConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_security_policy.policy", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+		},
+	})
+}
+
+func testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesPreconfiguredWafConfigCreateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_security_policy" "policy" {
+  name = "%{sec_policy_name}"
+  type = "CLOUD_ARMOR"
+
+  rules {
+    action   = "deny(403)"
+    priority = "1000"
+    match {
+      expr {
+        expression = "evaluatePreconfiguredWaf('sqli-stable')"
+      }
+    }
+    preconfigured_waf_config {
+      exclusion {
+        request_cookie {
+          operator = "EQUALS_ANY"
+        }
+        request_header {
+          operator = "EQUALS"
+          value    = "Referer"
+        }
+        request_uri {
+          operator = "STARTS_WITH"
+          value    = "/admin"
+        }
+        request_query_param {
+          operator = "EQUALS"
+          value    = "password"
+        }
+        request_query_param {
+          operator = "STARTS_WITH"
+          value    = "freeform"
+        }
+        target_rule_set = "sqli-stable"
+      }
+      exclusion {
+        request_query_param {
+          operator = "CONTAINS"
+          value    = "password"
+        }
+        request_query_param {
+          operator = "STARTS_WITH"
+          value    = "freeform"
+        }
+        target_rule_set = "xss-stable"
+      }
+    }
+    preview = false
+  }
+
+  rules {
+    action   = "allow"
+    priority = "2147483647"
+    match {
+      versioned_expr = "SRC_IPS_V1"
+      config {
+        src_ip_ranges = ["*"]
+      }
+    }
+    description = "default rule"
+  }
+}
+`, context)
+}
+
+func testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesPreconfiguredWafConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_security_policy" "policy" {
+  name = "%{sec_policy_name}"
+  type = "CLOUD_ARMOR"
+
+  rules {
+    action   = "deny(403)"
+    priority = "1000"
+    match {
+      expr {
+        expression = "evaluatePreconfiguredWaf('rce-stable') || evaluatePreconfiguredWaf('xss-stable')"
+      }
+    }
+    preconfigured_waf_config {
+      exclusion {
+        request_uri {
+          operator = "STARTS_WITH"
+          value    = "/admin"
+        }
+        request_cookie {
+          operator = "EQUALS"
+          value    = "Referer"
+        }
+        target_rule_set = "rce-stable"
+      }
+      exclusion {
+        request_query_param {
+          operator = "CONTAINS"
+          value    = "password"
+        }
+        request_query_param {
+          operator = "STARTS_WITH"
+          value    = "freeform"
+        }
+        request_query_param {
+          operator = "EQUALS"
+          value    = "description"
+        }
+        target_rule_set = "xss-stable"
+        target_rule_ids = [
+          "owasp-crs-v030001-id941330-xss",
+          "owasp-crs-v030001-id941340-xss",
+        ]
+      }
+    }
+    preview = false
+  }
+
+  rules {
+    action   = "allow"
+    priority = "2147483647"
+    match {
+      versioned_expr = "SRC_IPS_V1"
+      config {
+        src_ip_ranges = ["*"]
+      }
+    }
+    description = "default rule"
+  }
+}
+`, context)
+}
+
+func TestAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesRateLimitOptionsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"sec_policy_name": "tf-test" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"sec_policy_name": "tf-test" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionSecurityPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesRateLimitOptionsCreateExample(context),
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesRateLimitOptionsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_security_policy.policy", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+		},
+	})
+}
+
+func testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesRateLimitOptionsCreateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_security_policy" "policy" {
+  name   = "%{sec_policy_name}"
+  type   = "CLOUD_ARMOR"
+  region = "us-west2"
+
+  rules {
+    priority = "1000"
+    action   = "rate_based_ban"
+    rate_limit_options {
+      rate_limit_threshold {
+        count        = 500
+        interval_sec = 10
+      }
+      conform_action = "allow"
+      exceed_action  = "deny(404)"
+      enforce_on_key = "ALL"
+      ban_threshold {
+        count        = 750
+        interval_sec = 180
+      }
+      ban_duration_sec = 180
+    }
+    match {
+      config {
+        src_ip_ranges = [
+          "*"
+        ]
+      }
+      versioned_expr = "SRC_IPS_V1"
+    }
+  }
+
+  rules {
+    action   = "allow"
+    priority = "2147483647"
+    preview  = false
+    match {
+      versioned_expr = "SRC_IPS_V1"
+      config {
+        src_ip_ranges = ["*"]
+      }
+    }
+    description = "default rule"
+  }
+}
+`, context)
+}
+
+func testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesRateLimitOptionsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_security_policy" "policy" {
+  name   = "%{sec_policy_name}"
+  type   = "CLOUD_ARMOR"
+  region = "us-west2"
+
+  rules {
+    priority = "100"
+    action   = "rate_based_ban"
+    rate_limit_options {
+      rate_limit_threshold {
+        count        = 100
+        interval_sec = 30
+      }
+      conform_action      = "allow"
+      exceed_action       = "deny(404)"
+      enforce_on_key      = "HTTP_HEADER"
+      enforce_on_key_name = "user-agent"
+      ban_threshold {
+        count        = 1000
+        interval_sec = 300
+      }
+      ban_duration_sec = 300
+    }
+    match {
+      config {
+        src_ip_ranges = [
+          "*"
+        ]
+      }
+      versioned_expr = "SRC_IPS_V1"
+    }
+  }
+
+  rules {
+    action   = "allow"
+    priority = "2147483647"
+    preview  = false
+    match {
+      versioned_expr = "SRC_IPS_V1"
+      config {
+        src_ip_ranges = ["*"]
+      }
+    }
+    description = "default rule"
+  }
+}
+`, context)
+}
+
+func TestAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesMultipleEnforceOnKeyConfigsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"sec_policy_name": "tf-test" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"sec_policy_name": "tf-test" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"sec_policy_name": "tf-test" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionSecurityPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesMultipleEnforceOnKeyConfigsCreateExample(context),
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesMultipleEnforceOnKeyConfigsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_security_policy.policy", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesMultipleEnforceOnKeyConfigsAsnExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_security_policy.policy", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+		},
+	})
+}
+
+func testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesMultipleEnforceOnKeyConfigsCreateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_security_policy" "policy" {
+  name   = "%{sec_policy_name}"
+  type   = "CLOUD_ARMOR"
+  region = "us-west2"
+
+  rules {
+    priority = "1000"
+    action   = "throttle"
+    rate_limit_options {
+      conform_action = "allow"
+      exceed_action  = "deny(429)"
+
+      rate_limit_threshold {
+        count        = 10
+        interval_sec = 60
+      }
+
+      enforce_on_key_configs {
+        enforce_on_key_type = "HTTP_PATH"
+      }
+
+      enforce_on_key_configs {
+        enforce_on_key_type = "HTTP_HEADER"
+        enforce_on_key_name = "user-agent"
+      }
+
+      enforce_on_key_configs {
+        enforce_on_key_type = "REGION_CODE"
+      }
+    }
+    match {
+      config {
+        src_ip_ranges = [
+          "*"
+        ]
+      }
+      versioned_expr = "SRC_IPS_V1"
+    }
+  }
+
+  rules {
+    action   = "allow"
+    priority = "2147483647"
+    preview  = false
+    match {
+      versioned_expr = "SRC_IPS_V1"
+      config {
+        src_ip_ranges = ["*"]
+      }
+    }
+    description = "default rule"
+  }
+}
+`, context)
+}
+
+func testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesMultipleEnforceOnKeyConfigsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_security_policy" "policy" {
+  name   = "%{sec_policy_name}"
+  type   = "CLOUD_ARMOR"
+  region = "us-west2"
+
+  rules {
+    priority = "100"
+    action   = "throttle"
+    rate_limit_options {
+      conform_action = "allow"
+      exceed_action  = "deny(429)"
+
+      rate_limit_threshold {
+        count        = 10
+        interval_sec = 60
+      }
+
+      enforce_on_key_configs {
+        enforce_on_key_type = "USER_IP"
+      }
+
+      enforce_on_key_configs {
+        enforce_on_key_type = "TLS_JA3_FINGERPRINT"
+      }
+
+      enforce_on_key_configs {
+        enforce_on_key_type = "REGION_CODE"
+      }
+    }
+    match {
+      config {
+        src_ip_ranges = [
+          "*"
+        ]
+      }
+      versioned_expr = "SRC_IPS_V1"
+    }
+  }
+
+  rules {
+    action   = "allow"
+    priority = "2147483647"
+    preview  = false
+    match {
+      versioned_expr = "SRC_IPS_V1"
+      config {
+        src_ip_ranges = ["*"]
+      }
+    }
+    description = "default rule"
+  }
+}
+`, context)
+}
+
+func testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesMultipleEnforceOnKeyConfigsAsnExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_security_policy" "policy" {
+  name   = "%{sec_policy_name}"
+  type   = "CLOUD_ARMOR"
+  region = "us-west2"
+
+  rules {
+    priority = "100"
+    action   = "throttle"
+    rate_limit_options {
+      conform_action = "allow"
+      exceed_action  = "deny(429)"
+
+      rate_limit_threshold {
+        count        = 10
+        interval_sec = 60
+      }
+
+      enforce_on_key_configs {
+        enforce_on_key_type = "ASN"
+      }
+
+      enforce_on_key_configs {
+        enforce_on_key_type = "TLS_JA3_FINGERPRINT"
+      }
+    }
+    match {
+      config {
+        src_ip_ranges = [
+          "*"
+        ]
+      }
+      versioned_expr = "SRC_IPS_V1"
+    }
+  }
+
+  rules {
+    action   = "allow"
+    priority = "2147483647"
+    preview  = false
+    match {
+      versioned_expr = "SRC_IPS_V1"
+      config {
+        src_ip_ranges = ["*"]
+      }
+    }
+    description = "default rule"
+  }
+}
+`, context)
+}
+
+func TestAccComputeRegionSecurityPolicy_regionSecurityPolicyRuleOrderingWithMultipleRulesExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"sec_policy_name": "tf-test-ordering" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"sec_policy_name": "tf-test-ordering" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionSecurityPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyRuleOrderingWithMultipleRulesCreateExample(context),
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyRuleOrderingWithMultipleRulesUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_security_policy.policy", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+		},
+	})
+}
+
+func testAccComputeRegionSecurityPolicy_regionSecurityPolicyRuleOrderingWithMultipleRulesCreateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_security_policy" "policy" {
+  name        = "%{sec_policy_name}"
+  description = "basic region security policy with multiple rules"
+  type        = "CLOUD_ARMOR"
+  region      = "us-central1"
+
+  rules {
+    action   = "deny(403)"
+    priority = "3000"
+    match {
+      expr {
+        expression = "request.path.matches(\"/login.html\") && token.recaptcha_session.score < 0.2"
+      }
+    }
+  }
+
+  rules {
+    action   = "deny(403)"
+    priority = "2147483647"
+    match {
+      versioned_expr = "SRC_IPS_V1"
+      config {
+        src_ip_ranges = ["*"]
+      }
+    }
+    description = "default rule"
+  }
+}
+`, context)
+}
+
+func testAccComputeRegionSecurityPolicy_regionSecurityPolicyRuleOrderingWithMultipleRulesUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_security_policy" "policy" {
+  name        = "%{sec_policy_name}"
+  description = "basic region security policy with multiple rules, updated"
+  type        = "CLOUD_ARMOR"
+  region      = "us-central1"
+
+  rules {
+    action   = "allow"
+    priority = "4000"
+    match {
+      expr {
+        expression = "request.path.matches(\"/login.html\") && token.recaptcha_session.score < 0.2"
+      }
+    }
+  }
+
+  rules {
+    action   = "allow"
+    priority = "5000"
+    match {
+      expr {
+        expression = "request.path.matches(\"/404.html\") && token.recaptcha_session.score > 0.4"
+      }
+    }
+    description = "new rule"
+  }
+
+  rules {
+    action   = "deny(403)"
+    priority = "2147483647"
+    match {
+      versioned_expr = "SRC_IPS_V1"
+      config {
+        src_ip_ranges = ["*"]
+      }
+    }
+    description = "default rule"
+  }
+}
+`, context)
+}
+
+func TestAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesNetworkMatchExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"billing_id":        envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":            envvar.GetTestOrgFromEnv(t),
+		"ddos_policy_name":  "tf-test-ddos-enable" + randomSuffix,
+		"edge_service_name": "tf-test-edge-service" + randomSuffix,
+		"project_id":        "tf-test-ca-rules-" + randomSuffix,
+		"sec_policy_name":   "tf-test-policy" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"billing_id":        envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":            envvar.GetTestOrgFromEnv(t),
+		"ddos_policy_name":  "tf-test-ddos-enable" + randomSuffix,
+		"edge_service_name": "tf-test-edge-service" + randomSuffix,
+		"project_id":        "tf-test-ca-rules-" + randomSuffix,
+		"sec_policy_name":   "tf-test-policy" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		CheckDestroy: testAccCheckComputeRegionSecurityPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesNetworkMatchCreateExample(context),
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesNetworkMatchUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_security_policy.policy", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+		},
+	})
+}
+
+func testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesNetworkMatchCreateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  provider        = google-beta
+  name            = "%{project_id}"
+  project_id      = "%{project_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_id}"
+  deletion_policy = "DELETE"
+}
+
+resource "time_sleep" "wait_60_seconds" {
+  create_duration = "60s"
+  depends_on      = [google_project.project]
+}
+
+resource "google_project_service" "compute_api" {
+  provider   = google-beta
+  project    = google_project.project.project_id
+  service    = "compute.googleapis.com"
+  depends_on = [time_sleep.wait_60_seconds]
+}
+
+resource "time_sleep" "wait_120_seconds" {
+  create_duration = "120s"
+  depends_on      = [google_project_service.compute_api]
+}
+
+resource "google_compute_project_cloud_armor_tier" "cloud_armor_tier_config" {
+  provider         = google-beta
+  project          = google_project.project.project_id
+  cloud_armor_tier = "CA_ENTERPRISE_PAYGO"
+  depends_on       = [time_sleep.wait_120_seconds]
+}
+
+resource "google_compute_region_security_policy" "policy_ddos_enable" {
+  provider    = google-beta
+  region      = "us-west1"
+  name        = "%{ddos_policy_name}"
+  project     = google_project.project.project_id
+  description = "region security policy to pre-enable ddos protection in the region, otherwise network_match throws error ddos not enabled"
+  type        = "CLOUD_ARMOR_NETWORK"
+  ddos_protection_config {
+    ddos_protection = "ADVANCED_PREVIEW"
+  }
+
+  depends_on = [google_compute_project_cloud_armor_tier.cloud_armor_tier_config]
+}
+
+resource "google_compute_network_edge_security_service" "edge_security_service" {
+  provider        = google-beta
+  region          = "us-west1"
+  name            = "%{edge_service_name}"
+  description     = "edge security service is required to be pre-created when creasting a policy with network_match rules"
+  security_policy = google_compute_region_security_policy.policy_ddos_enable.self_link
+  project         = google_project.project.project_id
+}
+
+resource "google_compute_region_security_policy" "policy" {
+  provider    = google-beta
+  region      = "us-west1"
+  project     = google_project.project.project_id
+  name        = "%{sec_policy_name}"
+  description = "region security policy for network match test"
+  type        = "CLOUD_ARMOR_NETWORK"
+  user_defined_fields {
+    name   = "ipv4_fragment_offset"
+    base   = "IPV4"
+    offset = 6
+    size   = 2
+    mask   = "0x1fff"
+  }
+
+  rules {
+    priority = "1000"
+    network_match {
+      src_ip_ranges    = ["10.10.0.0/16"]
+      src_asns         = [6939]
+      src_ports        = ["443"]
+      src_region_codes = ["US"]
+      ip_protocols     = ["UDP"]
+      dest_ip_ranges   = ["10.0.0.0/8"]
+      dest_ports       = ["80"]
+      user_defined_fields {
+        name   = "ipv4_fragment_offset"
+        values = ["0x1fff"]
+      }
+    }
+    action  = "allow"
+    preview = false
+  }
+
+  rules {
+    action   = "allow"
+    priority = "2147483647"
+    preview  = false
+    network_match {
+      src_ip_ranges = ["*"]
+    }
+    description = "default rule"
+  }
+  depends_on = [google_compute_network_edge_security_service.edge_security_service]
+}
+`, context)
+}
+
+func testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithRulesNetworkMatchUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  provider        = google-beta
+  name            = "%{project_id}"
+  project_id      = "%{project_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_id}"
+  deletion_policy = "DELETE"
+}
+
+resource "time_sleep" "wait_60_seconds" {
+  create_duration = "60s"
+  depends_on      = [google_project.project]
+}
+
+resource "google_project_service" "compute_api" {
+  provider   = google-beta
+  project    = google_project.project.project_id
+  service    = "compute.googleapis.com"
+  depends_on = [time_sleep.wait_60_seconds]
+}
+
+resource "time_sleep" "wait_120_seconds" {
+  create_duration = "120s"
+  depends_on      = [google_project_service.compute_api]
+}
+
+resource "google_compute_project_cloud_armor_tier" "cloud_armor_tier_config" {
+  provider         = google-beta
+  project          = google_project.project.project_id
+  cloud_armor_tier = "CA_ENTERPRISE_PAYGO"
+  depends_on       = [time_sleep.wait_120_seconds]
+}
+
+resource "google_compute_region_security_policy" "policy_ddos_enable" {
+  provider    = google-beta
+  region      = "us-west1"
+  name        = "%{ddos_policy_name}"
+  project     = google_project.project.project_id
+  description = "region security policy to pre-enable ddos protection in the region, otherwise network_match throws error ddos not enabled"
+  type        = "CLOUD_ARMOR_NETWORK"
+  ddos_protection_config {
+    ddos_protection = "ADVANCED_PREVIEW"
+  }
+
+  depends_on = [google_compute_project_cloud_armor_tier.cloud_armor_tier_config]
+}
+
+resource "google_compute_network_edge_security_service" "edge_security_service" {
+  provider        = google-beta
+  region          = "us-west1"
+  name            = "%{edge_service_name}"
+  project         = google_project.project.project_id
+  security_policy = google_compute_region_security_policy.policy_ddos_enable.self_link
+}
+
+resource "google_compute_region_security_policy" "policy" {
+  provider    = google-beta
+  region      = "us-west1"
+  name        = "%{sec_policy_name}"
+  description = "region security policy for network match test"
+  project     = google_project.project.project_id
+  type        = "CLOUD_ARMOR_NETWORK"
+  user_defined_fields {
+    name   = "ipv4_fragment_offset"
+    base   = "IPV4"
+    offset = 6
+    size   = 2
+    mask   = "0x1fff"
+  }
+
+  rules {
+    priority = "1000"
+    network_match {
+      src_ip_ranges    = ["10.10.0.0/24"]
+      src_asns         = [6939]
+      src_ports        = ["80"]
+      src_region_codes = ["US"]
+      ip_protocols     = ["UDP"]
+      dest_ip_ranges   = ["10.0.0.0/10"]
+      dest_ports       = ["80"]
+      user_defined_fields {
+        name   = "ipv4_fragment_offset"
+        values = ["0x1fff"]
+      }
+    }
+    action  = "allow"
+    preview = false
+  }
+
+  rules {
+    action   = "allow"
+    priority = "2147483647"
+    preview  = false
+    network_match {
+      src_ip_ranges = ["*"]
+    }
+    description = "default rule"
+  }
+  depends_on = [google_compute_network_edge_security_service.edge_security_service]
+}
+`, context)
+}
+
+func TestAccComputeRegionSecurityPolicy_regionSecurityPolicyWithAdvancedOptionsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"content_type":                 "application/json",
+		"json_parsing":                 "STANDARD_WITH_GRAPHQL",
+		"log_level":                    "VERBOSE",
+		"request_body_inspection_size": "8KB",
+		"sec_policy_name":              "tf-test" + randomSuffix,
+		"user_ip_request_header":       "x-forwarded-for",
+		"random_suffix":                randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"content_type":                 "text/json",
+		"json_parsing":                 "STANDARD",
+		"log_level":                    "NORMAL",
+		"request_body_inspection_size": "16KB",
+		"sec_policy_name":              "tf-test" + randomSuffix,
+		"user_ip_request_header":       "x-real-ip",
+		"random_suffix":                randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionSecurityPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithAdvancedOptionsExample(context),
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithAdvancedOptionsExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_security_policy.policy", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+		},
+	})
+}
+
+func testAccComputeRegionSecurityPolicy_regionSecurityPolicyWithAdvancedOptionsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_security_policy" "policy" {
+  name        = "%{sec_policy_name}"
+  description = "basic region security policy"
+  type        = "CLOUD_ARMOR"
+
+  advanced_options_config {
+    json_parsing = "%{json_parsing}"
+    json_custom_config {
+      content_types = ["%{content_type}"]
+    }
+    log_level                    = "%{log_level}"
+    user_ip_request_headers      = ["%{user_ip_request_header}"]
+    request_body_inspection_size = "%{request_body_inspection_size}"
+  }
+}
+`, context)
+}
+
+func TestAccComputeRegionSecurityPolicy_regionSecurityPolicyLabelsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"sec_policy_name": "tf-test-my-sec-policy-labels" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"sec_policy_name": "tf-test-my-sec-policy-labels" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"sec_policy_name": "tf-test-my-sec-policy-labels" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionSecurityPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyLabelsExample(context),
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyLabelsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_security_policy.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+			{
+				Config: testAccComputeRegionSecurityPolicy_regionSecurityPolicyLabelsUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_security_policy.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_security_policy.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+			},
+		},
+	})
+}
+
+func testAccComputeRegionSecurityPolicy_regionSecurityPolicyLabelsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_security_policy" "default" {
+  name        = "%{sec_policy_name}"
+  description = "region security policy with labels"
+  type        = "CLOUD_ARMOR"
+  labels = {
+    env  = "dev"
+    team = "security"
+  }
+}
+`, context)
+}
+
+func testAccComputeRegionSecurityPolicy_regionSecurityPolicyLabelsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_security_policy" "default" {
+  name        = "%{sec_policy_name}"
+  description = "region security policy with labels"
+  type        = "CLOUD_ARMOR"
+  labels = {
+    env   = "prod"
+    owner = "platform"
+  }
+}
+`, context)
+}
+
+func testAccComputeRegionSecurityPolicy_regionSecurityPolicyLabelsUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_security_policy" "default" {
+  name        = "%{sec_policy_name}"
+  description = "region security policy with labels"
+  type        = "CLOUD_ARMOR"
 }
 `, context)
 }
