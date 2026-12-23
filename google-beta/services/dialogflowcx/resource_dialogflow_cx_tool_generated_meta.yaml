@@ -40,6 +40,7 @@ fields:
     - api_field: openApiSpec.authentication.oauthConfig.scopes
     - api_field: openApiSpec.authentication.oauthConfig.secretVersionForClientSecret
     - api_field: openApiSpec.authentication.oauthConfig.tokenEndpoint
+    - api_field: openApiSpec.authentication.serviceAccountAuthConfig.serviceAccount
     - api_field: openApiSpec.authentication.serviceAgentAuthConfig.serviceAgentAuth
     - api_field: openApiSpec.serviceDirectoryConfig.service
     - api_field: openApiSpec.textSchema

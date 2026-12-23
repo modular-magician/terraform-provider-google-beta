@@ -81,10 +81,21 @@ func (nodePoolCache *nodePoolCache) refreshIfNeeded(d *schema.ResourceData, conf
 	}
 
 	updateTime := time.Now()
+	listed := make(map[string]bool, len(listNodePoolsResponse.NodePools))
 	for _, nodePool := range listNodePoolsResponse.NodePools {
-		nodePoolCache.nodePools[nodePoolInfo.fullyQualifiedName(nodePool.Name)] = &nodePoolWithUpdateTime{
+		key := nodePoolInfo.fullyQualifiedName(nodePool.Name)
+		listed[key] = true
+		nodePoolCache.nodePools[key] = &nodePoolWithUpdateTime{
 			nodePool:   nodePool,
 			updateTime: updateTime,
+		}
+	}
+	// Drop cached node pools of this cluster that the API no longer lists, such as
+	// pools deleted outside Terraform, so reads do not keep finding them.
+	clusterPrefix := nodePoolInfo.fullyQualifiedName("")
+	for key := range nodePoolCache.nodePools {
+		if strings.HasPrefix(key, clusterPrefix) && !listed[key] {
+			delete(nodePoolCache.nodePools, key)
 		}
 	}
 	return nil
@@ -1589,7 +1600,7 @@ func flattenNodePool(d *schema.ResourceData, config *transport_tpg.Config, np *c
 			if len(matches) < 4 {
 				return nil, fmt.Errorf("Error reading instance group manage URL '%q'", url)
 			}
-			if strings.HasPrefix("gk3", matches[3]) {
+			if strings.HasPrefix(matches[3], "gk3") {
 				// IGM is autopilot so we know it will not be found, skip it
 				continue
 			}

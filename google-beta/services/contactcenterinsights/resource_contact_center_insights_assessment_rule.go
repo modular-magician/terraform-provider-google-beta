@@ -260,6 +260,16 @@ If not specified, defaults to UTC.`,
 Format:
 projects/{project}/locations/{location}/assessmentRules/{assessment_rule}`,
 			},
+			"satisfies_pzi": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Whether this resource is zone isolated.`,
+			},
+			"satisfies_pzs": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Whether this resource is zone separated.`,
+			},
 			"update_time": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -758,6 +768,14 @@ func flattenContactCenterInsightsAssessmentRuleSampleRuleSampleRow(v interface{}
 	return v // let terraform core handle it otherwise
 }
 
+func flattenContactCenterInsightsAssessmentRuleSatisfiesPzi(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContactCenterInsightsAssessmentRuleSatisfiesPzs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenContactCenterInsightsAssessmentRuleScheduleInfo(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -947,6 +965,12 @@ func ResourceContactCenterInsightsAssessmentRuleFlatten(d *schema.ResourceData, 
 		return fmt.Errorf("Error reading AssessmentRule: %s", err)
 	}
 	if err = d.Set("sample_rule", flattenContactCenterInsightsAssessmentRuleSampleRule(res["sampleRule"], d, config)); err != nil {
+		return fmt.Errorf("Error reading AssessmentRule: %s", err)
+	}
+	if err = d.Set("satisfies_pzi", flattenContactCenterInsightsAssessmentRuleSatisfiesPzi(res["satisfiesPzi"], d, config)); err != nil {
+		return fmt.Errorf("Error reading AssessmentRule: %s", err)
+	}
+	if err = d.Set("satisfies_pzs", flattenContactCenterInsightsAssessmentRuleSatisfiesPzs(res["satisfiesPzs"], d, config)); err != nil {
 		return fmt.Errorf("Error reading AssessmentRule: %s", err)
 	}
 	if err = d.Set("schedule_info", flattenContactCenterInsightsAssessmentRuleScheduleInfo(res["scheduleInfo"], d, config)); err != nil {

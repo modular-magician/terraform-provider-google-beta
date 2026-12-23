@@ -10,16 +10,34 @@ api_variant_patterns:
     - projects/{project}/locations/{location}/datasets/{dataset}
 fields:
     - api_field: createTime
+    - api_field: dataItemCount
     - api_field: description
     - api_field: displayName
     - field: effective_labels
       provider_only: true
     - api_field: encryptionSpec.kmsKeyName
     - api_field: labels
+    - api_field: metadata
+      json: true
+    - api_field: metadataArtifact
     - api_field: metadataSchemaUri
+    - api_field: modelReference
     - api_field: name
     - field: region
       provider_only: true
+    - api_field: satisfiesPzi
+    - api_field: satisfiesPzs
+    - api_field: savedQueries.annotationFilter
+    - api_field: savedQueries.annotationSpecCount
+    - api_field: savedQueries.createTime
+    - api_field: savedQueries.displayName
+    - api_field: savedQueries.etag
+    - api_field: savedQueries.metadata
+      json: true
+    - api_field: savedQueries.name
+    - api_field: savedQueries.problemType
+    - api_field: savedQueries.supportAutomlTraining
+    - api_field: savedQueries.updateTime
     - field: terraform_labels
       provider_only: true
     - api_field: updateTime
