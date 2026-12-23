@@ -126,6 +126,102 @@ resource "google_compute_region_resize_request" "a3_resize_request" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=compute_rmig_resize_request_instances&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Compute Rmig Resize Request Instances
+
+
+```hcl
+resource "google_compute_region_instance_template" "a3_dws" {
+  name                 = "a3-dws-inst"
+  region               = "us-central1"
+  description          = "This template is used to create a mig instance that is compatible with DWS resize requests."
+  instance_description = "A3 GPU"
+  machine_type         = "a3-highgpu-8g"
+  can_ip_forward       = false
+
+  scheduling {
+    provisioning_model          = "FLEX_START"
+    automatic_restart           = false
+    on_host_maintenance         = "TERMINATE"
+    instance_termination_action = "DELETE"
+    max_run_duration {
+      seconds = 7200
+      nanos   = 0
+    }
+  }
+
+  disk {
+    source_image = "cos-cloud/cos-121-lts"
+    auto_delete  = true
+    boot         = true
+    disk_type    = "pd-ssd"
+    disk_size_gb = "960"
+    mode         = "READ_WRITE"
+  }
+
+  guest_accelerator {
+    type  = "nvidia-h100-80gb"
+    count = 8
+  }
+
+  reservation_affinity {
+    type = "NO_RESERVATION"
+  }
+
+  shielded_instance_config {
+    enable_vtpm                 = true
+    enable_integrity_monitoring = true
+  }
+
+  network_interface {
+    network = "default"
+  }
+}
+
+resource "google_compute_region_instance_group_manager" "a3_dws" {
+  name               = "a3-dws-inst"
+  base_instance_name = "a3-dws"
+  region             = "us-central1"
+  version {
+    instance_template = google_compute_region_instance_template.a3_dws.self_link
+  }
+  instance_lifecycle_policy {
+    default_action_on_failure = "DO_NOTHING"
+  }
+  distribution_policy_target_shape = "ANY_SINGLE_ZONE"
+  distribution_policy_zones        = ["us-central1-a", "us-central1-b", "us-central1-c", "us-central1-f"]
+  update_policy {
+    instance_redistribution_type = "NONE"
+    type                         = "OPPORTUNISTIC"
+    minimal_action               = "REPLACE"
+    max_surge_fixed              = 0
+    max_unavailable_fixed        = 6
+  }
+  wait_for_instances = false
+}
+
+resource "google_compute_region_resize_request" "a3_resize_request" {
+  name                   = "a3-dws-inst"
+  instance_group_manager = google_compute_region_instance_group_manager.a3_dws.name
+  region                 = "us-central1"
+  description            = "Test resize request resource with custom instance names"
+  instances {
+    name = "a3-dws-vm-1"
+  }
+  instances {
+    name = "a3-dws-vm-2"
+  }
+  requested_run_duration {
+    seconds = 14400
+    nanos   = 0
+  }
+}
+```
 
 ## Argument Reference
 
@@ -136,10 +232,6 @@ The following arguments are supported:
   (Required)
   The name of this resize request. The name must be 1-63 characters long, and comply with RFC1035.
 
-* `resize_by` -
-  (Required)
-  The number of instances to be created by this resize request. The group's target size will be increased by this number.
-
 * `instance_group_manager` -
   (Required)
   The reference of the regional instance group manager this ResizeRequest is a part of.
@@ -148,6 +240,15 @@ The following arguments are supported:
 * `description` -
   (Optional)
   An optional description of this resize-request.
+
+* `resize_by` -
+  (Optional)
+  The number of instances to be created by this resize request. The group's target size will be increased by this number. This field cannot be used together with `instances`.
+
+* `instances` -
+  (Optional)
+  The names of instances to be created by this resize request. The number of names specified determines the number of instances to create. The group's target size will be increased by this number. This field cannot be used together with `resize_by`.
+  Structure is [documented below](#nested_instances).
 
 * `requested_run_duration` -
   (Optional)
@@ -169,6 +270,12 @@ The following arguments are supported:
 	When set to "DELETE", deleting the resource is allowed.
 
 
+<a name="nested_instances"></a>The `instances` block supports:
+
+* `name` -
+  (Required)
+  The name of the instance to be created by this resize request. The name must be 1-59 characters long, start with a lowercase letter, and contain only lowercase letters, numbers, and hyphens.
+
 <a name="nested_requested_run_duration"></a>The `requested_run_duration` block supports:
 
 * `seconds` -
@@ -187,6 +294,9 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `creation_timestamp` -
   The creation timestamp for this resize request in RFC3339 text format.
+
+* `self_link_with_id` -
+  Server-defined URL for this resource with the resource id.
 
 * `state` -
   Current state of the request.
