@@ -60,6 +60,7 @@ func TestAccDataformFolder_dataformFolderBasicExample(t *testing.T) {
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
+		"folder_name":   "tf-test-Basic Folder" + randomSuffix,
 		"random_suffix": randomSuffix,
 	}
 
@@ -91,7 +92,7 @@ func testAccDataformFolder_dataformFolderBasicExample(context map[string]interfa
 	return acctest.Nprintf(`
 resource "google_dataform_folder" "dataform_folder_basic" {
   region = "us-central1"
-  display_name = "Basic Folder-%{random_suffix}"
+  display_name = "%{folder_name}"
 }
 `, context)
 }
@@ -102,7 +103,9 @@ func TestAccDataformFolder_dataformFolderFullExample(t *testing.T) {
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"random_suffix": randomSuffix,
+		"nested_folder_name": "tf-test-Nested Folder" + randomSuffix,
+		"root_folder_name":   "tf-test-Root Folder" + randomSuffix,
+		"random_suffix":      randomSuffix,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -133,12 +136,12 @@ func testAccDataformFolder_dataformFolderFullExample(context map[string]interfac
 	return acctest.Nprintf(`
 resource "google_dataform_folder" "dataform_folder_root" {
   region = "us-central1"
-  display_name = "Root Folder-%{random_suffix}"
+  display_name = "%{root_folder_name}"
 }
 
-resource "google_dataform_folder" dataform_folder_full {
+resource "google_dataform_folder" "dataform_folder_full" {
   region = "us-central1"
-  display_name = "Nested Folder-%{random_suffix}"
+  display_name = "%{nested_folder_name}"
   containing_folder = google_dataform_folder.dataform_folder_root.id
 }
 `, context)
