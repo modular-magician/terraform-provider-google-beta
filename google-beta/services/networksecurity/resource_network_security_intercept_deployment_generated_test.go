@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -150,6 +151,141 @@ resource "google_network_security_intercept_deployment" "default" {
   description                = "some description"
   labels = {
     foo = "bar"
+  }
+}
+`, context)
+}
+
+func TestAccNetworkSecurityInterceptDeployment_networkSecurityInterceptDeploymentUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bs_name":             "tf-test-example-bs" + randomSuffix,
+		"deployment_group_id": "tf-test-example-dg" + randomSuffix,
+		"deployment_id":       "tf-test-example-deployment" + randomSuffix,
+		"description":         "initial description",
+		"fwr_name":            "tf-test-example-fwr" + randomSuffix,
+		"hc_name":             "tf-test-example-hc" + randomSuffix,
+		"label_foo":           "bar",
+		"network_name":        "tf-test-example-network" + randomSuffix,
+		"subnet_name":         "tf-test-example-subnet" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"bs_name":             "tf-test-example-bs" + randomSuffix,
+		"deployment_group_id": "tf-test-example-dg" + randomSuffix,
+		"deployment_id":       "tf-test-example-deployment" + randomSuffix,
+		"description":         "updated description",
+		"fwr_name":            "tf-test-example-fwr" + randomSuffix,
+		"hc_name":             "tf-test-example-hc" + randomSuffix,
+		"label_foo":           "goo",
+		"network_name":        "tf-test-example-network" + randomSuffix,
+		"subnet_name":         "tf-test-example-subnet" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkSecurityInterceptDeploymentDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkSecurityInterceptDeployment_networkSecurityInterceptDeploymentUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_network_security_intercept_deployment.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"intercept_deployment_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_security_intercept_deployment.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkSecurityInterceptDeployment_networkSecurityInterceptDeploymentUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_security_intercept_deployment.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_security_intercept_deployment.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"intercept_deployment_id", "labels", "location", "terraform_labels", "update_time"},
+			},
+			{
+				ResourceName:       "google_network_security_intercept_deployment.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkSecurityInterceptDeployment_networkSecurityInterceptDeploymentUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "network" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "subnetwork" {
+  name          = "%{subnet_name}"
+  region        = "us-central1"
+  ip_cidr_range = "10.1.0.0/16"
+  network       = google_compute_network.network.name
+}
+
+resource "google_compute_region_health_check" "health_check" {
+  name   = "%{hc_name}"
+  region = "us-central1"
+  http_health_check {
+    port = 80
+  }
+}
+
+resource "google_compute_region_backend_service" "backend_service" {
+  name                  = "%{bs_name}"
+  region                = "us-central1"
+  health_checks         = [google_compute_region_health_check.health_check.id]
+  protocol              = "UDP"
+  load_balancing_scheme = "INTERNAL"
+}
+
+resource "google_compute_forwarding_rule" "forwarding_rule" {
+  name                  = "%{fwr_name}"
+  region                = "us-central1"
+  network               = google_compute_network.network.name
+  subnetwork            = google_compute_subnetwork.subnetwork.name
+  backend_service       = google_compute_region_backend_service.backend_service.id
+  load_balancing_scheme = "INTERNAL"
+  ports                 = [6081]
+  ip_protocol           = "UDP"
+}
+
+resource "google_network_security_intercept_deployment_group" "deployment_group" {
+  intercept_deployment_group_id = "%{deployment_group_id}"
+  location                      = "global"
+  network                       = google_compute_network.network.id
+}
+
+resource "google_network_security_intercept_deployment" "default" {
+  intercept_deployment_id    = "%{deployment_id}"
+  location                   = "us-central1-a"
+  forwarding_rule            = google_compute_forwarding_rule.forwarding_rule.id
+  intercept_deployment_group = google_network_security_intercept_deployment_group.deployment_group.id
+  description                = "%{description}"
+  labels = {
+    foo = "%{label_foo}"
   }
 }
 `, context)
