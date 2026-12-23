@@ -27,10 +27,12 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/kms"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/vertexai"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
@@ -171,6 +173,217 @@ data "google_project" "project" {
 `, context)
 }
 
+func TestAccVertexAIFeatureOnlineStore_vertexAiFeatureOnlineStoreUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"name":          "tf_test_feature_online_store" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"name":          "tf_test_feature_online_store" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAIFeatureOnlineStoreDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAIFeatureOnlineStore_vertexAiFeatureOnlineStoreUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_vertex_ai_feature_online_store.feature_online_store",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"etag", "force_destroy", "labels", "name", "region", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_feature_online_store.feature_online_store",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccVertexAIFeatureOnlineStore_vertexAiFeatureOnlineStoreUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vertex_ai_feature_online_store.feature_online_store", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_vertex_ai_feature_online_store.feature_online_store",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"etag", "force_destroy", "labels", "name", "region", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_feature_online_store.feature_online_store",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVertexAIFeatureOnlineStore_vertexAiFeatureOnlineStoreUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_feature_online_store" "feature_online_store" {
+    name = "%{name}"
+    region = "us-central1"
+    labels = {
+        label-one = "value-one"
+    }
+
+    bigtable {
+        auto_scaling {
+            min_node_count = 1
+            max_node_count = 2
+            cpu_utilization_target = 60
+        }
+    }
+  force_destroy = true
+}
+`, context)
+}
+
+func testAccVertexAIFeatureOnlineStore_vertexAiFeatureOnlineStoreUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_feature_online_store" "feature_online_store" {
+    name = "%{name}"
+    region = "us-central1"
+    labels = {
+        label-one = "value-one"
+		label-two = "value-two"
+    }
+
+    bigtable {
+        auto_scaling {
+            min_node_count = 2
+            max_node_count = 3
+        }
+    }
+  force_destroy = true
+}
+`, context)
+}
+
+func TestAccVertexAIFeatureOnlineStore_vertexAiFeatureOnlineStoreBigtableFullExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"kms_key_name":  kms.BootstrapKMSKeyInLocation(t, "us-central1").CryptoKey.Name,
+		"name":          "tf_test_feature_online_store" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAIFeatureOnlineStoreDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAIFeatureOnlineStore_vertexAiFeatureOnlineStoreBigtableFullExample(context),
+			},
+			{
+				ResourceName:            "google_vertex_ai_feature_online_store.feature_online_store",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"etag", "force_destroy", "labels", "name", "region", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_feature_online_store.feature_online_store",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVertexAIFeatureOnlineStore_vertexAiFeatureOnlineStoreBigtableFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_feature_online_store" "feature_online_store" {
+    name = "%{name}"
+    region = "us-central1"
+
+    bigtable {
+        auto_scaling {
+            min_node_count = 1
+            max_node_count = 2
+        }
+        enable_direct_bigtable_access = true
+        zone = "us-central1-a"
+    }
+    encryption_spec {
+        kms_key_name = "%{kms_key_name}"
+    }
+    force_destroy = true
+}
+`, context)
+}
+
+func TestAccVertexAIFeatureOnlineStore_vertexAiFeatureOnlineStoreBigtableWithZoneExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"name":          "tf_test_feature_online_store" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAIFeatureOnlineStoreDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAIFeatureOnlineStore_vertexAiFeatureOnlineStoreBigtableWithZoneExample(context),
+			},
+			{
+				ResourceName:            "google_vertex_ai_feature_online_store.feature_online_store",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"etag", "force_destroy", "labels", "name", "region", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_feature_online_store.feature_online_store",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVertexAIFeatureOnlineStore_vertexAiFeatureOnlineStoreBigtableWithZoneExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_feature_online_store" "feature_online_store" {
+    name = "%{name}"
+    region = "us-central1"
+
+    bigtable {
+        auto_scaling {
+            min_node_count = 1
+            max_node_count = 2
+            cpu_utilization_target = 60
+        }
+        zone = "us-central1-a"
+    }
+  force_destroy = true
+}
+`, context)
+}
+
 func testAccCheckVertexAIFeatureOnlineStoreDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -182,12 +395,19 @@ func testAccCheckVertexAIFeatureOnlineStoreDestroyProducer(t *testing.T) func(s 
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(vertexai.Product, config)+"projects/{{project}}/locations/{{region}}/featureOnlineStores/{{name}}")
+			baseUrl := transport_tpg.BaseUrl(vertexai.Product, config)
+			if strings.Contains(baseUrl, "{{region}}") {
+				regionalVal, err := tpgresource.ReplaceVarsForTest(config, rs, "{{region}}")
+				if err != nil {
+					return err
+				}
+				if regionalVal == "" {
+					return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", baseUrl)
+				}
+			}
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, baseUrl+"projects/{{project}}/locations/{{region}}/featureOnlineStores/{{name}}")
 			if err != nil {
 				return err
-			}
-			if strings.Contains(url, "{{region}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 			}
 
 			billingProject := ""
