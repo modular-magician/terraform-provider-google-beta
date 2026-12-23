@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -136,6 +137,89 @@ resource "google_contact_center_insights_view" "full_view" {
   location = "us-central1"
   display_name = "view-display-name"
   value    = "medium=\"PHONE_CALL\""
+}
+`, context)
+}
+
+func TestAccContactCenterInsightsView_contactCenterInsightsViewUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_name":      envvar.GetTestProjectFromEnv(),
+		"view_display_name": "view-display-name-" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_name":              envvar.GetTestProjectFromEnv(),
+		"view_display_name_updated": "view-display-name-" + randomSuffix + "-updated",
+		"random_suffix":             randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckContactCenterInsightsViewDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccContactCenterInsightsView_contactCenterInsightsViewUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_contact_center_insights_view.full_view",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_contact_center_insights_view.full_view",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccContactCenterInsightsView_contactCenterInsightsViewUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_contact_center_insights_view.full_view", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_contact_center_insights_view.full_view",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_contact_center_insights_view.full_view",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccContactCenterInsightsView_contactCenterInsightsViewUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_contact_center_insights_view" "full_view" {
+  project = "%{project_name}"
+  location = "us-central1"
+  display_name = "%{view_display_name}"
+  value    = "medium=\"PHONE_CALL\""
+}
+`, context)
+}
+
+func testAccContactCenterInsightsView_contactCenterInsightsViewUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_contact_center_insights_view" "full_view" {
+  project = "%{project_name}"
+  location = "us-central1"
+  display_name = "%{view_display_name_updated}"
+  value    = "medium=\"CHAT\""
 }
 `, context)
 }

@@ -57,6 +57,8 @@ import "errors"
 
 var _ = errors.New
 
+const ComputeNodeGroupApiVersion = "2026-11-01"
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -231,6 +233,25 @@ than or equal to max-nodes. The default value is 0.`,
 							Required:    true,
 							Description: `instances.start time of the window. This must be in UTC format that resolves to one of 00:00, 04:00, 08:00, 12:00, 16:00, or 20:00. For example, both 13:00-5 and 08:00 are valid.`,
 						},
+						"maintenance_duration": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `A predetermined duration for the window, automatically chosen to be the smallest possible in the given scenario.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"nanos": {
+										Type:        schema.TypeInt,
+										Computed:    true,
+										Description: `Span of time that's a fraction of a second at nanosecond resolution. Durations less than one second are represented with a 0 'seconds' field and a positive 'nanos' field. Must be from 0 to 999,999,999 inclusive.`,
+									},
+									"seconds": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `Span of time at a resolution of a second. Must be from 0 to 315,576,000,000 inclusive.`,
+									},
+								},
+							},
+						},
 					},
 				},
 			},
@@ -285,6 +306,12 @@ than or equal to max-nodes. The default value is 0.`,
 				Type:        schema.TypeInt,
 				Computed:    true,
 				Description: `The total number of nodes in the node group.`,
+			},
+			"status": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The status of the node group. Possible values include 'CREATING', 'DELETING', 'INVALID', and 'READY'.
+For more information, see the [API documentation](https://cloud.google.com/compute/docs/reference/rest/v1/nodeGroups).`,
 			},
 			"project": {
 				Type:     schema.TypeString,
@@ -376,7 +403,7 @@ func resourceComputeNodeGroupCreate(d *schema.ResourceData, meta interface{}) er
 		obj["zone"] = zoneProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/nodeGroups?initialNodeCount=PRE_CREATE_REPLACE_ME")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/nodeGroups?initialNodeCount=PRE_CREATE_REPLACE_ME")
 	if err != nil {
 		return err
 	}
@@ -409,14 +436,15 @@ func resourceComputeNodeGroupCreate(d *schema.ResourceData, meta interface{}) er
 
 	url = regexp.MustCompile("PRE_CREATE_REPLACE_ME").ReplaceAllLiteralString(url, sizeParam)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutCreate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutCreate),
+		Headers:    headers,
+		ApiVersion: ComputeNodeGroupApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating NodeGroup: %s", err)
@@ -472,7 +500,7 @@ func resourceComputeNodeGroupRead(d *schema.ResourceData, meta interface{}) erro
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/nodeGroups/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/nodeGroups/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -492,12 +520,13 @@ func resourceComputeNodeGroupRead(d *schema.ResourceData, meta interface{}) erro
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Headers:   headers,
+		Config:     config,
+		Method:     "GET",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Headers:    headers,
+		ApiVersion: ComputeNodeGroupApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputeNodeGroup %q", d.Id()))
@@ -652,7 +681,7 @@ func resourceComputeNodeGroupUpdate(d *schema.ResourceData, meta interface{}) er
 		obj["zone"] = zoneProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/nodeGroups/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/nodeGroups/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -707,14 +736,15 @@ func resourceComputeNodeGroupUpdate(d *schema.ResourceData, meta interface{}) er
 	// if updateMask is empty we are not updating anything so skip the post
 	if len(updateMask) > 0 {
 		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-			Config:    config,
-			Method:    "PATCH",
-			Project:   billingProject,
-			RawURL:    url,
-			UserAgent: userAgent,
-			Body:      obj,
-			Timeout:   d.Timeout(schema.TimeoutUpdate),
-			Headers:   headers,
+			Config:     config,
+			Method:     "PATCH",
+			Project:    billingProject,
+			RawURL:     url,
+			UserAgent:  userAgent,
+			Body:       obj,
+			Timeout:    d.Timeout(schema.TimeoutUpdate),
+			Headers:    headers,
+			ApiVersion: ComputeNodeGroupApiVersion,
 		})
 
 		if err != nil {
@@ -743,7 +773,7 @@ func resourceComputeNodeGroupUpdate(d *schema.ResourceData, meta interface{}) er
 			obj["nodeTemplate"] = nodeTemplateProp
 		}
 
-		url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/nodeGroups/{{name}}/setNodeTemplate")
+		url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/nodeGroups/{{name}}/setNodeTemplate")
 		if err != nil {
 			return err
 		}
@@ -756,14 +786,15 @@ func resourceComputeNodeGroupUpdate(d *schema.ResourceData, meta interface{}) er
 		}
 
 		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-			Config:    config,
-			Method:    "POST",
-			Project:   billingProject,
-			RawURL:    url,
-			UserAgent: userAgent,
-			Body:      obj,
-			Timeout:   d.Timeout(schema.TimeoutUpdate),
-			Headers:   headers,
+			Config:     config,
+			Method:     "POST",
+			Project:    billingProject,
+			RawURL:     url,
+			UserAgent:  userAgent,
+			Body:       obj,
+			Timeout:    d.Timeout(schema.TimeoutUpdate),
+			ApiVersion: ComputeNodeGroupApiVersion,
+			Headers:    headers,
 		})
 		if err != nil {
 			return fmt.Errorf("Error updating NodeGroup %q: %s", d.Id(), err)
@@ -805,7 +836,7 @@ func resourceComputeNodeGroupDelete(d *schema.ResourceData, meta interface{}) er
 		return fmt.Errorf("Error fetching project for NodeGroup: %s", err)
 	}
 	billingProject = project
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/nodeGroups/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/nodeGroups/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -821,14 +852,15 @@ func resourceComputeNodeGroupDelete(d *schema.ResourceData, meta interface{}) er
 
 	log.Printf("[DEBUG] Deleting NodeGroup %q", d.Id())
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "DELETE",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutDelete),
-		Headers:   headers,
+		Config:     config,
+		Method:     "DELETE",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutDelete),
+		Headers:    headers,
+		ApiVersion: ComputeNodeGroupApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "NodeGroup")
@@ -918,10 +950,48 @@ func flattenComputeNodeGroupMaintenanceWindow(v interface{}, d *schema.ResourceD
 	transformed := make(map[string]interface{})
 	transformed["start_time"] =
 		flattenComputeNodeGroupMaintenanceWindowStartTime(original["startTime"], d, config)
+	transformed["maintenance_duration"] =
+		flattenComputeNodeGroupMaintenanceWindowMaintenanceDuration(original["maintenanceDuration"], d, config)
 	return []interface{}{transformed}
 }
 func flattenComputeNodeGroupMaintenanceWindowStartTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
+}
+
+func flattenComputeNodeGroupMaintenanceWindowMaintenanceDuration(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["seconds"] =
+		flattenComputeNodeGroupMaintenanceWindowMaintenanceDurationSeconds(original["seconds"], d, config)
+	transformed["nanos"] =
+		flattenComputeNodeGroupMaintenanceWindowMaintenanceDurationNanos(original["nanos"], d, config)
+	return []interface{}{transformed}
+}
+func flattenComputeNodeGroupMaintenanceWindowMaintenanceDurationSeconds(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeNodeGroupMaintenanceWindowMaintenanceDurationNanos(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
 }
 
 func flattenComputeNodeGroupAutoscalingPolicy(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1021,6 +1091,10 @@ func flattenComputeNodeGroupMaintenanceInterval(v interface{}, d *schema.Resourc
 	return v
 }
 
+func flattenComputeNodeGroupStatus(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenComputeNodeGroupZone(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -1067,10 +1141,54 @@ func expandComputeNodeGroupMaintenanceWindow(v interface{}, d tpgresource.Terraf
 		transformed["startTime"] = transformedStartTime
 	}
 
+	transformedMaintenanceDuration, err := expandComputeNodeGroupMaintenanceWindowMaintenanceDuration(original["maintenance_duration"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMaintenanceDuration); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["maintenanceDuration"] = transformedMaintenanceDuration
+	}
+
 	return transformed, nil
 }
 
 func expandComputeNodeGroupMaintenanceWindowStartTime(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandComputeNodeGroupMaintenanceWindowMaintenanceDuration(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedSeconds, err := expandComputeNodeGroupMaintenanceWindowMaintenanceDurationSeconds(original["seconds"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSeconds); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["seconds"] = transformedSeconds
+	}
+
+	transformedNanos, err := expandComputeNodeGroupMaintenanceWindowMaintenanceDurationNanos(original["nanos"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedNanos); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["nanos"] = transformedNanos
+	}
+
+	return transformed, nil
+}
+
+func expandComputeNodeGroupMaintenanceWindowMaintenanceDurationSeconds(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandComputeNodeGroupMaintenanceWindowMaintenanceDurationNanos(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1227,6 +1345,9 @@ func ResourceComputeNodeGroupFlatten(d *schema.ResourceData, meta interface{}, r
 		return fmt.Errorf("Error reading NodeGroup: %s", err)
 	}
 	if err = d.Set("maintenance_interval", flattenComputeNodeGroupMaintenanceInterval(res["maintenanceInterval"], d, config)); err != nil {
+		return fmt.Errorf("Error reading NodeGroup: %s", err)
+	}
+	if err = d.Set("status", flattenComputeNodeGroupStatus(res["status"], d, config)); err != nil {
 		return fmt.Errorf("Error reading NodeGroup: %s", err)
 	}
 	if err = d.Set("zone", flattenComputeNodeGroupZone(res["zone"], d, config)); err != nil {

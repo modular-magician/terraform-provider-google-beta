@@ -32,6 +32,7 @@ import (
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/cloudrun"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/networksecurity"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
@@ -106,6 +107,125 @@ resource "google_compute_health_check" "default" {
     port         = 80
     request_path = "/"
   }
+}
+`, context)
+}
+
+func TestAccComputeBackendService_backendServiceMetadatasExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"backend_service_name": "tf-test-backend-service-metadatas" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"backend_service_name": "tf-test-backend-service-metadatas" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"backend_service_name": "tf-test-backend-service-metadatas" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeBackendServiceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeBackendService_backendServiceMetadatasExample(context),
+			},
+			{
+				ResourceName:            "google_compute_backend_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_id", "iap.0.oauth2_client_id_wo", "iap.0.oauth2_client_id_wo_version", "iap.0.oauth2_client_secret", "iap.0.oauth2_client_secret_wo", "iap.0.oauth2_client_secret_wo_version", "params", "security_settings.0.aws_v4_authentication.0.access_key"},
+			},
+			{
+				ResourceName:       "google_compute_backend_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeBackendService_backendServiceMetadatasUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_backend_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_backend_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_id", "iap.0.oauth2_client_id_wo", "iap.0.oauth2_client_id_wo_version", "iap.0.oauth2_client_secret", "iap.0.oauth2_client_secret_wo", "iap.0.oauth2_client_secret_wo_version", "params", "security_settings.0.aws_v4_authentication.0.access_key"},
+			},
+			{
+				ResourceName:       "google_compute_backend_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeBackendService_backendServiceMetadatasUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_backend_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_backend_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_id", "iap.0.oauth2_client_id_wo", "iap.0.oauth2_client_id_wo_version", "iap.0.oauth2_client_secret", "iap.0.oauth2_client_secret_wo", "iap.0.oauth2_client_secret_wo_version", "params", "security_settings.0.aws_v4_authentication.0.access_key"},
+			},
+			{
+				ResourceName:       "google_compute_backend_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeBackendService_backendServiceMetadatasExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_backend_service" "default" {
+  name                  = "%{backend_service_name}"
+  load_balancing_scheme = "INTERNAL_SELF_MANAGED"
+  metadatas = {
+    env  = "dev"
+    team = "platform"
+  }
+}
+`, context)
+}
+
+func testAccComputeBackendService_backendServiceMetadatasUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_backend_service" "default" {
+  name                  = "%{backend_service_name}"
+  load_balancing_scheme = "INTERNAL_SELF_MANAGED"
+  metadatas = {
+    env   = "prod"
+    owner = "mesh"
+  }
+}
+`, context)
+}
+
+func testAccComputeBackendService_backendServiceMetadatasUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_backend_service" "default" {
+  name                  = "%{backend_service_name}"
+  load_balancing_scheme = "INTERNAL_SELF_MANAGED"
 }
 `, context)
 }
@@ -1352,6 +1472,1298 @@ resource "google_network_security_backend_authentication_config" "default" {
   provider         = google-beta
   name             = "%{authentication_name}"
   well_known_roots = "PUBLIC_ROOTS"
+}
+`, context)
+}
+
+func TestAccComputeBackendService_backendServiceConnectionTrackingPolicyExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"backend_service_name":                         "tf-test-backend-service" + randomSuffix,
+		"connection_persistence_on_unhealthy_backends": "NEVER_PERSIST",
+		"tracking_mode":                                "PER_CONNECTION",
+		"random_suffix":                                randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"backend_service_name":                         "tf-test-backend-service" + randomSuffix,
+		"connection_persistence_on_unhealthy_backends": "ALWAYS_PERSIST",
+		"tracking_mode":                                nil,
+		"random_suffix":                                randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"backend_service_name":                         "tf-test-backend-service" + randomSuffix,
+		"connection_persistence_on_unhealthy_backends": nil,
+		"tracking_mode":                                "PER_CONNECTION",
+		"random_suffix":                                randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"backend_service_name": "tf-test-backend-service" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeBackendServiceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeBackendService_backendServiceConnectionTrackingPolicyExample(context),
+			},
+			{
+				ResourceName:            "google_compute_backend_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_id", "iap.0.oauth2_client_id_wo", "iap.0.oauth2_client_id_wo_version", "iap.0.oauth2_client_secret", "iap.0.oauth2_client_secret_wo", "iap.0.oauth2_client_secret_wo_version", "params", "security_settings.0.aws_v4_authentication.0.access_key"},
+			},
+			{
+				ResourceName:       "google_compute_backend_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeBackendService_backendServiceConnectionTrackingPolicyExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_backend_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_backend_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_id", "iap.0.oauth2_client_id_wo", "iap.0.oauth2_client_id_wo_version", "iap.0.oauth2_client_secret", "iap.0.oauth2_client_secret_wo", "iap.0.oauth2_client_secret_wo_version", "params", "security_settings.0.aws_v4_authentication.0.access_key"},
+			},
+			{
+				ResourceName:       "google_compute_backend_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeBackendService_backendServiceConnectionTrackingPolicyExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_backend_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_backend_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_id", "iap.0.oauth2_client_id_wo", "iap.0.oauth2_client_id_wo_version", "iap.0.oauth2_client_secret", "iap.0.oauth2_client_secret_wo", "iap.0.oauth2_client_secret_wo_version", "params", "security_settings.0.aws_v4_authentication.0.access_key"},
+			},
+			{
+				ResourceName:       "google_compute_backend_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeBackendService_backendServiceConnectionTrackingPolicyUnsetExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_backend_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_backend_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_id", "iap.0.oauth2_client_id_wo", "iap.0.oauth2_client_id_wo_version", "iap.0.oauth2_client_secret", "iap.0.oauth2_client_secret_wo", "iap.0.oauth2_client_secret_wo_version", "params", "security_settings.0.aws_v4_authentication.0.access_key"},
+			},
+			{
+				ResourceName:       "google_compute_backend_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeBackendService_backendServiceConnectionTrackingPolicyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_backend_service" "default" {
+  name                  = "%{backend_service_name}"
+  load_balancing_scheme = "EXTERNAL_PASSTHROUGH"
+  protocol              = "UNSPECIFIED"
+
+  connection_tracking_policy {
+    connection_persistence_on_unhealthy_backends = "%{connection_persistence_on_unhealthy_backends}"
+    tracking_mode                                = "%{tracking_mode}"
+  }
+}
+`, context)
+}
+
+func testAccComputeBackendService_backendServiceConnectionTrackingPolicyUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_backend_service" "default" {
+  name                  = "%{backend_service_name}"
+  load_balancing_scheme = "EXTERNAL_PASSTHROUGH"
+  protocol              = "UNSPECIFIED"
+}
+`, context)
+}
+
+func TestAccComputeBackendService_backendServiceCustomMetricsUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"backend_service_name": "tf-test-backend-service" + randomSuffix,
+		"health_check_name":    "tf-test-health-check" + randomSuffix,
+		"neg_name":             "tf-test-network-endpoint" + randomSuffix,
+		"network_name":         "tf-test-network" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"backend_service_name": "tf-test-backend-service" + randomSuffix,
+		"health_check_name":    "tf-test-health-check" + randomSuffix,
+		"neg_name":             "tf-test-network-endpoint" + randomSuffix,
+		"network_name":         "tf-test-network" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeBackendServiceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeBackendService_backendServiceCustomMetricsUpdateStartExample(context),
+			},
+			{
+				ResourceName:            "google_compute_backend_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_id", "iap.0.oauth2_client_id_wo", "iap.0.oauth2_client_id_wo_version", "iap.0.oauth2_client_secret", "iap.0.oauth2_client_secret_wo", "iap.0.oauth2_client_secret_wo_version", "params", "security_settings.0.aws_v4_authentication.0.access_key"},
+			},
+			{
+				ResourceName:       "google_compute_backend_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeBackendService_backendServiceCustomMetricsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_backend_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_backend_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_id", "iap.0.oauth2_client_id_wo", "iap.0.oauth2_client_id_wo_version", "iap.0.oauth2_client_secret", "iap.0.oauth2_client_secret_wo", "iap.0.oauth2_client_secret_wo_version", "params", "security_settings.0.aws_v4_authentication.0.access_key"},
+			},
+			{
+				ResourceName:       "google_compute_backend_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeBackendService_backendServiceCustomMetricsUpdateStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+// Zonal NEG with GCE_VM_IP_PORT
+resource "google_compute_network_endpoint_group" "default" {
+  name                  = "%{neg_name}"
+  network               = google_compute_network.default.id
+  default_port          = "90"
+  zone                  = "us-central1-a"
+  network_endpoint_type = "GCE_VM_IP_PORT"
+}
+
+resource "google_compute_backend_service" "default" {
+  name          = "%{backend_service_name}"
+  health_checks = [google_compute_health_check.default.id]
+
+  # WEIGHTED_ROUND_ROBIN and CUSTOM_METRICS require EXTERNAL_MANAGED.
+  load_balancing_scheme = "EXTERNAL_MANAGED"
+  locality_lb_policy    = "WEIGHTED_ROUND_ROBIN"
+  custom_metrics {
+    name = "orca.application_utilization"
+    # At least one metric should be not dry_run.
+    dry_run = false
+  }
+  backend {
+    group          = google_compute_network_endpoint_group.default.id
+    balancing_mode = "CUSTOM_METRICS"
+    custom_metrics {
+      name            = "orca.cpu_utilization"
+      max_utilization = 0.9
+      dry_run         = true
+    }
+    custom_metrics {
+      name            = "orca.named_metrics.foo"
+      max_utilization = 0.9
+      # At least one metric should be not dry_run.
+      dry_run = false
+    }
+  }
+}
+
+resource "google_compute_health_check" "default" {
+  name               = "%{health_check_name}"
+  timeout_sec        = 1
+  check_interval_sec = 1
+
+  tcp_health_check {
+    port = "80"
+  }
+}
+`, context)
+}
+
+func testAccComputeBackendService_backendServiceCustomMetricsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+// Zonal NEG with GCE_VM_IP_PORT
+resource "google_compute_network_endpoint_group" "default" {
+  name                  = "%{neg_name}"
+  network               = google_compute_network.default.id
+  default_port          = "90"
+  zone                  = "us-central1-a"
+  network_endpoint_type = "GCE_VM_IP_PORT"
+}
+
+resource "google_compute_backend_service" "default" {
+  name          = "%{backend_service_name}"
+  health_checks = [google_compute_health_check.default.id]
+
+  # WEIGHTED_ROUND_ROBIN and CUSTOM_METRICS require EXTERNAL_MANAGED.
+  load_balancing_scheme = "EXTERNAL_MANAGED"
+  locality_lb_policy    = "WEIGHTED_ROUND_ROBIN"
+  custom_metrics {
+    name = "orca.application_utilization"
+    # Change dry_run from false to true.
+    dry_run = true
+  }
+  custom_metrics {
+    # Add new metric.
+    name    = "orca.named_metrics.zebra"
+    dry_run = false
+  }
+  backend {
+    group          = google_compute_network_endpoint_group.default.id
+    balancing_mode = "CUSTOM_METRICS"
+    custom_metrics {
+      name = "orca.named_metrics.foo"
+      # Remove max_utilization.
+      dry_run = false
+    }
+  }
+}
+
+resource "google_compute_health_check" "default" {
+  name               = "%{health_check_name}"
+  timeout_sec        = 1
+  check_interval_sec = 1
+
+  tcp_health_check {
+    port = "80"
+  }
+}
+`, context)
+}
+
+func TestAccComputeBackendService_backendServiceMaxDurationExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"backend_service_name": "tf-test-backend-service" + randomSuffix,
+		"health_check_name":    "tf-test-health-check" + randomSuffix,
+		"nanos":                10000,
+		"seconds":              2000,
+		"random_suffix":        randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"backend_service_name": "tf-test-backend-service" + randomSuffix,
+		"health_check_name":    "tf-test-health-check" + randomSuffix,
+		"nanos":                20000,
+		"seconds":              5000,
+		"random_suffix":        randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeBackendServiceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeBackendService_backendServiceMaxDurationExample(context),
+			},
+			{
+				ResourceName:            "google_compute_backend_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_id", "iap.0.oauth2_client_id_wo", "iap.0.oauth2_client_id_wo_version", "iap.0.oauth2_client_secret", "iap.0.oauth2_client_secret_wo", "iap.0.oauth2_client_secret_wo_version", "params", "security_settings.0.aws_v4_authentication.0.access_key"},
+			},
+			{
+				ResourceName:       "google_compute_backend_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeBackendService_backendServiceMaxDurationExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_backend_service.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_backend_service.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_id", "iap.0.oauth2_client_id_wo", "iap.0.oauth2_client_id_wo_version", "iap.0.oauth2_client_secret", "iap.0.oauth2_client_secret_wo", "iap.0.oauth2_client_secret_wo_version", "params", "security_settings.0.aws_v4_authentication.0.access_key"},
+			},
+			{
+				ResourceName:       "google_compute_backend_service.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeBackendService_backendServiceMaxDurationExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_backend_service" "default" {
+  name                  = "%{backend_service_name}"
+  health_checks         = [google_compute_health_check.health_check.id]
+  load_balancing_scheme = "INTERNAL_SELF_MANAGED"
+  max_stream_duration {
+    seconds = "%{seconds}"
+    nanos   = %{nanos}
+  }
+}
+
+resource "google_compute_health_check" "health_check" {
+  name = "%{health_check_name}"
+  tcp_health_check {
+    port = 22
+  }
+}
+`, context)
+}
+
+func TestAccComputeBackendService_backendServiceRegionNegBackendExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"backend_name":   "tf-test-backend" + randomSuffix,
+		"cloud_run_name": "tf-test-cr" + randomSuffix,
+		"neg_name":       "tf-test-neg" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckComputeBackendServiceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeBackendService_backendServiceRegionNegBackendExample(context),
+			},
+			{
+				ResourceName:            "google_compute_backend_service.backend",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_id", "iap.0.oauth2_client_id_wo", "iap.0.oauth2_client_id_wo_version", "iap.0.oauth2_client_secret", "iap.0.oauth2_client_secret_wo", "iap.0.oauth2_client_secret_wo_version", "params", "security_settings.0.aws_v4_authentication.0.access_key"},
+			},
+			{
+				ResourceName:       "google_compute_backend_service.backend",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeBackendService_backendServiceRegionNegBackendExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_backend_service" "backend" {
+  provider                        = google-beta
+  name                            = "%{backend_name}"
+  enable_cdn                      = true
+  connection_draining_timeout_sec = 10
+
+  backend {
+    group = google_compute_region_network_endpoint_group.cloudrun_neg.id
+  }
+}
+
+resource "google_compute_region_network_endpoint_group" "cloudrun_neg" {
+  provider              = google-beta
+  name                  = "%{neg_name}"
+  network_endpoint_type = "SERVERLESS"
+  region                = "us-central1"
+  cloud_run {
+    service = google_cloud_run_service.cloudrun_neg.name
+  }
+}
+
+resource "google_cloud_run_service" "cloudrun_neg" {
+  provider = google-beta
+  name     = "%{cloud_run_name}"
+  location = "us-central1"
+
+  template {
+    spec {
+      containers {
+        image = "gcr.io/cloudrun/hello"
+      }
+    }
+  }
+
+  traffic {
+    percent         = 100
+    latest_revision = true
+  }
+}
+`, context)
+}
+
+func TestAccComputeBackendService_backendServiceUpdateIapEnabledExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"iap_enabled":   true,
+		"service_name":  "tf-test-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"iap_enabled":   false,
+		"service_name":  "tf-test-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeBackendServiceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeBackendService_backendServiceUpdateIapEnabledExample(context),
+			},
+			{
+				ResourceName:            "google_compute_backend_service.lipsum",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_id", "iap.0.oauth2_client_id_wo", "iap.0.oauth2_client_id_wo_version", "iap.0.oauth2_client_secret", "iap.0.oauth2_client_secret_wo", "iap.0.oauth2_client_secret_wo_version", "params", "security_settings.0.aws_v4_authentication.0.access_key"},
+			},
+			{
+				ResourceName:       "google_compute_backend_service.lipsum",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeBackendService_backendServiceUpdateIapEnabledExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_backend_service.lipsum", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_backend_service.lipsum",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_id", "iap.0.oauth2_client_id_wo", "iap.0.oauth2_client_id_wo_version", "iap.0.oauth2_client_secret", "iap.0.oauth2_client_secret_wo", "iap.0.oauth2_client_secret_wo_version", "params", "security_settings.0.aws_v4_authentication.0.access_key"},
+			},
+			{
+				ResourceName:       "google_compute_backend_service.lipsum",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeBackendService_backendServiceUpdateIapEnabledExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_backend_service" "lipsum" {
+  name        = "%{service_name}"
+  description = "Hello World 1234"
+  port_name   = "http"
+  protocol    = "HTTP"
+  timeout_sec = 10
+
+  iap {
+    enabled = %{iap_enabled}
+  }
+}
+`, context)
+}
+
+func TestAccComputeBackendService_backendServiceAffinityCookieTtlSecExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"check_name":    "tf-test-" + acctest.RandString(t, 10),
+		"service_name":  "tf-test-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeBackendServiceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeBackendService_backendServiceAffinityCookieTtlSecExample(context),
+			},
+			{
+				ResourceName:            "google_compute_backend_service.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_id", "iap.0.oauth2_client_id_wo", "iap.0.oauth2_client_id_wo_version", "iap.0.oauth2_client_secret", "iap.0.oauth2_client_secret_wo", "iap.0.oauth2_client_secret_wo_version", "params", "security_settings.0.aws_v4_authentication.0.access_key"},
+			},
+			{
+				ResourceName:       "google_compute_backend_service.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeBackendService_backendServiceAffinityCookieTtlSecExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_backend_service" "foobar" {
+  name                    = "%{service_name}"
+  description             = "description"
+  health_checks           = [google_compute_http_health_check.zero.self_link]
+  session_affinity        = "GENERATED_COOKIE"
+  affinity_cookie_ttl_sec = 300
+}
+
+resource "google_compute_http_health_check" "zero" {
+  name               = "%{check_name}"
+  request_path       = "/"
+  check_interval_sec = 1
+  timeout_sec        = 1
+}
+`, context)
+}
+
+func TestAccComputeBackendService_backendServicePreferenceExternalManagedExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"hc_name":       "tf-test-health-check-tf-test-em-" + randomSuffix,
+		"igm_name":      "tf-test-foobar-instance-group-manager-tf-test-em-" + randomSuffix,
+		"it_name":       "tf-test-foobar-instance-template-tf-test-em-" + randomSuffix,
+		"preference":    "DEFAULT",
+		"service_name":  "tf-test-lipsum-backend-service-tf-test-em-" + randomSuffix,
+		"timeout_sec":   10,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"hc_name":       "tf-test-health-check-tf-test-em-" + randomSuffix,
+		"igm_name":      "tf-test-foobar-instance-group-manager-tf-test-em-" + randomSuffix,
+		"it_name":       "tf-test-foobar-instance-template-tf-test-em-" + randomSuffix,
+		"preference":    "PREFERRED",
+		"service_name":  "tf-test-lipsum-backend-service-tf-test-em-" + randomSuffix,
+		"timeout_sec":   20,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeBackendServiceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeBackendService_backendServicePreferenceExternalManagedExample(context),
+			},
+			{
+				ResourceName:            "google_compute_backend_service.lipsum",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_id", "iap.0.oauth2_client_id_wo", "iap.0.oauth2_client_id_wo_version", "iap.0.oauth2_client_secret", "iap.0.oauth2_client_secret_wo", "iap.0.oauth2_client_secret_wo_version", "params", "security_settings.0.aws_v4_authentication.0.access_key"},
+			},
+			{
+				ResourceName:       "google_compute_backend_service.lipsum",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeBackendService_backendServicePreferenceExternalManagedExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_backend_service.lipsum", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_backend_service.lipsum",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_id", "iap.0.oauth2_client_id_wo", "iap.0.oauth2_client_id_wo_version", "iap.0.oauth2_client_secret", "iap.0.oauth2_client_secret_wo", "iap.0.oauth2_client_secret_wo_version", "params", "security_settings.0.aws_v4_authentication.0.access_key"},
+			},
+			{
+				ResourceName:       "google_compute_backend_service.lipsum",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeBackendService_backendServicePreferenceExternalManagedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_image" "my_image" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+resource "google_compute_backend_service" "lipsum" {
+  name                  = "%{service_name}"
+  description           = "Hello World 1234"
+  protocol              = "TCP"
+  timeout_sec           = %{timeout_sec}
+  load_balancing_scheme = "EXTERNAL_MANAGED"
+
+  backend {
+    group      = google_compute_instance_group_manager.foobar.instance_group
+    preference = "%{preference}"
+  }
+
+  health_checks = [google_compute_health_check.health_check.self_link]
+}
+
+resource "google_compute_instance_group_manager" "foobar" {
+  name = "%{igm_name}"
+  version {
+    instance_template = google_compute_instance_template.foobar.self_link
+    name              = "primary"
+  }
+  base_instance_name = "tf-test-foobar"
+  zone               = "us-central1-f"
+  target_size        = 1
+}
+
+resource "google_compute_instance_template" "foobar" {
+  name         = "%{it_name}"
+  machine_type = "e2-medium"
+
+  network_interface {
+    network = "default"
+  }
+
+  disk {
+    source_image = data.google_compute_image.my_image.self_link
+    auto_delete  = true
+    boot         = true
+  }
+}
+
+resource "google_compute_health_check" "health_check" {
+  name = "%{hc_name}"
+  http_health_check {
+    port = 80
+  }
+}
+`, context)
+}
+
+func TestAccComputeBackendService_backendServicePreferenceInternalManagedExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"hc_name":       "tf-test-health-check-tf-test-im-" + randomSuffix,
+		"igm_name":      "tf-test-foobar-instance-group-manager-tf-test-im-" + randomSuffix,
+		"it_name":       "tf-test-foobar-instance-template-tf-test-im-" + randomSuffix,
+		"preference":    "DEFAULT",
+		"service_name":  "tf-test-lipsum-backend-service-tf-test-im-" + randomSuffix,
+		"timeout_sec":   10,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"hc_name":       "tf-test-health-check-tf-test-im-" + randomSuffix,
+		"igm_name":      "tf-test-foobar-instance-group-manager-tf-test-im-" + randomSuffix,
+		"it_name":       "tf-test-foobar-instance-template-tf-test-im-" + randomSuffix,
+		"preference":    "PREFERRED",
+		"service_name":  "tf-test-lipsum-backend-service-tf-test-im-" + randomSuffix,
+		"timeout_sec":   20,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeBackendServiceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeBackendService_backendServicePreferenceInternalManagedExample(context),
+			},
+			{
+				ResourceName:            "google_compute_backend_service.lipsum",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_id", "iap.0.oauth2_client_id_wo", "iap.0.oauth2_client_id_wo_version", "iap.0.oauth2_client_secret", "iap.0.oauth2_client_secret_wo", "iap.0.oauth2_client_secret_wo_version", "params", "security_settings.0.aws_v4_authentication.0.access_key"},
+			},
+			{
+				ResourceName:       "google_compute_backend_service.lipsum",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeBackendService_backendServicePreferenceInternalManagedExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_backend_service.lipsum", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_backend_service.lipsum",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_id", "iap.0.oauth2_client_id_wo", "iap.0.oauth2_client_id_wo_version", "iap.0.oauth2_client_secret", "iap.0.oauth2_client_secret_wo", "iap.0.oauth2_client_secret_wo_version", "params", "security_settings.0.aws_v4_authentication.0.access_key"},
+			},
+			{
+				ResourceName:       "google_compute_backend_service.lipsum",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeBackendService_backendServicePreferenceInternalManagedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_image" "my_image" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+resource "google_compute_backend_service" "lipsum" {
+  name                  = "%{service_name}"
+  description           = "Hello World 1234"
+  protocol              = "TCP"
+  timeout_sec           = %{timeout_sec}
+  load_balancing_scheme = "INTERNAL_MANAGED"
+
+  backend {
+    group      = google_compute_instance_group_manager.foobar.instance_group
+    preference = "%{preference}"
+  }
+
+  health_checks = [google_compute_health_check.health_check.self_link]
+}
+
+resource "google_compute_instance_group_manager" "foobar" {
+  name = "%{igm_name}"
+  version {
+    instance_template = google_compute_instance_template.foobar.self_link
+    name              = "primary"
+  }
+  base_instance_name = "tf-test-foobar"
+  zone               = "us-central1-f"
+  target_size        = 1
+}
+
+resource "google_compute_instance_template" "foobar" {
+  name         = "%{it_name}"
+  machine_type = "e2-medium"
+
+  network_interface {
+    network = "default"
+  }
+
+  disk {
+    source_image = data.google_compute_image.my_image.self_link
+    auto_delete  = true
+    boot         = true
+  }
+}
+
+resource "google_compute_health_check" "health_check" {
+  name = "%{hc_name}"
+  http_health_check {
+    port = 80
+  }
+}
+`, context)
+}
+
+func TestAccComputeBackendService_backendServicePreferenceInternalSelfManagedExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"hc_name":       "tf-test-health-check-tf-test-ism-" + randomSuffix,
+		"igm_name":      "tf-test-foobar-instance-group-manager-tf-test-ism-" + randomSuffix,
+		"it_name":       "tf-test-foobar-instance-template-tf-test-ism-" + randomSuffix,
+		"preference":    "DEFAULT",
+		"service_name":  "tf-test-lipsum-backend-service-tf-test-ism-" + randomSuffix,
+		"timeout_sec":   10,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"hc_name":       "tf-test-health-check-tf-test-ism-" + randomSuffix,
+		"igm_name":      "tf-test-foobar-instance-group-manager-tf-test-ism-" + randomSuffix,
+		"it_name":       "tf-test-foobar-instance-template-tf-test-ism-" + randomSuffix,
+		"preference":    "PREFERRED",
+		"service_name":  "tf-test-lipsum-backend-service-tf-test-ism-" + randomSuffix,
+		"timeout_sec":   20,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeBackendServiceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeBackendService_backendServicePreferenceInternalSelfManagedExample(context),
+			},
+			{
+				ResourceName:            "google_compute_backend_service.lipsum",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_id", "iap.0.oauth2_client_id_wo", "iap.0.oauth2_client_id_wo_version", "iap.0.oauth2_client_secret", "iap.0.oauth2_client_secret_wo", "iap.0.oauth2_client_secret_wo_version", "params", "security_settings.0.aws_v4_authentication.0.access_key"},
+			},
+			{
+				ResourceName:       "google_compute_backend_service.lipsum",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeBackendService_backendServicePreferenceInternalSelfManagedExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_backend_service.lipsum", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_backend_service.lipsum",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_id", "iap.0.oauth2_client_id_wo", "iap.0.oauth2_client_id_wo_version", "iap.0.oauth2_client_secret", "iap.0.oauth2_client_secret_wo", "iap.0.oauth2_client_secret_wo_version", "params", "security_settings.0.aws_v4_authentication.0.access_key"},
+			},
+			{
+				ResourceName:       "google_compute_backend_service.lipsum",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeBackendService_backendServicePreferenceInternalSelfManagedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_image" "my_image" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+resource "google_compute_backend_service" "lipsum" {
+  name                  = "%{service_name}"
+  description           = "Hello World 1234"
+  protocol              = "TCP"
+  timeout_sec           = %{timeout_sec}
+  load_balancing_scheme = "INTERNAL_SELF_MANAGED"
+
+  backend {
+    group      = google_compute_instance_group_manager.foobar.instance_group
+    preference = "%{preference}"
+  }
+
+  health_checks = [google_compute_health_check.health_check.self_link]
+}
+
+resource "google_compute_instance_group_manager" "foobar" {
+  name = "%{igm_name}"
+  version {
+    instance_template = google_compute_instance_template.foobar.self_link
+    name              = "primary"
+  }
+  base_instance_name = "tf-test-foobar"
+  zone               = "us-central1-f"
+  target_size        = 1
+}
+
+resource "google_compute_instance_template" "foobar" {
+  name         = "%{it_name}"
+  machine_type = "e2-medium"
+
+  network_interface {
+    network = "default"
+  }
+
+  disk {
+    source_image = data.google_compute_image.my_image.self_link
+    auto_delete  = true
+    boot         = true
+  }
+}
+
+resource "google_compute_health_check" "health_check" {
+  name = "%{hc_name}"
+  http_health_check {
+    port = 80
+  }
+}
+`, context)
+}
+
+func TestAccComputeBackendService_backendServiceCdnEnabledExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"check_name":    "tf-test-" + acctest.RandString(t, 10),
+		"service_name":  "tf-test-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeBackendServiceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeBackendService_backendServiceCdnEnabledExample(context),
+			},
+			{
+				ResourceName:            "google_compute_backend_service.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_id", "iap.0.oauth2_client_id_wo", "iap.0.oauth2_client_id_wo_version", "iap.0.oauth2_client_secret", "iap.0.oauth2_client_secret_wo", "iap.0.oauth2_client_secret_wo_version", "params", "security_settings.0.aws_v4_authentication.0.access_key"},
+			},
+			{
+				ResourceName:       "google_compute_backend_service.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeBackendService_backendServiceCdnEnabledExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_backend_service" "foobar" {
+  name          = "%{service_name}"
+  health_checks = [google_compute_http_health_check.zero.self_link]
+  enable_cdn    = true
+}
+
+resource "google_compute_http_health_check" "zero" {
+  name               = "%{check_name}"
+  request_path       = "/"
+  check_interval_sec = 1
+  timeout_sec        = 1
+}
+`, context)
+}
+
+func TestAccComputeBackendService_backendServiceClientTlsPolicyExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"backend_service_name": "tf-test-backend-service-" + randomSuffix,
+		"policy_name":          "tf-test-client-tls-policy-" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"backend_service_name": "tf-test-backend-service-" + randomSuffix,
+		"policy2_name":         "tf-test-client-tls-policy-the-second-" + randomSuffix,
+		"policy_name":          "tf-test-client-tls-policy-" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeBackendServiceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeBackendService_backendServiceClientTlsPolicyStartExample(context),
+			},
+			{
+				ResourceName:            "google_compute_backend_service.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_id", "iap.0.oauth2_client_id_wo", "iap.0.oauth2_client_id_wo_version", "iap.0.oauth2_client_secret", "iap.0.oauth2_client_secret_wo", "iap.0.oauth2_client_secret_wo_version", "params", "security_settings.0.aws_v4_authentication.0.access_key"},
+			},
+			{
+				ResourceName:       "google_compute_backend_service.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeBackendService_backendServiceClientTlsPolicyExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_backend_service.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_backend_service.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_id", "iap.0.oauth2_client_id_wo", "iap.0.oauth2_client_id_wo_version", "iap.0.oauth2_client_secret", "iap.0.oauth2_client_secret_wo", "iap.0.oauth2_client_secret_wo_version", "params", "security_settings.0.aws_v4_authentication.0.access_key"},
+			},
+			{
+				ResourceName:       "google_compute_backend_service.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeBackendService_backendServiceClientTlsPolicyStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_backend_service" "foobar" {
+  name                  = "%{backend_service_name}"
+  load_balancing_scheme = "INTERNAL_SELF_MANAGED"
+  security_settings {
+    client_tls_policy = "//networksecurity.googleapis.com/${google_network_security_client_tls_policy.foobar.id}"
+    subject_alt_names = ["test-ca"]
+  }
+}
+
+resource "google_network_security_client_tls_policy" "foobar" {
+  name = "%{policy_name}"
+  labels = {
+    foo = "bar"
+  }
+  description = "example description"
+  sni         = "secure.example.com"
+  client_certificate {
+    certificate_provider_instance {
+      plugin_instance = "google_cloud_private_spiffe"
+    }
+  }
+  server_validation_ca {
+    certificate_provider_instance {
+      plugin_instance = "google_cloud_private_spiffe"
+    }
+  }
+}
+`, context)
+}
+
+func testAccComputeBackendService_backendServiceClientTlsPolicyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_backend_service" "foobar" {
+  name                  = "%{backend_service_name}"
+  load_balancing_scheme = "INTERNAL_SELF_MANAGED"
+  security_settings {
+    client_tls_policy = "//networksecurity.googleapis.com/${google_network_security_client_tls_policy.foobar2.id}"
+    subject_alt_names = ["test-ca", "test-ca-2"]
+  }
+}
+
+resource "google_network_security_client_tls_policy" "foobar" {
+  name = "%{policy_name}"
+  labels = {
+    foo = "bar"
+  }
+  description = "example description"
+  sni         = "secure.example.com"
+  client_certificate {
+    certificate_provider_instance {
+      plugin_instance = "google_cloud_private_spiffe"
+    }
+  }
+  server_validation_ca {
+    certificate_provider_instance {
+      plugin_instance = "google_cloud_private_spiffe"
+    }
+  }
+}
+
+resource "google_network_security_client_tls_policy" "foobar2" {
+  name = "%{policy2_name}"
+  labels = {
+    foo = "bar"
+  }
+  description = "example description of the second policy"
+  sni         = "secure.example2.com"
+  client_certificate {
+    certificate_provider_instance {
+      plugin_instance = "google_cloud_private_spiffe"
+    }
+  }
+  server_validation_ca {
+    certificate_provider_instance {
+      plugin_instance = "google_cloud_private_spiffe"
+    }
+  }
+}
+`, context)
+}
+
+func TestAccComputeBackendService_backendServiceConnectionDrainingExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"check_name":    "tf-test-" + acctest.RandString(t, 10),
+		"service_name":  "tf-test-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeBackendServiceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeBackendService_backendServiceConnectionDrainingExample(context),
+			},
+			{
+				ResourceName:            "google_compute_backend_service.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_id", "iap.0.oauth2_client_id_wo", "iap.0.oauth2_client_id_wo_version", "iap.0.oauth2_client_secret", "iap.0.oauth2_client_secret_wo", "iap.0.oauth2_client_secret_wo_version", "params", "security_settings.0.aws_v4_authentication.0.access_key"},
+			},
+			{
+				ResourceName:       "google_compute_backend_service.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeBackendService_backendServiceConnectionDrainingExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_backend_service" "foobar" {
+  name                            = "%{service_name}"
+  health_checks                   = [google_compute_http_health_check.zero.self_link]
+  connection_draining_timeout_sec = 10
+}
+
+resource "google_compute_http_health_check" "zero" {
+  name               = "%{check_name}"
+  request_path       = "/"
+  check_interval_sec = 1
+  timeout_sec        = 1
+}
+`, context)
+}
+
+func TestAccComputeBackendService_backendServiceHttpsHealthCheckExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"check_name":    "tf-test-" + acctest.RandString(t, 10),
+		"service_name":  "tf-test-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeBackendServiceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeBackendService_backendServiceHttpsHealthCheckExample(context),
+			},
+			{
+				ResourceName:            "google_compute_backend_service.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"iap.0.oauth2_client_id", "iap.0.oauth2_client_id_wo", "iap.0.oauth2_client_id_wo_version", "iap.0.oauth2_client_secret", "iap.0.oauth2_client_secret_wo", "iap.0.oauth2_client_secret_wo_version", "params", "security_settings.0.aws_v4_authentication.0.access_key"},
+			},
+			{
+				ResourceName:       "google_compute_backend_service.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeBackendService_backendServiceHttpsHealthCheckExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_backend_service" "foobar" {
+  name          = "%{service_name}"
+  health_checks = [google_compute_https_health_check.zero.self_link]
+  protocol      = "HTTPS"
+}
+
+resource "google_compute_https_health_check" "zero" {
+  name               = "%{check_name}"
+  request_path       = "/"
+  check_interval_sec = 1
+  timeout_sec        = 1
 }
 `, context)
 }
