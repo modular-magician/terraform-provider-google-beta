@@ -31,6 +31,8 @@ fields:
     - api_field: questionType
     - field: revision
       provider_only: true
+    - api_field: satisfiesPzi
+    - api_field: satisfiesPzs
     - api_field: tags
     - api_field: tuningMetadata.datasetValidationWarnings
     - api_field: tuningMetadata.totalValidLabelCount

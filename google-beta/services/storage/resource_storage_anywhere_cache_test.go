@@ -35,9 +35,7 @@ func TestAccStorageAnywhereCache_update(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
-		ExternalProviders: map[string]resource.ExternalProvider{
-			"time": {},
-		},
+		CheckDestroy:             testAccCheckStorageAnywhereCacheDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccStorageAnywhereCache_full(context),
@@ -46,7 +44,7 @@ func TestAccStorageAnywhereCache_update(t *testing.T) {
 				ResourceName:            "google_storage_anywhere_cache.cache",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"bucket", "update_time"},
+				ImportStateVerifyIgnore: []string{"update_time"},
 			},
 			{
 				Config: testAccStorageAnywhereCache_update(context),
@@ -63,7 +61,7 @@ func TestAccStorageAnywhereCache_update(t *testing.T) {
 				ResourceName:            "google_storage_anywhere_cache.cache",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"bucket", "update_time"},
+				ImportStateVerifyIgnore: []string{"update_time"},
 			},
 		},
 	})
@@ -79,7 +77,7 @@ resource "google_storage_bucket" "bucket" {
 
 resource "google_storage_anywhere_cache" "cache" {
   bucket          = google_storage_bucket.bucket.name
-  zone            = "us-central1-f"
+  zone            = "us-east1-b"
   ttl             = "3601s"
   ingest_on_write = false
 }
@@ -96,7 +94,7 @@ resource "google_storage_bucket" "bucket" {
 
 resource "google_storage_anywhere_cache" "cache" {
   bucket           = google_storage_bucket.bucket.name
-  zone             = "us-central1-f"
+  zone             = "us-east1-b"
   admission_policy = "admit-on-second-miss"
   ttl              = "3620s"
   ingest_on_write  = true
