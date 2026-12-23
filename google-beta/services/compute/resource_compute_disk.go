@@ -397,6 +397,8 @@ func ExpandStoragePoolUrl(v interface{}, d tpgresource.TerraformResourceData, co
 	return replacedStr, nil
 }
 
+const ComputeDiskApiVersion = ""
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -703,6 +705,16 @@ These images can be referred by family name here.`,
 **Note**: This field is non-authoritative, and will only manage the labels present in your configuration.
 Please refer to the field 'effective_labels' for all of the labels present on the resource.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
+			},
+			"license_codes": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Optional:    true,
+				ForceNew:    true,
+				Description: `Integer license codes indicating which licenses are attached to this disk.`,
+				Elem: &schema.Schema{
+					Type: schema.TypeString,
+				},
 			},
 			"licenses": {
 				Type:        schema.TypeList,
@@ -1331,6 +1343,12 @@ func resourceComputeDiskCreate(d *schema.ResourceData, meta interface{}) error {
 		return err
 	} else if v, ok := d.GetOkExists("licenses"); !tpgresource.IsEmptyValue(reflect.ValueOf(licensesProp)) && (ok || !reflect.DeepEqual(v, licensesProp)) {
 		obj["licenses"] = licensesProp
+	}
+	licenseCodesProp, err := expandComputeDiskLicenseCodes(d.Get("license_codes"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("license_codes"); !tpgresource.IsEmptyValue(reflect.ValueOf(licenseCodesProp)) && (ok || !reflect.DeepEqual(v, licenseCodesProp)) {
+		obj["licenseCodes"] = licenseCodesProp
 	}
 	storagePoolProp, err := expandComputeDiskStoragePool(d.Get("storage_pool"), d, config)
 	if err != nil {
@@ -2321,6 +2339,10 @@ func flattenComputeDiskLicenses(v interface{}, d *schema.ResourceData, config *t
 	return tpgresource.ConvertAndMapStringArr(v.([]interface{}), tpgresource.ConvertSelfLinkToV1)
 }
 
+func flattenComputeDiskLicenseCodes(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenComputeDiskStoragePool(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -2813,6 +2835,10 @@ func expandComputeDiskLicenses(v interface{}, d tpgresource.TerraformResourceDat
 	return req, nil
 }
 
+func expandComputeDiskLicenseCodes(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandComputeDiskStoragePool(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return ExpandStoragePoolUrl(v, d, config)
 }
@@ -3069,6 +3095,9 @@ func ResourceComputeDiskFlatten(d *schema.ResourceData, meta interface{}, res ma
 		return fmt.Errorf("Error reading Disk: %s", err)
 	}
 	if err = d.Set("licenses", flattenComputeDiskLicenses(res["licenses"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Disk: %s", err)
+	}
+	if err = d.Set("license_codes", flattenComputeDiskLicenseCodes(res["licenseCodes"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Disk: %s", err)
 	}
 	if err = d.Set("storage_pool", flattenComputeDiskStoragePool(res["storagePool"], d, config)); err != nil {
