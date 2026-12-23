@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -60,6 +61,7 @@ func TestAccDataformFolder_dataformFolderBasicExample(t *testing.T) {
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
+		"folder_name":   "tf-test-Basic Folder" + randomSuffix,
 		"random_suffix": randomSuffix,
 	}
 
@@ -91,7 +93,7 @@ func testAccDataformFolder_dataformFolderBasicExample(context map[string]interfa
 	return acctest.Nprintf(`
 resource "google_dataform_folder" "dataform_folder_basic" {
   region = "us-central1"
-  display_name = "Basic Folder-%{random_suffix}"
+  display_name = "%{folder_name}"
 }
 `, context)
 }
@@ -102,7 +104,9 @@ func TestAccDataformFolder_dataformFolderFullExample(t *testing.T) {
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"random_suffix": randomSuffix,
+		"nested_folder_name": "tf-test-Nested Folder" + randomSuffix,
+		"root_folder_name":   "tf-test-Root Folder" + randomSuffix,
+		"random_suffix":      randomSuffix,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -133,13 +137,90 @@ func testAccDataformFolder_dataformFolderFullExample(context map[string]interfac
 	return acctest.Nprintf(`
 resource "google_dataform_folder" "dataform_folder_root" {
   region = "us-central1"
-  display_name = "Root Folder-%{random_suffix}"
+  display_name = "%{root_folder_name}"
 }
 
-resource "google_dataform_folder" dataform_folder_full {
+resource "google_dataform_folder" "dataform_folder_full" {
   region = "us-central1"
-  display_name = "Nested Folder-%{random_suffix}"
+  display_name = "%{nested_folder_name}"
   containing_folder = google_dataform_folder.dataform_folder_root.id
+}
+`, context)
+}
+
+func TestAccDataformFolder_dataformFolderUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"folder_name":   "tf-test-Basic Folder-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"folder_name":   "tf-test-Basic Folder Update-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataformFolderDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataformFolder_dataformFolderUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_dataform_folder.dataform_folder_basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region"},
+			},
+			{
+				ResourceName:       "google_dataform_folder.dataform_folder_basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataformFolder_dataformFolderUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataform_folder.dataform_folder_basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataform_folder.dataform_folder_basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region"},
+			},
+			{
+				ResourceName:       "google_dataform_folder.dataform_folder_basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataformFolder_dataformFolderUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataform_folder" "dataform_folder_basic" {
+  region = "us-central1"
+  display_name = "%{folder_name}"
+}
+`, context)
+}
+
+func testAccDataformFolder_dataformFolderUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataform_folder" "dataform_folder_basic" {
+  region = "us-central1"
+  display_name = "%{folder_name}"
 }
 `, context)
 }

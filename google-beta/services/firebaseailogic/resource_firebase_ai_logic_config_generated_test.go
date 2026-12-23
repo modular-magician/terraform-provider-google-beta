@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -242,6 +243,227 @@ resource "google_firebase_ai_logic_config" "default" {
 
   traffic_filter {
     template_only = true
+  }
+
+  depends_on = [time_sleep.wait_30s]
+}
+`, context)
+}
+
+func TestAccFirebaseAILogicConfig_firebaseailogicConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":          envvar.GetTestOrgFromEnv(t),
+		"project_id":      "update" + randomSuffix,
+		"sampling_rate":   "0.5",
+		"telemetry_mode":  "ALL",
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":          envvar.GetTestOrgFromEnv(t),
+		"project_id":      "update" + randomSuffix,
+		"sampling_rate":   1,
+		"telemetry_mode":  "NONE",
+		"template_only":   true,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":          envvar.GetTestOrgFromEnv(t),
+		"project_id":      "update" + randomSuffix,
+		"sampling_rate":   1,
+		"telemetry_mode":  "ALL",
+		"template_only":   false,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		CheckDestroy: testAccCheckFirebaseAILogicConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccFirebaseAILogicConfig_firebaseailogicConfigUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_firebase_ai_logic_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"generative_language_config.0.api_key", "generative_language_config.0.api_key_wo", "generative_language_config.0.api_key_wo_version", "location"},
+			},
+			{
+				ResourceName:       "google_firebase_ai_logic_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccFirebaseAILogicConfig_firebaseailogicConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_firebase_ai_logic_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_firebase_ai_logic_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"generative_language_config.0.api_key", "generative_language_config.0.api_key_wo", "generative_language_config.0.api_key_wo_version", "location"},
+			},
+			{
+				ResourceName:       "google_firebase_ai_logic_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccFirebaseAILogicConfig_firebaseailogicConfigUpdateExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_firebase_ai_logic_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_firebase_ai_logic_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"generative_language_config.0.api_key", "generative_language_config.0.api_key_wo", "generative_language_config.0.api_key_wo_version", "location"},
+			},
+			{
+				ResourceName:       "google_firebase_ai_logic_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccFirebaseAILogicConfig_firebaseailogicConfigUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  provider = google-beta
+
+  project_id      = "%{project_id}"
+  name            = "Firebase Project"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_firebase_project" "default" {
+  provider = google-beta
+
+  project  = google_project.project.project_id
+}
+
+resource "google_project_service" "firebase" {
+  provider = google-beta
+
+  project = google_project.project.project_id
+  service = "firebase.googleapis.com"
+}
+
+resource "google_project_service" "ailogic" {
+  provider = google-beta
+
+  project = google_project.project.project_id
+  service = "firebasevertexai.googleapis.com"
+}
+
+# It takes a while for permissions to propagate
+# If your Terraform setup has a retry mechanism, this wait is unnecessary
+resource "time_sleep" "wait_30s" {
+  depends_on = [
+    google_project_service.ailogic,
+    google_project_service.firebase
+  ]
+
+  create_duration = "30s"
+}
+
+resource "google_firebase_ai_logic_config" "default" {
+  provider  = google-beta
+  project   = google_firebase_project.default.project
+  location  = "global"
+
+  telemetry_config {
+    mode          = "%{telemetry_mode}"
+    sampling_rate = %{sampling_rate}
+  }
+
+  depends_on = [time_sleep.wait_30s]
+}
+`, context)
+}
+
+func testAccFirebaseAILogicConfig_firebaseailogicConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  provider = google-beta
+
+  project_id      = "%{project_id}"
+  name            = "Firebase Project"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_firebase_project" "default" {
+  provider = google-beta
+
+  project  = google_project.project.project_id
+}
+
+resource "google_project_service" "firebase" {
+  provider = google-beta
+
+  project = google_project.project.project_id
+  service = "firebase.googleapis.com"
+}
+
+resource "google_project_service" "ailogic" {
+  provider = google-beta
+
+  project = google_project.project.project_id
+  service = "firebasevertexai.googleapis.com"
+}
+
+# It takes a while for permissions to propagate
+# If your Terraform setup has a retry mechanism, this wait is unnecessary
+resource "time_sleep" "wait_30s" {
+  depends_on = [
+    google_project_service.ailogic,
+    google_project_service.firebase
+  ]
+
+  create_duration = "30s"
+}
+
+resource "google_firebase_ai_logic_config" "default" {
+  provider  = google-beta
+  project   = google_firebase_project.default.project
+  location  = "global"
+
+  telemetry_config {
+    mode          = "%{telemetry_mode}"
+    sampling_rate = %{sampling_rate}
+  }
+
+  traffic_filter {
+    template_only = %{template_only}
   }
 
   depends_on = [time_sleep.wait_30s]
