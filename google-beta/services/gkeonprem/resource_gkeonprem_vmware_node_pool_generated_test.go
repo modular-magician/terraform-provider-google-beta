@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -257,6 +258,236 @@ resource "google_gkeonprem_vmware_node_pool" "nodepool-full" {
   node_pool_autoscaling {
     min_replicas = 1
     max_replicas = 5
+  }
+}
+`, context)
+}
+
+func TestAccGkeonpremVmwareNodePool_gkeonpremVmwareNodePoolUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cluster":       "tf-test-cluster-" + randomSuffix,
+		"name":          "tf-test-nodepool-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"cluster":       "tf-test-cluster-" + randomSuffix,
+		"name":          "tf-test-nodepool-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckGkeonpremVmwareNodePoolDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccGkeonpremVmwareNodePool_gkeonpremVmwareNodePoolUpdateStartExample(context),
+			},
+			{
+				ResourceName:            "google_gkeonprem_vmware_node_pool.nodepool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "location", "name", "vmware_cluster"},
+			},
+			{
+				ResourceName:       "google_gkeonprem_vmware_node_pool.nodepool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGkeonpremVmwareNodePool_gkeonpremVmwareNodePoolUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gkeonprem_vmware_node_pool.nodepool", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_gkeonprem_vmware_node_pool.nodepool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "location", "name", "vmware_cluster"},
+			},
+			{
+				ResourceName:       "google_gkeonprem_vmware_node_pool.nodepool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccGkeonpremVmwareNodePool_gkeonpremVmwareNodePoolUpdateStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gkeonprem_vmware_cluster" "cluster" {
+  name = "%{cluster}"
+  location = "us-west1"
+  admin_cluster_membership = "projects/870316890899/locations/global/memberships/gkeonprem-terraform-test"
+  description = "test cluster"
+  on_prem_version = "1.33.1-gke.35"
+  annotations = {}
+  network_config {
+    service_address_cidr_blocks = ["10.96.0.0/12"]
+    pod_address_cidr_blocks = ["192.168.0.0/16"]
+    dhcp_ip_config {
+      enabled = true
+    }
+  }
+  control_plane_node {
+     cpus = 4
+     memory = 8192
+     replicas = 1
+  }
+  load_balancer {
+    vip_config {
+      control_plane_vip = "10.251.133.5"
+      ingress_vip = "10.251.135.19"
+    }
+    metal_lb_config {
+      address_pools {
+        pool = "ingress-ip"
+        manual_assign = "true"
+        addresses = ["10.251.135.19"]
+        avoid_buggy_ips = true
+      }
+      address_pools {
+        pool = "lb-test-ip"
+        manual_assign = "true"
+        addresses = ["10.251.135.19"]
+        avoid_buggy_ips = true
+      }
+    }
+  }
+}
+
+resource "google_gkeonprem_vmware_node_pool" "nodepool" {
+  name = "%{name}"
+  location = "us-west1"
+  vmware_cluster = google_gkeonprem_vmware_cluster.cluster.name
+  on_prem_version = "1.33.1-gke.35"
+  annotations = {
+    env = "test"
+  }
+  config {
+      cpus = 4
+      memory_mb = 8196
+      replicas = 3
+      image_type = "ubuntu_containerd"
+      image = "image"
+      boot_disk_size_gb = 10
+      taints {
+          key = "key"
+          value = "value"
+      }
+      labels = {}
+      vsphere_config {
+        datastore = "test-datastore"
+        tags {
+          category = "test-category-1"
+          tag = "tag-1"
+        }
+        tags {
+          category = "test-category-2"
+          tag = "tag-2"
+        }
+        host_groups = ["host1", "host2"]
+      }
+      enable_load_balancer = true
+  }
+  node_pool_autoscaling {
+      min_replicas = 1
+      max_replicas = 5
+  }
+}
+`, context)
+}
+
+func testAccGkeonpremVmwareNodePool_gkeonpremVmwareNodePoolUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gkeonprem_vmware_cluster" "cluster" {
+  name = "%{cluster}"
+  location = "us-west1"
+  admin_cluster_membership = "projects/870316890899/locations/global/memberships/gkeonprem-terraform-test"
+  description = "test cluster"
+  on_prem_version = "1.33.1-gke.35"
+  annotations = {}
+  network_config {
+    service_address_cidr_blocks = ["10.96.0.0/12"]
+    pod_address_cidr_blocks = ["192.168.0.0/16"]
+    dhcp_ip_config {
+      enabled = true
+    }
+  }
+  control_plane_node {
+     cpus = 4
+     memory = 8192
+     replicas = 1
+  }
+  load_balancer {
+    vip_config {
+      control_plane_vip = "10.251.133.5"
+      ingress_vip = "10.251.135.19"
+    }
+    metal_lb_config {
+      address_pools {
+        pool = "ingress-ip"
+        manual_assign = "true"
+        addresses = ["10.251.135.19"]
+        avoid_buggy_ips = true
+      }
+      address_pools {
+        pool = "lb-test-ip"
+        manual_assign = "true"
+        addresses = ["10.251.135.19"]
+        avoid_buggy_ips = true
+      }
+    }
+  }
+}
+
+resource "google_gkeonprem_vmware_node_pool" "nodepool" {
+  name = "%{name}"
+  location = "us-west1"
+  vmware_cluster = google_gkeonprem_vmware_cluster.cluster.name
+  annotations = {
+    env = "test-update"
+  }
+  config {
+      cpus = 5
+      memory_mb = 4096
+      replicas = 3
+      image_type = "windows"
+      image = "image-updated"
+      boot_disk_size_gb = 12
+      taints {
+          key = "key-updated"
+          value = "value-updated"
+      }
+      labels = {}
+      vsphere_config {
+        datastore = "test-datastore-update"
+        tags {
+          category = "test-category-3"
+          tag = "tag-3"
+        }
+        tags {
+          category = "test-category-4"
+          tag = "tag-4"
+        }
+        host_groups = ["host3", "host4"]
+      }
+      enable_load_balancer = false
+  }
+  node_pool_autoscaling {
+      min_replicas = 2
+      max_replicas = 6
   }
 }
 `, context)

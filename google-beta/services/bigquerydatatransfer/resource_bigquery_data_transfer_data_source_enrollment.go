@@ -267,6 +267,11 @@ this only exists because the API offers no project-level unenroll method. Overri
 							Computed:    true,
 							Description: `Is parameter required.`,
 						},
+						"secret_manager_allowed": {
+							Type:        schema.TypeBool,
+							Computed:    true,
+							Description: `If true, the parameter value can be provided through Secret Manager.`,
+						},
 						"type": {
 							Type:        schema.TypeString,
 							Computed:    true,
@@ -339,6 +344,12 @@ func resourceBigqueryDataTransferDataSourceEnrollmentCreate(d *schema.ResourceDa
 	}
 
 	obj := make(map[string]interface{})
+	dataSourceIdProp, err := expandBigqueryDataTransferDataSourceEnrollmentDataSourceId(d.Get("data_source_id"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("data_source_id"); !tpgresource.IsEmptyValue(reflect.ValueOf(dataSourceIdProp)) && (ok || !reflect.DeepEqual(v, dataSourceIdProp)) {
+		obj["dataSourceId"] = dataSourceIdProp
+	}
 
 	obj, err = resourceBigqueryDataTransferDataSourceEnrollmentEncoder(d, meta, obj)
 	if err != nil {
@@ -695,6 +706,7 @@ func flattenBigqueryDataTransferDataSourceEnrollmentParameters(v interface{}, d 
 			"immutable":              flattenBigqueryDataTransferDataSourceEnrollmentParametersImmutable(original["immutable"], d, config),
 			"deprecated":             flattenBigqueryDataTransferDataSourceEnrollmentParametersDeprecated(original["deprecated"], d, config),
 			"max_list_size":          flattenBigqueryDataTransferDataSourceEnrollmentParametersMaxListSize(original["maxListSize"], d, config),
+			"secret_manager_allowed": flattenBigqueryDataTransferDataSourceEnrollmentParametersSecretManagerAllowed(original["secretManagerAllowed"], d, config),
 		})
 	}
 	return transformed
@@ -768,6 +780,10 @@ func flattenBigqueryDataTransferDataSourceEnrollmentParametersMaxListSize(v inte
 	return v // let terraform core handle it otherwise
 }
 
+func flattenBigqueryDataTransferDataSourceEnrollmentParametersSecretManagerAllowed(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenBigqueryDataTransferDataSourceEnrollmentHelpUrl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -803,6 +819,14 @@ func flattenBigqueryDataTransferDataSourceEnrollmentManualRunsDisabled(v interfa
 
 func flattenBigqueryDataTransferDataSourceEnrollmentMinimumScheduleInterval(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
+}
+
+func flattenBigqueryDataTransferDataSourceEnrollmentDataSourceId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func expandBigqueryDataTransferDataSourceEnrollmentDataSourceId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
 }
 
 func resourceBigqueryDataTransferDataSourceEnrollmentEncoder(d *schema.ResourceData, meta interface{}, obj map[string]interface{}) (map[string]interface{}, error) {
@@ -857,6 +881,9 @@ func ResourceBigqueryDataTransferDataSourceEnrollmentFlatten(d *schema.ResourceD
 		return fmt.Errorf("Error reading DataSourceEnrollment: %s", err)
 	}
 	if err = d.Set("minimum_schedule_interval", flattenBigqueryDataTransferDataSourceEnrollmentMinimumScheduleInterval(res["minimumScheduleInterval"], d, config)); err != nil {
+		return fmt.Errorf("Error reading DataSourceEnrollment: %s", err)
+	}
+	if err = d.Set("data_source_id", flattenBigqueryDataTransferDataSourceEnrollmentDataSourceId(res["dataSourceId"], d, config)); err != nil {
 		return fmt.Errorf("Error reading DataSourceEnrollment: %s", err)
 	}
 

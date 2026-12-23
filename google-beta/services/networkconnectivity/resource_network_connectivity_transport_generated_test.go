@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -109,6 +110,95 @@ resource "google_network_connectivity_transport" "primary"  {
   labels = {
     label-one = "value-one"
   }
+}
+`, context)
+}
+
+func TestAccNetworkConnectivityTransport_networkConnectivityTransportUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"description":    "A sample transport",
+		"hub_name":       "tf-test-basic-hub" + randomSuffix,
+		"transport_name": "tf-test-basic-transport" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"description":    "New description",
+		"hub_name":       "tf-test-basic-hub" + randomSuffix,
+		"transport_name": "tf-test-basic-transport" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkConnectivityTransportDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkConnectivityTransport_networkConnectivityTransportUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_network_connectivity_transport.primary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"hub", "labels", "network", "region", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_connectivity_transport.primary",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkConnectivityTransport_networkConnectivityTransportUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_connectivity_transport.primary", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_connectivity_transport.primary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"hub", "labels", "network", "region", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_connectivity_transport.primary",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkConnectivityTransport_networkConnectivityTransportUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_network_connectivity_hub" "primary-hub" {
+  name        = "%{hub_name}"
+  description = "A sample hub"
+}
+
+resource "google_network_connectivity_transport" "primary" {
+  name              = "%{transport_name}"
+  region            = "us-east4"
+  description       = "%{description}"
+  remote_profile    = "https://networkconnectivity.googleapis.com/v1/${data.google_project.project.id}/locations/us-east4/remoteTransportProfiles/aws-us-east-1"
+  bandwidth         = "BPS_1G"
+  remote_account_id = "123"
+  labels = {
+    label-one = "value-one"
+  }
+  hub                 = google_network_connectivity_hub.primary-hub.id
+  psc_routing_enabled = true
+  auto_accept         = true
 }
 `, context)
 }

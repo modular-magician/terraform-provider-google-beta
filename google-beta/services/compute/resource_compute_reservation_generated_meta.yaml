@@ -7,9 +7,17 @@ api_service_name: compute.googleapis.com
 api_version: beta
 api_resource_type_kind: Allocation
 fields:
+    - api_field: advancedDeploymentControl.reservationOperationalMode
+    - api_field: aggregateReservation.inUseResources.accelerator.acceleratorCount
+    - api_field: aggregateReservation.inUseResources.accelerator.acceleratorType
+    - api_field: aggregateReservation.reservedResources.accelerator.acceleratorCount
+    - api_field: aggregateReservation.reservedResources.accelerator.acceleratorType
+    - api_field: aggregateReservation.vmFamily
+    - api_field: aggregateReservation.workloadType
     - field: block_names
       provider_only: true
     - api_field: commitment
+    - api_field: confidentialComputeType
     - api_field: creationTimestamp
     - api_field: deleteAfterDuration.nanos
     - api_field: deleteAfterDuration.seconds
@@ -23,7 +31,11 @@ fields:
     - api_field: linkedCommitments
     - api_field: name
     - api_field: params.resourceManagerTags
+    - api_field: protectionTier
     - api_field: reservationSharingPolicy.serviceShareType
+    - api_field: resourceMetadata.apiVersion
+    - api_field: resourceMetadata.resourceType
+    - api_field: resourcePolicies
     - api_field: resourceStatus.healthInfo.degradedBlockCount
     - api_field: resourceStatus.healthInfo.healthStatus
     - api_field: resourceStatus.healthInfo.healthyBlockCount
@@ -46,6 +58,7 @@ fields:
     - api_field: resourceStatus.specificSkuAllocation.sourceInstanceTemplateId
     - api_field: resourceStatus.specificSkuAllocation.utilizations
     - api_field: satisfiesPzs
+    - api_field: schedulingType
     - api_field: shareSettings.projectMap.key
       field: share_settings.project_map.id
     - api_field: shareSettings.projectMap.value.projectId

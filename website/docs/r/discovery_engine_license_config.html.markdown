@@ -37,7 +37,7 @@ resource "google_discovery_engine_license_config" "basic" {
   location = "global"
   license_config_id = "license-config-id"
   license_count = 50
-  subscription_tier = "SUBSCRIPTION_TIER_SEARCH_AND_ASSISTANT"
+  subscription_tier = "SUBSCRIPTION_TIER_NOTEBOOK_LM"
   start_date {
     year = 2099
     month = 1
@@ -161,6 +161,37 @@ In addition to the arguments listed above, the following computed attributes are
   The unique full resource name of the license config. Values are of the format
   `projects/{project}/locations/{location}/licenseConfigs/{license_config}`.
 
+* `state` -
+  The state of the license config.
+  Possible values include: `STATE_UNSPECIFIED`, `ACTIVE`, `EXPIRED`,
+  `NOT_STARTED`, `WITHDRAWN`, and `DEACTIVATING`.
+  See the [API documentation](https://cloud.google.com/generative-ai-app-builder/docs/reference/rest/v1/projects.locations.licenseConfigs#State)
+  for the full list of supported values.
+
+* `gemini_bundle` -
+  Whether the license config is for Gemini bundle.
+
+* `early_terminated` -
+  Indication of whether the subscription is terminated earlier than the expiration date.
+
+* `early_termination_date` -
+  The date when the subscription is terminated earlier than the expiration date.
+  Structure is [documented below](#nested_early_termination_date).
+
+
+<a name="nested_early_termination_date"></a>The `early_termination_date` block contains:
+
+* `year` -
+  (Output)
+  Year of the date. Must be from 1 to 9999, or 0 to specify a date without a year.
+
+* `month` -
+  (Output)
+  Month of a year. Must be from 1 to 12, or 0 to specify a year without a month and day.
+
+* `day` -
+  (Output)
+  Day of a month. Must be from 1 to 31 and valid for the year and month, or 0 to specify a year by itself or a year and month where the day isn't significant.
 
 ## Timeouts
 
@@ -169,7 +200,7 @@ This resource provides the following
 
 - `create` - Default is 5 minutes.
 - `update` - Default is 5 minutes.
-- `delete` - Default is 0 minutes.
+- `delete` - Default is 5 minutes.
 
 ## Import
 

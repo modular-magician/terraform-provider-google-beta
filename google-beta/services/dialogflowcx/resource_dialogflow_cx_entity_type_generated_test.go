@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -123,6 +124,129 @@ resource "google_dialogflow_cx_entity_type" "basic_entity_type" {
 `, context)
 }
 
+func TestAccDialogflowCXEntityType_dialogflowcxEntityTypeUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"agent_name":    "tf-test-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"agent_name":    "tf-test-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDialogflowCXEntityTypeDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDialogflowCXEntityType_dialogflowcxEntityTypeUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_entity_type.my_entity",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"language_code", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_entity_type.my_entity",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXEntityType_dialogflowcxEntityTypeUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_entity_type.my_entity", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_entity_type.my_entity",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"language_code", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_entity_type.my_entity",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDialogflowCXEntityType_dialogflowcxEntityTypeUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent_entity" {
+  display_name             = "%{agent_name}"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["fr", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Description 1."
+  avatar_uri               = "https://storage.cloud.google.com/dialogflow-test-host-image/cloud-logo.png"
+}
+
+resource "google_dialogflow_cx_entity_type" "my_entity" {
+  parent       = google_dialogflow_cx_agent.agent_entity.id
+  display_name = "MyEntity"
+  kind         = "KIND_MAP"
+  entities {
+    value    = "value1"
+    synonyms = ["synonym1", "synonym2"]
+  }
+  entities {
+    value    = "value2"
+    synonyms = ["synonym3", "synonym4"]
+  }
+  enable_fuzzy_extraction = false
+}
+`, context)
+}
+
+func testAccDialogflowCXEntityType_dialogflowcxEntityTypeUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent_entity" {
+  display_name             = "%{agent_name}"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["fr", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Description 1."
+  avatar_uri               = "https://storage.cloud.google.com/dialogflow-test-host-image/cloud-logo.png"
+}
+
+resource "google_dialogflow_cx_entity_type" "my_entity" {
+  parent       = google_dialogflow_cx_agent.agent_entity.id
+  display_name = "MyEntity"
+  kind         = "KIND_MAP"
+  entities {
+    value    = "value1"
+    synonyms = ["synonym1", "synonym2", "synonym11", "synonym22"]
+  }
+  entities {
+    value    = "value2"
+    synonyms = ["synonym3", "synonym4"]
+  }
+  enable_fuzzy_extraction = false
+  redact                  = true
+  auto_expansion_mode     = "AUTO_EXPANSION_MODE_DEFAULT"
+  excluded_phrases {
+    value = "excluded1"
+  }
+
+}
+`, context)
+}
+
 func testAccCheckDialogflowCXEntityTypeDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -138,12 +262,26 @@ func testAccCheckDialogflowCXEntityTypeDestroyProducer(t *testing.T) func(s *ter
 			if err != nil {
 				return err
 			}
-			if strings.Contains(url, "{{location}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
+
+			location := ""
+			if parts := regexp.MustCompile(`locations\/([^\/]+)\/`).FindStringSubmatch(rs.Primary.Attributes["parent"]); parts != nil {
+				location = parts[1]
+			} else {
+				return fmt.Errorf(
+					"Saw %s when the parent is expected to contain location %s",
+					rs.Primary.Attributes["parent"],
+					"projects/{{project}}/locations/{{location}}/...",
+				)
+			}
+
+			if strings.HasPrefix(url, "https://-dialogflow.googleapis.com/v3/") ||
+				strings.HasPrefix(url, "https://-dialogflow."+config.UniverseDomain+"/v3/") ||
+				strings.HasPrefix(url, "https://-dialogflow.googleapis.com/v3beta1/") ||
+				strings.HasPrefix(url, "https://-dialogflow."+config.UniverseDomain+"/v3beta1/") {
+				url = strings.Replace(url, "https://-dialogflow", fmt.Sprintf("https://%s-dialogflow", location), 1)
 			}
 
 			billingProject := ""
-
 			if config.BillingProject != "" {
 				billingProject = config.BillingProject
 			}
