@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -106,6 +107,128 @@ resource "google_network_connectivity_destination" "example" {
     foo = "bar"
   }
   ip_prefix   = "10.0.0.0/8"
+  endpoints {
+    asn = "14618"
+    csp = "AWS"
+  }
+}
+`, context)
+}
+
+func TestAccNetworkConnectivityDestination_networkConnectivityDestinationUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"config_name":      "tf-test-basic-config" + randomSuffix,
+		"destination_name": "tf-test-basic-destination" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"config_name":      "tf-test-basic-config" + randomSuffix,
+		"destination_name": "tf-test-basic-destination" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkConnectivityDestinationDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkConnectivityDestination_networkConnectivityDestinationUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_network_connectivity_destination.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "multicloud_data_transfer_config", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_connectivity_destination.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkConnectivityDestination_networkConnectivityDestinationUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_connectivity_destination.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_connectivity_destination.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "multicloud_data_transfer_config", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_connectivity_destination.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkConnectivityDestination_networkConnectivityDestinationUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_connectivity_multicloud_data_transfer_config" "config" {
+  name        = "%{config_name}"
+  location    = "europe-west3"
+  description = "A basic multicloud data transfer config for the destination example"
+  services {
+    service_name = "big-query"
+  }
+  services {
+    service_name = "cloud-storage"
+  }
+}
+
+resource "google_network_connectivity_destination" "example" {
+  name        = "%{destination_name}"
+  location    = "europe-west3"
+  multicloud_data_transfer_config = google_network_connectivity_multicloud_data_transfer_config.config.name
+  description = "A basic destination"
+  labels = {
+	foo = "bar"
+  }
+  ip_prefix   = "10.0.0.0/8"
+  endpoints {
+    asn = "14618"
+    csp = "AWS"
+  }
+}
+`, context)
+}
+
+func testAccNetworkConnectivityDestination_networkConnectivityDestinationUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_connectivity_multicloud_data_transfer_config" "config" {
+  name        = "%{config_name}"
+  location    = "europe-west3"
+  description = "A basic multicloud data transfer config for the destination example"
+}
+
+resource "google_network_connectivity_destination" "example" {
+  name        = "%{destination_name}"
+  location    = "europe-west3"
+  multicloud_data_transfer_config = google_network_connectivity_multicloud_data_transfer_config.config.name
+  description = "Updated desfintion of basic destination"
+  labels = {
+	abc = "xyz"
+	foo = "baz"
+  }
+  ip_prefix   = "10.0.0.0/8"
+  endpoints {
+    asn = "45102"
+    csp = "Alibaba"
+  }
   endpoints {
     asn = "14618"
     csp = "AWS"
