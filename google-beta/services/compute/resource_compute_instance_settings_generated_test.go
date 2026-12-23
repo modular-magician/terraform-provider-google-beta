@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -89,6 +90,109 @@ resource "google_compute_instance_settings" "gce_instance_settings" {
   metadata {
     items = {
       foo = "baz"
+    }
+  }
+}
+`, context)
+}
+
+func TestAccComputeInstanceSettings_instanceSettingsUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeInstanceSettingsDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeInstanceSettings_instanceSettingsUpdateStartExample(context),
+			},
+			{
+				ResourceName:            "google_compute_instance_settings.gce_instance_settings",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"fingerprint", "zone"},
+			},
+			{
+				Config: testAccComputeInstanceSettings_instanceSettingsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_instance_settings.gce_instance_settings", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_instance_settings.gce_instance_settings",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"fingerprint", "zone"},
+			},
+			{
+				Config: testAccComputeInstanceSettings_instanceSettingsUpdateDeleteExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_instance_settings.gce_instance_settings", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_instance_settings.gce_instance_settings",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"fingerprint", "zone"},
+			},
+		},
+	})
+}
+
+func testAccComputeInstanceSettings_instanceSettingsUpdateStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_instance_settings" "gce_instance_settings" {
+  zone = "us-east5-c"
+  metadata {
+    items = {
+      foo = "baz"
+    }
+  }
+}
+`, context)
+}
+
+func testAccComputeInstanceSettings_instanceSettingsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_instance_settings" "gce_instance_settings" {
+  zone = "us-east5-c"
+  metadata {
+    items = {
+      foo = "bar"
+      baz = "qux"
+    }
+  }
+}
+`, context)
+}
+
+func testAccComputeInstanceSettings_instanceSettingsUpdateDeleteExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_instance_settings" "gce_instance_settings" {
+  zone = "us-east5-c"
+  metadata {
+    items = {
+      baz = "qux"
     }
   }
 }

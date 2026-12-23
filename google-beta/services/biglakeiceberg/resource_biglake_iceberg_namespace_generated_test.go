@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -108,6 +109,93 @@ resource "google_biglake_iceberg_namespace" "my_iceberg_namespace" {
   namespace_id = "my_iceberg_namespace"
   properties = {
     key = "value"
+  }
+}
+`, context)
+}
+
+func TestAccBiglakeIcebergIcebergNamespace_biglakeIcebergNamespaceUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":   "my-bucket-" + randomSuffix,
+		"key_value":     "initial",
+		"namespace_id":  "my-namespace-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"bucket_name":   "my-bucket-" + randomSuffix,
+		"key_value":     "updated",
+		"namespace_id":  "my-namespace-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBiglakeIcebergIcebergNamespaceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBiglakeIcebergIcebergNamespace_biglakeIcebergNamespaceUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_biglake_iceberg_namespace.my_iceberg_namespace",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"catalog"},
+			},
+			{
+				ResourceName:       "google_biglake_iceberg_namespace.my_iceberg_namespace",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBiglakeIcebergIcebergNamespace_biglakeIcebergNamespaceUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_biglake_iceberg_namespace.my_iceberg_namespace", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_biglake_iceberg_namespace.my_iceberg_namespace",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"catalog"},
+			},
+			{
+				ResourceName:       "google_biglake_iceberg_namespace.my_iceberg_namespace",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBiglakeIcebergIcebergNamespace_biglakeIcebergNamespaceUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "bucket" {
+  name          = "%{bucket_name}"
+  location      = "us-central1"
+  force_destroy = true
+  uniform_bucket_level_access = true
+}
+
+resource "google_biglake_iceberg_catalog" "catalog" {
+  name = google_storage_bucket.bucket.name
+  catalog_type = "CATALOG_TYPE_GCS_BUCKET"
+}
+
+resource "google_biglake_iceberg_namespace" "my_iceberg_namespace" {
+  catalog = google_biglake_iceberg_catalog.catalog.name
+  namespace_id = "%{namespace_id}"
+  properties = {
+    key = "%{key_value}"
   }
 }
 `, context)

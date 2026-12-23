@@ -40,12 +40,25 @@ To get more information about OrganizationMuteConfig, see:
 
 ```hcl
 resource "google_scc_v2_organization_mute_config" "default" {
-  mute_config_id    = "my-config"
-  organization = "123456789"
-  location     = "global"
-  description  = "My custom Cloud Security Command Center Finding Organization mute Configuration"
-  filter = "severity = \"HIGH\""
-  type = "STATIC"
+  mute_config_id = "my-config"
+  organization   = "123456789"
+  filter         = "severity = \"HIGH\""
+  type           = "STATIC"
+}
+```
+
+## Example Usage - Scc V2 Organization Mute Config Update
+
+
+```hcl
+resource "google_scc_v2_organization_mute_config" "default" {
+  mute_config_id = "my-config"
+  organization   = "123456789"
+  location       = "global"
+  description    = "My custom Cloud Security Command Center Finding Organization mute Configuration"
+  filter         = "severity = \"HIGH\""
+  type           = "DYNAMIC"
+  expiry_time    = "2215-02-03T15:01:23Z"
 }
 ```
 
@@ -79,6 +92,13 @@ The following arguments are supported:
 * `description` -
   (Optional)
   A description of the mute config.
+
+* `expiry_time` -
+  (Optional)
+  The expiry of the mute config. Only applicable for dynamic configs.
+  If the expiry is set, when the config expires, it is removed from all findings.
+  A timestamp in RFC3339 UTC "Zulu" format, with nanosecond resolution and up to
+  nine fractional digits. Examples: "2014-10-02T15:01:23Z" and "2014-10-02T15:01:23.045123456Z".
 
 * `location` -
   (Optional)
@@ -117,6 +137,11 @@ In addition to the arguments listed above, the following computed attributes are
   Email address of the user who last edited the mute config. This
   field is set by the server and will be ignored if provided on
   config creation or update.
+
+* `crypto_key_name` -
+  The resource name of the Cloud KMS `CryptoKey` used to encrypt this
+  configuration data, if CMEK was enabled during Security Command Center
+  activation.
 
 
 ## Timeouts
