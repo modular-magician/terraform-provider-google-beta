@@ -160,6 +160,71 @@ resource "google_kms_crypto_key" "filestore_key" {
   key_ring        = google_kms_key_ring.filestore_keyring.id
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=filestore_instance_psc&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Filestore Instance Psc
+
+
+```hcl
+data "google_client_config" "current" {}
+
+resource "google_compute_network" "psc_network" {
+  name                    = "psc-network"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "psc_subnet" {
+  name          = "psc-subnet"
+  ip_cidr_range = "10.2.0.0/16"
+  region        = "us-central1"
+  network       = google_compute_network.psc_network.id
+}
+
+resource "google_network_connectivity_service_connection_policy" "default" {
+  name          = "psc-policy"
+  location      = "us-central1"
+  service_class = "google-cloud-filestore"
+  network       = google_compute_network.psc_network.id
+  psc_config {
+    subnetworks = [google_compute_subnetwork.psc_subnet.id]
+  }
+}
+
+resource "google_filestore_instance" "instance" {
+  depends_on = [
+    google_network_connectivity_service_connection_policy.default
+  ]
+  name        = "test-instance"
+  location    = "us-central1"
+  tier        = "REGIONAL"
+  description = "An instance created during testing."
+  protocol    = "NFS_V4_1"
+
+  file_shares {
+    capacity_gb = 1024
+    name        = "share1"
+
+    nfs_export_options {
+      ip_ranges = ["70.0.0.1/24"]
+      network   = google_compute_network.psc_network.name
+    }
+  }
+
+  networks {
+    network      = google_compute_network.psc_network.name
+    modes        = ["MODE_IPV4"]
+    connect_mode = "PRIVATE_SERVICE_CONNECT"
+    psc_config {
+      endpoint_project     = data.google_client_config.current.project
+      requested_ip_address = "10.2.0.10"
+    }
+  }
+}
+```
 
 ## Argument Reference
 
@@ -392,6 +457,12 @@ The following arguments are supported:
   is a shared VPC. If this is not specified, the endpoint would be set up
   in the VPC host project.
 
+* `requested_ip_address` -
+  (Optional)
+  The desired IP address for the instance. If not specified, an IP will be automatically allocated.
+  The IP must be from the subnetwork range configured in the Service Connection Policy.
+  This effective IP address is set in the `ip_addresses` field.
+
 <a name="nested_performance_config"></a>The `performance_config` block supports:
 
 * `iops_per_tb` -
@@ -497,6 +568,40 @@ In addition to the arguments listed above, the following computed attributes are
   Output only fields for replication configuration.
   Structure is [documented below](#nested_effective_replication).
 
+* `state` -
+  The instance state.
+  Possible values include: `CREATING`, `READY`, `REPAIRING`, `DELETING`, `ERROR`, `RESTORING`, `SUSPENDED`, `SUSPENDING`, `RESUMING`, `REVERTING`, `PROMOTING`.
+
+* `status_message` -
+  Additional information about the instance state, if available.
+
+* `suspension_reasons` -
+  Field indicates all the reasons the instance is in "SUSPENDED" state.
+  Possible values include: `KMS_KEY_ISSUE`.
+
+* `satisfies_pzi` -
+  Reserved for future use.
+
+* `satisfies_pzs` -
+  Reserved for future use.
+
+* `custom_performance_supported` -
+  Indicates whether this instance supports configuring its performance.
+  If true, the user can configure the instance's performance by using the `performance_config` field.
+
+* `performance_limits` -
+  The enforced performance limits, calculated from the instance's performance configuration.
+  Structure is [documented below](#nested_performance_limits).
+
+* `min_capacity_gb` -
+  The minimum capacity of the instance in GB.
+
+* `max_capacity_gb` -
+  The maximum capacity of the instance in GB.
+
+* `capacity_step_size_gb` -
+  The incremental increase or decrease in capacity, designated in some number of GB.
+
 * `terraform_labels` -
   The combination of labels configured directly on the resource
    and default labels configured on the provider.
@@ -536,6 +641,34 @@ In addition to the arguments listed above, the following computed attributes are
   Output only. The timestamp of the latest replication snapshot taken on the active instance and is already replicated safely.
   A timestamp in RFC3339 UTC "Zulu" format, with nanosecond resolution and up to nine fractional digits.
   Examples: "2014-10-02T15:01:23Z" and "2014-10-02T15:01:23.045123456Z"
+
+* `state_update_time` -
+  (Output)
+  The time when the replica state was updated.
+  A timestamp in RFC3339 UTC "Zulu" format, with nanosecond resolution and up to nine fractional digits.
+  Examples: "2014-10-02T15:01:23Z" and "2014-10-02T15:01:23.045123456Z"
+
+<a name="nested_performance_limits"></a>The `performance_limits` block contains:
+
+* `max_iops` -
+  (Output)
+  The maximum IOPS.
+
+* `max_read_iops` -
+  (Output)
+  The maximum read IOPS.
+
+* `max_write_iops` -
+  (Output)
+  The maximum write IOPS.
+
+* `max_read_throughput_bps` -
+  (Output)
+  The maximum read throughput in bytes per second.
+
+* `max_write_throughput_bps` -
+  (Output)
+  The maximum write throughput in bytes per second.
 
 ## Timeouts
 
