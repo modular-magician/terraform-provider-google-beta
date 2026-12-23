@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -106,6 +107,147 @@ resource "google_iam_oauth_client_credential" "example" {
   oauth_client_credential_id    = "%{oauth_client_credential_id}"
   disabled                      = true
   display_name                  = "Display Name of credential"
+}
+`, context)
+}
+
+func TestAccIAMWorkforcePoolOauthClientCredential_iamOauthClientCredentialFullUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"oauth_client_credential_id": "tf-test-cred-id" + randomSuffix,
+		"oauth_client_id":            "tf-test-example-client-id" + randomSuffix,
+		"random_suffix":              randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"oauth_client_credential_id": "tf-test-cred-id" + randomSuffix,
+		"oauth_client_id":            "tf-test-example-client-id" + randomSuffix,
+		"random_suffix":              randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"oauth_client_credential_id": "tf-test-cred-id" + randomSuffix,
+		"oauth_client_id":            "tf-test-example-client-id" + randomSuffix,
+		"random_suffix":              randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"oauth_client_credential_id": "tf-test-cred-id" + randomSuffix,
+		"oauth_client_id":            "tf-test-example-client-id" + randomSuffix,
+		"random_suffix":              randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckIAMWorkforcePoolOauthClientCredentialDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccIAMWorkforcePoolOauthClientCredential_iamOauthClientCredentialFullExample(context),
+			},
+			{
+				ResourceName:            "google_iam_oauth_client_credential.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "oauth_client_credential_id", "oauthclient"},
+			},
+			{
+				ResourceName:       "google_iam_oauth_client_credential.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIAMWorkforcePoolOauthClientCredential_iamOauthClientCredentialFullUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iam_oauth_client_credential.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_iam_oauth_client_credential.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "oauth_client_credential_id", "oauthclient"},
+			},
+			{
+				ResourceName:       "google_iam_oauth_client_credential.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIAMWorkforcePoolOauthClientCredential_iamOauthClientCredentialCleanOptionalFieldsExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iam_oauth_client_credential.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_iam_oauth_client_credential.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "oauth_client_credential_id", "oauthclient"},
+			},
+			{
+				ResourceName:       "google_iam_oauth_client_credential.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIAMWorkforcePoolOauthClientCredential_iamOauthClientCredentialFullUpdateExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iam_oauth_client_credential.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+		},
+	})
+}
+
+func testAccIAMWorkforcePoolOauthClientCredential_iamOauthClientCredentialFullUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_iam_oauth_client" "oauth_client" {
+  oauth_client_id           = "%{oauth_client_id}"
+  location                  = "global"
+  allowed_grant_types       = ["AUTHORIZATION_CODE_GRANT"]
+  allowed_redirect_uris     = ["https://www.example.com"]
+  allowed_scopes            = ["https://www.googleapis.com/auth/cloud-platform"]
+  client_type               = "CONFIDENTIAL_CLIENT"
+}
+
+resource "google_iam_oauth_client_credential" "example" {
+  oauthclient                   = google_iam_oauth_client.oauth_client.oauth_client_id
+  location                      = google_iam_oauth_client.oauth_client.location
+  oauth_client_credential_id    = "%{oauth_client_credential_id}"
+  disabled                      = true
+  display_name                  = "Updated displayName"
+}
+`, context)
+}
+
+func testAccIAMWorkforcePoolOauthClientCredential_iamOauthClientCredentialCleanOptionalFieldsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_iam_oauth_client" "oauth_client" {
+  oauth_client_id           = "%{oauth_client_id}"
+  location                  = "global"
+  allowed_grant_types       = ["AUTHORIZATION_CODE_GRANT"]
+  allowed_redirect_uris     = ["https://www.example.com"]
+  allowed_scopes            = ["https://www.googleapis.com/auth/cloud-platform"]
+  client_type               = "CONFIDENTIAL_CLIENT"
+}
+
+resource "google_iam_oauth_client_credential" "example" {
+  oauthclient                   = google_iam_oauth_client.oauth_client.oauth_client_id
+  location                      = google_iam_oauth_client.oauth_client.location
+  oauth_client_credential_id    = "%{oauth_client_credential_id}"
 }
 `, context)
 }

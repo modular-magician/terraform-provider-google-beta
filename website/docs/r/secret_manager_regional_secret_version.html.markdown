@@ -108,7 +108,7 @@ resource "google_secret_manager_regional_secret_version" "regional-secret-versio
 
   is_secret_data_base64  = true
   secret_data_wo_version = 1
-  secret_data_wo         = filebase64("regional-secret-data-base64-write-only.pfx")
+  secret_data_wo         = filebase64("/path/to/binary-file.pfx")
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
@@ -128,7 +128,7 @@ resource "google_secret_manager_regional_secret" "secret-basic" {
 
 resource "google_secret_manager_regional_secret_version" "regional_secret_version_base64" {
   secret = google_secret_manager_regional_secret.secret-basic.id
-  secret_data = filebase64("secret-data.pfx")
+  secret_data = filebase64("/path/to/binary-file.pfx")
   is_secret_data_base64 = true
 }
 ```

@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -123,6 +124,25 @@ func TestAccComputeInterconnectAttachment_interconnectAttachmentDedicatedExample
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
+		"interconnect":                 "google_compute_interconnect.foobar.id",
+		"interconnect_attachment_name": "tf-test-on-prem-attachment" + randomSuffix,
+		"interconnect_name":            "tf-test-interconenct-1" + randomSuffix,
+		"network_name":                 "tf-test-network-1" + randomSuffix,
+		"router_name":                  "tf-test-router-1" + randomSuffix,
+		"random_suffix":                randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"interconnect":                 "google_compute_interconnect.foobar.self_link_with_id",
+		"interconnect_attachment_name": "tf-test-on-prem-attachment" + randomSuffix,
+		"interconnect_name":            "tf-test-interconenct-1" + randomSuffix,
+		"network_name":                 "tf-test-network-1" + randomSuffix,
+		"router_name":                  "tf-test-router-1" + randomSuffix,
+		"random_suffix":                randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"interconnect":                 "google_compute_interconnect.foobar.id",
 		"interconnect_attachment_name": "tf-test-on-prem-attachment" + randomSuffix,
 		"interconnect_name":            "tf-test-interconenct-1" + randomSuffix,
 		"network_name":                 "tf-test-network-1" + randomSuffix,
@@ -137,6 +157,46 @@ func TestAccComputeInterconnectAttachment_interconnectAttachmentDedicatedExample
 		Steps: []resource.TestStep{
 			{
 				Config: testAccComputeInterconnectAttachment_interconnectAttachmentDedicatedExample(context),
+			},
+			{
+				ResourceName:            "google_compute_interconnect_attachment.on_prem",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"candidate_subnets", "labels", "params", "region", "router", "subnet_length", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_interconnect_attachment.on_prem",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeInterconnectAttachment_interconnectAttachmentDedicatedExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_interconnect_attachment.on_prem", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_interconnect_attachment.on_prem",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"candidate_subnets", "labels", "params", "region", "router", "subnet_length", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_interconnect_attachment.on_prem",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeInterconnectAttachment_interconnectAttachmentDedicatedExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_interconnect_attachment.on_prem", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_compute_interconnect_attachment.on_prem",
@@ -170,7 +230,7 @@ resource "google_compute_interconnect" "foobar" {
 resource "google_compute_interconnect_attachment" "on_prem" {
   name                     = "%{interconnect_attachment_name}"
   type                     = "DEDICATED"
-  interconnect             = google_compute_interconnect.foobar.id
+  interconnect             = %{interconnect}
   router                   = google_compute_router.foobar.id
   mtu                      = 1500
   subnet_length            = 29
@@ -334,6 +394,102 @@ resource "google_compute_router" "foobar" {
 resource "google_compute_network" "foobar" {
   name                    = "%{network_name}"
   auto_create_subnetworks = false
+}
+`, context)
+}
+
+func TestAccComputeInterconnectAttachment_interconnectAttachmentL2DedicatedExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"attachment_name":   "tf-test-attachment-" + randomSuffix,
+		"interconnect_name": "tf-test-interconnect-" + randomSuffix,
+		"network_name":      "tf-test-network-" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeInterconnectAttachmentDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeInterconnectAttachment_interconnectAttachmentL2DedicatedExample(context),
+			},
+			{
+				ResourceName:            "google_compute_interconnect_attachment.attachment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"candidate_subnets", "labels", "params", "region", "router", "subnet_length", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_interconnect_attachment.attachment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeInterconnectAttachment_interconnectAttachmentL2DedicatedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_compute_network" "network" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_interconnect" "interconnect" {
+  name                 = "%{interconnect_name}"
+  customer_name        = "internal_customer"
+  interconnect_type    = "DEDICATED"
+  link_type            = "LINK_TYPE_ETHERNET_100G_LR"
+  location             = "https://www.googleapis.com/compute/v1/projects/${data.google_project.project.name}/global/interconnectLocations/z2z-us-east4-zone1-pniada-a"
+  requested_link_count = 1
+  admin_enabled        = true
+  description          = "example description"
+  macsec_enabled       = false
+  noc_contact_email    = "user@example.com"
+  requested_features   = ["IF_L2_FORWARDING"]
+}
+
+resource "google_compute_interconnect_attachment" "attachment" {
+  name          = "%{attachment_name}"
+  interconnect  = google_compute_interconnect.interconnect.id
+  type          = "L2_DEDICATED"
+  bandwidth     = "BPS_50M"
+  vlan_tag8021q = 1000
+  region        = "https://www.googleapis.com/compute/v1/projects/${data.google_project.project.name}/regions/us-east4"
+  l2_forwarding {
+    appliance_mappings {
+      vlan_id              = "100"
+      name                 = "customer-1"
+      appliance_ip_address = "10.11.12.13"
+      inner_vlan_to_appliance_mappings {
+        inner_vlan_tags            = ["1000", "1500-1699"]
+        inner_appliance_ip_address = "10.12.0.1"
+      }
+      inner_vlan_to_appliance_mappings {
+        inner_vlan_tags            = ["2000", "2500-2699"]
+        inner_appliance_ip_address = "24.25.26.27"
+      }
+    }
+    network = google_compute_network.network.id
+    geneve_header {
+      vni = 10000
+    }
+    default_appliance_ip_address = "10.0.0.4"
+    tunnel_endpoint_ip_address   = "172.16.0.1"
+  }
+  lifecycle {
+    ignore_changes = [
+      vlan_tag8021q
+    ]
+  }
 }
 `, context)
 }

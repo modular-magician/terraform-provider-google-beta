@@ -392,6 +392,138 @@ resource "google_bigquery_data_transfer_config" "metadata_config" {
 `, context)
 }
 
+func TestAccBigqueryDataTransferConfig_bigquerydatatransferConfigEventDrivenScheduleExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":      "bq-bucket-" + randomSuffix,
+		"dataset_id":       "tf_test_event_" + randomSuffix,
+		"display_name":     "tf-test-event-" + randomSuffix,
+		"sub1_name":        "tf-test-event-sub1-" + randomSuffix,
+		"sub2_name":        "tf-test-event-sub2-" + randomSuffix,
+		"subscription_ref": "sub1",
+		"table_id":         "event_table_" + randomSuffix,
+		"topic_name":       "tf-test-event-topic-" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"bucket_name":      "bq-bucket-" + randomSuffix,
+		"dataset_id":       "tf_test_event_" + randomSuffix,
+		"display_name":     "tf-test-event-" + randomSuffix,
+		"sub1_name":        "tf-test-event-sub1-" + randomSuffix,
+		"sub2_name":        "tf-test-event-sub2-" + randomSuffix,
+		"subscription_ref": "sub2",
+		"table_id":         "event_table_" + randomSuffix,
+		"topic_name":       "tf-test-event-topic-" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigqueryDataTransferConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigqueryDataTransferConfig_bigquerydatatransferConfigEventDrivenScheduleExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_data_transfer_config.event_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "sensitive_params", "sensitive_params.0.secret_access_key_wo", "sensitive_params.0.secret_access_key_wo_version", "service_account_name", "state"},
+			},
+			{
+				ResourceName:       "google_bigquery_data_transfer_config.event_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBigqueryDataTransferConfig_bigquerydatatransferConfigEventDrivenScheduleExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_data_transfer_config.event_config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_bigquery_data_transfer_config.event_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "sensitive_params", "sensitive_params.0.secret_access_key_wo", "sensitive_params.0.secret_access_key_wo_version", "service_account_name", "state"},
+			},
+			{
+				ResourceName:       "google_bigquery_data_transfer_config.event_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBigqueryDataTransferConfig_bigquerydatatransferConfigEventDrivenScheduleExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "event_dataset" {
+  dataset_id    = "%{dataset_id}"
+  friendly_name = "foo"
+  description   = "bar"
+  location      = "US"
+}
+
+resource "google_bigquery_table" "event_table" {
+  deletion_protection = false
+
+  dataset_id = google_bigquery_dataset.event_dataset.dataset_id
+  table_id   = "%{table_id}"
+  schema     = <<EOF
+  [
+    { "name": "name", "type": "STRING" },
+    { "name": "x", "type": "INTEGER" }
+  ]
+  EOF
+}
+
+resource "google_pubsub_topic" "event_topic" {
+  name = "%{topic_name}"
+}
+
+resource "google_pubsub_subscription" "sub1" {
+  name  = "%{sub1_name}"
+  topic = google_pubsub_topic.event_topic.id
+}
+
+resource "google_pubsub_subscription" "sub2" {
+  name  = "%{sub2_name}"
+  topic = google_pubsub_topic.event_topic.id
+}
+
+resource "google_bigquery_data_transfer_config" "event_config" {
+  display_name           = "%{display_name}"
+  data_source_id         = "google_cloud_storage"
+  destination_dataset_id = google_bigquery_dataset.event_dataset.dataset_id
+  location               = google_bigquery_dataset.event_dataset.location
+
+  schedule_options_v2 {
+    event_driven_schedule {
+      pubsub_subscription = google_pubsub_subscription.%{subscription_ref}.id
+    }
+  }
+
+  params = {
+    data_path_template              = "gs://%{bucket_name}/*.json"
+    destination_table_name_template = google_bigquery_table.event_table.table_id
+    file_format                     = "JSON"
+    max_bad_records                 = 0
+    write_disposition               = "APPEND"
+  }
+}
+`, context)
+}
+
 func testAccCheckBigqueryDataTransferConfigDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {

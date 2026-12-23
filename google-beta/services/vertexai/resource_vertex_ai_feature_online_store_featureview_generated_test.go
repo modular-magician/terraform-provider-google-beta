@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -78,7 +79,7 @@ func TestAccVertexAIFeatureOnlineStoreFeatureview_vertexAiFeatureonlinestoreFeat
 				ResourceName:            "google_vertex_ai_feature_online_store_featureview.featureview",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"feature_online_store", "labels", "name", "region", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"feature_online_store", "labels", "name", "region", "service_agent_type", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_vertex_ai_feature_online_store_featureview.featureview",
@@ -186,7 +187,7 @@ func TestAccVertexAIFeatureOnlineStoreFeatureview_vertexAiFeatureonlinestoreFeat
 				ResourceName:            "google_vertex_ai_feature_online_store_featureview.featureview_featureregistry",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"feature_online_store", "labels", "name", "region", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"feature_online_store", "labels", "name", "region", "service_agent_type", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_vertex_ai_feature_online_store_featureview.featureview_featureregistry",
@@ -322,7 +323,7 @@ func TestAccVertexAIFeatureOnlineStoreFeatureview_vertexAiFeatureonlinestoreFeat
 				ResourceName:            "google_vertex_ai_feature_online_store_featureview.cross_project_featureview",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"feature_online_store", "feature_registry_source.0.project_number", "labels", "name", "region", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"feature_online_store", "feature_registry_source.0.project_number", "labels", "name", "region", "service_agent_type", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_vertex_ai_feature_online_store_featureview.cross_project_featureview",
@@ -502,7 +503,7 @@ func TestAccVertexAIFeatureOnlineStoreFeatureview_vertexAiFeatureonlinestoreFeat
 				ResourceName:            "google_vertex_ai_feature_online_store_featureview.featureview_vector_search",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"feature_online_store", "labels", "name", "region", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"feature_online_store", "labels", "name", "region", "service_agent_type", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_vertex_ai_feature_online_store_featureview.featureview_vector_search",
@@ -621,6 +622,202 @@ data "google_project" "project" {
 `, context)
 }
 
+func TestAccVertexAIFeatureOnlineStoreFeatureview_vertexAiFeatureonlinestoreFeatureviewFeatureRegistryUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"dataset_id":         "tf_test_dataset1_featureview" + randomSuffix,
+		"feature_group_name": "tf_test_feature_group" + randomSuffix,
+		"feature_ref":        "sample_feature",
+		"name":               "tf_test_fv" + randomSuffix,
+		"store_name":         "tf_test_featureonlinestore" + randomSuffix,
+		"table_id":           "tf_test_bq_table" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"dataset_id":         "tf_test_dataset1_featureview" + randomSuffix,
+		"feature_group_name": "tf_test_feature_group" + randomSuffix,
+		"feature_ref":        "updated_feature",
+		"name":               "tf_test_fv" + randomSuffix,
+		"store_name":         "tf_test_featureonlinestore" + randomSuffix,
+		"table_id":           "tf_test_bq_table" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAIFeatureOnlineStoreFeatureviewDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAIFeatureOnlineStoreFeatureview_vertexAiFeatureonlinestoreFeatureviewFeatureRegistryUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_vertex_ai_feature_online_store_featureview.featureregistry_featureview",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"feature_online_store", "labels", "name", "region", "service_agent_type", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_feature_online_store_featureview.featureregistry_featureview",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccVertexAIFeatureOnlineStoreFeatureview_vertexAiFeatureonlinestoreFeatureviewFeatureRegistryUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vertex_ai_feature_online_store_featureview.featureregistry_featureview", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_vertex_ai_feature_online_store_featureview.featureregistry_featureview",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"feature_online_store", "labels", "name", "region", "service_agent_type", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_feature_online_store_featureview.featureregistry_featureview",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVertexAIFeatureOnlineStoreFeatureview_vertexAiFeatureonlinestoreFeatureviewFeatureRegistryUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+  resource "google_vertex_ai_feature_online_store" "featureregistry_featureonlinestore" {
+    name = "%{store_name}"
+    labels = {
+      foo = "bar"
+    }
+    region = "us-central1"
+    bigtable {
+      auto_scaling {
+        min_node_count         = 1
+        max_node_count         = 2
+        cpu_utilization_target = 80
+      }
+    }
+  }
+  
+  resource "google_bigquery_dataset" "featureregistry-tf-test-dataset" {
+  
+    dataset_id    = "%{dataset_id}"
+    friendly_name = "test"
+    description   = "This is a test description"
+    location      = "US"
+  }
+  
+  resource "google_bigquery_table" "sample_table" {
+    deletion_protection = false
+  
+    dataset_id = google_bigquery_dataset.featureregistry-tf-test-dataset.dataset_id
+    table_id   = "%{table_id}"
+    schema     = <<EOF
+      [
+        {
+          "name": "feature_id",
+          "type": "STRING",
+          "mode": "NULLABLE"
+      },
+      {
+        "name": "feature_id_updated",
+        "type": "STRING",
+        "mode": "NULLABLE"
+    },
+      {
+        "name": "entity_id",
+        "mode": "NULLABLE",
+        "type": "STRING",
+        "description": "Test default entity_id"
+      },
+        {
+        "name": "test_entity_column",
+        "mode": "NULLABLE",
+        "type": "STRING",
+        "description": "test secondary entity column"
+      },
+      {
+        "name": "feature_timestamp",
+        "mode": "NULLABLE",
+        "type": "TIMESTAMP",
+        "description": "Default timestamp value"
+      }
+    ]
+    EOF
+  }
+
+  resource "google_vertex_ai_feature_group" "sample_feature_group" {
+    name = "%{feature_group_name}"
+    description = "A sample feature group"
+    region = "us-central1"
+    labels = {
+        label-one = "value-one"
+    }
+    big_query {
+      big_query_source {
+          # The source table must have a column named 'feature_timestamp' of type TIMESTAMP.
+          input_uri = "bq://${google_bigquery_table.sample_table.project}.${google_bigquery_table.sample_table.dataset_id}.${google_bigquery_table.sample_table.table_id}"
+      }
+      entity_id_columns = ["entity_id"]
+    }
+  }
+  
+  
+  
+  resource "google_vertex_ai_feature_group_feature" "sample_feature" {
+    name = "feature_id"
+    region = "us-central1"
+    feature_group = google_vertex_ai_feature_group.sample_feature_group.name
+    description = "A sample feature"
+    labels = {
+        label-one = "value-one"
+    }
+  }  
+  resource "google_vertex_ai_feature_group_feature" "updated_feature" {
+    name = "feature_id_updated"
+    region = "us-central1"
+    feature_group = google_vertex_ai_feature_group.sample_feature_group.name
+    version_column_name = "feature_id_updated"
+    description = "Updated feature"
+    labels = {
+        label-one = "value-one"
+    }
+  }
+  
+  resource "google_vertex_ai_feature_online_store_featureview" "featureregistry_featureview" {
+    name   = "%{name}"
+    region = "us-central1"
+    labels = {
+      foo = "bar"
+    }
+    feature_online_store = google_vertex_ai_feature_online_store.featureregistry_featureonlinestore.name
+    sync_config {
+      cron = "0 0 * * *"
+    }
+    feature_registry_source {
+    
+      feature_groups { 
+          feature_group_id = google_vertex_ai_feature_group.sample_feature_group.name
+          feature_ids      = [google_vertex_ai_feature_group_feature.%{feature_ref}.name]
+         }
+    }
+  }
+  
+  data "google_project" "project" {
+    provider = google
+  }
+`, context)
+}
+
 func testAccCheckVertexAIFeatureOnlineStoreFeatureviewDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -632,12 +829,19 @@ func testAccCheckVertexAIFeatureOnlineStoreFeatureviewDestroyProducer(t *testing
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(vertexai.Product, config)+"projects/{{project}}/locations/{{region}}/featureOnlineStores/{{feature_online_store}}/featureViews/{{name}}")
+			baseUrl := transport_tpg.BaseUrl(vertexai.Product, config)
+			if strings.Contains(baseUrl, "{{region}}") {
+				regionalVal, err := tpgresource.ReplaceVarsForTest(config, rs, "{{region}}")
+				if err != nil {
+					return err
+				}
+				if regionalVal == "" {
+					return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", baseUrl)
+				}
+			}
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, baseUrl+"projects/{{project}}/locations/{{region}}/featureOnlineStores/{{feature_online_store}}/featureViews/{{name}}")
 			if err != nil {
 				return err
-			}
-			if strings.Contains(url, "{{region}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 			}
 
 			billingProject := ""

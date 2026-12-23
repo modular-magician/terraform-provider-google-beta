@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -417,6 +418,32 @@ func TestAccSecretManagerRegionalRegionalSecret_regionalSecretCloudSqlDbCredenti
 		"random_suffix": randomSuffix,
 	}
 
+	context_1 := map[string]interface{}{
+		"next_rotation_time": "2114-11-30T00:00:00Z",
+		"rotation_period":    "7200s",
+		"secret_id":          "tf-test-tf-reg-secret" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"next_rotation_time": "2114-11-30T00:00:00Z",
+		"rotation_period":    "10800s",
+		"secret_id":          "tf-test-tf-reg-secret" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"next_rotation_time": "2116-11-30T00:00:00Z",
+		"rotation_period":    "10800s",
+		"secret_id":          "tf-test-tf-reg-secret" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"secret_id":     "tf-test-tf-reg-secret" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -424,6 +451,86 @@ func TestAccSecretManagerRegionalRegionalSecret_regionalSecretCloudSqlDbCredenti
 		Steps: []resource.TestStep{
 			{
 				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretCloudSqlDbCredentialsExample(context),
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-cloud-sql-db-credentials",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-cloud-sql-db-credentials",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretCloudSqlDbCredentialsRotationExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-cloud-sql-db-credentials", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-cloud-sql-db-credentials",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-cloud-sql-db-credentials",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretCloudSqlDbCredentialsRotationExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-cloud-sql-db-credentials", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-cloud-sql-db-credentials",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-cloud-sql-db-credentials",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretCloudSqlDbCredentialsRotationExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-cloud-sql-db-credentials", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-cloud-sql-db-credentials",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-cloud-sql-db-credentials",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretCloudSqlDbCredentialsExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-cloud-sql-db-credentials", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_secret_manager_regional_secret.regional-secret-cloud-sql-db-credentials",
@@ -451,6 +558,1607 @@ resource "google_secret_manager_regional_secret" "regional-secret-cloud-sql-db-c
 `, context)
 }
 
+func testAccSecretManagerRegionalRegionalSecret_regionalSecretCloudSqlDbCredentialsRotationExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_regional_secret" "regional-secret-cloud-sql-db-credentials" {
+  secret_id   = "%{secret_id}"
+  location    = "us-central1"
+  secret_type = "CLOUD_SQL_DB_CREDENTIALS"
+
+  labels = {
+    env = "updated"
+  }
+
+  rotation {
+    rotation_period    = "%{rotation_period}"
+    next_rotation_time = "%{next_rotation_time}"
+  }
+}
+`, context)
+}
+
+func TestAccSecretManagerRegionalRegionalSecret_regionalSecretImportExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"secret_id":     "tf-test-reg-secret-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSecretManagerRegionalRegionalSecretDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretImportExample(context),
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSecretManagerRegionalRegionalSecret_regionalSecretImportExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_regional_secret" "regional-secret-basic" {
+  secret_id = "%{secret_id}"
+  location  = "us-central1"
+}
+`, context)
+}
+
+func TestAccSecretManagerRegionalRegionalSecret_regionalSecretLabelsUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"secret_id":     "tf-test-reg-secret-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"secret_id":     "tf-test-reg-secret-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"secret_id":     "tf-test-reg-secret-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"secret_id":     "tf-test-reg-secret-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSecretManagerRegionalRegionalSecretDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretWithoutLabelsExample(context),
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-labels",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-labels",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretLabelsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-with-labels", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-labels",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-labels",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretLabelsUpdateOtherExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-with-labels", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-labels",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-labels",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretWithoutLabelsExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-with-labels", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-labels",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-labels",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSecretManagerRegionalRegionalSecret_regionalSecretWithoutLabelsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_regional_secret" "regional-secret-with-labels" {
+  secret_id = "%{secret_id}"
+  location  = "us-central1"
+
+  annotations = {
+    annotationkey = "annotation-value"
+  }
+}
+`, context)
+}
+
+func testAccSecretManagerRegionalRegionalSecret_regionalSecretLabelsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_regional_secret" "regional-secret-with-labels" {
+  secret_id = "%{secret_id}"
+  location  = "us-central1"
+
+  labels = {
+    key1 = "value1"
+    key2 = "value2"
+    key3 = "value3"
+    key4 = "value4"
+    key5 = "value5"
+  }
+
+  annotations = {
+    annotationkey = "annotation-value"
+  }
+}
+`, context)
+}
+
+func testAccSecretManagerRegionalRegionalSecret_regionalSecretLabelsUpdateOtherExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_regional_secret" "regional-secret-with-labels" {
+  secret_id = "%{secret_id}"
+  location  = "us-central1"
+
+  labels = {
+    key1       = "value1"
+    key2       = "updatevalue2"
+    updatekey3 = "value3"
+    updatekey4 = "updatevalue4"
+    key6       = "value6"
+  }
+
+  annotations = {
+    annotationkey = "annotation-value"
+  }
+}
+`, context)
+}
+
+func TestAccSecretManagerRegionalRegionalSecret_regionalSecretAnnotationsUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"secret_id":     "tf-test-reg-secret-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"secret_id":     "tf-test-reg-secret-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"secret_id":     "tf-test-reg-secret-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"secret_id":     "tf-test-reg-secret-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSecretManagerRegionalRegionalSecretDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretWithoutAnnotationsExample(context),
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-annotations",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-annotations",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretAnnotationsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-with-annotations", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-annotations",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-annotations",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretAnnotationsUpdateOtherExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-with-annotations", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-annotations",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-annotations",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretWithoutAnnotationsExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-with-annotations", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-annotations",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-annotations",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSecretManagerRegionalRegionalSecret_regionalSecretWithoutAnnotationsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_regional_secret" "regional-secret-with-annotations" {
+  secret_id = "%{secret_id}"
+  location  = "us-central1"
+
+  labels = {
+    mykey = "myvalue"
+  }
+}
+`, context)
+}
+
+func testAccSecretManagerRegionalRegionalSecret_regionalSecretAnnotationsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_regional_secret" "regional-secret-with-annotations" {
+  secret_id = "%{secret_id}"
+  location  = "us-central1"
+
+  labels = {
+    mykey = "myvalue"
+  }
+
+  annotations = {
+    key1 = "value1"
+    key2 = "value2"
+    key3 = "value3"
+    key4 = "value4"
+    key5 = "value5"
+  }
+}
+`, context)
+}
+
+func testAccSecretManagerRegionalRegionalSecret_regionalSecretAnnotationsUpdateOtherExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_regional_secret" "regional-secret-with-annotations" {
+  secret_id = "%{secret_id}"
+  location  = "us-central1"
+
+  labels = {
+    mykey = "myvalue"
+  }
+
+  annotations = {
+    key1       = "value1"
+    key2       = "updatevalue2"
+    updatekey3 = "value3"
+    updatekey4 = "updatevalue4"
+    key6       = "value6"
+  }
+}
+`, context)
+}
+
+func TestAccSecretManagerRegionalRegionalSecret_regionalSecretCmekUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"kms_key_name":       kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "us-central1", "tf-secret-manager-managed-central-key3").CryptoKey.Name,
+		"kms_key_name_other": kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "us-central1", "tf-secret-manager-managed-central-key4").CryptoKey.Name,
+		"secret_id":          "tf-test-secret" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"active_kms_key":     kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "us-central1", "tf-secret-manager-managed-central-key3").CryptoKey.Name,
+		"kms_key_name":       kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "us-central1", "tf-secret-manager-managed-central-key3").CryptoKey.Name,
+		"kms_key_name_other": kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "us-central1", "tf-secret-manager-managed-central-key4").CryptoKey.Name,
+		"secret_id":          "tf-test-secret" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"active_kms_key":     kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "us-central1", "tf-secret-manager-managed-central-key4").CryptoKey.Name,
+		"kms_key_name":       kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "us-central1", "tf-secret-manager-managed-central-key3").CryptoKey.Name,
+		"kms_key_name_other": kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "us-central1", "tf-secret-manager-managed-central-key4").CryptoKey.Name,
+		"secret_id":          "tf-test-secret" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"kms_key_name":       kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "us-central1", "tf-secret-manager-managed-central-key3").CryptoKey.Name,
+		"kms_key_name_other": kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "us-central1", "tf-secret-manager-managed-central-key4").CryptoKey.Name,
+		"secret_id":          "tf-test-secret" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSecretManagerRegionalRegionalSecretDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretWithoutCmekExample(context),
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-cmek-update",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-cmek-update",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretCmekUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-cmek-update", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-cmek-update",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-cmek-update",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretCmekUpdateExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-cmek-update", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-cmek-update",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-cmek-update",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretWithoutCmekExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-cmek-update", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-cmek-update",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-cmek-update",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSecretManagerRegionalRegionalSecret_regionalSecretWithoutCmekExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_kms_crypto_key_iam_member" "kms-regional-secret-binding-1" {
+  crypto_key_id = "%{kms_key_name}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-secretmanager.iam.gserviceaccount.com"
+}
+
+resource "google_kms_crypto_key_iam_member" "kms-regional-secret-binding-2" {
+  crypto_key_id = "%{kms_key_name_other}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-secretmanager.iam.gserviceaccount.com"
+}
+
+resource "google_secret_manager_regional_secret" "regional-secret-cmek-update" {
+  secret_id = "%{secret_id}"
+  location  = "us-central1"
+
+  depends_on = [
+    google_kms_crypto_key_iam_member.kms-regional-secret-binding-1,
+    google_kms_crypto_key_iam_member.kms-regional-secret-binding-2,
+  ]
+}
+`, context)
+}
+
+func testAccSecretManagerRegionalRegionalSecret_regionalSecretCmekUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_kms_crypto_key_iam_member" "kms-regional-secret-binding-1" {
+  crypto_key_id = "%{kms_key_name}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-secretmanager.iam.gserviceaccount.com"
+}
+
+resource "google_kms_crypto_key_iam_member" "kms-regional-secret-binding-2" {
+  crypto_key_id = "%{kms_key_name_other}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-secretmanager.iam.gserviceaccount.com"
+}
+
+resource "google_secret_manager_regional_secret" "regional-secret-cmek-update" {
+  secret_id = "%{secret_id}"
+  location  = "us-central1"
+
+  customer_managed_encryption {
+    kms_key_name = "%{active_kms_key}"
+  }
+
+  depends_on = [
+    google_kms_crypto_key_iam_member.kms-regional-secret-binding-1,
+    google_kms_crypto_key_iam_member.kms-regional-secret-binding-2,
+  ]
+}
+`, context)
+}
+
+func TestAccSecretManagerRegionalRegionalSecret_regionalSecretTopicsUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"secret_id":     "tf-test-reg-secret-" + randomSuffix,
+		"topic_1":       "tf-test-topic-1-" + randomSuffix,
+		"topic_2":       "tf-test-topic-2-" + randomSuffix,
+		"topic_3":       "tf-test-topic-3-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"second_topic":  "topic-2",
+		"secret_id":     "tf-test-reg-secret-" + randomSuffix,
+		"topic_1":       "tf-test-topic-1-" + randomSuffix,
+		"topic_2":       "tf-test-topic-2-" + randomSuffix,
+		"topic_3":       "tf-test-topic-3-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"second_topic":  "topic-3",
+		"secret_id":     "tf-test-reg-secret-" + randomSuffix,
+		"topic_1":       "tf-test-topic-1-" + randomSuffix,
+		"topic_2":       "tf-test-topic-2-" + randomSuffix,
+		"topic_3":       "tf-test-topic-3-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"secret_id":     "tf-test-reg-secret-" + randomSuffix,
+		"topic_1":       "tf-test-topic-1-" + randomSuffix,
+		"topic_2":       "tf-test-topic-2-" + randomSuffix,
+		"topic_3":       "tf-test-topic-3-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSecretManagerRegionalRegionalSecretDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretWithoutTopicsExample(context),
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-topics",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-topics",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretTopicsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-with-topics", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-topics",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-topics",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretTopicsUpdateExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-with-topics", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-topics",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-topics",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretWithoutTopicsExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-with-topics", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-topics",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-topics",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSecretManagerRegionalRegionalSecret_regionalSecretWithoutTopicsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_pubsub_topic" "topic-1" {
+  name = "%{topic_1}"
+}
+
+resource "google_pubsub_topic" "topic-2" {
+  name = "%{topic_2}"
+}
+
+resource "google_pubsub_topic" "topic-3" {
+  name = "%{topic_3}"
+}
+
+resource "google_pubsub_topic_iam_member" "secrets_manager_access_1" {
+  topic  = google_pubsub_topic.topic-1.name
+  member = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-secretmanager.iam.gserviceaccount.com"
+  role   = "roles/pubsub.publisher"
+}
+
+resource "google_pubsub_topic_iam_member" "secrets_manager_access_2" {
+  topic  = google_pubsub_topic.topic-2.name
+  member = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-secretmanager.iam.gserviceaccount.com"
+  role   = "roles/pubsub.publisher"
+}
+
+resource "google_pubsub_topic_iam_member" "secrets_manager_access_3" {
+  topic  = google_pubsub_topic.topic-3.name
+  member = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-secretmanager.iam.gserviceaccount.com"
+  role   = "roles/pubsub.publisher"
+}
+
+resource "google_secret_manager_regional_secret" "regional-secret-with-topics" {
+  secret_id = "%{secret_id}"
+  location  = "us-central1"
+
+  labels = {
+    mykey = "myvalue"
+  }
+
+  depends_on = [
+    google_pubsub_topic_iam_member.secrets_manager_access_1,
+    google_pubsub_topic_iam_member.secrets_manager_access_2,
+    google_pubsub_topic_iam_member.secrets_manager_access_3,
+  ]
+}
+`, context)
+}
+
+func testAccSecretManagerRegionalRegionalSecret_regionalSecretTopicsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_pubsub_topic" "topic-1" {
+  name = "%{topic_1}"
+}
+
+resource "google_pubsub_topic" "topic-2" {
+  name = "%{topic_2}"
+}
+
+resource "google_pubsub_topic" "topic-3" {
+  name = "%{topic_3}"
+}
+
+resource "google_pubsub_topic_iam_member" "secrets_manager_access_1" {
+  topic  = google_pubsub_topic.topic-1.name
+  member = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-secretmanager.iam.gserviceaccount.com"
+  role   = "roles/pubsub.publisher"
+}
+
+resource "google_pubsub_topic_iam_member" "secrets_manager_access_2" {
+  topic  = google_pubsub_topic.topic-2.name
+  member = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-secretmanager.iam.gserviceaccount.com"
+  role   = "roles/pubsub.publisher"
+}
+
+resource "google_pubsub_topic_iam_member" "secrets_manager_access_3" {
+  topic  = google_pubsub_topic.topic-3.name
+  member = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-secretmanager.iam.gserviceaccount.com"
+  role   = "roles/pubsub.publisher"
+}
+
+resource "google_secret_manager_regional_secret" "regional-secret-with-topics" {
+  secret_id = "%{secret_id}"
+  location  = "us-central1"
+
+  labels = {
+    mykey = "myvalue"
+  }
+
+  topics {
+    name = google_pubsub_topic.topic-1.id
+  }
+
+  topics {
+    name = google_pubsub_topic.%{second_topic}.id
+  }
+
+  depends_on = [
+    google_pubsub_topic_iam_member.secrets_manager_access_1,
+    google_pubsub_topic_iam_member.secrets_manager_access_2,
+    google_pubsub_topic_iam_member.secrets_manager_access_3,
+  ]
+}
+`, context)
+}
+
+func TestAccSecretManagerRegionalRegionalSecret_regionalSecretRotationInfoUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"next_rotation_time": "2114-11-30T00:00:00Z",
+		"rotation_period":    "7200s",
+		"secret_id":          "tf-test-reg-secret" + randomSuffix,
+		"topic_id":           "tf-test-topic" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"next_rotation_time": "2116-11-30T00:00:00Z",
+		"rotation_period":    "7200s",
+		"secret_id":          "tf-test-reg-secret" + randomSuffix,
+		"topic_id":           "tf-test-topic" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"next_rotation_time": "2116-11-30T00:00:00Z",
+		"rotation_period":    "10800s",
+		"secret_id":          "tf-test-reg-secret" + randomSuffix,
+		"topic_id":           "tf-test-topic" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"next_rotation_time": "2114-11-30T00:00:00Z",
+		"rotation_period":    "7200s",
+		"secret_id":          "tf-test-reg-secret" + randomSuffix,
+		"topic_id":           "tf-test-topic" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSecretManagerRegionalRegionalSecretDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretRotationInfoUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-rotation-update",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-rotation-update",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretRotationInfoUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-with-rotation-update", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-rotation-update",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-rotation-update",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretRotationInfoUpdateExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-with-rotation-update", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-rotation-update",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-rotation-update",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretRotationInfoUpdateExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-with-rotation-update", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-rotation-update",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-rotation-update",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSecretManagerRegionalRegionalSecret_regionalSecretRotationInfoUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_pubsub_topic" "topic-update" {
+  name = "%{topic_id}"
+}
+
+resource "google_pubsub_topic_iam_member" "secrets_manager_topic_access" {
+  topic  = google_pubsub_topic.topic-update.name
+  role   = "roles/pubsub.publisher"
+  member = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-secretmanager.iam.gserviceaccount.com"
+}
+
+resource "google_secret_manager_regional_secret" "regional-secret-with-rotation-update" {
+  secret_id = "%{secret_id}"
+  location  = "us-central1"
+
+  topics {
+    name = google_pubsub_topic.topic-update.id
+  }
+
+  rotation {
+    rotation_period    = "%{rotation_period}"
+    next_rotation_time = "%{next_rotation_time}"
+  }
+
+  depends_on = [
+    google_pubsub_topic_iam_member.secrets_manager_topic_access,
+  ]
+}
+`, context)
+}
+
+func TestAccSecretManagerRegionalRegionalSecret_regionalSecretTtlUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"secret_id":     "tf-test-reg-secret" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"secret_id":     "tf-test-reg-secret" + randomSuffix,
+		"ttl":           "360000s",
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"secret_id":     "tf-test-reg-secret" + randomSuffix,
+		"ttl":           "720000s",
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"secret_id":     "tf-test-reg-secret" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSecretManagerRegionalRegionalSecretDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretWithoutExpirationExample(context),
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-expiration",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-expiration",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretTtlUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-with-expiration", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-expiration",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-expiration",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretTtlUpdateExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-with-expiration", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-expiration",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-expiration",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretWithoutExpirationExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-with-expiration", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-expiration",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-expiration",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSecretManagerRegionalRegionalSecret_regionalSecretWithoutExpirationExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_regional_secret" "regional-secret-with-expiration" {
+  secret_id = "%{secret_id}"
+  location  = "us-central1"
+
+  labels = {
+    mylabel = "mykey"
+  }
+
+  annotations = {
+    myannot = "myannotkey"
+  }
+}
+`, context)
+}
+
+func testAccSecretManagerRegionalRegionalSecret_regionalSecretTtlUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_regional_secret" "regional-secret-with-expiration" {
+  secret_id = "%{secret_id}"
+  location  = "us-central1"
+
+  labels = {
+    mylabel = "mykey"
+  }
+
+  annotations = {
+    myannot = "myannotkey"
+  }
+
+  ttl = "%{ttl}"
+}
+`, context)
+}
+
+func TestAccSecretManagerRegionalRegionalSecret_regionalSecretUpdateBetweenTtlAndExpireTimeExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"secret_id":     "tf-test-reg-secret" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"secret_id":     "tf-test-reg-secret" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"secret_id":     "tf-test-reg-secret" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSecretManagerRegionalRegionalSecretDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretTtlFixedExample(context),
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-expiration",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-expiration",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretExpireTimeValueExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-with-expiration", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-expiration",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-expiration",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretTtlFixedExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-with-expiration", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-expiration",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-expiration",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSecretManagerRegionalRegionalSecret_regionalSecretTtlFixedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_regional_secret" "regional-secret-with-expiration" {
+  secret_id = "%{secret_id}"
+  location  = "us-central1"
+
+  labels = {
+    mylabel = "mykey"
+  }
+
+  annotations = {
+    myannot = "myannotkey"
+  }
+
+  ttl = "360000s"
+}
+`, context)
+}
+
+func testAccSecretManagerRegionalRegionalSecret_regionalSecretExpireTimeValueExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_regional_secret" "regional-secret-with-expiration" {
+  secret_id = "%{secret_id}"
+  location  = "us-central1"
+
+  labels = {
+    mylabel = "mykey"
+  }
+
+  annotations = {
+    myannot = "myannotkey"
+  }
+
+  expire_time = "2114-11-30T00:00:00Z"
+}
+`, context)
+}
+
+func TestAccSecretManagerRegionalRegionalSecret_regionalSecretVersionDestroyTtlUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"secret_id":     "tf-test-reg-secret" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"secret_id":           "tf-test-reg-secret" + randomSuffix,
+		"version_destroy_ttl": "90000s",
+		"random_suffix":       randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"secret_id":           "tf-test-reg-secret" + randomSuffix,
+		"version_destroy_ttl": "360000s",
+		"random_suffix":       randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"secret_id":     "tf-test-reg-secret" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSecretManagerRegionalRegionalSecretDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretVersionDestroyTtlUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-version-destroy-ttl",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-version-destroy-ttl",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretVersionDestroyTtlUpdateStep2Example(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-with-version-destroy-ttl", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-version-destroy-ttl",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-version-destroy-ttl",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretVersionDestroyTtlUpdateStep2Example(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-with-version-destroy-ttl", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-version-destroy-ttl",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-version-destroy-ttl",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretVersionDestroyTtlUpdateExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-with-version-destroy-ttl", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-version-destroy-ttl",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-version-destroy-ttl",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSecretManagerRegionalRegionalSecret_regionalSecretVersionDestroyTtlUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_regional_secret" "regional-secret-with-version-destroy-ttl" {
+  secret_id = "%{secret_id}"
+  location  = "us-central1"
+
+  labels = {
+    mylabel = "mykey"
+  }
+
+  annotations = {
+    myannot = "myannotkey"
+  }
+}
+`, context)
+}
+
+func testAccSecretManagerRegionalRegionalSecret_regionalSecretVersionDestroyTtlUpdateStep2Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_regional_secret" "regional-secret-with-version-destroy-ttl" {
+  secret_id = "%{secret_id}"
+  location  = "us-central1"
+
+  labels = {
+    mylabel = "mykey"
+  }
+
+  annotations = {
+    myannot = "myannotkey"
+  }
+
+  version_destroy_ttl = "%{version_destroy_ttl}"
+}
+`, context)
+}
+
+func TestAccSecretManagerRegionalRegionalSecret_regionalSecretVersionAliasesUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"secret_data":   "very secret data keep it down " + randomSuffix,
+		"secret_id":     "tf-test-reg-secret" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"secret_data":   "very secret data keep it down " + randomSuffix,
+		"secret_id":     "tf-test-reg-secret" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"secret_data":   "very secret data keep it down " + randomSuffix,
+		"secret_id":     "tf-test-reg-secret" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"secret_data":   "very secret data keep it down " + randomSuffix,
+		"secret_id":     "tf-test-reg-secret" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSecretManagerRegionalRegionalSecretDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretWithoutVersionAliasesExample(context),
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-version-aliases",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-version-aliases",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretVersionAliasesBasicExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-with-version-aliases", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-version-aliases",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-version-aliases",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretVersionAliasesUpdateExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-with-version-aliases", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-version-aliases",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-version-aliases",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerRegionalRegionalSecret_regionalSecretWithoutVersionAliasesExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_regional_secret.regional-secret-with-version-aliases", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_regional_secret.regional-secret-with-version-aliases",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "secret_id", "tags", "terraform_labels", "ttl"},
+			},
+			{
+				ResourceName:       "google_secret_manager_regional_secret.regional-secret-with-version-aliases",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSecretManagerRegionalRegionalSecret_regionalSecretWithoutVersionAliasesExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_regional_secret" "regional-secret-with-version-aliases" {
+  secret_id = "%{secret_id}"
+  location  = "us-central1"
+
+  labels = {
+    mylabel = "mykey"
+  }
+}
+
+resource "google_secret_manager_regional_secret_version" "reg-secret-version-1" {
+  secret      = google_secret_manager_regional_secret.regional-secret-with-version-aliases.id
+  secret_data = "%{secret_data}-1"
+}
+
+resource "google_secret_manager_regional_secret_version" "reg-secret-version-2" {
+  secret      = google_secret_manager_regional_secret.regional-secret-with-version-aliases.id
+  secret_data = "%{secret_data}-2"
+}
+
+resource "google_secret_manager_regional_secret_version" "reg-secret-version-3" {
+  secret      = google_secret_manager_regional_secret.regional-secret-with-version-aliases.id
+  secret_data = "%{secret_data}-3"
+}
+
+resource "google_secret_manager_regional_secret_version" "reg-secret-version-4" {
+  secret      = google_secret_manager_regional_secret.regional-secret-with-version-aliases.id
+  secret_data = "%{secret_data}-4"
+}
+`, context)
+}
+
+func testAccSecretManagerRegionalRegionalSecret_regionalSecretVersionAliasesBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_regional_secret" "regional-secret-with-version-aliases" {
+  secret_id = "%{secret_id}"
+  location  = "us-central1"
+
+  version_aliases = {
+    firstalias  = "1"
+    secondalias = "2"
+    thirdalias  = "3"
+    otheralias  = "2"
+    somealias   = "3"
+  }
+
+  labels = {
+    mylabel = "mykey"
+  }
+}
+
+resource "google_secret_manager_regional_secret_version" "reg-secret-version-1" {
+  secret      = google_secret_manager_regional_secret.regional-secret-with-version-aliases.id
+  secret_data = "%{secret_data}-1"
+}
+
+resource "google_secret_manager_regional_secret_version" "reg-secret-version-2" {
+  secret      = google_secret_manager_regional_secret.regional-secret-with-version-aliases.id
+  secret_data = "%{secret_data}-2"
+}
+
+resource "google_secret_manager_regional_secret_version" "reg-secret-version-3" {
+  secret      = google_secret_manager_regional_secret.regional-secret-with-version-aliases.id
+  secret_data = "%{secret_data}-3"
+}
+
+resource "google_secret_manager_regional_secret_version" "reg-secret-version-4" {
+  secret      = google_secret_manager_regional_secret.regional-secret-with-version-aliases.id
+  secret_data = "%{secret_data}-4"
+}
+`, context)
+}
+
+func testAccSecretManagerRegionalRegionalSecret_regionalSecretVersionAliasesUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_regional_secret" "regional-secret-with-version-aliases" {
+  secret_id = "%{secret_id}"
+  location  = "us-central1"
+
+  version_aliases = {
+    firstalias         = "1"
+    secondaliasupdated = "2"
+    otheralias         = "1"
+    somealias          = "3"
+    fourthalias        = "4"
+  }
+
+  labels = {
+    mylabel = "mykey"
+  }
+}
+
+resource "google_secret_manager_regional_secret_version" "reg-secret-version-1" {
+  secret      = google_secret_manager_regional_secret.regional-secret-with-version-aliases.id
+  secret_data = "%{secret_data}-1"
+}
+
+resource "google_secret_manager_regional_secret_version" "reg-secret-version-2" {
+  secret      = google_secret_manager_regional_secret.regional-secret-with-version-aliases.id
+  secret_data = "%{secret_data}-2"
+}
+
+resource "google_secret_manager_regional_secret_version" "reg-secret-version-3" {
+  secret      = google_secret_manager_regional_secret.regional-secret-with-version-aliases.id
+  secret_data = "%{secret_data}-3"
+}
+
+resource "google_secret_manager_regional_secret_version" "reg-secret-version-4" {
+  secret      = google_secret_manager_regional_secret.regional-secret-with-version-aliases.id
+  secret_data = "%{secret_data}-4"
+}
+`, context)
+}
+
 func testAccCheckSecretManagerRegionalRegionalSecretDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -462,12 +2170,19 @@ func testAccCheckSecretManagerRegionalRegionalSecretDestroyProducer(t *testing.T
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(secretmanagerregional.Product, config)+"projects/{{project}}/locations/{{location}}/secrets/{{secret_id}}")
+			baseUrl := transport_tpg.BaseUrl(secretmanagerregional.Product, config)
+			if strings.Contains(baseUrl, "{{location}}") {
+				regionalVal, err := tpgresource.ReplaceVarsForTest(config, rs, "{{location}}")
+				if err != nil {
+					return err
+				}
+				if regionalVal == "" {
+					return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", baseUrl)
+				}
+			}
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, baseUrl+"projects/{{project}}/locations/{{location}}/secrets/{{secret_id}}")
 			if err != nil {
 				return err
-			}
-			if strings.Contains(url, "{{location}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 			}
 
 			billingProject := ""

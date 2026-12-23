@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -942,6 +943,1053 @@ resource "google_ces_toolset" "ces_toolset_mcp_bearer_token_config" {
     api_authentication {
         bearer_token_config {
             token = "$context.variables.my_ces_toolset_auth_token"
+        }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccCESToolset_cesToolsetBearerTokenConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"app_id":        "tf-test-app-id" + randomSuffix,
+		"my_app":        "tf-test-my-app" + randomSuffix,
+		"toolset1":      "tf-test-toolset1" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"app_id":        "tf-test-app-id" + randomSuffix,
+		"my_app":        "tf-test-my-app" + randomSuffix,
+		"toolset1":      "tf-test-toolset1" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCESToolsetDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCESToolset_cesToolsetBearerTokenConfigUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_ces_toolset.ces_toolset_bearer_token_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "location", "toolset_id"},
+			},
+			{
+				ResourceName:       "google_ces_toolset.ces_toolset_bearer_token_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESToolset_cesToolsetBearerTokenConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_toolset.ces_toolset_bearer_token_config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_toolset.ces_toolset_bearer_token_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "location", "toolset_id"},
+			},
+			{
+				ResourceName:       "google_ces_toolset.ces_toolset_bearer_token_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCESToolset_cesToolsetBearerTokenConfigUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "ces_app_for_toolset" {
+  app_id = "%{app_id}"
+  location = "us"
+  description = "App used as parent for CES Toolset example"
+  display_name = "%{my_app}"
+
+  language_settings {
+    default_language_code    = "en-US"
+    supported_language_codes = ["es-ES", "fr-FR"]
+    enable_multilingual_support = true
+    fallback_action          = "escalate"
+  }
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+
+resource "google_ces_toolset" "ces_toolset_bearer_token_config" {
+  toolset_id = "%{toolset1}"
+  location = "us"
+  app      = google_ces_app.ces_app_for_toolset.app_id
+  display_name = "Basic toolset display name"
+
+  tool_fake_config {
+    enable_fake_mode = true
+    code_block {
+      python_code = "def fake_tool_call(tool, input, callback_context): return {'result': 'fake'}"
+    }
+  }
+
+  open_api_toolset {
+    open_api_schema = <<-EOT
+      openapi: 3.0.0
+      info:
+        title: My Sample API
+        version: 1.0.0
+        description: A simple API example
+      servers:
+        - url: https://api.example.com/v1
+      paths: {}
+    EOT
+    ignore_unknown_fields = false
+    tls_config {
+        ca_certs {
+          display_name="example"
+          cert="ZXhhbXBsZQ=="
+        }
+    }
+    service_directory_config {
+      service = "projects/example/locations/us/namespaces/namespace/services/service"
+    }
+    api_authentication {
+      bearer_token_config {
+        token = "$context.variables.my_ces_toolset_auth_token"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccCESToolset_cesToolsetBearerTokenConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "ces_app_for_toolset" {
+  app_id = "%{app_id}"
+  location = "us"
+  description = "App used as parent for CES Toolset example"
+  display_name = "%{my_app}"
+
+  language_settings {
+    default_language_code    = "en-US"
+    supported_language_codes = ["es-ES", "fr-FR"]
+    enable_multilingual_support = true
+    fallback_action          = "escalate"
+  }
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+
+resource "google_ces_toolset" "ces_toolset_bearer_token_config" {
+  toolset_id = "%{toolset1}"
+  location = "us"
+  app      = google_ces_app.ces_app_for_toolset.app_id
+  display_name = "Basic toolset display name"
+
+  tool_fake_config {
+    enable_fake_mode = false
+    code_block {
+      python_code = "def fake_tool_call(tool, input, callback_context): return {'result': 'fake_updated'}"
+    }
+  }
+
+  open_api_toolset {
+    open_api_schema = <<-EOT
+      openapi: 3.0.0
+      info:
+        title: My Sample API
+        version: 1.0.0
+        description: A simple API example
+      servers:
+        - url: https://api.example.com/v1
+      paths: {}
+    EOT
+    ignore_unknown_fields = false
+    tls_config {
+        ca_certs {
+          display_name="example"
+          cert="ZXhhbXBsZQ=="
+        }
+    }
+    service_directory_config {
+      service = "projects/example/locations/us/namespaces/namespace/services/service"
+    }
+    api_authentication {
+       bearer_token_config {
+        token = "$context.variables.my_ces_toolset_auth_tokenupdate"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccCESToolset_cesToolsetMcpApiKeyConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"app_display_name": "tf-test-my-app" + randomSuffix,
+		"app_id":           "tf-test-app-id" + randomSuffix,
+		"toolset_id":       "tf-test-toolset1" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"app_display_name": "tf-test-my-app" + randomSuffix,
+		"app_id":           "tf-test-app-id" + randomSuffix,
+		"toolset_id":       "tf-test-toolset1" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCESToolsetDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCESToolset_cesToolsetMcpApiKeyConfigExample(context),
+			},
+			{
+				ResourceName:            "google_ces_toolset.ces_toolset_mcp_api_key_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "location", "toolset_id"},
+			},
+			{
+				ResourceName:       "google_ces_toolset.ces_toolset_mcp_api_key_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESToolset_cesToolsetMcpApiKeyConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_toolset.ces_toolset_mcp_api_key_config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_toolset.ces_toolset_mcp_api_key_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "location", "toolset_id"},
+			},
+			{
+				ResourceName:       "google_ces_toolset.ces_toolset_mcp_api_key_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCESToolset_cesToolsetMcpApiKeyConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "ces_app_for_toolset" {
+  app_id = "%{app_id}"
+  location = "us"
+  description = "App used as parent for CES Toolset example"
+  display_name = "%{app_display_name}"
+  language_settings {
+    default_language_code    = "en-US"
+    supported_language_codes = ["es-ES", "fr-FR"]
+    enable_multilingual_support = true
+    fallback_action          = "escalate"
+  }
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+resource "google_ces_toolset" "ces_toolset_mcp_api_key_config" {
+  toolset_id = "%{toolset_id}"
+  location = "us"
+  app      = google_ces_app.ces_app_for_toolset.app_id
+  display_name = "Basic toolset display name"
+  description = "Test description"
+  execution_type = "SYNCHRONOUS"
+  mcp_toolset {
+    server_address = "https://api.example.com/mcp/"
+    tls_config {
+        ca_certs {
+          display_name="example"
+          cert="ZXhhbXBsZQ=="
+        }
+    }
+    service_directory_config {
+      service = "projects/example/locations/us/namespaces/namespace/services/service"
+    }
+    api_authentication {
+        api_key_config {
+            key_name = "ExampleKeyUpdate"
+            api_key_secret_version = "projects/fake-project/secrets/fake-secret/versions/version-1"
+            request_location = "HEADER"
+        }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccCESToolset_cesToolsetMcpBearerTokenConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"app_display_name": "tf-test-my-app" + randomSuffix,
+		"app_id":           "tf-test-app-id" + randomSuffix,
+		"toolset_id":       "tf-test-toolset1" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"app_display_name": "tf-test-my-app" + randomSuffix,
+		"app_id":           "tf-test-app-id" + randomSuffix,
+		"toolset_id":       "tf-test-toolset1" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCESToolsetDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCESToolset_cesToolsetMcpBearerTokenConfigExample(context),
+			},
+			{
+				ResourceName:            "google_ces_toolset.ces_toolset_mcp_bearer_token_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "location", "toolset_id"},
+			},
+			{
+				ResourceName:       "google_ces_toolset.ces_toolset_mcp_bearer_token_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESToolset_cesToolsetMcpBearerTokenConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_toolset.ces_toolset_mcp_bearer_token_config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_toolset.ces_toolset_mcp_bearer_token_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "location", "toolset_id"},
+			},
+			{
+				ResourceName:       "google_ces_toolset.ces_toolset_mcp_bearer_token_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCESToolset_cesToolsetMcpBearerTokenConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "ces_app_for_toolset" {
+  app_id = "%{app_id}"
+  location = "us"
+  description = "App used as parent for CES Toolset example"
+  display_name = "%{app_display_name}"
+  language_settings {
+    default_language_code    = "en-US"
+    supported_language_codes = ["es-ES", "fr-FR"]
+    enable_multilingual_support = true
+    fallback_action          = "escalate"
+  }
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+resource "google_ces_toolset" "ces_toolset_mcp_bearer_token_config" {
+  toolset_id = "%{toolset_id}"
+  location = "us"
+  app      = google_ces_app.ces_app_for_toolset.app_id
+  display_name = "Basic toolset display name"
+  mcp_toolset {
+    server_address = "https://api.example.com/mcp/"
+    tls_config {
+        ca_certs {
+          display_name="example"
+          cert="ZXhhbXBsZQ=="
+        }
+    }
+    service_directory_config {
+      service = "projects/example/locations/us/namespaces/namespace/services/service"
+    }
+    api_authentication {
+        bearer_token_config {
+            token = "$context.variables.my_ces_toolset_auth_token_update"
+        }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccCESToolset_cesToolsetMcpOauthConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"app_display_name": "tf-test-my-app" + randomSuffix,
+		"app_id":           "tf-test-app-id" + randomSuffix,
+		"toolset_id":       "tf-test-toolset1" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"app_display_name": "tf-test-my-app" + randomSuffix,
+		"app_id":           "tf-test-app-id" + randomSuffix,
+		"toolset_id":       "tf-test-toolset1" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCESToolsetDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCESToolset_cesToolsetMcpOauthConfigExample(context),
+			},
+			{
+				ResourceName:            "google_ces_toolset.ces_toolset_mcp_oauth_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "location", "toolset_id"},
+			},
+			{
+				ResourceName:       "google_ces_toolset.ces_toolset_mcp_oauth_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESToolset_cesToolsetMcpOauthConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_toolset.ces_toolset_mcp_oauth_config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_toolset.ces_toolset_mcp_oauth_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "location", "toolset_id"},
+			},
+			{
+				ResourceName:       "google_ces_toolset.ces_toolset_mcp_oauth_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCESToolset_cesToolsetMcpOauthConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "ces_app_for_toolset" {
+  app_id = "%{app_id}"
+  location = "us"
+  description = "App used as parent for CES Toolset example"
+  display_name = "%{app_display_name}"
+  language_settings {
+    default_language_code    = "en-US"
+    supported_language_codes = ["es-ES", "fr-FR"]
+    enable_multilingual_support = true
+    fallback_action          = "escalate"
+  }
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+resource "google_ces_toolset" "ces_toolset_mcp_oauth_config" {
+  toolset_id = "%{toolset_id}"
+  location = "us"
+  app      = google_ces_app.ces_app_for_toolset.app_id
+  display_name = "Basic toolset display name"
+  mcp_toolset {
+    server_address = "https://api.example.com/mcp/"
+    tls_config {
+        ca_certs {
+          display_name="example"
+          cert="ZXhhbXBsZQ=="
+        }
+    }
+    service_directory_config {
+      service = "projects/example/locations/us/namespaces/namespace/services/service"
+    }
+    api_authentication {
+        oauth_config {
+            oauth_grant_type = "CLIENT_CREDENTIAL"
+            client_id = "example_client_id_update"
+            client_secret_version = "projects/fake-project/secrets/fake-secret/versions/version1"
+            token_endpoint = "123"
+            scopes = ["scope1"]
+        }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccCESToolset_cesToolsetMcpServiceAgentIdTokenUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"app_display_name": "tf-test-my-app" + randomSuffix,
+		"app_id":           "tf-test-app-id" + randomSuffix,
+		"toolset_id":       "tf-test-toolset1" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"app_display_name": "tf-test-my-app" + randomSuffix,
+		"app_id":           "tf-test-app-id" + randomSuffix,
+		"toolset_id":       "tf-test-toolset1" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCESToolsetDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCESToolset_cesToolsetMcpServiceAgentIdTokenAuthConfigExample(context),
+			},
+			{
+				ResourceName:            "google_ces_toolset.ces_toolset_mcp_service_agent_id_token_auth_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "location", "toolset_id"},
+			},
+			{
+				ResourceName:       "google_ces_toolset.ces_toolset_mcp_service_agent_id_token_auth_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESToolset_cesToolsetMcpServiceAgentIdTokenUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_toolset.ces_toolset_mcp_service_agent_id_token_auth_config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_toolset.ces_toolset_mcp_service_agent_id_token_auth_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "location", "toolset_id"},
+			},
+			{
+				ResourceName:       "google_ces_toolset.ces_toolset_mcp_service_agent_id_token_auth_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCESToolset_cesToolsetMcpServiceAgentIdTokenUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "ces_app_for_toolset" {
+  app_id = "%{app_id}"
+  location = "us"
+  description = "App used as parent for CES Toolset example"
+  display_name = "%{app_display_name}"
+  language_settings {
+    default_language_code    = "en-US"
+    supported_language_codes = ["es-ES", "fr-FR"]
+    enable_multilingual_support = true
+    fallback_action          = "escalate"
+  }
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+resource "google_ces_toolset" "ces_toolset_mcp_service_agent_id_token_auth_config" {
+  toolset_id = "%{toolset_id}"
+  location = "us"
+  app      = google_ces_app.ces_app_for_toolset.app_id
+  display_name = "Basic toolset display name"
+  mcp_toolset {
+    server_address = "https://google.com/mcp"
+    custom_headers = {
+      "X-Custom-Header" = "$context.variables.my_variable"
+    }
+    tls_config {
+        ca_certs {
+          display_name="example"
+          cert="ZXhhbXBsZQ=="
+        }
+    }
+    service_directory_config {
+      service = "projects/example/locations/us/namespaces/namespace/services/service"
+    }
+    api_authentication {
+        service_agent_id_token_auth_config {}
+    }
+    tool_overrides {
+      tool = "my-tool"
+      name_override = "my_tool_override_updated"
+      description_override = "A tool description override updated"
+    }
+  }
+}
+`, context)
+}
+
+func TestAccCESToolset_cesToolsetOpenapiApiKeyConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"app_id":        "tf-test-app-id" + randomSuffix,
+		"my_app":        "tf-test-my-app" + randomSuffix,
+		"toolset1":      "tf-test-toolset1" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"app_id":        "tf-test-app-id" + randomSuffix,
+		"my_app":        "tf-test-my-app" + randomSuffix,
+		"toolset1":      "tf-test-toolset1" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCESToolsetDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCESToolset_cesToolsetOpenapiApiKeyConfigUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_ces_toolset.ces_toolset_openapi_api_key_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "location", "toolset_id"},
+			},
+			{
+				ResourceName:       "google_ces_toolset.ces_toolset_openapi_api_key_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESToolset_cesToolsetOpenapiApiKeyConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_toolset.ces_toolset_openapi_api_key_config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_toolset.ces_toolset_openapi_api_key_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "location", "toolset_id"},
+			},
+			{
+				ResourceName:       "google_ces_toolset.ces_toolset_openapi_api_key_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCESToolset_cesToolsetOpenapiApiKeyConfigUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "ces_app_for_toolset" {
+  app_id = "%{app_id}"
+  location = "us"
+  description = "App used as parent for CES Toolset example"
+  display_name = "%{my_app}"
+
+  language_settings {
+    default_language_code    = "en-US"
+    supported_language_codes = ["es-ES", "fr-FR"]
+    enable_multilingual_support = true
+    fallback_action          = "escalate"
+  }
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+
+resource "google_ces_toolset" "ces_toolset_openapi_api_key_config" {
+  toolset_id = "%{toolset1}"
+  location = "us"
+  app      = google_ces_app.ces_app_for_toolset.app_id
+  display_name = "Basic toolset display name"
+
+  open_api_toolset {
+    open_api_schema = <<-EOT
+      openapi: 3.0.0
+      info:
+        title: My Sample API
+        version: 1.0.0
+        description: A simple API example
+      servers:
+        - url: https://api.example.com/v1
+      paths: {}
+    EOT
+    ignore_unknown_fields = false
+    tls_config {
+        ca_certs {
+          display_name="example"
+          cert="ZXhhbXBsZQ=="
+        }
+    }
+    service_directory_config {
+      service = "projects/example/locations/us/namespaces/namespace/services/service"
+    }
+    api_authentication {
+        api_key_config {
+            key_name = "ExampleKey"
+            api_key_secret_version = "projects/fake-project/secrets/fake-secret/versions/version-1"
+            request_location = "HEADER"
+        }
+    }
+  }
+}
+`, context)
+}
+
+func testAccCESToolset_cesToolsetOpenapiApiKeyConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "ces_app_for_toolset" {
+  app_id = "%{app_id}"
+  location = "us"
+  description = "App used as parent for CES Toolset example"
+  display_name = "%{my_app}"
+
+  language_settings {
+    default_language_code    = "en-US"
+    supported_language_codes = ["es-ES", "fr-FR"]
+    enable_multilingual_support = true
+    fallback_action          = "escalate"
+  }
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+
+resource "google_ces_toolset" "ces_toolset_openapi_api_key_config" {
+  toolset_id = "%{toolset1}"
+  location = "us"
+  app      = google_ces_app.ces_app_for_toolset.app_id
+  display_name = "Basic toolset display name"
+
+  open_api_toolset {
+    open_api_schema = <<-EOT
+      openapi: 3.0.0
+      info:
+        title: My Sample API
+        version: 1.0.0
+        description: A simple API example
+      servers:
+        - url: https://api.example.com/v1
+      paths: {}
+    EOT
+    ignore_unknown_fields = false
+    tls_config {
+        ca_certs {
+          display_name="example"
+          cert="ZXhhbXBsZQ=="
+        }
+    }
+    service_directory_config {
+      service = "projects/example/locations/us/namespaces/namespace/services/service"
+    }
+    api_authentication {
+        api_key_config {
+            key_name = "ExampleKeyUpdated"
+            api_key_secret_version = "projects/fake-project/secrets/fake-secret/versions/version-1-updated"
+            request_location = "HEADER"
+        }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccCESToolset_cesToolsetOpenapiOauthConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"app_display_name": "tf-test-my-app" + randomSuffix,
+		"app_id":           "tf-test-app-id" + randomSuffix,
+		"toolset_id":       "tf-test-toolset1" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"app_display_name": "tf-test-my-app" + randomSuffix,
+		"app_id":           "tf-test-app-id" + randomSuffix,
+		"toolset_id":       "tf-test-toolset1" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCESToolsetDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCESToolset_cesToolsetOpenapiOauthConfigExample(context),
+			},
+			{
+				ResourceName:            "google_ces_toolset.ces_toolset_openapi_oauth_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "location", "toolset_id"},
+			},
+			{
+				ResourceName:       "google_ces_toolset.ces_toolset_openapi_oauth_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESToolset_cesToolsetOpenapiOauthConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_toolset.ces_toolset_openapi_oauth_config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_toolset.ces_toolset_openapi_oauth_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "location", "toolset_id"},
+			},
+			{
+				ResourceName:       "google_ces_toolset.ces_toolset_openapi_oauth_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCESToolset_cesToolsetOpenapiOauthConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "ces_app_for_toolset" {
+  app_id = "%{app_id}"
+  location = "us"
+  description = "App used as parent for CES Toolset example"
+  display_name = "%{app_display_name}"
+
+  language_settings {
+    default_language_code    = "en-US"
+    supported_language_codes = ["es-ES", "fr-FR"]
+    enable_multilingual_support = true
+    fallback_action          = "escalate"
+  }
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+
+resource "google_ces_toolset" "ces_toolset_openapi_oauth_config" {
+  toolset_id = "%{toolset_id}"
+  location = "us"
+  app      = google_ces_app.ces_app_for_toolset.app_id
+  display_name = "Basic toolset display name"
+
+  open_api_toolset {
+    open_api_schema = <<-EOT
+      openapi: 3.0.0
+      info:
+        title: My Sample API
+        version: 1.0.0
+        description: A simple API example
+      servers:
+        - url: https://api.example.com/v1
+      paths: {}
+    EOT
+    ignore_unknown_fields = false
+    tls_config {
+        ca_certs {
+          display_name="example"
+          cert="ZXhhbXBsZQ=="
+        }
+    }
+    service_directory_config {
+      service = "projects/example/locations/us/namespaces/namespace/services/service"
+    }
+    api_authentication {
+        oauth_config {
+            oauth_grant_type = "CLIENT_CREDENTIAL"
+            client_id = "updated_example_client_id"
+            client_secret_version = "projects/fake-project/secrets/fake-secret/versions/update-version1"
+            token_endpoint = "123updated"
+            scopes = ["scope1","scope2"]
+        }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccCESToolset_cesToolsetOpenapiServiceAgentIdTokenAuthConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"app_display_name": "tf-test-my-app" + randomSuffix,
+		"app_id":           "tf-test-app-id" + randomSuffix,
+		"toolset_id":       "tf-test-toolset1" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"app_display_name": "tf-test-my-app" + randomSuffix,
+		"app_id":           "tf-test-app-id" + randomSuffix,
+		"toolset_id":       "tf-test-toolset1" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCESToolsetDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCESToolset_cesToolsetOpenapiServiceAgentIdTokenAuthConfigExample(context),
+			},
+			{
+				ResourceName:            "google_ces_toolset.ces_toolset_openapi_service_agent_id_token_auth_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "location", "toolset_id"},
+			},
+			{
+				ResourceName:       "google_ces_toolset.ces_toolset_openapi_service_agent_id_token_auth_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESToolset_cesToolsetOpenapiServiceAgentIdTokenAuthConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_toolset.ces_toolset_openapi_service_agent_id_token_auth_config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_toolset.ces_toolset_openapi_service_agent_id_token_auth_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "location", "toolset_id"},
+			},
+			{
+				ResourceName:       "google_ces_toolset.ces_toolset_openapi_service_agent_id_token_auth_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCESToolset_cesToolsetOpenapiServiceAgentIdTokenAuthConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "ces_app_for_toolset" {
+  app_id = "%{app_id}"
+  location = "us"
+  description = "App used as parent for CES Toolset example"
+  display_name = "%{app_display_name}"
+
+  language_settings {
+    default_language_code    = "en-US"
+    supported_language_codes = ["es-ES", "fr-FR"]
+    enable_multilingual_support = true
+    fallback_action          = "escalate"
+  }
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+
+resource "google_ces_toolset" "ces_toolset_openapi_service_agent_id_token_auth_config" {
+  toolset_id = "%{toolset_id}"
+  location = "us"
+  app      = google_ces_app.ces_app_for_toolset.app_id
+  display_name = "Updated toolset display name"
+
+  open_api_toolset {
+    open_api_schema = <<-EOT
+      openapi: 3.0.0
+      info:
+        title: My Sample API
+        version: 1.0.0
+        description: A simple API example
+      servers:
+        - url: https://api.example.com/v1
+      paths: {}
+    EOT
+    ignore_unknown_fields = false
+    tls_config {
+        ca_certs {
+          display_name="example"
+          cert="ZXhhbXBsZQ=="
+        }
+    }
+    service_directory_config {
+      service = "projects/example/locations/us/namespaces/namespace/services/service"
+    }
+    api_authentication {
+        service_agent_id_token_auth_config {
         }
     }
   }

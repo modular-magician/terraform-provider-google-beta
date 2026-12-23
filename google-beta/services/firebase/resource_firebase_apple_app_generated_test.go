@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -162,6 +163,96 @@ resource "google_apikeys_key" "apple" {
   restrictions {
     ios_key_restrictions {
       allowed_bundle_ids = ["%{bundle_id}"]
+    }
+  }
+}
+`, context)
+}
+
+func TestAccFirebaseAppleApp_firebaseAppleAppUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_id":    envvar.GetTestProjectFromEnv(),
+		"api_key1_name": "tf-test-api-key1" + randomSuffix,
+		"api_key2_name": "tf-test-api-key2" + randomSuffix,
+		"api_key_label": "key1",
+		"app_store_id":  12345,
+		"display_name":  "tf-test Display Name N1 " + randomSuffix,
+		"team_id":       1234567891,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_id":    envvar.GetTestProjectFromEnv(),
+		"api_key1_name": "tf-test-api-key1" + randomSuffix,
+		"api_key2_name": "tf-test-api-key2" + randomSuffix,
+		"api_key_label": "key2",
+		"app_store_id":  67890,
+		"display_name":  "tf-test Display Name N12 " + randomSuffix,
+		"team_id":       1234567892,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckFirebaseAppleAppDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccFirebaseAppleApp_firebaseAppleAppUpdateExample(context),
+			},
+			{
+				Config: testAccFirebaseAppleApp_firebaseAppleAppUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_firebase_apple_app.update", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+		},
+	})
+}
+
+func testAccFirebaseAppleApp_firebaseAppleAppUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_firebase_apple_app" "update" {
+  provider = google-beta
+  project  = "%{project_id}"
+
+  bundle_id    = "apple.app.12345"
+  display_name = "%{display_name}"
+  app_store_id = "%{app_store_id}"
+  team_id      = "%{team_id}"
+  api_key_id   = google_apikeys_key.%{api_key_label}.uid
+}
+
+resource "google_apikeys_key" "key1" {
+  provider = google-beta
+  project  = "%{project_id}"
+
+  name         = "%{api_key1_name}"
+  display_name = "Test api key 1"
+
+  restrictions {
+    ios_key_restrictions {
+      allowed_bundle_ids = ["apple.app.12345"]
+    }
+  }
+}
+
+resource "google_apikeys_key" "key2" {
+  provider = google-beta
+  project  = "%{project_id}"
+
+  name         = "%{api_key2_name}"
+  display_name = "Test api key 2"
+
+  restrictions {
+    ios_key_restrictions {
+      allowed_bundle_ids = ["apple.app.12345"]
     }
   }
 }
