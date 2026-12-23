@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -79,9 +80,10 @@ func TestAccDNSResponsePolicy_dnsResponsePolicyBasicExample(t *testing.T) {
 				Config: testAccDNSResponsePolicy_dnsResponsePolicyBasicExample(context),
 			},
 			{
-				ResourceName:      "google_dns_response_policy.example-response-policy",
-				ImportState:       true,
-				ImportStateVerify: true,
+				ResourceName:            "google_dns_response_policy.example-response-policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_dns_response_policy.example-response-policy",
@@ -163,6 +165,154 @@ resource "google_dns_response_policy" "example-response-policy" {
   }
   gke_clusters {
 	  gke_cluster_name = google_container_cluster.cluster-1.id
+  }
+}
+`, context)
+}
+
+func TestAccDNSResponsePolicy_dnsResponsePolicyLabelsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"network_1_name":       "tf-test-network-1" + randomSuffix,
+		"response_policy_name": "tf-test-example-response-policy-labels" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"network_1_name":       "tf-test-network-1" + randomSuffix,
+		"response_policy_name": "tf-test-example-response-policy-labels" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"network_1_name":       "tf-test-network-1" + randomSuffix,
+		"response_policy_name": "tf-test-example-response-policy-labels" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDNSResponsePolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDNSResponsePolicy_dnsResponsePolicyLabelsExample(context),
+			},
+			{
+				ResourceName:            "google_dns_response_policy.example-response-policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dns_response_policy.example-response-policy",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDNSResponsePolicy_dnsResponsePolicyLabelsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dns_response_policy.example-response-policy", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dns_response_policy.example-response-policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dns_response_policy.example-response-policy",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDNSResponsePolicy_dnsResponsePolicyLabelsUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dns_response_policy.example-response-policy", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dns_response_policy.example-response-policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dns_response_policy.example-response-policy",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDNSResponsePolicy_dnsResponsePolicyLabelsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "network-1" {
+  name                    = "%{network_1_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_dns_response_policy" "example-response-policy" {
+  response_policy_name = "%{response_policy_name}"
+
+  networks {
+    network_url = google_compute_network.network-1.id
+  }
+
+  labels = {
+    env  = "test"
+    team = "dns"
+  }
+}
+`, context)
+}
+
+func testAccDNSResponsePolicy_dnsResponsePolicyLabelsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "network-1" {
+  name                    = "%{network_1_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_dns_response_policy" "example-response-policy" {
+  response_policy_name = "%{response_policy_name}"
+
+  networks {
+    network_url = google_compute_network.network-1.id
+  }
+
+  labels = {
+    env   = "prod"
+    owner = "network"
+  }
+}
+`, context)
+}
+
+func testAccDNSResponsePolicy_dnsResponsePolicyLabelsUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "network-1" {
+  name                    = "%{network_1_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_dns_response_policy" "example-response-policy" {
+  response_policy_name = "%{response_policy_name}"
+
+  networks {
+    network_url = google_compute_network.network-1.id
   }
 }
 `, context)

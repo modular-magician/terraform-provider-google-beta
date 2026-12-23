@@ -53,6 +53,22 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+func globalForwardingRuleCustomizeDiff(_ context.Context, diff *schema.ResourceDiff, _ interface{}) error {
+	return globalForwardingRuleCustomizeDiffFunc(diff)
+}
+
+func globalForwardingRuleCustomizeDiffFunc(diff tpgresource.TerraformResourceDiff) error {
+	if allPorts, ok := diff.Get("all_ports").(bool); ok && allPorts {
+		if v, ok := diff.Get("ports").(*schema.Set); ok && v.Len() > 0 {
+			return fmt.Errorf("`all_ports` cannot be set to true when `ports` is set")
+		}
+		if v, ok := diff.Get("port_range").(string); ok && v != "" {
+			return fmt.Errorf("`all_ports` cannot be set to true when `port_range` is set")
+		}
+	}
+	return nil
+}
+
 const ComputeGlobalForwardingRuleApiVersion = "2026-11-01"
 
 var (
@@ -113,6 +129,7 @@ func ResourceComputeGlobalForwardingRule() *schema.Resource {
 		},
 
 		CustomizeDiff: customdiff.All(
+			globalForwardingRuleCustomizeDiff,
 			tpgresource.SetLabelsDiffWithoutAttributionLabel,
 			tpgresource.DefaultProviderProject,
 			tpgresource.DefaultProviderDeletionPolicy("DELETE"),
@@ -219,11 +236,33 @@ The valid IP protocols are different for different load balancing products
 as described in [Load balancing
 features](https://cloud.google.com/load-balancing/docs/features#protocols_from_the_load_balancer_to_the_backends). Possible values: ["TCP", "UDP", "ESP", "AH", "SCTP", "ICMP"]`,
 			},
+			"all_ports": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				ForceNew: true,
+				Description: `The 'ports', 'portRange', and 'allPorts' fields are mutually exclusive.
+Only packets addressed to ports in the specified range will be forwarded
+to the backends configured with this forwarding rule.
+
+The 'allPorts' field has the following limitations:
+* It requires that the forwarding rule 'IPProtocol' be TCP, UDP, SCTP, or
+L3_DEFAULT.
+* It's applicable only to the following products: internal passthrough
+Network Load Balancers, backend service-based external passthrough Network
+Load Balancers, and internal and external protocol forwarding.
+* Set this field to true to allow packets addressed to any port or packets
+lacking destination port information (for example, UDP fragments after the
+first fragment) to be forwarded to the backends configured with this
+forwarding rule. The L3_DEFAULT protocol requires 'allPorts' be set to
+true.`,
+			},
 			"allow_psc_global_access": {
-				Type:        schema.TypeBool,
-				Optional:    true,
-				ForceNew:    true,
-				Description: `This is used in PSC consumer ForwardingRule to control whether the PSC endpoint can be accessed from another region.`,
+				Type:             schema.TypeBool,
+				Optional:         true,
+				Deprecated:       "`allow_psc_global_access` is deprecated and will be removed in a future major release. It has no effect on global forwarding rules and can be safely removed from your configurations; PSC global access is only supported on regional forwarding rules (`google_compute_forwarding_rule`).",
+				ForceNew:         true,
+				DiffSuppressFunc: AlwaysDiffSuppress,
+				Description:      `This is used in PSC consumer ForwardingRule to control whether the PSC endpoint can be accessed from another region.`,
 			},
 			"backend_service": {
 				Type:             schema.TypeString,
@@ -446,6 +485,39 @@ cannot have overlapping 'portRange's.
 
 @pattern: \d+(?:-\d+)?`,
 			},
+			"ports": {
+				Type:     schema.TypeSet,
+				Optional: true,
+				ForceNew: true,
+				Description: `The 'ports', 'portRange', and 'allPorts' fields are mutually exclusive.
+Only packets addressed to ports in the specified range will be forwarded
+to the backends configured with this forwarding rule.
+
+The 'ports' field has the following limitations:
+* It requires that the forwarding rule 'IPProtocol' be TCP, UDP, or SCTP,
+and
+* It's applicable only to the following products: internal passthrough
+Network Load Balancers, backend service-based external passthrough Network
+Load Balancers, and internal protocol forwarding.
+* You can specify a list of up to five ports by number, separated by
+commas. The ports can be contiguous or discontiguous.
+
+For external forwarding rules, two or more forwarding rules cannot use the
+same '[IPAddress, IPProtocol]' pair if they share at least one port
+number.
+
+For internal forwarding rules within the same VPC network, two or more
+forwarding rules cannot use the same '[IPAddress, IPProtocol]' pair if
+they share at least one port number.
+
+@pattern: \d+(?:-\d+)?`,
+				MaxItems: 5,
+				Elem: &schema.Schema{
+					Type: schema.TypeString,
+				},
+				Set:           schema.HashString,
+				ConflictsWith: []string{"port_range"},
+			},
 			"service_directory_registrations": {
 				Type:     schema.TypeList,
 				Computed: true,
@@ -518,10 +590,29 @@ The forwarded traffic must be of a type appropriate to the target object.
 For Private Service Connect forwarding rules that forward traffic to managed services, the target must be a service attachment.`,
 				ExactlyOneOf: []string{"backend_service", "target"},
 			},
+			"attached_extensions": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `The extensions that are attached to this ForwardingRule.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"reference": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The resource name of the extension.`,
+						},
+					},
+				},
+			},
 			"base_forwarding_rule": {
 				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `[Output Only] The URL for the corresponding base Forwarding Rule. By base Forwarding Rule, we mean the Forwarding Rule that has the same IP address, protocol, and port settings with the current Forwarding Rule, but without sourceIPRanges specified. Always empty if the current Forwarding Rule does not have sourceIPRanges specified.`,
+			},
+			"creation_timestamp": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Creation timestamp in RFC3339 text format.`,
 			},
 			"effective_labels": {
 				Type:        schema.TypeMap,
@@ -549,6 +640,11 @@ internally during updates.`,
 				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `The PSC connection status of the PSC Forwarding Rule. Possible values: 'STATUS_UNSPECIFIED', 'PENDING', 'ACCEPTED', 'REJECTED', 'CLOSED'`,
+			},
+			"self_link_with_id": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Server-defined URL with id for the resource.`,
 			},
 			"terraform_labels": {
 				Type:     schema.TypeMap,
@@ -592,6 +688,18 @@ func resourceComputeGlobalForwardingRuleCreate(d *schema.ResourceData, meta inte
 	}
 
 	obj := make(map[string]interface{})
+	allPortsProp, err := expandComputeGlobalForwardingRuleAllPorts(d.Get("all_ports"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("all_ports"); !tpgresource.IsEmptyValue(reflect.ValueOf(allPortsProp)) && (ok || !reflect.DeepEqual(v, allPortsProp)) {
+		obj["allPorts"] = allPortsProp
+	}
+	portsProp, err := expandComputeGlobalForwardingRulePorts(d.Get("ports"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("ports"); !tpgresource.IsEmptyValue(reflect.ValueOf(portsProp)) && (ok || !reflect.DeepEqual(v, portsProp)) {
+		obj["ports"] = portsProp
+	}
 	backendServiceProp, err := expandComputeGlobalForwardingRuleBackendService(d.Get("backend_service"), d, config)
 	if err != nil {
 		return err
@@ -705,12 +813,6 @@ func resourceComputeGlobalForwardingRuleCreate(d *schema.ResourceData, meta inte
 		return err
 	} else if v, ok := d.GetOkExists("source_ip_ranges"); !tpgresource.IsEmptyValue(reflect.ValueOf(sourceIpRangesProp)) && (ok || !reflect.DeepEqual(v, sourceIpRangesProp)) {
 		obj["sourceIpRanges"] = sourceIpRangesProp
-	}
-	allowPscGlobalAccessProp, err := expandComputeGlobalForwardingRuleAllowPscGlobalAccess(d.Get("allow_psc_global_access"), d, config)
-	if err != nil {
-		return err
-	} else if v, ok := d.GetOkExists("allow_psc_global_access"); !tpgresource.IsEmptyValue(reflect.ValueOf(allowPscGlobalAccessProp)) && (ok || !reflect.DeepEqual(v, allowPscGlobalAccessProp)) {
-		obj["allowPscGlobalAccess"] = allowPscGlobalAccessProp
 	}
 	noAutomateDnsZoneProp, err := expandComputeGlobalForwardingRuleNoAutomateDnsZone(d.Get("no_automate_dns_zone"), d, config)
 	if err != nil {
@@ -876,7 +978,7 @@ func resourceComputeGlobalForwardingRuleRead(d *schema.ResourceData, meta interf
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVarsForId(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/forwardingRules/{{name}}")
+	url, err := tpgresource.ReplaceVarsForId(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/forwardingRules/{{name}}?view=FULL")
 	if err != nil {
 		return err
 	}
@@ -1243,6 +1345,48 @@ func resourceComputeGlobalForwardingRuleImport(d *schema.ResourceData, meta inte
 	return []*schema.ResourceData{d}, nil
 }
 
+func flattenComputeGlobalForwardingRuleCreationTimestamp(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeGlobalForwardingRuleSelfLinkWithId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeGlobalForwardingRuleAttachedExtensions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"reference": flattenComputeGlobalForwardingRuleAttachedExtensionsReference(original["reference"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenComputeGlobalForwardingRuleAttachedExtensionsReference(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeGlobalForwardingRuleAllPorts(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeGlobalForwardingRulePorts(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	return schema.NewSet(schema.HashString, v.([]interface{}))
+}
+
 func flattenComputeGlobalForwardingRuleBackendService(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -1444,10 +1588,6 @@ func flattenComputeGlobalForwardingRuleBaseForwardingRule(v interface{}, d *sche
 	return v
 }
 
-func flattenComputeGlobalForwardingRuleAllowPscGlobalAccess(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return v
-}
-
 func flattenComputeGlobalForwardingRuleTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -1465,6 +1605,14 @@ func flattenComputeGlobalForwardingRuleTerraformLabels(v interface{}, d *schema.
 
 func flattenComputeGlobalForwardingRuleEffectiveLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
+}
+
+func expandComputeGlobalForwardingRuleAllPorts(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandComputeGlobalForwardingRulePorts(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v.(*schema.Set).List(), nil
 }
 
 func expandComputeGlobalForwardingRuleBackendService(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -1663,10 +1811,6 @@ func expandComputeGlobalForwardingRuleSourceIpRanges(v interface{}, d tpgresourc
 	return v, nil
 }
 
-func expandComputeGlobalForwardingRuleAllowPscGlobalAccess(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
-	return v, nil
-}
-
 func expandComputeGlobalForwardingRuleNoAutomateDnsZone(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -1685,6 +1829,21 @@ func expandComputeGlobalForwardingRuleEffectiveLabels(v interface{}, d tpgresour
 func ResourceComputeGlobalForwardingRuleFlatten(d *schema.ResourceData, meta interface{}, res map[string]interface{}, config *transport_tpg.Config, project string, userAgent string, billingProject string, url string, headers http.Header) error {
 	var err error
 
+	if err = d.Set("creation_timestamp", flattenComputeGlobalForwardingRuleCreationTimestamp(res["creationTimestamp"], d, config)); err != nil {
+		return fmt.Errorf("Error reading GlobalForwardingRule: %s", err)
+	}
+	if err = d.Set("self_link_with_id", flattenComputeGlobalForwardingRuleSelfLinkWithId(res["selfLinkWithId"], d, config)); err != nil {
+		return fmt.Errorf("Error reading GlobalForwardingRule: %s", err)
+	}
+	if err = d.Set("attached_extensions", flattenComputeGlobalForwardingRuleAttachedExtensions(res["attachedExtensions"], d, config)); err != nil {
+		return fmt.Errorf("Error reading GlobalForwardingRule: %s", err)
+	}
+	if err = d.Set("all_ports", flattenComputeGlobalForwardingRuleAllPorts(res["allPorts"], d, config)); err != nil {
+		return fmt.Errorf("Error reading GlobalForwardingRule: %s", err)
+	}
+	if err = d.Set("ports", flattenComputeGlobalForwardingRulePorts(res["ports"], d, config)); err != nil {
+		return fmt.Errorf("Error reading GlobalForwardingRule: %s", err)
+	}
 	if err = d.Set("backend_service", flattenComputeGlobalForwardingRuleBackendService(res["backendService"], d, config)); err != nil {
 		return fmt.Errorf("Error reading GlobalForwardingRule: %s", err)
 	}
@@ -1755,9 +1914,6 @@ func ResourceComputeGlobalForwardingRuleFlatten(d *schema.ResourceData, meta int
 		return fmt.Errorf("Error reading GlobalForwardingRule: %s", err)
 	}
 	if err = d.Set("base_forwarding_rule", flattenComputeGlobalForwardingRuleBaseForwardingRule(res["baseForwardingRule"], d, config)); err != nil {
-		return fmt.Errorf("Error reading GlobalForwardingRule: %s", err)
-	}
-	if err = d.Set("allow_psc_global_access", flattenComputeGlobalForwardingRuleAllowPscGlobalAccess(res["allowPscGlobalAccess"], d, config)); err != nil {
 		return fmt.Errorf("Error reading GlobalForwardingRule: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenComputeGlobalForwardingRuleTerraformLabels(res["labels"], d, config)); err != nil {
