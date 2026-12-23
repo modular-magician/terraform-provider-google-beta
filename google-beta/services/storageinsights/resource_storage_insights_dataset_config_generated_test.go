@@ -27,10 +27,13 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/storage"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/storageinsights"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
@@ -76,7 +79,7 @@ func TestAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigIncludesExa
 				ResourceName:            "google_storage_insights_dataset_config.config_includes",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"dataset_config_id", "location"},
+				ImportStateVerifyIgnore: []string{"cloud_storage_object_path", "dataset_config_id", "labels", "location", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_storage_insights_dataset_config.config_includes",
@@ -124,14 +127,20 @@ func TestAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigExcludesExa
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
+		"billing_acct":      envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":            envvar.GetTestOrgTargetFromEnv(t),
 		"dataset_config_id": "tf_test_my_config_excludes" + randomSuffix,
+		"project_id":        "tf-test-si-ex" + randomSuffix,
 		"random_suffix":     randomSuffix,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
-		CheckDestroy:             testAccCheckStorageInsightsDatasetConfigDestroyProducer(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		CheckDestroy: testAccCheckStorageInsightsDatasetConfigDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigExcludesExample(context),
@@ -140,7 +149,7 @@ func TestAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigExcludesExa
 				ResourceName:            "google_storage_insights_dataset_config.config_excludes",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"dataset_config_id", "location"},
+				ImportStateVerifyIgnore: []string{"cloud_storage_object_path", "dataset_config_id", "labels", "location", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_storage_insights_dataset_config.config_excludes",
@@ -154,7 +163,27 @@ func TestAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigExcludesExa
 
 func testAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigExcludesExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+resource "google_project" "project" {
+    project_id      = "%{project_id}"
+    name            = "%{project_id}"
+    org_id          = "%{org_id}"
+    billing_account = "%{billing_acct}"
+    deletion_policy = "DELETE"
+}
+
+resource "google_project_service" "storageinsights" {
+    project            = google_project.project.project_id
+    service            = "storageinsights.googleapis.com"
+    disable_on_destroy = false
+}
+
+resource "time_sleep" "wait_60_seconds" {
+    create_duration = "60s"
+    depends_on      = [google_project_service.storageinsights]
+}
+
 resource "google_storage_insights_dataset_config" "config_excludes" {
+    project = google_project.project.project_id
     location = "us-central1"
     dataset_config_id = "%{dataset_config_id}"
     retention_period_days = 1
@@ -174,6 +203,821 @@ resource "google_storage_insights_dataset_config" "config_excludes" {
             bucket_name = "sample-regex"
         }
     }
+    depends_on = [time_sleep.wait_60_seconds]
+}
+`, context)
+}
+
+func TestAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigObjectPathExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":       "tf-test-my-source-projects-bucket" + randomSuffix,
+		"dataset_config_id": "tf_test_my_config_object_path" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"bucket_name":       "tf-test-my-source-projects-bucket" + randomSuffix,
+		"dataset_config_id": "tf_test_my_config_object_path" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"bucket_name":       "tf-test-my-source-projects-bucket" + randomSuffix,
+		"dataset_config_id": "tf_test_my_config_object_path" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckStorageInsightsDatasetConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigObjectPathExample(context),
+			},
+			{
+				ResourceName:            "google_storage_insights_dataset_config.config_object_path",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cloud_storage_object_path", "dataset_config_id", "labels", "location", "source_projects", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_storage_insights_dataset_config.config_object_path",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigObjectPathUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_storage_insights_dataset_config.config_object_path", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_storage_insights_dataset_config.config_object_path",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cloud_storage_object_path", "dataset_config_id", "labels", "location", "source_projects", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_storage_insights_dataset_config.config_object_path",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigObjectPathUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_storage_insights_dataset_config.config_object_path", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_storage_insights_dataset_config.config_object_path",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cloud_storage_object_path", "dataset_config_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_storage_insights_dataset_config.config_object_path",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigObjectPathExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "source_projects_bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "US"
+  force_destroy               = true
+  uniform_bucket_level_access = true
+}
+
+resource "google_storage_bucket_object" "source_projects_file" {
+  name    = "source_projects.txt"
+  bucket  = google_storage_bucket.source_projects_bucket.name
+  content = "projects/123\nprojects/456\n"
+}
+
+resource "google_storage_insights_dataset_config" "config_object_path" {
+  location                  = "us-central1"
+  dataset_config_id         = "%{dataset_config_id}"
+  retention_period_days     = 1
+  cloud_storage_object_path = "gs://${google_storage_bucket.source_projects_bucket.name}/${google_storage_bucket_object.source_projects_file.name}"
+  identity {
+    type = "IDENTITY_TYPE_PER_CONFIG"
+  }
+  labels = {
+    env = "test"
+  }
+}
+`, context)
+}
+
+func testAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigObjectPathUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "source_projects_bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "US"
+  force_destroy               = true
+  uniform_bucket_level_access = true
+}
+
+resource "google_storage_bucket_object" "source_projects_file" {
+  name    = "source_projects.txt"
+  bucket  = google_storage_bucket.source_projects_bucket.name
+  content = "projects/123\nprojects/456\n"
+}
+
+resource "google_storage_bucket_object" "source_projects_file_updated" {
+  name    = "source_projects_updated.txt"
+  bucket  = google_storage_bucket.source_projects_bucket.name
+  content = "projects/123\nprojects/789\n"
+}
+
+resource "google_storage_insights_dataset_config" "config_object_path" {
+  location                  = "us-central1"
+  dataset_config_id         = "%{dataset_config_id}"
+  retention_period_days     = 1
+  cloud_storage_object_path = "gs://${google_storage_bucket.source_projects_bucket.name}/${google_storage_bucket_object.source_projects_file_updated.name}"
+  identity {
+    type = "IDENTITY_TYPE_PER_CONFIG"
+  }
+  labels = {
+    env = "test"
+  }
+}
+`, context)
+}
+
+func testAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigObjectPathUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "source_projects_bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "US"
+  force_destroy               = true
+  uniform_bucket_level_access = true
+}
+
+resource "google_storage_insights_dataset_config" "config_object_path" {
+  location              = "us-central1"
+  dataset_config_id     = "%{dataset_config_id}"
+  retention_period_days = 1
+  source_projects {
+    project_numbers = ["123", "456"]
+  }
+  identity {
+    type = "IDENTITY_TYPE_PER_CONFIG"
+  }
+  labels = {
+    env = "test"
+  }
+}
+`, context)
+}
+
+func TestAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigUpdateScopeExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"billing_acct":      envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":            envvar.GetTestOrgTargetFromEnv(t),
+		"dataset_config_id": "tf_test_my_config" + randomSuffix,
+		"project_id":        "tf-test-si-scope" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"billing_acct":      envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":            envvar.GetTestOrgTargetFromEnv(t),
+		"dataset_config_id": "tf_test_my_config" + randomSuffix,
+		"project_id":        "tf-test-si-scope" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"billing_acct":      envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":            envvar.GetTestOrgTargetFromEnv(t),
+		"dataset_config_id": "tf_test_my_config" + randomSuffix,
+		"project_id":        "tf-test-si-scope" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"billing_acct":      envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":            envvar.GetTestOrgTargetFromEnv(t),
+		"dataset_config_id": "tf_test_my_config" + randomSuffix,
+		"project_id":        "tf-test-si-scope" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"billing_acct":      envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":            envvar.GetTestOrgTargetFromEnv(t),
+		"dataset_config_id": "tf_test_my_config" + randomSuffix,
+		"project_id":        "tf-test-si-scope" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_5 := map[string]interface{}{
+		"billing_acct":      envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":            envvar.GetTestOrgTargetFromEnv(t),
+		"dataset_config_id": "tf_test_my_config" + randomSuffix,
+		"project_id":        "tf-test-si-scope" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_6 := map[string]interface{}{
+		"billing_acct":      envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":            envvar.GetTestOrgTargetFromEnv(t),
+		"dataset_config_id": "tf_test_my_config" + randomSuffix,
+		"project_id":        "tf-test-si-scope" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		CheckDestroy: testAccCheckStorageInsightsDatasetConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigUpdateProjectExample(context),
+			},
+			{
+				ResourceName:            "google_storage_insights_dataset_config.config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cloud_storage_object_path", "dataset_config_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_storage_insights_dataset_config.config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigUpdateOrgExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_storage_insights_dataset_config.config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_storage_insights_dataset_config.config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cloud_storage_object_path", "dataset_config_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_storage_insights_dataset_config.config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigUpdateFolderExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_storage_insights_dataset_config.config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_storage_insights_dataset_config.config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cloud_storage_object_path", "dataset_config_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_storage_insights_dataset_config.config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigUpdateOrgExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_storage_insights_dataset_config.config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_storage_insights_dataset_config.config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cloud_storage_object_path", "dataset_config_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_storage_insights_dataset_config.config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigUpdateProjectExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_storage_insights_dataset_config.config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_storage_insights_dataset_config.config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cloud_storage_object_path", "dataset_config_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_storage_insights_dataset_config.config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigUpdateFolderExample(context_5),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_storage_insights_dataset_config.config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_storage_insights_dataset_config.config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cloud_storage_object_path", "dataset_config_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_storage_insights_dataset_config.config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigUpdateProjectExample(context_6),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_storage_insights_dataset_config.config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_storage_insights_dataset_config.config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cloud_storage_object_path", "dataset_config_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_storage_insights_dataset_config.config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigUpdateProjectExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "%{project_id}"
+  name            = "%{project_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_acct}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_project_service" "storageinsights" {
+  project            = google_project.project.project_id
+  service            = "storageinsights.googleapis.com"
+  disable_on_destroy = false
+}
+
+resource "time_sleep" "wait_60_seconds" {
+  create_duration = "60s"
+  depends_on      = [google_project_service.storageinsights]
+}
+
+resource "google_storage_insights_dataset_config" "config" {
+  project               = google_project.project.project_id
+  location              = "us-central1"
+  dataset_config_id     = "%{dataset_config_id}"
+  retention_period_days = 1
+  source_projects {
+    project_numbers = ["123", "456"]
+  }
+  identity {
+    type = "IDENTITY_TYPE_PER_CONFIG"
+  }
+  depends_on = [time_sleep.wait_60_seconds]
+}
+`, context)
+}
+
+func testAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigUpdateOrgExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "%{project_id}"
+  name            = "%{project_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_acct}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_project_service" "storageinsights" {
+  project            = google_project.project.project_id
+  service            = "storageinsights.googleapis.com"
+  disable_on_destroy = false
+}
+
+resource "time_sleep" "wait_60_seconds" {
+  create_duration = "60s"
+  depends_on      = [google_project_service.storageinsights]
+}
+
+resource "google_storage_insights_dataset_config" "config" {
+  project                             = google_project.project.project_id
+  location                            = "us-central1"
+  dataset_config_id                   = "%{dataset_config_id}"
+  retention_period_days               = 1
+  activity_data_retention_period_days = 0
+  organization_scope                  = true
+  identity {
+    type = "IDENTITY_TYPE_PER_CONFIG"
+  }
+  depends_on = [time_sleep.wait_60_seconds]
+}
+`, context)
+}
+
+func testAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigUpdateFolderExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "%{project_id}"
+  name            = "%{project_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_acct}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_project_service" "storageinsights" {
+  project            = google_project.project.project_id
+  service            = "storageinsights.googleapis.com"
+  disable_on_destroy = false
+}
+
+resource "time_sleep" "wait_60_seconds" {
+  create_duration = "60s"
+  depends_on      = [google_project_service.storageinsights]
+}
+
+resource "google_storage_insights_dataset_config" "config" {
+  project                             = google_project.project.project_id
+  location                            = "us-central1"
+  dataset_config_id                   = "%{dataset_config_id}"
+  retention_period_days               = 1
+  activity_data_retention_period_days = 2
+  source_folders {
+    folder_numbers = ["123", "456"]
+  }
+  identity {
+    type = "IDENTITY_TYPE_PER_CONFIG"
+  }
+  depends_on = [time_sleep.wait_60_seconds]
+}
+`, context)
+}
+
+func TestAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigUpdateFiltersExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"billing_acct":      envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":            envvar.GetTestOrgTargetFromEnv(t),
+		"dataset_config_id": "tf_test_my_config" + randomSuffix,
+		"project_id":        "tf-test-si-filt" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"billing_acct":      envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":            envvar.GetTestOrgTargetFromEnv(t),
+		"dataset_config_id": "tf_test_my_config" + randomSuffix,
+		"project_id":        "tf-test-si-filt" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		CheckDestroy: testAccCheckStorageInsightsDatasetConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigFullFiltersExample(context),
+			},
+			{
+				ResourceName:            "google_storage_insights_dataset_config.config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cloud_storage_object_path", "dataset_config_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_storage_insights_dataset_config.config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigUpdateFiltersExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_storage_insights_dataset_config.config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_storage_insights_dataset_config.config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cloud_storage_object_path", "dataset_config_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_storage_insights_dataset_config.config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigFullFiltersExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "%{project_id}"
+  name            = "%{project_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_acct}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_project_service" "storageinsights" {
+  project            = google_project.project.project_id
+  service            = "storageinsights.googleapis.com"
+  disable_on_destroy = false
+}
+
+resource "time_sleep" "wait_60_seconds" {
+  create_duration = "60s"
+  depends_on      = [google_project_service.storageinsights]
+}
+
+resource "google_storage_insights_dataset_config" "config" {
+  project               = google_project.project.project_id
+  location              = "us-central1"
+  dataset_config_id     = "%{dataset_config_id}"
+  retention_period_days = 1
+  organization_scope    = true
+  identity {
+    type = "IDENTITY_TYPE_PER_CONFIG"
+  }
+  description                   = "A sample description for dataset"
+  include_newly_created_buckets = true
+  include_cloud_storage_locations {
+    locations = ["us-east1", "europe-west2"]
+  }
+  exclude_cloud_storage_buckets {
+    cloud_storage_buckets {
+      bucket_name = "gs://sample-bucket1/"
+    }
+    cloud_storage_buckets {
+      bucket_prefix_regex = "gs://sample*/"
+    }
+  }
+  depends_on = [time_sleep.wait_60_seconds]
+}
+`, context)
+}
+
+func testAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigUpdateFiltersExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "%{project_id}"
+  name            = "%{project_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_acct}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_project_service" "storageinsights" {
+  project            = google_project.project.project_id
+  service            = "storageinsights.googleapis.com"
+  disable_on_destroy = false
+}
+
+resource "time_sleep" "wait_60_seconds" {
+  create_duration = "60s"
+  depends_on      = [google_project_service.storageinsights]
+}
+
+resource "google_storage_insights_dataset_config" "config" {
+  project               = google_project.project.project_id
+  location              = "us-central1"
+  dataset_config_id     = "%{dataset_config_id}"
+  retention_period_days = 1
+  organization_scope    = true
+  identity {
+    type = "IDENTITY_TYPE_PER_CONFIG"
+  }
+  include_newly_created_buckets = false
+  exclude_cloud_storage_locations {
+    locations = ["us-east1", "europe-west2"]
+  }
+  include_cloud_storage_buckets {
+    cloud_storage_buckets {
+      bucket_name = "gs://sample-bucket1/"
+    }
+    cloud_storage_buckets {
+      bucket_prefix_regex = "gs://sample*/"
+    }
+  }
+  depends_on = [time_sleep.wait_60_seconds]
+}
+`, context)
+}
+
+func TestAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigUpdateLinkExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"billing_acct":      envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":            envvar.GetTestOrgTargetFromEnv(t),
+		"dataset_config_id": "tf_test_my_config" + randomSuffix,
+		"project_id":        "tf-test-si-link" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"billing_acct":      envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":            envvar.GetTestOrgTargetFromEnv(t),
+		"dataset_config_id": "tf_test_my_config" + randomSuffix,
+		"project_id":        "tf-test-si-link" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		CheckDestroy: testAccCheckStorageInsightsDatasetConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigFullLinkExample(context),
+			},
+			{
+				ResourceName:            "google_storage_insights_dataset_config.config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cloud_storage_object_path", "dataset_config_id", "labels", "link_dataset", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_storage_insights_dataset_config.config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigUpdateUnlinkExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_storage_insights_dataset_config.config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_storage_insights_dataset_config.config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cloud_storage_object_path", "dataset_config_id", "labels", "link_dataset", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_storage_insights_dataset_config.config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigFullLinkExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "%{project_id}"
+  name            = "%{project_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_acct}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_project_service" "storageinsights" {
+  project            = google_project.project.project_id
+  service            = "storageinsights.googleapis.com"
+  disable_on_destroy = false
+}
+
+resource "google_project_service" "bigquery" {
+  project            = google_project.project.project_id
+  service            = "bigquery.googleapis.com"
+  disable_on_destroy = false
+}
+
+resource "time_sleep" "wait_60_seconds" {
+  create_duration = "60s"
+  depends_on      = [google_project_service.storageinsights, google_project_service.bigquery]
+}
+
+resource "google_storage_insights_dataset_config" "config" {
+  location              = "us-central1"
+  dataset_config_id     = "%{dataset_config_id}"
+  retention_period_days = 1
+  organization_scope    = true
+  identity {
+    type = "IDENTITY_TYPE_PER_CONFIG"
+  }
+  link_dataset        = true
+  organization_number = "%{org_id}"
+  project             = google_project.project.project_id
+  depends_on          = [time_sleep.wait_60_seconds]
+}
+`, context)
+}
+
+func testAccStorageInsightsDatasetConfig_storageInsightsDatasetConfigUpdateUnlinkExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "%{project_id}"
+  name            = "%{project_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_acct}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_project_service" "storageinsights" {
+  project            = google_project.project.project_id
+  service            = "storageinsights.googleapis.com"
+  disable_on_destroy = false
+}
+
+resource "google_project_service" "bigquery" {
+  project            = google_project.project.project_id
+  service            = "bigquery.googleapis.com"
+  disable_on_destroy = false
+}
+
+resource "time_sleep" "wait_60_seconds" {
+  create_duration = "60s"
+  depends_on      = [google_project_service.storageinsights, google_project_service.bigquery]
+}
+
+resource "google_storage_insights_dataset_config" "config" {
+  location              = "us-central1"
+  dataset_config_id     = "%{dataset_config_id}"
+  retention_period_days = 1
+  organization_scope    = true
+  identity {
+    type = "IDENTITY_TYPE_PER_CONFIG"
+  }
+  link_dataset = false
+  project      = google_project.project.project_id
+  depends_on   = [time_sleep.wait_60_seconds]
 }
 `, context)
 }

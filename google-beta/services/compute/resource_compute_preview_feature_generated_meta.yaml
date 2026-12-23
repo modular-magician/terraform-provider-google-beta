@@ -8,6 +8,14 @@ api_version: beta
 api_resource_type_kind: PreviewFeature
 fields:
     - api_field: activationStatus
+    - api_field: creationTimestamp
+    - api_field: description
     - field: name
       provider_only: true
     - api_field: rolloutOperation.rolloutInput.predefinedRolloutPlan
+    - api_field: status.description
+    - api_field: status.helpLink
+    - api_field: status.releaseStatus.stage
+    - api_field: status.releaseStatus.updateDate.day
+    - api_field: status.releaseStatus.updateDate.month
+    - api_field: status.releaseStatus.updateDate.year

@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -149,6 +150,48 @@ func TestAccDialogflowCXPlaybook_dialogflowcxPlaybookFulfillmentExample(t *testi
 		"random_suffix": randomSuffix,
 	}
 
+	context_1 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent" + randomSuffix,
+		"bucket_name":   "tf-test-dialogflowcx-bucket" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent" + randomSuffix,
+		"bucket_name":   "tf-test-dialogflowcx-bucket" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent" + randomSuffix,
+		"bucket_name":   "tf-test-dialogflowcx-bucket" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent" + randomSuffix,
+		"bucket_name":   "tf-test-dialogflowcx-bucket" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_5 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent" + randomSuffix,
+		"bucket_name":   "tf-test-dialogflowcx-bucket" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_6 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent" + randomSuffix,
+		"bucket_name":   "tf-test-dialogflowcx-bucket" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_7 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent" + randomSuffix,
+		"bucket_name":   "tf-test-dialogflowcx-bucket" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -169,6 +212,146 @@ func TestAccDialogflowCXPlaybook_dialogflowcxPlaybookFulfillmentExample(t *testi
 				ExpectNonEmptyPlan: true,
 				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
 			},
+			{
+				Config: testAccDialogflowCXPlaybook_dialogflowcxPlaybookFulfillmentUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_playbook.my-playbook", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_playbook.my-playbook",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"parent", "playbook_type"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_playbook.my-playbook",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXPlaybook_dialogflowcxPlaybookFulfillmentUnsetRestExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_playbook.my-playbook", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_playbook.my-playbook",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"parent", "playbook_type"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_playbook.my-playbook",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXPlaybook_dialogflowcxPlaybookFulfillmentUnsetFirstExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_playbook.my-playbook", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_playbook.my-playbook",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"parent", "playbook_type"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_playbook.my-playbook",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXPlaybook_dialogflowcxPlaybookFulfillmentUnsetDtmfExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_playbook.my-playbook", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_playbook.my-playbook",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"parent", "playbook_type"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_playbook.my-playbook",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXPlaybook_dialogflowcxPlaybookFulfillmentUnsetSpeechExample(context_5),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_playbook.my-playbook", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_playbook.my-playbook",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"parent", "playbook_type"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_playbook.my-playbook",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXPlaybook_dialogflowcxPlaybookFulfillmentUnsetAdvancedExample(context_6),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_playbook.my-playbook", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_playbook.my-playbook",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"parent", "playbook_type"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_playbook.my-playbook",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXPlaybook_dialogflowcxPlaybookFulfillmentUnsetHandlersExample(context_7),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_playbook.my-playbook", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_playbook.my-playbook",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"parent", "playbook_type"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_playbook.my-playbook",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
 		},
 	})
 }
@@ -176,11 +359,12 @@ func TestAccDialogflowCXPlaybook_dialogflowcxPlaybookFulfillmentExample(t *testi
 func testAccDialogflowCXPlaybook_dialogflowcxPlaybookFulfillmentExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_dialogflow_cx_agent" "agent" {
-  display_name          = "%{agent_name}"
-  location              = "global"
-  default_language_code = "en"
-  time_zone             = "America/New_York"
-  description           = "Example description."
+  display_name             = "%{agent_name}"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["fr", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Example description."
 }
 
 resource "google_storage_bucket" "bucket" {
@@ -204,14 +388,14 @@ resource "google_dialogflow_cx_tool" "my_tool" {
 }
 
 resource "google_dialogflow_cx_generator" "my_generator" {
-  parent = google_dialogflow_cx_agent.agent.id
+  parent       = google_dialogflow_cx_agent.agent.id
   display_name = "TF Prompt generator"
   llm_model_settings {
-    model = "gemini-2.5-flash"
+    model       = "gemini-2.5-flash"
     prompt_text = "Return me some great results"
   }
   prompt_text {
-    text = "Send me great results in french"
+    text = "Send me great results in french for $city"
   }
   model_parameter {
     temperature = 0.55
@@ -255,11 +439,1127 @@ resource "google_dialogflow_cx_playbook" "my-playbook" {
   }
 
   llm_model_settings {
-    model = "gemini-2.5-flash"
+    model       = "gemini-2.5-flash"
     prompt_text = "Return me some great results"
   }
 
   referenced_tools = [google_dialogflow_cx_tool.my_tool.id]
+
+  handlers {
+    event_handler {
+      event     = "sys.no-match-default"
+      condition = "$session.params.retry_count < 3"
+      fulfillment {
+        webhook                    = google_dialogflow_cx_webhook.my_webhook.id
+        return_partial_responses   = true
+        tag                        = "initial-tag"
+        enable_generative_fallback = true
+        set_parameter_actions {
+          parameter = "param1"
+          value     = jsonencode("value1")
+        }
+        generators {
+          generator = google_dialogflow_cx_generator.my_generator.id
+          input_parameters = {
+            city = "origin"
+          }
+          output_parameter = "out_1"
+        }
+        advanced_settings {
+          speech_settings {
+            endpointer_sensitivity        = 30
+            no_speech_timeout             = "3.500s"
+            use_timeout_based_endpointing = true
+            models = {
+              en = "latest_long"
+            }
+          }
+          dtmf_settings {
+            enabled                      = true
+            max_digits                   = 4
+            finish_digit                 = "#"
+            interdigit_timeout_duration  = "3.500s"
+            endpointing_timeout_duration = "5s"
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXPlaybook_dialogflowcxPlaybookFulfillmentUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name             = "%{agent_name}"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["fr", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Example description."
+}
+
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "US"
+  uniform_bucket_level_access = true
+}
+
+resource "google_dialogflow_cx_webhook" "my_webhook" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "MyWebhook"
+  generic_web_service {
+    uri = "https://example.com"
+  }
+}
+
+resource "google_dialogflow_cx_webhook" "my_webhook_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "MyWebhook2"
+  generic_web_service {
+    uri = "https://example.org"
+  }
+}
+
+resource "google_dialogflow_cx_tool" "my_tool" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Example Tool"
+  description  = "Example Description"
+}
+
+resource "google_dialogflow_cx_generator" "my_generator" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Prompt generator"
+  llm_model_settings {
+    model       = "gemini-2.5-flash"
+    prompt_text = "Return me some great results"
+  }
+  prompt_text {
+    text = "Send me great results in french for $city"
+  }
+  model_parameter {
+    temperature = 0.55
+  }
+}
+
+resource "google_dialogflow_cx_generator" "my_generator_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Prompt generator 2"
+  llm_model_settings {
+    model       = "gemini-2.5-flash"
+    prompt_text = "Return me updated results"
+  }
+  prompt_text {
+    text = "Say goodbye to $city in $lang"
+  }
+  model_parameter {
+    temperature = 0.55
+  }
+}
+
+resource "google_dialogflow_cx_playbook" "my-playbook" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Playbook Example with Fulfillment"
+  goal         = "Example Goal"
+  instruction {
+    guidelines = "Example Guidelines"
+    steps {
+      text = "step 1"
+      steps = jsonencode([
+        {
+          "text": "step 1 1"
+        },
+        {
+          "text": "step 1 2",
+          "steps": [
+            {
+              "text": "step 1 2 1"
+            },
+            {
+              "text": "step 1 2 2"
+            }
+          ]
+        },
+        {
+          "text": "step 1 3"
+        }
+      ])
+    }
+    steps {
+      text = "step 2"
+    }
+    steps {
+      text = "step 3"
+    }
+  }
+
+  llm_model_settings {
+    model       = "gemini-2.5-flash"
+    prompt_text = "Return me some great results"
+  }
+
+  referenced_tools = [google_dialogflow_cx_tool.my_tool.id]
+
+  handlers {
+    event_handler {
+      event     = "sys.no-input-default"
+      condition = "$session.params.retry_count < 5"
+      fulfillment {
+        webhook                    = google_dialogflow_cx_webhook.my_webhook_2.id
+        return_partial_responses   = false
+        tag                        = "updated-tag"
+        enable_generative_fallback = false
+        set_parameter_actions {
+          parameter = "param2"
+          value     = jsonencode("value2")
+        }
+        generators {
+          generator = google_dialogflow_cx_generator.my_generator_2.id
+          input_parameters = {
+            city = "destination"
+            lang = "en"
+          }
+          output_parameter = "out_2"
+        }
+        advanced_settings {
+          speech_settings {
+            endpointer_sensitivity        = 60
+            no_speech_timeout             = "5s"
+            use_timeout_based_endpointing = false
+            models = {
+              en = "latest_short"
+              fr = "command_and_search"
+            }
+          }
+          dtmf_settings {
+            enabled                      = false
+            max_digits                   = 6
+            finish_digit                 = "*"
+            interdigit_timeout_duration  = "4.500s"
+            endpointing_timeout_duration = "7s"
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXPlaybook_dialogflowcxPlaybookFulfillmentUnsetRestExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name             = "%{agent_name}"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["fr", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Example description."
+}
+
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "US"
+  uniform_bucket_level_access = true
+}
+
+resource "google_dialogflow_cx_webhook" "my_webhook" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "MyWebhook"
+  generic_web_service {
+    uri = "https://example.com"
+  }
+}
+
+resource "google_dialogflow_cx_webhook" "my_webhook_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "MyWebhook2"
+  generic_web_service {
+    uri = "https://example.org"
+  }
+}
+
+resource "google_dialogflow_cx_tool" "my_tool" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Example Tool"
+  description  = "Example Description"
+}
+
+resource "google_dialogflow_cx_generator" "my_generator" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Prompt generator"
+  llm_model_settings {
+    model       = "gemini-2.5-flash"
+    prompt_text = "Return me some great results"
+  }
+  prompt_text {
+    text = "Send me great results in french for $city"
+  }
+  model_parameter {
+    temperature = 0.55
+  }
+}
+
+resource "google_dialogflow_cx_generator" "my_generator_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Prompt generator 2"
+  llm_model_settings {
+    model       = "gemini-2.5-flash"
+    prompt_text = "Return me updated results"
+  }
+  prompt_text {
+    text = "Say goodbye to $city in $lang"
+  }
+  model_parameter {
+    temperature = 0.55
+  }
+}
+
+resource "google_dialogflow_cx_playbook" "my-playbook" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Playbook Example with Fulfillment"
+  goal         = "Example Goal"
+  instruction {
+    guidelines = "Example Guidelines"
+    steps {
+      text = "step 1"
+      steps = jsonencode([
+        {
+          "text": "step 1 1"
+        },
+        {
+          "text": "step 1 2",
+          "steps": [
+            {
+              "text": "step 1 2 1"
+            },
+            {
+              "text": "step 1 2 2"
+            }
+          ]
+        },
+        {
+          "text": "step 1 3"
+        }
+      ])
+    }
+    steps {
+      text = "step 2"
+    }
+    steps {
+      text = "step 3"
+    }
+  }
+
+  llm_model_settings {
+    model       = "gemini-2.5-flash"
+    prompt_text = "Return me some great results"
+  }
+
+  referenced_tools = [google_dialogflow_cx_tool.my_tool.id]
+
+  handlers {
+    event_handler {
+      event = "sys.no-input-default"
+      fulfillment {
+        webhook                    = google_dialogflow_cx_webhook.my_webhook_2.id
+        return_partial_responses   = true
+        enable_generative_fallback = true
+        set_parameter_actions {
+          parameter = "param2"
+        }
+        generators {
+          generator        = google_dialogflow_cx_generator.my_generator_2.id
+          output_parameter = "out_2"
+        }
+        advanced_settings {
+          speech_settings {
+            endpointer_sensitivity        = 60
+            use_timeout_based_endpointing = true
+          }
+          dtmf_settings {
+            enabled = true
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXPlaybook_dialogflowcxPlaybookFulfillmentUnsetFirstExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name             = "%{agent_name}"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["fr", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Example description."
+}
+
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "US"
+  uniform_bucket_level_access = true
+}
+
+resource "google_dialogflow_cx_webhook" "my_webhook" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "MyWebhook"
+  generic_web_service {
+    uri = "https://example.com"
+  }
+}
+
+resource "google_dialogflow_cx_webhook" "my_webhook_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "MyWebhook2"
+  generic_web_service {
+    uri = "https://example.org"
+  }
+}
+
+resource "google_dialogflow_cx_tool" "my_tool" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Example Tool"
+  description  = "Example Description"
+}
+
+resource "google_dialogflow_cx_generator" "my_generator" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Prompt generator"
+  llm_model_settings {
+    model       = "gemini-2.5-flash"
+    prompt_text = "Return me some great results"
+  }
+  prompt_text {
+    text = "Send me great results in french for $city"
+  }
+  model_parameter {
+    temperature = 0.55
+  }
+}
+
+resource "google_dialogflow_cx_generator" "my_generator_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Prompt generator 2"
+  llm_model_settings {
+    model       = "gemini-2.5-flash"
+    prompt_text = "Return me updated results"
+  }
+  prompt_text {
+    text = "Say goodbye to $city in $lang"
+  }
+  model_parameter {
+    temperature = 0.55
+  }
+}
+
+resource "google_dialogflow_cx_playbook" "my-playbook" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Playbook Example with Fulfillment"
+  goal         = "Example Goal"
+  instruction {
+    guidelines = "Example Guidelines"
+    steps {
+      text = "step 1"
+      steps = jsonencode([
+        {
+          "text": "step 1 1"
+        },
+        {
+          "text": "step 1 2",
+          "steps": [
+            {
+              "text": "step 1 2 1"
+            },
+            {
+              "text": "step 1 2 2"
+            }
+          ]
+        },
+        {
+          "text": "step 1 3"
+        }
+      ])
+    }
+    steps {
+      text = "step 2"
+    }
+    steps {
+      text = "step 3"
+    }
+  }
+
+  llm_model_settings {
+    model       = "gemini-2.5-flash"
+    prompt_text = "Return me some great results"
+  }
+
+  referenced_tools = [google_dialogflow_cx_tool.my_tool.id]
+
+  handlers {
+    event_handler {
+      event = "sys.no-input-default"
+      fulfillment {
+        advanced_settings {
+          speech_settings {
+            no_speech_timeout = "5s"
+          }
+          dtmf_settings {
+            max_digits = 6
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXPlaybook_dialogflowcxPlaybookFulfillmentUnsetDtmfExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name             = "%{agent_name}"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["fr", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Example description."
+}
+
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "US"
+  uniform_bucket_level_access = true
+}
+
+resource "google_dialogflow_cx_webhook" "my_webhook" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "MyWebhook"
+  generic_web_service {
+    uri = "https://example.com"
+  }
+}
+
+resource "google_dialogflow_cx_webhook" "my_webhook_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "MyWebhook2"
+  generic_web_service {
+    uri = "https://example.org"
+  }
+}
+
+resource "google_dialogflow_cx_tool" "my_tool" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Example Tool"
+  description  = "Example Description"
+}
+
+resource "google_dialogflow_cx_generator" "my_generator" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Prompt generator"
+  llm_model_settings {
+    model       = "gemini-2.5-flash"
+    prompt_text = "Return me some great results"
+  }
+  prompt_text {
+    text = "Send me great results in french for $city"
+  }
+  model_parameter {
+    temperature = 0.55
+  }
+}
+
+resource "google_dialogflow_cx_generator" "my_generator_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Prompt generator 2"
+  llm_model_settings {
+    model       = "gemini-2.5-flash"
+    prompt_text = "Return me updated results"
+  }
+  prompt_text {
+    text = "Say goodbye to $city in $lang"
+  }
+  model_parameter {
+    temperature = 0.55
+  }
+}
+
+resource "google_dialogflow_cx_playbook" "my-playbook" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Playbook Example with Fulfillment"
+  goal         = "Example Goal"
+  instruction {
+    guidelines = "Example Guidelines"
+    steps {
+      text = "step 1"
+      steps = jsonencode([
+        {
+          "text": "step 1 1"
+        },
+        {
+          "text": "step 1 2",
+          "steps": [
+            {
+              "text": "step 1 2 1"
+            },
+            {
+              "text": "step 1 2 2"
+            }
+          ]
+        },
+        {
+          "text": "step 1 3"
+        }
+      ])
+    }
+    steps {
+      text = "step 2"
+    }
+    steps {
+      text = "step 3"
+    }
+  }
+
+  llm_model_settings {
+    model       = "gemini-2.5-flash"
+    prompt_text = "Return me some great results"
+  }
+
+  referenced_tools = [google_dialogflow_cx_tool.my_tool.id]
+
+  handlers {
+    event_handler {
+      event = "sys.no-input-default"
+      fulfillment {
+        advanced_settings {
+          speech_settings {
+            no_speech_timeout = "5s"
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXPlaybook_dialogflowcxPlaybookFulfillmentUnsetSpeechExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name             = "%{agent_name}"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["fr", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Example description."
+}
+
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "US"
+  uniform_bucket_level_access = true
+}
+
+resource "google_dialogflow_cx_webhook" "my_webhook" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "MyWebhook"
+  generic_web_service {
+    uri = "https://example.com"
+  }
+}
+
+resource "google_dialogflow_cx_webhook" "my_webhook_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "MyWebhook2"
+  generic_web_service {
+    uri = "https://example.org"
+  }
+}
+
+resource "google_dialogflow_cx_tool" "my_tool" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Example Tool"
+  description  = "Example Description"
+}
+
+resource "google_dialogflow_cx_generator" "my_generator" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Prompt generator"
+  llm_model_settings {
+    model       = "gemini-2.5-flash"
+    prompt_text = "Return me some great results"
+  }
+  prompt_text {
+    text = "Send me great results in french for $city"
+  }
+  model_parameter {
+    temperature = 0.55
+  }
+}
+
+resource "google_dialogflow_cx_generator" "my_generator_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Prompt generator 2"
+  llm_model_settings {
+    model       = "gemini-2.5-flash"
+    prompt_text = "Return me updated results"
+  }
+  prompt_text {
+    text = "Say goodbye to $city in $lang"
+  }
+  model_parameter {
+    temperature = 0.55
+  }
+}
+
+resource "google_dialogflow_cx_playbook" "my-playbook" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Playbook Example with Fulfillment"
+  goal         = "Example Goal"
+  instruction {
+    guidelines = "Example Guidelines"
+    steps {
+      text = "step 1"
+      steps = jsonencode([
+        {
+          "text": "step 1 1"
+        },
+        {
+          "text": "step 1 2",
+          "steps": [
+            {
+              "text": "step 1 2 1"
+            },
+            {
+              "text": "step 1 2 2"
+            }
+          ]
+        },
+        {
+          "text": "step 1 3"
+        }
+      ])
+    }
+    steps {
+      text = "step 2"
+    }
+    steps {
+      text = "step 3"
+    }
+  }
+
+  llm_model_settings {
+    model       = "gemini-2.5-flash"
+    prompt_text = "Return me some great results"
+  }
+
+  referenced_tools = [google_dialogflow_cx_tool.my_tool.id]
+
+  handlers {
+    event_handler {
+      event = "sys.no-input-default"
+      fulfillment {
+        advanced_settings {
+          dtmf_settings {
+            max_digits = 6
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXPlaybook_dialogflowcxPlaybookFulfillmentUnsetAdvancedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name             = "%{agent_name}"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["fr", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Example description."
+}
+
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "US"
+  uniform_bucket_level_access = true
+}
+
+resource "google_dialogflow_cx_webhook" "my_webhook" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "MyWebhook"
+  generic_web_service {
+    uri = "https://example.com"
+  }
+}
+
+resource "google_dialogflow_cx_webhook" "my_webhook_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "MyWebhook2"
+  generic_web_service {
+    uri = "https://example.org"
+  }
+}
+
+resource "google_dialogflow_cx_tool" "my_tool" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Example Tool"
+  description  = "Example Description"
+}
+
+resource "google_dialogflow_cx_generator" "my_generator" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Prompt generator"
+  llm_model_settings {
+    model       = "gemini-2.5-flash"
+    prompt_text = "Return me some great results"
+  }
+  prompt_text {
+    text = "Send me great results in french for $city"
+  }
+  model_parameter {
+    temperature = 0.55
+  }
+}
+
+resource "google_dialogflow_cx_generator" "my_generator_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Prompt generator 2"
+  llm_model_settings {
+    model       = "gemini-2.5-flash"
+    prompt_text = "Return me updated results"
+  }
+  prompt_text {
+    text = "Say goodbye to $city in $lang"
+  }
+  model_parameter {
+    temperature = 0.55
+  }
+}
+
+resource "google_dialogflow_cx_playbook" "my-playbook" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Playbook Example with Fulfillment"
+  goal         = "Example Goal"
+  instruction {
+    guidelines = "Example Guidelines"
+    steps {
+      text = "step 1"
+      steps = jsonencode([
+        {
+          "text": "step 1 1"
+        },
+        {
+          "text": "step 1 2",
+          "steps": [
+            {
+              "text": "step 1 2 1"
+            },
+            {
+              "text": "step 1 2 2"
+            }
+          ]
+        },
+        {
+          "text": "step 1 3"
+        }
+      ])
+    }
+    steps {
+      text = "step 2"
+    }
+    steps {
+      text = "step 3"
+    }
+  }
+
+  llm_model_settings {
+    model       = "gemini-2.5-flash"
+    prompt_text = "Return me some great results"
+  }
+
+  referenced_tools = [google_dialogflow_cx_tool.my_tool.id]
+
+  handlers {
+    event_handler {
+      event = "sys.no-input-default"
+      fulfillment {}
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXPlaybook_dialogflowcxPlaybookFulfillmentUnsetHandlersExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name             = "%{agent_name}"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["fr", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Example description."
+}
+
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "US"
+  uniform_bucket_level_access = true
+}
+
+resource "google_dialogflow_cx_webhook" "my_webhook" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "MyWebhook"
+  generic_web_service {
+    uri = "https://example.com"
+  }
+}
+
+resource "google_dialogflow_cx_webhook" "my_webhook_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "MyWebhook2"
+  generic_web_service {
+    uri = "https://example.org"
+  }
+}
+
+resource "google_dialogflow_cx_tool" "my_tool" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Example Tool"
+  description  = "Example Description"
+}
+
+resource "google_dialogflow_cx_generator" "my_generator" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Prompt generator"
+  llm_model_settings {
+    model       = "gemini-2.5-flash"
+    prompt_text = "Return me some great results"
+  }
+  prompt_text {
+    text = "Send me great results in french for $city"
+  }
+  model_parameter {
+    temperature = 0.55
+  }
+}
+
+resource "google_dialogflow_cx_generator" "my_generator_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Prompt generator 2"
+  llm_model_settings {
+    model       = "gemini-2.5-flash"
+    prompt_text = "Return me updated results"
+  }
+  prompt_text {
+    text = "Say goodbye to $city in $lang"
+  }
+  model_parameter {
+    temperature = 0.55
+  }
+}
+
+resource "google_dialogflow_cx_playbook" "my-playbook" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "Playbook Example with Fulfillment"
+  goal         = "Example Goal"
+  instruction {
+    guidelines = "Example Guidelines"
+    steps {
+      text = "step 1"
+      steps = jsonencode([
+        {
+          "text": "step 1 1"
+        },
+        {
+          "text": "step 1 2",
+          "steps": [
+            {
+              "text": "step 1 2 1"
+            },
+            {
+              "text": "step 1 2 2"
+            }
+          ]
+        },
+        {
+          "text": "step 1 3"
+        }
+      ])
+    }
+    steps {
+      text = "step 2"
+    }
+    steps {
+      text = "step 3"
+    }
+  }
+
+  llm_model_settings {
+    model       = "gemini-2.5-flash"
+    prompt_text = "Return me some great results"
+  }
+
+  referenced_tools = [google_dialogflow_cx_tool.my_tool.id]
+}
+`, context)
+}
+
+func TestAccDialogflowCXPlaybook_dialogflowcxPlaybookUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent-basic" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent-basic" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDialogflowCXPlaybookDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDialogflowCXPlaybook_dialogflowcxPlaybookUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_playbook.my-playbook",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"parent", "playbook_type"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_playbook.my-playbook",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXPlaybook_dialogflowcxPlaybookUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_playbook.my-playbook", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_playbook.my-playbook",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"parent", "playbook_type"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_playbook.my-playbook",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDialogflowCXPlaybook_dialogflowcxPlaybookUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name          = "%{agent_name}"
+  location              = "global"
+  default_language_code = "en"
+  time_zone             = "America/New_York"
+  description           = "Example description."
+}
+
+resource "google_dialogflow_cx_playbook" "my-playbook" {
+  parent        = google_dialogflow_cx_agent.agent.id
+  display_name  = "Example Display Name"
+  goal          = "Example Goal"
+  playbook_type = "ROUTINE"
+  instruction {
+    steps {
+      text = "step 1"
+      steps = jsonencode([
+        {
+          "text": "step 1 1"
+        },
+        {
+          "text": "step 1 2",
+          "steps": [
+            {
+              "text": "step 1 2 1"
+            },
+            {
+              "text": "step 1 2 2"
+            }
+          ]
+        },
+        {
+          "text": "step 1 3"
+        }
+      ])
+    }
+    steps {
+      text = "step 2"
+    }
+    steps {
+      text = "step 3"
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXPlaybook_dialogflowcxPlaybookUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name          = "%{agent_name}"
+  location              = "global"
+  default_language_code = "en"
+  time_zone             = "America/New_York"
+  description           = "Example description."
+}
+
+resource "google_dialogflow_cx_playbook" "my-playbook" {
+  parent        = google_dialogflow_cx_agent.agent.id
+  display_name  = "Example Display Name"
+  goal          = "Example Goal"
+  playbook_type = "ROUTINE"
+  instruction {
+    steps {
+      text = "step 1"
+      steps = jsonencode([
+        {
+          "text" : "step 1 1"
+        },
+        {
+          "text" : "step 1 2",
+          "steps" : [
+            {
+              "text" : "step 1 2 1"
+            },
+            {
+              "text" : "step 1 2 2"
+            }
+          ]
+        },
+        {
+          "text" : "step 1 3"
+        }
+      ])
+    }
+  }
 }
 `, context)
 }
@@ -279,12 +1579,26 @@ func testAccCheckDialogflowCXPlaybookDestroyProducer(t *testing.T) func(s *terra
 			if err != nil {
 				return err
 			}
-			if strings.Contains(url, "{{location}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
+
+			location := ""
+			if parts := regexp.MustCompile(`locations\/([^\/]+)\/`).FindStringSubmatch(rs.Primary.Attributes["parent"]); parts != nil {
+				location = parts[1]
+			} else {
+				return fmt.Errorf(
+					"Saw %s when the parent is expected to contain location %s",
+					rs.Primary.Attributes["parent"],
+					"projects/{{project}}/locations/{{location}}/...",
+				)
+			}
+
+			if strings.HasPrefix(url, "https://-dialogflow.googleapis.com/v3/") ||
+				strings.HasPrefix(url, "https://-dialogflow."+config.UniverseDomain+"/v3/") ||
+				strings.HasPrefix(url, "https://-dialogflow.googleapis.com/v3beta1/") ||
+				strings.HasPrefix(url, "https://-dialogflow."+config.UniverseDomain+"/v3beta1/") {
+				url = strings.Replace(url, "https://-dialogflow", fmt.Sprintf("https://%s-dialogflow", location), 1)
 			}
 
 			billingProject := ""
-
 			if config.BillingProject != "" {
 				billingProject = config.BillingProject
 			}
