@@ -29,7 +29,7 @@ assessment rules.
 
 To get more information about AssessmentRule, see:
 
-* [API documentation](https://cloud.google.com/contact-center/insights/docs/reference/rest/v1/projects.locations.assessmentRules)
+* [API documentation](https://docs.cloud.google.com/contact-center/insights/docs/reference/rest/v1/projects.locations.assessmentRules)
 * How-to Guides
     * [Configure assessment rules using the API](https://cloud.google.com/contact-center/insights/docs/assessment-rule)
 
