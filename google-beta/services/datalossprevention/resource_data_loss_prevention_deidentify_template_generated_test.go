@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -412,6 +413,46 @@ func TestAccDataLossPreventionDeidentifyTemplate_dlpDeidentifyTemplateWithTempla
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
+		"project":                envvar.GetTestProjectFromEnv(),
+		"bucket_0_boolean_value": true,
+		"bucket_0_string_value":  nil,
+		"bucket_1_boolean_value": false,
+		"bucket_1_string_value":  nil,
+		"name":                   "tf-test-my-template" + randomSuffix,
+		"random_suffix":          randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project":                envvar.GetTestProjectFromEnv(),
+		"bucket_0_boolean_value": false,
+		"bucket_0_string_value":  nil,
+		"bucket_1_boolean_value": nil,
+		"bucket_1_string_value":  "HIGH",
+		"name":                   "tf-test-my-template" + randomSuffix,
+		"random_suffix":          randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"project":                envvar.GetTestProjectFromEnv(),
+		"bucket_0_boolean_value": true,
+		"bucket_0_string_value":  nil,
+		"bucket_1_boolean_value": nil,
+		"bucket_1_string_value":  "HIGH",
+		"name":                   "tf-test-my-template" + randomSuffix,
+		"random_suffix":          randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"project":                envvar.GetTestProjectFromEnv(),
+		"bucket_0_boolean_value": nil,
+		"bucket_0_string_value":  "REDACTED",
+		"bucket_1_boolean_value": nil,
+		"bucket_1_string_value":  "HIGH",
+		"name":                   "tf-test-my-template" + randomSuffix,
+		"random_suffix":          randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
 		"project":       envvar.GetTestProjectFromEnv(),
 		"name":          "tf-test-my-template" + randomSuffix,
 		"random_suffix": randomSuffix,
@@ -437,6 +478,86 @@ func TestAccDataLossPreventionDeidentifyTemplate_dlpDeidentifyTemplateWithTempla
 				ExpectNonEmptyPlan: true,
 				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
 			},
+			{
+				Config: testAccDataLossPreventionDeidentifyTemplate_dlpDeidentifyTemplateWithTemplateIdFalseExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_data_loss_prevention_deidentify_template.with_template_id", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_deidentify_template.with_template_id",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"parent", "template_id"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_deidentify_template.with_template_id",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataLossPreventionDeidentifyTemplate_dlpDeidentifyTemplateWithTemplateIdTrueExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_data_loss_prevention_deidentify_template.with_template_id", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_deidentify_template.with_template_id",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"parent", "template_id"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_deidentify_template.with_template_id",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataLossPreventionDeidentifyTemplate_dlpDeidentifyTemplateWithTemplateIdUnsetExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_data_loss_prevention_deidentify_template.with_template_id", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_deidentify_template.with_template_id",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"parent", "template_id"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_deidentify_template.with_template_id",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataLossPreventionDeidentifyTemplate_dlpDeidentifyTemplateWithTemplateIdRecordExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_data_loss_prevention_deidentify_template.with_template_id", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_data_loss_prevention_deidentify_template.with_template_id",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"parent", "template_id"},
+			},
+			{
+				ResourceName:       "google_data_loss_prevention_deidentify_template.with_template_id",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
 		},
 	})
 }
@@ -444,7 +565,7 @@ func TestAccDataLossPreventionDeidentifyTemplate_dlpDeidentifyTemplateWithTempla
 func testAccDataLossPreventionDeidentifyTemplate_dlpDeidentifyTemplateWithTemplateIdExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_data_loss_prevention_deidentify_template" "with_template_id" {
-  parent = "projects/%{project}"
+  parent      = "projects/%{project}"
   template_id = "%{name}"
 
   deidentify_config {
@@ -453,14 +574,812 @@ resource "google_data_loss_prevention_deidentify_template" "with_template_id" {
         info_types {
           name = "PHONE_NUMBER"
         }
+        primitive_transformation {
+          redact_config {}
+        }
+      }
+      transformations {
         info_types {
           name = "AGE"
         }
-
         primitive_transformation {
           replace_config {
             new_value {
-              integer_value = 9
+              boolean_value = false
+            }
+          }
+        }
+      }
+      transformations {
+        info_types {
+          name = "CREDIT_CARD_NUMBER"
+        }
+        primitive_transformation {
+          replace_config {
+            new_value {
+              integer_value = 0
+            }
+          }
+        }
+      }
+      transformations {
+        info_types {
+          name = "IBAN_CODE"
+        }
+        primitive_transformation {
+          replace_config {
+            new_value {
+              float_value = 0
+            }
+          }
+        }
+      }
+      transformations {
+        info_types {
+          name = "EMAIL_ADDRESS"
+        }
+        primitive_transformation {
+          replace_config {
+            new_value {
+              string_value = ""
+            }
+          }
+        }
+      }
+      transformations {
+        info_types {
+          name = "TIME"
+        }
+        primitive_transformation {
+          replace_config {
+            new_value {
+              time_value {
+                hours = 0
+              }
+            }
+          }
+        }
+      }
+      transformations {
+        info_types {
+          name = "IP_ADDRESS"
+        }
+        primitive_transformation {
+          fixed_size_bucketing_config {
+            bucket_size = 5
+            lower_bound {
+              float_value = 0
+            }
+            upper_bound {
+              float_value = 10
+            }
+          }
+        }
+      }
+      transformations {
+        info_types {
+          name = "STREET_ADDRESS"
+        }
+        primitive_transformation {
+          bucketing_config {
+            buckets {
+              max {
+                float_value = 0
+              }
+              replacement_value {
+                boolean_value = %{bucket_0_boolean_value}
+                string_value  = "%{bucket_0_string_value}"
+              }
+            }
+            buckets {
+              min {
+                float_value = 0
+              }
+              max {
+                float_value = 10
+              }
+              replacement_value {
+                boolean_value = %{bucket_1_boolean_value}
+                string_value  = "%{bucket_1_string_value}"
+              }
+            }
+            buckets {
+              min {
+                float_value = 10
+              }
+              max {
+                float_value = 20
+              }
+              replacement_value {
+                string_value = ""
+              }
+            }
+            buckets {
+              min {
+                float_value = 20
+              }
+              replacement_value {
+                time_value {
+                  hours = 0
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDataLossPreventionDeidentifyTemplate_dlpDeidentifyTemplateWithTemplateIdFalseExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_data_loss_prevention_deidentify_template" "with_template_id" {
+  parent      = "projects/%{project}"
+  template_id = "%{name}"
+
+  deidentify_config {
+    info_type_transformations {
+      transformations {
+        info_types {
+          name = "PHONE_NUMBER"
+        }
+        primitive_transformation {
+          redact_config {}
+        }
+      }
+      transformations {
+        info_types {
+          name = "AGE"
+        }
+        primitive_transformation {
+          replace_config {
+            new_value {
+              boolean_value = false
+            }
+          }
+        }
+      }
+      transformations {
+        info_types {
+          name = "CREDIT_CARD_NUMBER"
+        }
+        primitive_transformation {
+          replace_config {
+            new_value {
+              integer_value = 0
+            }
+          }
+        }
+      }
+      transformations {
+        info_types {
+          name = "IBAN_CODE"
+        }
+        primitive_transformation {
+          replace_config {
+            new_value {
+              float_value = 0
+            }
+          }
+        }
+      }
+      transformations {
+        info_types {
+          name = "EMAIL_ADDRESS"
+        }
+        primitive_transformation {
+          replace_config {
+            new_value {
+              string_value = ""
+            }
+          }
+        }
+      }
+      transformations {
+        info_types {
+          name = "TIME"
+        }
+        primitive_transformation {
+          replace_config {
+            new_value {
+              time_value {
+                hours = 0
+              }
+            }
+          }
+        }
+      }
+      transformations {
+        info_types {
+          name = "IP_ADDRESS"
+        }
+        primitive_transformation {
+          fixed_size_bucketing_config {
+            bucket_size = 5
+            lower_bound {
+              float_value = 0
+            }
+            upper_bound {
+              float_value = 10
+            }
+          }
+        }
+      }
+      transformations {
+        info_types {
+          name = "STREET_ADDRESS"
+        }
+        primitive_transformation {
+          bucketing_config {
+            buckets {
+              max {
+                float_value = 0
+              }
+              replacement_value {
+                boolean_value = %{bucket_0_boolean_value}
+                string_value  = "%{bucket_0_string_value}"
+              }
+            }
+            buckets {
+              min {
+                float_value = 0
+              }
+              max {
+                float_value = 10
+              }
+              replacement_value {
+                boolean_value = %{bucket_1_boolean_value}
+                string_value  = "%{bucket_1_string_value}"
+              }
+            }
+            buckets {
+              min {
+                float_value = 10
+              }
+              max {
+                float_value = 20
+              }
+              replacement_value {
+                string_value = ""
+              }
+            }
+            buckets {
+              min {
+                float_value = 20
+              }
+              replacement_value {
+                time_value {
+                  hours = 0
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDataLossPreventionDeidentifyTemplate_dlpDeidentifyTemplateWithTemplateIdTrueExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_data_loss_prevention_deidentify_template" "with_template_id" {
+  parent      = "projects/%{project}"
+  template_id = "%{name}"
+
+  deidentify_config {
+    info_type_transformations {
+      transformations {
+        info_types {
+          name = "PHONE_NUMBER"
+        }
+        primitive_transformation {
+          redact_config {}
+        }
+      }
+      transformations {
+        info_types {
+          name = "AGE"
+        }
+        primitive_transformation {
+          replace_config {
+            new_value {
+              boolean_value = false
+            }
+          }
+        }
+      }
+      transformations {
+        info_types {
+          name = "CREDIT_CARD_NUMBER"
+        }
+        primitive_transformation {
+          replace_config {
+            new_value {
+              integer_value = 0
+            }
+          }
+        }
+      }
+      transformations {
+        info_types {
+          name = "IBAN_CODE"
+        }
+        primitive_transformation {
+          replace_config {
+            new_value {
+              float_value = 0
+            }
+          }
+        }
+      }
+      transformations {
+        info_types {
+          name = "EMAIL_ADDRESS"
+        }
+        primitive_transformation {
+          replace_config {
+            new_value {
+              string_value = ""
+            }
+          }
+        }
+      }
+      transformations {
+        info_types {
+          name = "TIME"
+        }
+        primitive_transformation {
+          replace_config {
+            new_value {
+              time_value {
+                hours = 0
+              }
+            }
+          }
+        }
+      }
+      transformations {
+        info_types {
+          name = "IP_ADDRESS"
+        }
+        primitive_transformation {
+          fixed_size_bucketing_config {
+            bucket_size = 5
+            lower_bound {
+              float_value = 0
+            }
+            upper_bound {
+              float_value = 10
+            }
+          }
+        }
+      }
+      transformations {
+        info_types {
+          name = "STREET_ADDRESS"
+        }
+        primitive_transformation {
+          bucketing_config {
+            buckets {
+              max {
+                float_value = 0
+              }
+              replacement_value {
+                boolean_value = %{bucket_0_boolean_value}
+                string_value  = "%{bucket_0_string_value}"
+              }
+            }
+            buckets {
+              min {
+                float_value = 0
+              }
+              max {
+                float_value = 10
+              }
+              replacement_value {
+                boolean_value = %{bucket_1_boolean_value}
+                string_value  = "%{bucket_1_string_value}"
+              }
+            }
+            buckets {
+              min {
+                float_value = 10
+              }
+              max {
+                float_value = 20
+              }
+              replacement_value {
+                string_value = ""
+              }
+            }
+            buckets {
+              min {
+                float_value = 20
+              }
+              replacement_value {
+                time_value {
+                  hours = 0
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDataLossPreventionDeidentifyTemplate_dlpDeidentifyTemplateWithTemplateIdUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_data_loss_prevention_deidentify_template" "with_template_id" {
+  parent      = "projects/%{project}"
+  template_id = "%{name}"
+
+  deidentify_config {
+    info_type_transformations {
+      transformations {
+        info_types {
+          name = "PHONE_NUMBER"
+        }
+        primitive_transformation {
+          redact_config {}
+        }
+      }
+      transformations {
+        info_types {
+          name = "AGE"
+        }
+        primitive_transformation {
+          replace_config {
+            new_value {
+              boolean_value = false
+            }
+          }
+        }
+      }
+      transformations {
+        info_types {
+          name = "CREDIT_CARD_NUMBER"
+        }
+        primitive_transformation {
+          replace_config {
+            new_value {
+              integer_value = 0
+            }
+          }
+        }
+      }
+      transformations {
+        info_types {
+          name = "IBAN_CODE"
+        }
+        primitive_transformation {
+          replace_config {
+            new_value {
+              float_value = 0
+            }
+          }
+        }
+      }
+      transformations {
+        info_types {
+          name = "EMAIL_ADDRESS"
+        }
+        primitive_transformation {
+          replace_config {
+            new_value {
+              string_value = ""
+            }
+          }
+        }
+      }
+      transformations {
+        info_types {
+          name = "TIME"
+        }
+        primitive_transformation {
+          replace_config {
+            new_value {
+              time_value {
+                hours = 0
+              }
+            }
+          }
+        }
+      }
+      transformations {
+        info_types {
+          name = "IP_ADDRESS"
+        }
+        primitive_transformation {
+          fixed_size_bucketing_config {
+            bucket_size = 5
+            lower_bound {
+              float_value = 0
+            }
+            upper_bound {
+              float_value = 10
+            }
+          }
+        }
+      }
+      transformations {
+        info_types {
+          name = "STREET_ADDRESS"
+        }
+        primitive_transformation {
+          bucketing_config {
+            buckets {
+              max {
+                float_value = 0
+              }
+              replacement_value {
+                boolean_value = %{bucket_0_boolean_value}
+                string_value  = "%{bucket_0_string_value}"
+              }
+            }
+            buckets {
+              min {
+                float_value = 0
+              }
+              max {
+                float_value = 10
+              }
+              replacement_value {
+                boolean_value = %{bucket_1_boolean_value}
+                string_value  = "%{bucket_1_string_value}"
+              }
+            }
+            buckets {
+              min {
+                float_value = 10
+              }
+              max {
+                float_value = 20
+              }
+              replacement_value {
+                string_value = ""
+              }
+            }
+            buckets {
+              min {
+                float_value = 20
+              }
+              replacement_value {
+                time_value {
+                  hours = 0
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDataLossPreventionDeidentifyTemplate_dlpDeidentifyTemplateWithTemplateIdRecordExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_data_loss_prevention_deidentify_template" "with_template_id" {
+  parent      = "projects/%{project}"
+  template_id = "%{name}"
+
+  deidentify_config {
+    record_transformations {
+      field_transformations {
+        fields {
+          name = "col_replace"
+        }
+        condition {
+          expressions {
+            conditions {
+              conditions {
+                field {
+                  name = "flag"
+                }
+                operator = "EQUAL_TO"
+                value {
+                  boolean_value = false
+                }
+              }
+              conditions {
+                field {
+                  name = "score"
+                }
+                operator = "EQUAL_TO"
+                value {
+                  float_value = 0
+                }
+              }
+              conditions {
+                field {
+                  name = "count"
+                }
+                operator = "EQUAL_TO"
+                value {
+                  integer_value = 0
+                }
+              }
+              conditions {
+                field {
+                  name = "tag"
+                }
+                operator = "EQUAL_TO"
+                value {
+                  string_value = ""
+                }
+              }
+              conditions {
+                field {
+                  name = "start_time"
+                }
+                operator = "EQUAL_TO"
+                value {
+                  time_value {
+                    hours = 0
+                  }
+                }
+              }
+              conditions {
+                field {
+                  name = "present_col"
+                }
+                operator = "EXISTS"
+              }
+            }
+          }
+        }
+        primitive_transformation {
+          replace_config {
+            new_value {
+              boolean_value = false
+            }
+          }
+        }
+      }
+      field_transformations {
+        fields {
+          name = "col_fixed_bucket"
+        }
+        primitive_transformation {
+          fixed_size_bucketing_config {
+            bucket_size = 5
+            lower_bound {
+              float_value = 0
+            }
+            upper_bound {
+              float_value = 10
+            }
+          }
+        }
+      }
+      field_transformations {
+        fields {
+          name = "col_bucket"
+        }
+        primitive_transformation {
+          bucketing_config {
+            buckets {
+              max {
+                float_value = 0
+              }
+              replacement_value {
+                string_value = ""
+              }
+            }
+            buckets {
+              min {
+                float_value = 0
+              }
+              replacement_value {
+                boolean_value = false
+              }
+            }
+          }
+        }
+      }
+      field_transformations {
+        fields {
+          name = "col_nested_itt"
+        }
+        info_type_transformations {
+          transformations {
+            info_types {
+              name = "AGE"
+            }
+            primitive_transformation {
+              replace_config {
+                new_value {
+                  boolean_value = false
+                }
+              }
+            }
+          }
+          transformations {
+            info_types {
+              name = "PHONE_NUMBER"
+            }
+            primitive_transformation {
+              fixed_size_bucketing_config {
+                bucket_size = 5
+                lower_bound {
+                  float_value = 0
+                }
+                upper_bound {
+                  float_value = 10
+                }
+              }
+            }
+          }
+          transformations {
+            info_types {
+              name = "STREET_ADDRESS"
+            }
+            primitive_transformation {
+              bucketing_config {
+                buckets {
+                  min {
+                    float_value = 0
+                  }
+                  replacement_value {
+                    string_value = ""
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      record_suppressions {
+        condition {
+          expressions {
+            conditions {
+              conditions {
+                field {
+                  name = "active"
+                }
+                operator = "EQUAL_TO"
+                value {
+                  boolean_value = false
+                }
+              }
+              conditions {
+                field {
+                  name = "balance"
+                }
+                operator = "EQUAL_TO"
+                value {
+                  float_value = 0
+                }
+              }
+              conditions {
+                field {
+                  name = "note"
+                }
+                operator = "EQUAL_TO"
+                value {
+                  string_value = ""
+                }
+              }
+              conditions {
+                field {
+                  name = "created_at"
+                }
+                operator = "EQUAL_TO"
+                value {
+                  time_value {
+                    hours = 0
+                  }
+                }
+              }
             }
           }
         }

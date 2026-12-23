@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -61,6 +62,11 @@ func TestAccCloudbuildv2ConnectionIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccCloudbuildv2ConnectionIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuildv2_connection_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 		},
 	})
@@ -109,6 +115,11 @@ func TestAccCloudbuildv2ConnectionIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccCloudbuildv2ConnectionIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudbuildv2_connection_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 		},
 	})
@@ -194,14 +205,14 @@ resource "google_cloudbuildv2_connection" "my-connection" {
   }
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_cloudbuildv2_connection_iam_policy" "foo" {
   project = google_cloudbuildv2_connection.my-connection.project
   location = google_cloudbuildv2_connection.my-connection.location
   name = google_cloudbuildv2_connection.my-connection.name
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }
