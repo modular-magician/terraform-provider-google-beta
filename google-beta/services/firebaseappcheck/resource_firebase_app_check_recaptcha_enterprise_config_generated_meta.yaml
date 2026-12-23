@@ -10,5 +10,6 @@ fields:
     - field: app_id
       provider_only: true
     - api_field: name
+    - api_field: riskAnalysis.minValidScore
     - api_field: siteKey
     - api_field: tokenTtl

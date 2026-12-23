@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -98,6 +99,156 @@ func TestAccFirebaseAppCheckDeviceCheckConfig_firebaseAppCheckDeviceCheckConfigF
 }
 
 func testAccFirebaseAppCheckDeviceCheckConfig_firebaseAppCheckDeviceCheckConfigFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_firebase_apple_app" "default" {
+  provider = google-beta
+
+  project      = "%{project_id}"
+  display_name = "Apple app"
+  bundle_id    = "%{bundle_id}"
+  team_id      = "%{team_id}"
+}
+
+# It takes a while for App Check to recognize the new app
+# If your app already exists, you don't have to wait 30 seconds.
+resource "time_sleep" "wait_30s" {
+  depends_on      = [google_firebase_apple_app.default]
+  create_duration = "30s"
+}
+
+resource "google_firebase_app_check_device_check_config" "default" {
+  provider = google-beta
+
+  project     = "%{project_id}"
+  app_id      = google_firebase_apple_app.default.app_id
+  token_ttl   = "%{token_ttl}"
+  key_id      = "%{key_id}"
+  private_key = file("%{private_key_path}")
+
+  depends_on = [time_sleep.wait_30s]
+
+  lifecycle {
+    precondition {
+      condition     = google_firebase_apple_app.default.team_id != ""
+      error_message = "Provide a Team ID on the Apple App to use App Check"
+    }
+  }
+}
+`, context)
+}
+
+func TestAccFirebaseAppCheckDeviceCheckConfig_firebaseAppCheckDeviceCheckConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_id":       envvar.GetTestProjectFromEnv(),
+		"bundle_id":        "bundle.id.devicecheck" + randomSuffix,
+		"key_id":           "Key ID" + randomSuffix,
+		"private_key_path": "test-fixtures/private-key.p8",
+		"team_id":          "9987654321",
+		"token_ttl":        "3900s",
+		"random_suffix":    randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_id":       envvar.GetTestProjectFromEnv(),
+		"bundle_id":        "bundle.id.devicecheck" + randomSuffix,
+		"key_id":           "Key ID" + randomSuffix,
+		"private_key_path": "test-fixtures/private-key-2.p8",
+		"team_id":          "9987654321",
+		"token_ttl":        "7200s",
+		"random_suffix":    randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"random": {},
+			"time":   {},
+		},
+		Steps: []resource.TestStep{
+			{
+				Config: testAccFirebaseAppCheckDeviceCheckConfig_firebaseAppCheckDeviceCheckConfigUpdate1Example(context),
+			},
+			{
+				ResourceName:            "google_firebase_app_check_device_check_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id", "private_key"},
+			},
+			{
+				ResourceName:       "google_firebase_app_check_device_check_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccFirebaseAppCheckDeviceCheckConfig_firebaseAppCheckDeviceCheckConfigUpdate2Example(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_firebase_app_check_device_check_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_firebase_app_check_device_check_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id", "private_key"},
+			},
+			{
+				ResourceName:       "google_firebase_app_check_device_check_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccFirebaseAppCheckDeviceCheckConfig_firebaseAppCheckDeviceCheckConfigUpdate1Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_firebase_apple_app" "default" {
+  provider = google-beta
+
+  project      = "%{project_id}"
+  display_name = "Apple app"
+  bundle_id    = "%{bundle_id}"
+  team_id      = "%{team_id}"
+}
+
+# It takes a while for App Check to recognize the new app
+# If your app already exists, you don't have to wait 30 seconds.
+resource "time_sleep" "wait_30s" {
+  depends_on      = [google_firebase_apple_app.default]
+  create_duration = "30s"
+}
+
+resource "google_firebase_app_check_device_check_config" "default" {
+  provider = google-beta
+
+  project     = "%{project_id}"
+  app_id      = google_firebase_apple_app.default.app_id
+  token_ttl   = "%{token_ttl}"
+  key_id      = "%{key_id}"
+  private_key = file("%{private_key_path}")
+
+  depends_on = [time_sleep.wait_30s]
+
+  lifecycle {
+    precondition {
+      condition     = google_firebase_apple_app.default.team_id != ""
+      error_message = "Provide a Team ID on the Apple App to use App Check"
+    }
+  }
+}
+`, context)
+}
+
+func testAccFirebaseAppCheckDeviceCheckConfig_firebaseAppCheckDeviceCheckConfigUpdate2Example(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_firebase_apple_app" "default" {
   provider = google-beta

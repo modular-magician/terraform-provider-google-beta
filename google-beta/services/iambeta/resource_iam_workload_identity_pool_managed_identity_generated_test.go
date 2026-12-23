@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -148,6 +149,204 @@ func TestAccIAMBetaWorkloadIdentityPoolManagedIdentity_iamWorkloadIdentityPoolMa
 }
 
 func testAccIAMBetaWorkloadIdentityPoolManagedIdentity_iamWorkloadIdentityPoolManagedIdentityFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_iam_workload_identity_pool" "pool" {
+  workload_identity_pool_id = "%{workload_identity_pool_id}"
+  mode                      = "TRUST_DOMAIN"
+}
+
+resource "google_iam_workload_identity_pool_namespace" "ns" {
+  workload_identity_pool_id           = google_iam_workload_identity_pool.pool.workload_identity_pool_id
+  workload_identity_pool_namespace_id = "%{workload_identity_pool_namespace_id}"
+}
+
+resource "google_iam_workload_identity_pool_managed_identity" "example" {
+  workload_identity_pool_id                  = google_iam_workload_identity_pool.pool.workload_identity_pool_id
+  workload_identity_pool_namespace_id        = google_iam_workload_identity_pool_namespace.ns.workload_identity_pool_namespace_id
+  workload_identity_pool_managed_identity_id = "%{workload_identity_pool_managed_identity_id}"
+  description                                = "Example Managed Identity in a Workload Identity Pool Namespace"
+  disabled                                   = true
+  attestation_rules {
+    google_cloud_resource = "//compute.googleapis.com/projects/%{project}/uid/zones/us-central1-a/instances/12345678"
+  }
+  attestation_rules {
+    google_cloud_resource = "//run.googleapis.com/projects/%{project}/name/locations/us-east1/services/my-service"
+  }
+}
+`, context)
+}
+
+func TestAccIAMBetaWorkloadIdentityPoolManagedIdentity_iamWorkloadIdentityPoolManagedIdentityMinimalUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"workload_identity_pool_id":                  "tf-test-example-pool" + randomSuffix,
+		"workload_identity_pool_managed_identity_id": "tf-test-example-managed-identity" + randomSuffix,
+		"workload_identity_pool_namespace_id":        "tf-test-example-namespace" + randomSuffix,
+		"random_suffix":                              randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"workload_identity_pool_id":                  "tf-test-example-pool" + randomSuffix,
+		"workload_identity_pool_managed_identity_id": "tf-test-example-managed-identity" + randomSuffix,
+		"workload_identity_pool_namespace_id":        "tf-test-example-namespace" + randomSuffix,
+		"random_suffix":                              randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckIAMBetaWorkloadIdentityPoolManagedIdentityDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccIAMBetaWorkloadIdentityPoolManagedIdentity_iamWorkloadIdentityPoolManagedIdentityUpdateMinimalExample(context),
+			},
+			{
+				ResourceName:            "google_iam_workload_identity_pool_managed_identity.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"workload_identity_pool_id", "workload_identity_pool_managed_identity_id", "workload_identity_pool_namespace_id"},
+			},
+			{
+				ResourceName:       "google_iam_workload_identity_pool_managed_identity.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIAMBetaWorkloadIdentityPoolManagedIdentity_iamWorkloadIdentityPoolManagedIdentityUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iam_workload_identity_pool_managed_identity.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_iam_workload_identity_pool_managed_identity.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"workload_identity_pool_id", "workload_identity_pool_managed_identity_id", "workload_identity_pool_namespace_id"},
+			},
+			{
+				ResourceName:       "google_iam_workload_identity_pool_managed_identity.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccIAMBetaWorkloadIdentityPoolManagedIdentity_iamWorkloadIdentityPoolManagedIdentityUpdateMinimalExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_iam_workload_identity_pool" "pool" {
+  workload_identity_pool_id = "%{workload_identity_pool_id}"
+  mode                      = "TRUST_DOMAIN"
+}
+
+resource "google_iam_workload_identity_pool_namespace" "ns" {
+  workload_identity_pool_id           = google_iam_workload_identity_pool.pool.workload_identity_pool_id
+  workload_identity_pool_namespace_id = "%{workload_identity_pool_namespace_id}"
+}
+
+resource "google_iam_workload_identity_pool_managed_identity" "example" {
+  workload_identity_pool_id                  = google_iam_workload_identity_pool.pool.workload_identity_pool_id
+  workload_identity_pool_namespace_id        = google_iam_workload_identity_pool_namespace.ns.workload_identity_pool_namespace_id
+  workload_identity_pool_managed_identity_id = "%{workload_identity_pool_managed_identity_id}"
+}
+`, context)
+}
+
+func testAccIAMBetaWorkloadIdentityPoolManagedIdentity_iamWorkloadIdentityPoolManagedIdentityUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_iam_workload_identity_pool" "pool" {
+  workload_identity_pool_id = "%{workload_identity_pool_id}"
+  mode                      = "TRUST_DOMAIN"
+}
+
+resource "google_iam_workload_identity_pool_namespace" "ns" {
+  workload_identity_pool_id           = google_iam_workload_identity_pool.pool.workload_identity_pool_id
+  workload_identity_pool_namespace_id = "%{workload_identity_pool_namespace_id}"
+}
+
+resource "google_iam_workload_identity_pool_managed_identity" "example" {
+  workload_identity_pool_id                  = google_iam_workload_identity_pool.pool.workload_identity_pool_id
+  workload_identity_pool_namespace_id        = google_iam_workload_identity_pool_namespace.ns.workload_identity_pool_namespace_id
+  workload_identity_pool_managed_identity_id = "%{workload_identity_pool_managed_identity_id}"
+  description                                = "Updated Managed Identity in a Workload Identity Pool Namespace"
+  disabled                                   = false
+}
+`, context)
+}
+
+func TestAccIAMBetaWorkloadIdentityPoolManagedIdentity_iamWorkloadIdentityPoolManagedIdentityFullUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project":                   envvar.GetTestProjectNumberFromEnv(),
+		"workload_identity_pool_id": "tf-test-example-pool" + randomSuffix,
+		"workload_identity_pool_managed_identity_id": "tf-test-example-managed-identity" + randomSuffix,
+		"workload_identity_pool_namespace_id":        "tf-test-example-namespace" + randomSuffix,
+		"random_suffix":                              randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project":                   envvar.GetTestProjectNumberFromEnv(),
+		"workload_identity_pool_id": "tf-test-example-pool" + randomSuffix,
+		"workload_identity_pool_managed_identity_id": "tf-test-example-managed-identity" + randomSuffix,
+		"workload_identity_pool_namespace_id":        "tf-test-example-namespace" + randomSuffix,
+		"random_suffix":                              randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckIAMBetaWorkloadIdentityPoolManagedIdentityDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccIAMBetaWorkloadIdentityPoolManagedIdentity_iamWorkloadIdentityPoolManagedIdentityUpdateFullExample(context),
+			},
+			{
+				ResourceName:            "google_iam_workload_identity_pool_managed_identity.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"workload_identity_pool_id", "workload_identity_pool_managed_identity_id", "workload_identity_pool_namespace_id"},
+			},
+			{
+				ResourceName:       "google_iam_workload_identity_pool_managed_identity.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIAMBetaWorkloadIdentityPoolManagedIdentity_iamWorkloadIdentityPoolManagedIdentityUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iam_workload_identity_pool_managed_identity.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_iam_workload_identity_pool_managed_identity.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"workload_identity_pool_id", "workload_identity_pool_managed_identity_id", "workload_identity_pool_namespace_id"},
+			},
+			{
+				ResourceName:       "google_iam_workload_identity_pool_managed_identity.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccIAMBetaWorkloadIdentityPoolManagedIdentity_iamWorkloadIdentityPoolManagedIdentityUpdateFullExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_iam_workload_identity_pool" "pool" {
   workload_identity_pool_id = "%{workload_identity_pool_id}"
