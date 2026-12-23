@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -351,6 +352,190 @@ resource "google_vector_search_index" "example-skip-wait-index" {
 
   # Do not block terraform apply on the multi-hour index build.
   skip_wait = true
+}
+`, context)
+}
+
+func TestAccVectorSearchIndex_vectorsearchIndexUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"collection_id": "tf-test-example-collection-id" + randomSuffix,
+		"index_id":      "tf-test-example-index-id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"collection_id": "tf-test-example-collection-id" + randomSuffix,
+		"index_id":      "tf-test-example-index-id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVectorSearchIndexDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVectorSearchIndex_vectorsearchIndexUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_vector_search_index.example-index",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"collection_id", "index_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vector_search_index.example-index",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccVectorSearchIndex_vectorsearchIndexUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vector_search_index.example-index", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_vector_search_index.example-index",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"collection_id", "index_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vector_search_index.example-index",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVectorSearchIndex_vectorsearchIndexUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vector_search_collection" "parent" {
+  location      = "us-central1"
+  collection_id = "%{collection_id}"
+
+  display_name = "My Awesome Collection"
+
+  data_schema = <<EOF
+{
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    }
+  }
+}
+EOF
+
+  vector_schema {
+    field_name = "text_embedding"
+    dense_vector {
+      dimensions = 768
+      vertex_embedding_config {
+        model_id      = "textembedding-gecko@003"
+        task_type     = "RETRIEVAL_DOCUMENT"
+        text_template = "Title: {title}"
+      }
+    }
+  }
+}
+
+resource "google_vector_search_index" "example-index" {
+  location      = "us-central1"
+  collection_id = google_vector_search_collection.parent.collection_id
+  index_id      = "%{index_id}"
+
+  display_name    = "My Awesome Index"
+  description     = "Original description."
+  index_field     = "text_embedding"
+  distance_metric = "DOT_PRODUCT"
+
+  labels = {
+    env  = "dev"
+    team = "my-team"
+  }
+
+  dense_scann {
+    feature_norm_type = "UNIT_L2_NORM"
+  }
+
+  dedicated_infrastructure {
+    mode = "PERFORMANCE_OPTIMIZED"
+    autoscaling_spec {
+      min_replica_count = 2
+      max_replica_count = 4
+    }
+  }
+}
+`, context)
+}
+
+func testAccVectorSearchIndex_vectorsearchIndexUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vector_search_collection" "parent" {
+  location      = "us-central1"
+  collection_id = "%{collection_id}"
+
+  display_name = "My Awesome Collection"
+
+  data_schema = <<EOF
+{
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    }
+  }
+}
+EOF
+
+  vector_schema {
+    field_name = "text_embedding"
+    dense_vector {
+      dimensions = 768
+      vertex_embedding_config {
+        model_id      = "textembedding-gecko@003"
+        task_type     = "RETRIEVAL_DOCUMENT"
+        text_template = "Title: {title}"
+      }
+    }
+  }
+}
+
+resource "google_vector_search_index" "example-index" {
+  location      = "us-central1"
+  collection_id = google_vector_search_collection.parent.collection_id
+  index_id      = "%{index_id}"
+
+  display_name    = "My Updated Awesome Index"
+  description     = "Updated description."
+  index_field     = "text_embedding"
+  distance_metric = "DOT_PRODUCT"
+
+  labels = {
+    env = "dev"
+  }
+
+  dense_scann {
+    feature_norm_type = "UNIT_L2_NORM"
+  }
+
+  dedicated_infrastructure {
+    mode = "PERFORMANCE_OPTIMIZED"
+    autoscaling_spec {
+      min_replica_count = 3
+      max_replica_count = 6
+    }
+  }
 }
 `, context)
 }

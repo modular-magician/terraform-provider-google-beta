@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -37,6 +38,7 @@ import (
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/kms"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/pubsub"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/tags"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -535,6 +537,164 @@ resource "google_data_fusion_instance" "data_fusion_instance_patch_revision" {
   type = "BASIC"
   version = "6.10.1"
   patch_revision = "6.10.1.5"
+}
+`, context)
+}
+
+func TestAccDataFusionInstance_dataFusionInstanceEnterpriseUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"instance_name": "tf-test-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"instance_name": "tf-test-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataFusionInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataFusionInstance_dataFusionInstanceEnterpriseUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_data_fusion_instance.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "network_config.0.private_service_connect_config.0.unreachable_cidr_block", "region", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_data_fusion_instance.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataFusionInstance_dataFusionInstanceEnterpriseUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_data_fusion_instance.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_data_fusion_instance.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "network_config.0.private_service_connect_config.0.unreachable_cidr_block", "region", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_data_fusion_instance.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataFusionInstance_dataFusionInstanceEnterpriseUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_data_fusion_instance" "foobar" {
+  name   = "%{instance_name}"
+  region = "us-central1"
+  type   = "ENTERPRISE"
+  # Mark for testing to avoid service networking connection usage that is not cleaned up
+  options = {
+    prober_test_run = "true"
+  }
+}
+`, context)
+}
+
+func testAccDataFusionInstance_dataFusionInstanceEnterpriseUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_data_fusion_instance" "foobar" {
+  name                          = "%{instance_name}"
+  region                        = "us-central1"
+  type                          = "ENTERPRISE"
+  enable_stackdriver_monitoring = true
+  enable_stackdriver_logging    = true
+  enable_rbac                   = true
+
+  labels = {
+    label1 = "value1"
+    label2 = "value2"
+  }
+
+  maintenance_policy {
+    maintenance_window {
+      recurring_time_window {
+        window {
+          start_time = "2027-01-01T00:00:00Z"
+          end_time   = "2027-01-01T04:00:00Z"
+        }
+        recurrence = "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR"
+      }
+    }
+  }
+
+  # Mark for testing to avoid service networking connection usage that is not cleaned up
+  options = {
+    prober_test_run = "true"
+  }
+}
+`, context)
+}
+
+func TestAccDataFusionInstance_dataFusionInstanceTagsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org":           envvar.GetTestOrgFromEnv(t),
+		"instance_name": "tf-test-my-instance-" + randomSuffix,
+		"tag_key":       tags.BootstrapSharedTestOrganizationTagKey(t, "datafusion-instances-tagkey", nil),
+		"tag_value":     tags.BootstrapSharedTestOrganizationTagValue(t, "datafusion-instances-tagvalue", tags.BootstrapSharedTestOrganizationTagKey(t, "datafusion-instances-tagkey", nil)),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataFusionInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataFusionInstance_dataFusionInstanceTagsExample(context),
+			},
+			{
+				ResourceName:            "google_data_fusion_instance.instance",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "network_config.0.private_service_connect_config.0.unreachable_cidr_block", "region", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_data_fusion_instance.instance",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataFusionInstance_dataFusionInstanceTagsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_data_fusion_instance" "instance" {
+  name   = "%{instance_name}"
+  region = "us-central1"
+  type   = "BASIC"
+  tags = {
+    "%{org}/%{tag_key}" = "%{tag_value}"
+  }
 }
 `, context)
 }

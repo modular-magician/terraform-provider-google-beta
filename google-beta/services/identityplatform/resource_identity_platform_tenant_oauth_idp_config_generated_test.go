@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -106,6 +107,105 @@ resource "google_identity_platform_tenant_oauth_idp_config" "tenant_oauth_idp_co
   response_type {
     id_token = true
     code = false
+  }
+}
+`, context)
+}
+
+func TestAccIdentityPlatformTenantOauthIdpConfig_identityPlatformTenantOauthIdpConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"name":          "oidc.oauth-idp-config" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"name":          "oidc.oauth-idp-config" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckIdentityPlatformTenantOauthIdpConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccIdentityPlatformTenantOauthIdpConfig_identityPlatformTenantOauthIdpConfigUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_identity_platform_tenant_oauth_idp_config.tenant_oauth_idp_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"tenant"},
+			},
+			{
+				ResourceName:       "google_identity_platform_tenant_oauth_idp_config.tenant_oauth_idp_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIdentityPlatformTenantOauthIdpConfig_identityPlatformTenantOauthIdpConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_identity_platform_tenant_oauth_idp_config.tenant_oauth_idp_config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_identity_platform_tenant_oauth_idp_config.tenant_oauth_idp_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"tenant"},
+			},
+			{
+				ResourceName:       "google_identity_platform_tenant_oauth_idp_config.tenant_oauth_idp_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccIdentityPlatformTenantOauthIdpConfig_identityPlatformTenantOauthIdpConfigUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_identity_platform_tenant" "tenant" {
+  display_name  = "tf-test-tenant"
+}
+
+resource "google_identity_platform_tenant_oauth_idp_config" "tenant_oauth_idp_config" {
+  name          = "%{name}"
+  tenant        = google_identity_platform_tenant.tenant.name
+  display_name  = "Display Name"
+  client_id     = "client-id"
+  issuer        = "issuer"
+  enabled       = true
+  client_secret = "secret"
+}
+`, context)
+}
+
+func testAccIdentityPlatformTenantOauthIdpConfig_identityPlatformTenantOauthIdpConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_identity_platform_tenant" "tenant" {
+  display_name  = "tf-test-tenant"
+}
+
+resource "google_identity_platform_tenant_oauth_idp_config" "tenant_oauth_idp_config" {
+  name          = "%{name}"
+  tenant        = google_identity_platform_tenant.tenant.name
+  display_name  = "My Display"
+  client_id     = "different-client"
+  issuer        = "issuer2"
+  enabled       = false
+  client_secret = "supersecret"
+  response_type {
+    id_token = false
+    code = true
   }
 }
 `, context)
