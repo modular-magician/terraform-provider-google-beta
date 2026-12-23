@@ -63,7 +63,7 @@ func TestAccResourceManagerV3CapabilityConfig_resourceManagerCapabilityConfigBas
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"org_id":               envvar.GetTestOrgFromEnv(t),
+		"org_id":               envvar.GetTestOrgTargetFromEnv(t),
 		"boundaries":           "[google_resource_manager_boundary.boundary_1.name]",
 		"boundary_id":          "tf-test-boundary" + randomSuffix,
 		"capability_config_id": "tf-test-capcfg" + randomSuffix,
@@ -74,7 +74,7 @@ func TestAccResourceManagerV3CapabilityConfig_resourceManagerCapabilityConfigBas
 	}
 
 	context_1 := map[string]interface{}{
-		"org_id":               envvar.GetTestOrgFromEnv(t),
+		"org_id":               envvar.GetTestOrgTargetFromEnv(t),
 		"boundaries":           "[]",
 		"boundary_id":          "tf-test-boundary" + randomSuffix,
 		"capability_config_id": "tf-test-capcfg" + randomSuffix,
@@ -85,7 +85,7 @@ func TestAccResourceManagerV3CapabilityConfig_resourceManagerCapabilityConfigBas
 	}
 
 	context_2 := map[string]interface{}{
-		"org_id":               envvar.GetTestOrgFromEnv(t),
+		"org_id":               envvar.GetTestOrgTargetFromEnv(t),
 		"boundaries":           "[google_resource_manager_boundary.boundary_1.name, google_resource_manager_boundary.boundary_2.name]",
 		"boundary_id":          "tf-test-boundary" + randomSuffix,
 		"capability_config_id": "tf-test-capcfg" + randomSuffix,
@@ -231,7 +231,7 @@ func TestAccResourceManagerV3CapabilityConfig_resourceManagerCapabilityConfigFol
 
 	context := map[string]interface{}{
 		"billing_account":       envvar.GetTestBillingAccountFromEnv(t),
-		"org_id":                envvar.GetTestOrgFromEnv(t),
+		"org_id":                envvar.GetTestOrgTargetFromEnv(t),
 		"capability_config_id":  "tf-test-capcfg" + randomSuffix,
 		"folder_name":           "tf-test-capcfg-fldr" + randomSuffix,
 		"management_project_id": "tf-test-capcfg-mgmt" + randomSuffix,
@@ -307,7 +307,7 @@ func TestAccResourceManagerV3CapabilityConfig_resourceManagerCapabilityConfigPro
 
 	context := map[string]interface{}{
 		"billing_account":      envvar.GetTestBillingAccountFromEnv(t),
-		"org_id":               envvar.GetTestOrgFromEnv(t),
+		"org_id":               envvar.GetTestOrgTargetFromEnv(t),
 		"capability_config_id": "tf-test-capcfg" + randomSuffix,
 		"project_id":           "tf-test-capcfg-proj" + randomSuffix,
 		"random_suffix":        randomSuffix,

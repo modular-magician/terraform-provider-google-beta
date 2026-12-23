@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -62,7 +63,7 @@ func TestAccIAM3FoldersPolicyBinding_iamFoldersPolicyBindingExample(t *testing.T
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"org_id":            envvar.GetTestOrgFromEnv(t),
+		"org_id":            envvar.GetTestOrgTargetFromEnv(t),
 		"display_name":      "binding for all principals in the folder" + randomSuffix,
 		"folder_binding_id": "tf-test-binding-for-all-folder-principals" + randomSuffix,
 		"folder_name":       "my folder" + randomSuffix,
@@ -239,6 +240,153 @@ resource "google_iam_folders_policy_binding" "my-folder-access-policy-binding" {
   target {
     resource = "//cloudresourcemanager.googleapis.com/folders/${google_folder.folder.folder_id}"
   }
+}
+`, context)
+}
+
+func TestAccIAM3FoldersPolicyBinding_iamFoldersPolicyBindingUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":            envvar.GetTestOrgTargetFromEnv(t),
+		"display_name":      "test folder binding" + randomSuffix,
+		"folder_binding_id": "tf-test-folder-binding" + randomSuffix,
+		"folder_name":       "tf-test-iam3-folder" + randomSuffix,
+		"pab_policy_id":     "tf-test-my-pab-policy" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":            envvar.GetTestOrgTargetFromEnv(t),
+		"display_name":      "test folder binding" + randomSuffix,
+		"folder_binding_id": "tf-test-folder-binding" + randomSuffix,
+		"folder_name":       "tf-test-iam3-folder" + randomSuffix,
+		"pab_policy_id":     "tf-test-my-pab-policy" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		CheckDestroy: testAccCheckIAM3FoldersPolicyBindingDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccIAM3FoldersPolicyBinding_iamFoldersPolicyBindingUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_iam_folders_policy_binding.my-folder-binding",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "folder", "location", "policy_binding_id"},
+			},
+			{
+				ResourceName:       "google_iam_folders_policy_binding.my-folder-binding",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIAM3FoldersPolicyBinding_iamFoldersPolicyBindingUpdateStep2Example(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iam_folders_policy_binding.my-folder-binding", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_iam_folders_policy_binding.my-folder-binding",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "folder", "location", "policy_binding_id"},
+			},
+			{
+				ResourceName:       "google_iam_folders_policy_binding.my-folder-binding",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccIAM3FoldersPolicyBinding_iamFoldersPolicyBindingUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_iam_principal_access_boundary_policy" "pab_policy" {
+  organization   = "%{org_id}"
+  location       = "global"
+  display_name   = "%{display_name}"
+  principal_access_boundary_policy_id = "%{pab_policy_id}"
+}
+
+resource "google_folder" "folder" {
+  display_name        = "%{folder_name}"
+  parent              = "organizations/%{org_id}"
+  deletion_protection = false
+}
+
+resource "time_sleep" "wait_120s" {
+  depends_on      = [google_folder.folder]
+  create_duration = "120s"
+}
+
+resource "google_iam_folders_policy_binding" "my-folder-binding" {
+  folder         = google_folder.folder.folder_id
+  location       = "global"
+  display_name   = "%{display_name}"
+  policy_kind    = "PRINCIPAL_ACCESS_BOUNDARY"
+  policy_binding_id = "%{folder_binding_id}"
+  policy         = "organizations/%{org_id}/locations/global/principalAccessBoundaryPolicies/${google_iam_principal_access_boundary_policy.pab_policy.principal_access_boundary_policy_id}"
+  target {
+    principal_set = "//cloudresourcemanager.googleapis.com/folders/${google_folder.folder.folder_id}"
+  }
+  depends_on = [time_sleep.wait_120s]
+}
+`, context)
+}
+
+func testAccIAM3FoldersPolicyBinding_iamFoldersPolicyBindingUpdateStep2Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_iam_principal_access_boundary_policy" "pab_policy" {
+  organization                        = "%{org_id}"
+  location                            = "global"
+  display_name                        = "%{display_name}"
+  principal_access_boundary_policy_id = "%{pab_policy_id}"
+}
+
+resource "google_folder" "folder" {
+  display_name        = "%{folder_name}"
+  parent              = "organizations/%{org_id}"
+  deletion_protection = false
+}
+
+resource "time_sleep" "wait_120s" {
+  depends_on      = [google_folder.folder]
+  create_duration = "120s"
+}
+
+resource "google_iam_folders_policy_binding" "my-folder-binding" {
+  folder            = google_folder.folder.folder_id
+  location          = "global"
+  display_name      = "%{display_name}"
+  policy_kind       = "PRINCIPAL_ACCESS_BOUNDARY"
+  policy_binding_id = "%{folder_binding_id}"
+  policy            = "organizations/%{org_id}/locations/global/principalAccessBoundaryPolicies/${google_iam_principal_access_boundary_policy.pab_policy.principal_access_boundary_policy_id}"
+  annotations       = { "foo" : "bar" }
+  target {
+    principal_set = "//cloudresourcemanager.googleapis.com/folders/${google_folder.folder.folder_id}"
+  }
+  condition {
+    description = "test condition"
+    expression  = "principal.subject == 'al@a.com'"
+    location    = "test location"
+    title       = "test title"
+  }
+  depends_on = [time_sleep.wait_120s]
 }
 `, context)
 }

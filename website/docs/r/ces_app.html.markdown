@@ -50,7 +50,7 @@ resource "google_secret_manager_secret" "fake_private_key_secret" {
 
 resource "google_secret_manager_secret_version" "fake_secret_version" {
   secret = google_secret_manager_secret.fake_private_key_secret.id
-  secret_data = file("test-fixtures/test.key")
+  secret_data = file("/path/to/test.key")
 }
 resource "google_secret_manager_secret_iam_member" "private_key_accessor" {
   project   = google_secret_manager_secret.fake_private_key_secret.project
@@ -234,7 +234,7 @@ variable_declarations {
   }
 
   client_certificate_settings {
-    tls_certificate = file("test-fixtures/cert.pem")
+    tls_certificate = file("/path/to/cert.pem")
     private_key = google_secret_manager_secret_version.fake_secret_version.name
   }
 
@@ -424,6 +424,30 @@ variable_declarations {
   # Root agent should not be specified when creating an app
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=ces_app_dashboard_settings&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Ces App Dashboard Settings
+
+
+```hcl
+resource "google_ces_app" "ces_app_dashboard_settings" {
+  app_id       = "app-id"
+  location     = "us"
+  display_name = "my-app-dashboard-settings"
+
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+
+  dashboard_settings {
+    default_dashboard = "projects/fake-project/locations/us/dashboards/example-dashboard"
+  }
+}
+```
 
 ## Argument Reference
 
@@ -546,6 +570,12 @@ The following arguments are supported:
   (Optional)
   Settings to describe how errors should be handled in the app.
   Structure is [documented below](#nested_error_handling_settings).
+
+* `dashboard_settings` -
+  (Optional)
+  App-specific dashboard settings for linking and configuring Contact Center
+  Insights dashboards.
+  Structure is [documented below](#nested_dashboard_settings).
 
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
@@ -738,6 +768,16 @@ The following arguments are supported:
   (Optional)
   Whether to disable DTMF (dual-tone multi-frequency).
 
+* `instagram_config` -
+  (Optional)
+  Configuration specific to Instagram deployments.
+  Structure is [documented below](#nested_default_channel_profile_instagram_config).
+
+* `noise_suppression_level` -
+  (Optional)
+  The noise suppression level of the channel profile.
+  Available values are "low", "moderate", "high", "very_high".
+
 * `persona_property` -
   (Optional)
   Represents the persona property of a channel.
@@ -757,6 +797,24 @@ The following arguments are supported:
   Configuration specific to WhatsApp deployments.
   Structure is [documented below](#nested_default_channel_profile_whatsapp_config).
 
+
+<a name="nested_default_channel_profile_instagram_config"></a>The `instagram_config` block supports:
+
+* `instagram_account_id` -
+  (Required)
+  The Instagram Account ID.
+
+* `display_name` -
+  (Output)
+  The fetched Meta business page name.
+
+* `thumbnail_url` -
+  (Output)
+  The fetched Meta business profile thumbnail URL.
+
+* `description` -
+  (Output)
+  The description of the Meta business page or profile.
 
 <a name="nested_default_channel_profile_persona_property"></a>The `persona_property` block supports:
 
@@ -974,6 +1032,13 @@ The following arguments are supported:
   Settings to describe the conversation logging behaviors for the app.
   Structure is [documented below](#nested_logging_settings_conversation_logging_settings).
 
+* `evaluation_audio_recording_config` -
+  (Optional)
+  Configuration for how audio interactions should be recorded for the
+  evaluation. By default, audio recording is not enabled for evaluation
+  sessions.
+  Structure is [documented below](#nested_logging_settings_evaluation_audio_recording_config).
+
 * `metric_analysis_settings` -
   (Optional)
   Settings to describe the conversation data collection behaviors for the LLM
@@ -994,6 +1059,13 @@ The following arguments are supported:
   history, BigQuery export and Cloud Logging.
   When `false`, the default, the settings above decide on their own and the
   client does not have to send anything.
+
+* `unredacted_audio_recording_config` -
+  (Optional)
+  Configures an additional recording of unredacted audio. This can be used to
+  maintain a raw audio copy when audio redaction is enabled, typically for
+  auditing or monitoring purposes.
+  Structure is [documented below](#nested_logging_settings_unredacted_audio_recording_config).
 
 
 <a name="nested_logging_settings_audio_recording_config"></a>The `audio_recording_config` block supports:
@@ -1053,6 +1125,29 @@ The following arguments are supported:
   Controls the retention window for the conversation.
   If not set, the conversation will be retained for 365 days.
 
+<a name="nested_logging_settings_evaluation_audio_recording_config"></a>The `evaluation_audio_recording_config` block supports:
+
+* `gcs_bucket` -
+  (Optional)
+  The [Cloud Storage](https://cloud.google.com/storage) bucket to store the
+  session audio recordings. The URI must start with "gs://".
+  Note: If the Cloud Storage bucket is in a different project from the app,
+  you should grant `storage.objects.create` permission to the CES service
+  agent `service-<PROJECT-NUMBER>@gcp-sa-ces.iam.gserviceaccount.com`.
+
+* `gcs_path_prefix` -
+  (Optional)
+  The Cloud Storage path prefix for audio recordings.
+  This prefix can include the following placeholders, which will be
+  dynamically substituted at serving time:
+  - $project:   project ID
+  - $location:  app location
+  - $app:       app ID
+  - $date:      session date in YYYY-MM-DD format
+  - $session:   session ID
+  If the path prefix is not specified, the default prefix
+  `$project/$location/$app/$date/$session/` will be used.
+
 <a name="nested_logging_settings_metric_analysis_settings"></a>The `metric_analysis_settings` block supports:
 
 * `llm_metrics_opted_out` -
@@ -1081,6 +1176,29 @@ The following arguments are supported:
   detection of sensitive data types.
   Format:
   `projects/{project}/locations/{location}/inspectTemplates/{inspect_template}`
+
+<a name="nested_logging_settings_unredacted_audio_recording_config"></a>The `unredacted_audio_recording_config` block supports:
+
+* `gcs_bucket` -
+  (Optional)
+  The [Cloud Storage](https://cloud.google.com/storage) bucket to store the
+  session audio recordings. The URI must start with "gs://".
+  Note: If the Cloud Storage bucket is in a different project from the app,
+  you should grant `storage.objects.create` permission to the CES service
+  agent `service-<PROJECT-NUMBER>@gcp-sa-ces.iam.gserviceaccount.com`.
+
+* `gcs_path_prefix` -
+  (Optional)
+  The Cloud Storage path prefix for audio recordings.
+  This prefix can include the following placeholders, which will be
+  dynamically substituted at serving time:
+  - $project:   project ID
+  - $location:  app location
+  - $app:       app ID
+  - $date:      session date in YYYY-MM-DD format
+  - $session:   session ID
+  If the path prefix is not specified, the default prefix
+  `$project/$location/$app/$date/$session/` will be used.
 
 <a name="nested_model_settings"></a>The `model_settings` block supports:
 
@@ -1220,6 +1338,22 @@ The following arguments are supported:
   (Optional)
   Schema of the elements of Type.ARRAY.
 
+* `max_items` -
+  (Optional)
+  Maximum number of the elements for Type.ARRAY.
+
+* `maximum` -
+  (Optional)
+  Maximum value for Type.INTEGER and Type.NUMBER.
+
+* `min_items` -
+  (Optional)
+  Minimum number of the elements for Type.ARRAY.
+
+* `minimum` -
+  (Optional)
+  Minimum value for Type.INTEGER and Type.NUMBER.
+
 <a name="nested_client_certificate_settings"></a>The `client_certificate_settings` block supports:
 
 * `tls_certificate` -
@@ -1289,6 +1423,15 @@ The following arguments are supported:
   (Optional)
   Whether to escalate the session in EndSession. If session is escalated,
   metadata in EndSession will contain session_escalated = true.
+
+<a name="nested_dashboard_settings"></a>The `dashboard_settings` block supports:
+
+* `default_dashboard` -
+  (Optional)
+  The resource name of the default Contact Center Insights dashboard
+  associated with the app. This is the dashboard that will be displayed when
+  users navigate to the Monitoring view for the app.
+  Format: `projects/{project}/locations/{location}/dashboards/{dashboard}`
 
 ## Attributes Reference
 

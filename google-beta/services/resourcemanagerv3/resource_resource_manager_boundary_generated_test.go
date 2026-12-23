@@ -63,7 +63,7 @@ func TestAccResourceManagerV3Boundary_resourceManagerBoundaryBasicExample(t *tes
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"org_id":               envvar.GetTestOrgFromEnv(t),
+		"org_id":               envvar.GetTestOrgTargetFromEnv(t),
 		"service_account":      envvar.GetTestServiceAccountFromEnv(t),
 		"boundary_id":          "tf-test-bnd" + randomSuffix,
 		"folder_name":          "tf-test-bnd-fldr" + randomSuffix,
@@ -73,7 +73,7 @@ func TestAccResourceManagerV3Boundary_resourceManagerBoundaryBasicExample(t *tes
 	}
 
 	context_1 := map[string]interface{}{
-		"org_id":               envvar.GetTestOrgFromEnv(t),
+		"org_id":               envvar.GetTestOrgTargetFromEnv(t),
 		"service_account":      envvar.GetTestServiceAccountFromEnv(t),
 		"boundary_id":          "tf-test-bnd" + randomSuffix,
 		"folder_name":          "tf-test-bnd-fldr" + randomSuffix,
