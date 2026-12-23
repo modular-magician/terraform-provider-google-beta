@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -283,6 +284,166 @@ resource "google_project_service" "dns_project_2" {
   depends_on = [
     google_project_service.compute_project_2,
   ]
+}
+`, context)
+}
+
+func TestAccDNSPolicy_dnsPolicyIpv6Example(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"forwarding_path": "default",
+		"ipv6_address":    "fd20:3e9:7a70:680d:0:8::",
+		"network_1_name":  "tf-test-network-1" + randomSuffix,
+		"policy_name":     "tf-test-example-policy-ipv6" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"forwarding_path": "private",
+		"ipv6_address":    "fd20:3e9:7a70:680d:0:8::1",
+		"network_1_name":  "tf-test-network-1" + randomSuffix,
+		"policy_name":     "tf-test-example-policy-ipv6" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"network_1_name": "tf-test-network-1" + randomSuffix,
+		"policy_name":    "tf-test-example-policy-ipv6" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDNSPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDNSPolicy_dnsPolicyIpv6Example(context),
+			},
+			{
+				ResourceName:      "google_dns_policy.example-policy-ipv6",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_dns_policy.example-policy-ipv6",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDNSPolicy_dnsPolicyIpv6UpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dns_policy.example-policy-ipv6", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_dns_policy.example-policy-ipv6",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_dns_policy.example-policy-ipv6",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDNSPolicy_dnsPolicyIpv6UnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dns_policy.example-policy-ipv6", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_dns_policy.example-policy-ipv6",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_dns_policy.example-policy-ipv6",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDNSPolicy_dnsPolicyIpv6Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dns_policy" "example-policy-ipv6" {
+  name = "%{policy_name}"
+
+  alternative_name_server_config {
+    target_name_servers {
+      ipv6_address    = "%{ipv6_address}"
+      forwarding_path = "%{forwarding_path}"
+    }
+  }
+
+  networks {
+    network_url = google_compute_network.network-1.id
+  }
+}
+
+resource "google_compute_network" "network-1" {
+  name                    = "%{network_1_name}"
+  auto_create_subnetworks = false
+}
+`, context)
+}
+
+func testAccDNSPolicy_dnsPolicyIpv6UpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dns_policy" "example-policy-ipv6" {
+  name = "%{policy_name}"
+
+  alternative_name_server_config {
+    target_name_servers {
+      ipv6_address    = "%{ipv6_address}"
+      forwarding_path = "%{forwarding_path}"
+    }
+  }
+
+  networks {
+    network_url = google_compute_network.network-1.id
+  }
+}
+
+resource "google_compute_network" "network-1" {
+  name                    = "%{network_1_name}"
+  auto_create_subnetworks = false
+}
+`, context)
+}
+
+func testAccDNSPolicy_dnsPolicyIpv6UnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dns_policy" "example-policy-ipv6" {
+  name = "%{policy_name}"
+
+  alternative_name_server_config {
+    target_name_servers {
+      ipv4_address    = "172.16.1.10"
+      forwarding_path = "private"
+    }
+  }
+
+  networks {
+    network_url = google_compute_network.network-1.id
+  }
+}
+
+resource "google_compute_network" "network-1" {
+  name                    = "%{network_1_name}"
+  auto_create_subnetworks = false
 }
 `, context)
 }
