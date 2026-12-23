@@ -20,6 +20,13 @@ fields:
     - field: private_key_wo_version
       provider_only: true
     - api_field: region
+    - api_field: selfManaged.certificate
+    - api_field: selfManaged.privateKey
+    - api_field: selfManaged.privateKey
+      field: self_managed.private_key_wo
+    - field: self_managed.private_key_wo_version
+      provider_only: true
+    - api_field: subjectAlternativeNames
     - api_field: selfLink
     - field: deletion_policy
       provider_only: true
