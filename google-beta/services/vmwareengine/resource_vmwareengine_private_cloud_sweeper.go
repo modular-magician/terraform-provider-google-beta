@@ -38,6 +38,10 @@ func init() {
 		ListAndAction:  listAndActionVmwareenginePrivateCloud,
 		DeleteFunction: testSweepVmwareenginePrivateCloud,
 	}
+	// Add dependencies
+	s.Dependencies = []string{
+		"VmwareengineCluster",
+	}
 
 	// Register the sweeper
 	sweeper.AddTestSweepers(s)
