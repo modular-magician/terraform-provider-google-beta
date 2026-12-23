@@ -212,7 +212,7 @@ func dataSourceGoogleComputeReservationHostsRead(d *schema.ResourceData, meta in
 		billingProject = bp
 	}
 
-	baseURL := strings.TrimRight(transport_tpg.BaseUrl(Product, config), "/") + "/"
+	baseURL := strings.TrimRight(transport_tpg.VersionedUrl(Product, config), "/") + "/"
 	var baseListURL, id string
 	if association == "" {
 		baseListURL = fmt.Sprintf("%sprojects/%s/zones/%s/hosts", baseURL, neturl.PathEscape(project), neturl.PathEscape(zone))
@@ -247,6 +247,7 @@ func dataSourceGoogleComputeReservationHostsRead(d *schema.ResourceData, meta in
 			RawURL:               url,
 			UserAgent:            userAgent,
 			ErrorRetryPredicates: []transport_tpg.RetryErrorPredicateFunc{transport_tpg.Is429RetryableQuotaError},
+			ApiVersion:           computeDataSourceApiVersion,
 		})
 		if err != nil {
 			return fmt.Errorf("Error listing Hosts: %w", err)

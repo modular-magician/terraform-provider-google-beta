@@ -82,7 +82,7 @@ func dataSourceComputeNetworkEndpointGroupsRead(d *schema.ResourceData, meta int
 
 	networkEndpointGroups := make([]map[string]interface{}, 0)
 
-	baseURL := fmt.Sprintf("%sprojects/%s/zones/%s/networkEndpointGroups", transport_tpg.BaseUrl(Product, config), project, zone)
+	baseURL := fmt.Sprintf("%sprojects/%s/zones/%s/networkEndpointGroups", transport_tpg.VersionedUrl(Product, config), project, zone)
 	pageToken := ""
 
 	for {
@@ -98,11 +98,12 @@ func dataSourceComputeNetworkEndpointGroupsRead(d *schema.ResourceData, meta int
 			url = fmt.Sprintf("%s?%s", url, params.Encode())
 		}
 		networkEndpointGroupsList, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-			Config:    config,
-			Method:    "GET",
-			Project:   project,
-			RawURL:    url,
-			UserAgent: userAgent,
+			Config:     config,
+			Method:     "GET",
+			Project:    project,
+			RawURL:     url,
+			UserAgent:  userAgent,
+			ApiVersion: computeDataSourceApiVersion,
 		})
 		if err != nil {
 			return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("NetworkEndpointGroups : %s %s", project, zone))
@@ -141,6 +142,9 @@ func dataSourceComputeNetworkEndpointGroupsRead(d *schema.ResourceData, meta int
 					"subnetwork":            subnetwork,
 					"default_port":          defaultPort,
 					"size":                  size,
+					"creation_timestamp":    neg["creationTimestamp"],
+					"annotations":           neg["annotations"],
+					"effective_annotations": neg["annotations"],
 				})
 			}
 		}

@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -210,6 +211,137 @@ resource "google_firebase_app_check_service_config" "default" {
 `, context)
 }
 
+func TestAccFirebaseAppCheckServiceConfig_firebaseAppCheckServiceConfigReplayProtectionExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_id":        envvar.GetTestProjectFromEnv(),
+		"replay_protection": "UNENFORCED",
+		"random_suffix":     randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_id":        envvar.GetTestProjectFromEnv(),
+		"replay_protection": "ENFORCED",
+		"random_suffix":     randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"project_id":        envvar.GetTestProjectFromEnv(),
+		"replay_protection": nil,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"project_id":        envvar.GetTestProjectFromEnv(),
+		"replay_protection": "ENFORCED",
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckFirebaseAppCheckServiceConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccFirebaseAppCheckServiceConfig_firebaseAppCheckServiceConfigReplayProtectionExample(context),
+			},
+			{
+				ResourceName:            "google_firebase_app_check_service_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"service_id"},
+			},
+			{
+				ResourceName:       "google_firebase_app_check_service_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccFirebaseAppCheckServiceConfig_firebaseAppCheckServiceConfigReplayProtectionExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_firebase_app_check_service_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_firebase_app_check_service_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"service_id"},
+			},
+			{
+				ResourceName:       "google_firebase_app_check_service_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccFirebaseAppCheckServiceConfig_firebaseAppCheckServiceConfigReplayProtectionExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_firebase_app_check_service_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_firebase_app_check_service_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"service_id"},
+			},
+			{
+				ResourceName:       "google_firebase_app_check_service_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccFirebaseAppCheckServiceConfig_firebaseAppCheckServiceConfigReplayProtectionExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_firebase_app_check_service_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_firebase_app_check_service_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"service_id"},
+			},
+			{
+				ResourceName:       "google_firebase_app_check_service_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccFirebaseAppCheckServiceConfig_firebaseAppCheckServiceConfigReplayProtectionExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project_service" "appcheck" {
+  project = "%{project_id}"
+  service = "firebaseappcheck.googleapis.com"
+}
+
+resource "google_firebase_app_check_service_config" "default" {
+  project           = "%{project_id}"
+  service_id        = "firebaseml.googleapis.com"
+  enforcement_mode  = "ENFORCED"
+  replay_protection = "%{replay_protection}"
+
+  depends_on = [google_project_service.appcheck]
+}
+`, context)
+}
+
 func testAccCheckFirebaseAppCheckServiceConfigDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -244,8 +376,11 @@ func testAccCheckFirebaseAppCheckServiceConfigDestroyProducer(t *testing.T) func
 				return err
 			}
 
-			// empty enforcementMode is equivalent to absence.
+			// empty enforcementMode and replayProtection are equivalent to absence.
 			if v := res["enforcementMode"]; v != nil {
+				return fmt.Errorf("FirebaseAppCheckServiceConfig still exists at %s", url)
+			}
+			if v := res["replayProtection"]; v != nil {
 				return fmt.Errorf("FirebaseAppCheckServiceConfig still exists at %s", url)
 			}
 		}

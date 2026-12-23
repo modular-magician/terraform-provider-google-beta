@@ -147,7 +147,7 @@ func dataSourceGoogleComputeAddressesRead(context context.Context, d *schema.Res
 	filter, hasFilter := d.GetOk("filter")
 
 	if region, hasRegion := d.GetOk("region"); hasRegion {
-		baseURL := fmt.Sprintf("%sprojects/%s/regions/%s/addresses", transport_tpg.BaseUrl(Product, config), project, region.(string))
+		baseURL := fmt.Sprintf("%sprojects/%s/regions/%s/addresses", transport_tpg.VersionedUrl(Product, config), project, region.(string))
 		pageToken := ""
 		for {
 			params := map[string]string{}
@@ -162,11 +162,12 @@ func dataSourceGoogleComputeAddressesRead(context context.Context, d *schema.Res
 				return diag.FromErr(err)
 			}
 			resp, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   project,
-				RawURL:    url,
-				UserAgent: userAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    project,
+				RawURL:     url,
+				UserAgent:  userAgent,
+				ApiVersion: computeDataSourceApiVersion,
 			})
 			if err != nil {
 				return diag.FromErr(err)
@@ -186,7 +187,7 @@ func dataSourceGoogleComputeAddressesRead(context context.Context, d *schema.Res
 			}
 		}
 	} else {
-		baseURL := fmt.Sprintf("%sprojects/%s/aggregated/addresses", transport_tpg.BaseUrl(Product, config), project)
+		baseURL := fmt.Sprintf("%sprojects/%s/aggregated/addresses", transport_tpg.VersionedUrl(Product, config), project)
 		pageToken := ""
 		for {
 			params := map[string]string{}
@@ -201,11 +202,12 @@ func dataSourceGoogleComputeAddressesRead(context context.Context, d *schema.Res
 				return diag.FromErr(err)
 			}
 			resp, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   project,
-				RawURL:    url,
-				UserAgent: userAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    project,
+				RawURL:     url,
+				UserAgent:  userAgent,
+				ApiVersion: computeDataSourceApiVersion,
 			})
 			if err != nil {
 				return diag.FromErr(err)

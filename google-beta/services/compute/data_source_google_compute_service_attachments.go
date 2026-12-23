@@ -78,7 +78,7 @@ func datasourceGoogleComputeServiceAttachmentsRead(d *schema.ResourceData, meta 
 	id := fmt.Sprintf("projects/%s/regions/%s/serviceAttachments", project, region)
 	d.SetId(id)
 
-	baseURL, err := tpgresource.ReplaceVars(d, config, "{{ComputeBasePath}}projects/{{project}}/regions/{{region}}/serviceAttachments")
+	baseURL, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/serviceAttachments")
 	if err != nil {
 		return err
 	}
@@ -101,11 +101,12 @@ func datasourceGoogleComputeServiceAttachmentsRead(d *schema.ResourceData, meta 
 		}
 
 		resp, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-			Config:    config,
-			Method:    "GET",
-			Project:   billingProject,
-			RawURL:    url,
-			UserAgent: userAgent,
+			Config:     config,
+			Method:     "GET",
+			Project:    billingProject,
+			RawURL:     url,
+			UserAgent:  userAgent,
+			ApiVersion: computeDataSourceApiVersion,
 		})
 		if err != nil {
 			return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("Service Attachments Not Found in project %s, region %s", project, region))
