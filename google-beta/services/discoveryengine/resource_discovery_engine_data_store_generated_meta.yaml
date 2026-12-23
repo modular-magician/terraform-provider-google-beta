@@ -16,6 +16,7 @@ fields:
     - field: create_advanced_site_search
       provider_only: true
     - api_field: createTime
+    - api_field: dataProtectionPolicy.sensitiveDataProtectionPolicy.policy
     - field: data_store_id
       provider_only: true
     - api_field: defaultSchemaId
@@ -55,13 +56,26 @@ fields:
       field: document_processing_config.parsing_config_overrides.layout_parsing_config.structured_content_types
     - api_field: documentProcessingConfig.parsingConfigOverrides.value.ocrParsingConfig.useNativeText
       field: document_processing_config.parsing_config_overrides.ocr_parsing_config.use_native_text
+    - api_field: federatedSearchConfig.notebooklmConfig.notebooks
+    - api_field: federatedSearchConfig.notebooklmConfig.searchConfig
+    - api_field: identityMappingStore
     - api_field: industryVertical
+    - api_field: isInfobotFaqDataStore
     - api_field: kmsKeyName
     - field: location
       provider_only: true
     - api_field: name
+    - api_field: naturalLanguageQueryUnderstandingConfig.mode
+    - api_field: servingConfigDataStore.disabledForServing
     - field: skip_default_schema_creation
       provider_only: true
     - api_field: solutionTypes
+    - api_field: startingSchema.jsonSchema
+    - api_field: startingSchema.name
+    - api_field: startingSchema.structSchema
+      json: true
+    - api_field: workspaceConfig.superAdminEmailAddress
+    - api_field: workspaceConfig.superAdminServiceAccount
+    - api_field: workspaceConfig.type
     - field: deletion_policy
       provider_only: true

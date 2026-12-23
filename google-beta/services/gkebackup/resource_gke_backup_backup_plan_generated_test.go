@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -602,6 +603,369 @@ resource "google_gke_backup_backup_plan" "rpo_weekly_window" {
     include_volume_data = true
     include_secrets = true
     all_namespaces = true
+  }
+}
+`, context)
+}
+
+func TestAccGKEBackupBackupPlan_gkebackupBackupplanUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cluster":       container.BootstrapSharedGKECluster(t, "gkebackup"),
+		"name":          "tf-test-testplan" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"cluster":       container.BootstrapSharedGKECluster(t, "gkebackup"),
+		"name":          "tf-test-testplan" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"cluster":       container.BootstrapSharedGKECluster(t, "gkebackup"),
+		"name":          "tf-test-testplan" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"cluster":       container.BootstrapSharedGKECluster(t, "gkebackup"),
+		"name":          "tf-test-testplan" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"cluster":       container.BootstrapSharedGKECluster(t, "gkebackup"),
+		"name":          "tf-test-testplan" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_5 := map[string]interface{}{
+		"cluster":       container.BootstrapSharedGKECluster(t, "gkebackup"),
+		"name":          "tf-test-testplan" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckGKEBackupBackupPlanDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccGKEBackupBackupPlan_gkebackupBackupplanUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_gke_backup_backup_plan.backupplan",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gke_backup_backup_plan.backupplan",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGKEBackupBackupPlan_gkebackupBackupplanUpdatePermissiveExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gke_backup_backup_plan.backupplan", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_gke_backup_backup_plan.backupplan",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gke_backup_backup_plan.backupplan",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGKEBackupBackupPlan_gkebackupBackupplanUpdateFullExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gke_backup_backup_plan.backupplan", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_gke_backup_backup_plan.backupplan",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gke_backup_backup_plan.backupplan",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGKEBackupBackupPlan_gkebackupBackupplanUpdateRpoDailyExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gke_backup_backup_plan.backupplan", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_gke_backup_backup_plan.backupplan",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gke_backup_backup_plan.backupplan",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGKEBackupBackupPlan_gkebackupBackupplanUpdateRpoWeeklyExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gke_backup_backup_plan.backupplan", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_gke_backup_backup_plan.backupplan",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gke_backup_backup_plan.backupplan",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGKEBackupBackupPlan_gkebackupBackupplanUpdateFullExample(context_5),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gke_backup_backup_plan.backupplan", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_gke_backup_backup_plan.backupplan",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gke_backup_backup_plan.backupplan",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccGKEBackupBackupPlan_gkebackupBackupplanUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gke_backup_backup_plan" "backupplan" {
+  name     = "%{name}"
+  cluster  = "%{cluster}"
+  location = "us-east1"
+  backup_config {
+    include_volume_data = false
+    include_secrets     = false
+    all_namespaces      = true
+  }
+  labels = {
+    "some-key-1" : "some-value-1"
+  }
+}
+`, context)
+}
+
+func testAccGKEBackupBackupPlan_gkebackupBackupplanUpdatePermissiveExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gke_backup_backup_plan" "backupplan" {
+  name     = "%{name}"
+  cluster  = "%{cluster}"
+  location = "us-east1"
+  backup_config {
+    include_volume_data = false
+    include_secrets     = false
+    all_namespaces      = true
+    permissive_mode     = true
+  }
+  labels = {
+    "some-key-1" : "some-value-1"
+  }
+}
+`, context)
+}
+
+func testAccGKEBackupBackupPlan_gkebackupBackupplanUpdateFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gke_backup_backup_plan" "backupplan" {
+  name     = "%{name}"
+  cluster  = "%{cluster}"
+  location = "us-east1"
+  retention_policy {
+    backup_delete_lock_days = 30
+    backup_retain_days      = 180
+  }
+  backup_schedule {
+    cron_schedule = "0 9 * * 1"
+  }
+  backup_config {
+    include_volume_data = true
+    include_secrets     = true
+    selected_applications {
+      namespaced_names {
+        name      = "app1"
+        namespace = "ns1"
+      }
+      namespaced_names {
+        name      = "app2"
+        namespace = "ns2"
+      }
+    }
+  }
+  labels = {
+    "some-key-2" : "some-value-2"
+  }
+}
+`, context)
+}
+
+func testAccGKEBackupBackupPlan_gkebackupBackupplanUpdateRpoDailyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gke_backup_backup_plan" "backupplan" {
+  name     = "%{name}"
+  cluster  = "%{cluster}"
+  location = "us-east1"
+  retention_policy {
+    backup_delete_lock_days = 30
+    backup_retain_days      = 180
+  }
+  backup_schedule {
+    paused = true
+    rpo_config {
+      target_rpo_minutes = 1440
+      exclusion_windows {
+        start_time {
+          hours = 12
+        }
+        duration = "7200s"
+        daily    = true
+      }
+      exclusion_windows {
+        start_time {
+          hours   = 8
+          minutes = 40
+          seconds = 1
+        }
+        duration = "3600s"
+        single_occurrence_date {
+          year  = 2024
+          month = 3
+          day   = 16
+        }
+      }
+    }
+  }
+  backup_config {
+    include_volume_data = true
+    include_secrets     = true
+    selected_applications {
+      namespaced_names {
+        name      = "app1"
+        namespace = "ns1"
+      }
+      namespaced_names {
+        name      = "app2"
+        namespace = "ns2"
+      }
+    }
+  }
+  labels = {
+    "some-key-2" : "some-value-2"
+  }
+}
+`, context)
+}
+
+func testAccGKEBackupBackupPlan_gkebackupBackupplanUpdateRpoWeeklyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gke_backup_backup_plan" "backupplan" {
+  name     = "%{name}"
+  cluster  = "%{cluster}"
+  location = "us-east1"
+  retention_policy {
+    backup_delete_lock_days = 30
+    backup_retain_days      = 180
+  }
+  backup_schedule {
+    paused = true
+    rpo_config {
+      target_rpo_minutes = 1400
+      exclusion_windows {
+        start_time {
+          hours   = 1
+          minutes = 23
+        }
+        duration = "1800s"
+        days_of_week {
+          days_of_week = ["MONDAY", "THURSDAY"]
+        }
+      }
+      exclusion_windows {
+        start_time {
+          hours = 12
+        }
+        duration = "3600s"
+        single_occurrence_date {
+          year  = 2024
+          month = 3
+          day   = 17
+        }
+      }
+      exclusion_windows {
+        start_time {
+          hours   = 8
+          minutes = 40
+        }
+        duration = "600s"
+        single_occurrence_date {
+          year  = 2024
+          month = 3
+          day   = 18
+        }
+      }
+    }
+  }
+  backup_config {
+    include_volume_data = true
+    include_secrets     = true
+    selected_applications {
+      namespaced_names {
+        name      = "app1"
+        namespace = "ns1"
+      }
+      namespaced_names {
+        name      = "app2"
+        namespace = "ns2"
+      }
+    }
+  }
+  labels = {
+    "some-key-2" : "some-value-2"
   }
 }
 `, context)

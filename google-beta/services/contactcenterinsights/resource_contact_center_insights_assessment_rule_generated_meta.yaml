@@ -21,6 +21,8 @@ fields:
     - api_field: sampleRule.dimension
     - api_field: sampleRule.samplePercentage
     - api_field: sampleRule.sampleRow
+    - api_field: satisfiesPzi
+    - api_field: satisfiesPzs
     - api_field: scheduleInfo.endTime
     - api_field: scheduleInfo.schedule
     - api_field: scheduleInfo.startTime

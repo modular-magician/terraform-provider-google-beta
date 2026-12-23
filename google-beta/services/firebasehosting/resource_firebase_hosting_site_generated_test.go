@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -193,6 +194,154 @@ resource "google_firebase_hosting_site" "default" {
   provider = google-beta
   project  = "%{project_id}"
   site_id  = "%{project_id}"
+}
+`, context)
+}
+
+func TestAccFirebaseHostingSite_firebasehostingSiteUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_id":    envvar.GetTestProjectFromEnv(),
+		"site_id":       "tf-test-site-update-app" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_id":    envvar.GetTestProjectFromEnv(),
+		"site_id":       "tf-test-site-update-app" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckFirebaseHostingSiteDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccFirebaseHostingSite_firebasehostingSiteUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_firebase_hosting_site.update",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"site_id"},
+			},
+			{
+				ResourceName:       "google_firebase_hosting_site.update",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccFirebaseHostingSite_firebasehostingSiteUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_firebase_hosting_site.update", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_firebase_hosting_site.update",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"site_id"},
+			},
+			{
+				ResourceName:       "google_firebase_hosting_site.update",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccFirebaseHostingSite_firebasehostingSiteUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_firebase_web_app" "before" {
+  provider     = google-beta
+  project      = "%{project_id}"
+  display_name = "tf-test Test web app before for Firebase Hosting"
+}
+
+resource "google_firebase_hosting_site" "update" {
+  provider = google-beta
+  project  = "%{project_id}"
+  site_id  = "%{site_id}"
+  app_id   = google_firebase_web_app.before.app_id
+}
+`, context)
+}
+
+func testAccFirebaseHostingSite_firebasehostingSiteUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_firebase_web_app" "after" {
+  provider     = google-beta
+  project      = "%{project_id}"
+  display_name = "tf-test Test web app after for Firebase Hosting"
+}
+
+resource "google_firebase_hosting_site" "update" {
+  provider = google-beta
+  project  = "%{project_id}"
+  site_id  = "%{site_id}"
+  app_id   = google_firebase_web_app.after.app_id
+}
+`, context)
+}
+
+func TestAccFirebaseHostingSite_firebasehostingSiteUpsertExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_id":    envvar.GetTestProjectFromEnv(),
+		"site_id":       "tf-test-site-upsert" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckFirebaseHostingSiteDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccFirebaseHostingSite_firebasehostingSiteUpsertExample(context),
+			},
+			{
+				ResourceName:            "google_firebase_hosting_site.create2",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"site_id"},
+			},
+			{
+				ResourceName:       "google_firebase_hosting_site.create2",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccFirebaseHostingSite_firebasehostingSiteUpsertExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_firebase_hosting_site" "create" {
+  provider = google-beta
+  project  = "%{project_id}"
+  site_id  = "%{site_id}"
+}
+
+resource "google_firebase_hosting_site" "create2" {
+  provider = google-beta
+  project  = "%{project_id}"
+  site_id  = "%{site_id}"
+
+  depends_on = [google_firebase_hosting_site.create]
 }
 `, context)
 }

@@ -152,6 +152,131 @@ resource "google_sql_source_representation_instance" "instance" {
 `, context)
 }
 
+func TestAccSQLSourceRepresentationInstance_sqlSourceRepresentationInstanceFullExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project":       envvar.GetTestProjectFromEnv(),
+		"name":          "tf-test-my-instance" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSQLSourceRepresentationInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSQLSourceRepresentationInstance_sqlSourceRepresentationInstanceFullExample(context),
+			},
+			{
+				ResourceName:            "google_sql_source_representation_instance.instance",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"password"},
+			},
+			{
+				ResourceName:       "google_sql_source_representation_instance.instance",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSQLSourceRepresentationInstance_sqlSourceRepresentationInstanceFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_sql_source_representation_instance" "instance" {
+  name             = "%{name}"
+  region           = "us-central1"
+  database_version = "MYSQL_8_0"
+  host             = "10.20.30.40"
+  port             = 3306
+  username         = "some-user"
+  password         = "password-for-the-user"
+  dump_file_path   = "gs://replica-bucket/source-database.sql.gz"
+  ssl_option       = "REQUIRE"
+
+  selected_objects {
+    database = "my-database"
+  }
+
+  source_instance {
+    name    = "my-source-instance"
+    region  = "us-central1"
+    project = "%{project}"
+  }
+}
+`, context)
+}
+
+func TestAccSQLSourceRepresentationInstance_sqlSourceRepresentationInstanceSourceInstanceUnsetExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project":       envvar.GetTestProjectFromEnv(),
+		"name":          "tf-test-my-instance" + randomSuffix,
+		"name_second":   "tf-test-my-instance-2" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSQLSourceRepresentationInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSQLSourceRepresentationInstance_sqlSourceRepresentationInstanceSourceInstanceUnsetExample(context),
+			},
+			{
+				ResourceName:      "google_sql_source_representation_instance.instance",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_sql_source_representation_instance.instance",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSQLSourceRepresentationInstance_sqlSourceRepresentationInstanceSourceInstanceUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_sql_source_representation_instance" "instance" {
+  name             = "%{name}"
+  region           = "us-central1"
+  database_version = "MYSQL_8_0"
+  host             = "10.20.30.40"
+  port             = 3306
+
+  source_instance {
+    name = "my-source-instance"
+  }
+}
+
+resource "google_sql_source_representation_instance" "second" {
+  name             = "%{name_second}"
+  region           = "us-central1"
+  database_version = "MYSQL_8_0"
+  host             = "10.20.30.40"
+  port             = 3306
+
+  source_instance {
+    region  = "us-central1"
+    project = "%{project}"
+  }
+}
+`, context)
+}
+
 func testAccCheckSQLSourceRepresentationInstanceDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
