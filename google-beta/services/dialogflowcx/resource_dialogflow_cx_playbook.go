@@ -140,6 +140,305 @@ func ResourceDialogflowCXPlaybook() *schema.Resource {
 				Required:    true,
 				Description: `High level description of the goal the playbook intend to accomplish. A goal should be concise since it's visible to other playbooks that may reference this playbook.`,
 			},
+			"code_block": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `The playbook's scoped code block, which may implement handlers and actions.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"code": {
+							Type:        schema.TypeString,
+							Optional:    true,
+							Description: `Source code of the block in Python.`,
+						},
+					},
+				},
+			},
+			"handlers": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `A list of handlers for the playbook.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"event_handler": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `A handler triggered by an event.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"event": {
+										Type:        schema.TypeString,
+										Required:    true,
+										Description: `The name of the event to handle.`,
+									},
+									"fulfillment": {
+										Type:        schema.TypeList,
+										Required:    true,
+										Description: `The fulfillment to call when the event occurs.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"advanced_settings": {
+													Type:     schema.TypeList,
+													Optional: true,
+													Description: `Hierarchical advanced settings for agent/flow/page/fulfillment/parameter. Settings exposed at lower level overrides the settings exposed at higher level. Overriding occurs at the sub-setting level. For example, the playbackInterruptionSettings at fulfillment level only overrides the playbackInterruptionSettings at the agent level, leaving other settings at the agent level unchanged.
+DTMF settings does not override each other. DTMF settings set at different levels define DTMF detections running in parallel.
+Hierarchy: Agent->Flow->Page->Fulfillment/Parameter.`,
+													MaxItems: 1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"dtmf_settings": {
+																Type:     schema.TypeList,
+																Optional: true,
+																Description: `Define behaviors for DTMF (dual tone multi frequency). DTMF settings does not override each other. DTMF settings set at different levels define DTMF detections running in parallel. Exposed at the following levels:
+* Agent level
+* Flow level
+* Page level
+* Parameter level`,
+																MaxItems: 1,
+																Elem: &schema.Resource{
+																	Schema: map[string]*schema.Schema{
+																		"enabled": {
+																			Type:        schema.TypeBool,
+																			Optional:    true,
+																			Description: `If true, incoming audio is processed for DTMF (dual tone multi frequency) events. For example, if the caller presses a button on their telephone keypad and DTMF processing is enabled, Dialogflow will detect the event (e.g. a "3" was pressed) in the incoming audio and pass the event to the bot to drive business logic (e.g. when 3 is pressed, return the account balance).`,
+																		},
+																		"endpointing_timeout_duration": {
+																			Type:             schema.TypeString,
+																			Optional:         true,
+																			DiffSuppressFunc: tpgresource.DurationDiffSuppress,
+																			Description: `Endpoint timeout setting for matching dtmf input to regex.
+A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.500s".`,
+																		},
+																		"finish_digit": {
+																			Type:        schema.TypeString,
+																			Optional:    true,
+																			Description: `The digit that terminates a DTMF digit sequence.`,
+																		},
+																		"interdigit_timeout_duration": {
+																			Type:             schema.TypeString,
+																			Optional:         true,
+																			DiffSuppressFunc: tpgresource.DurationDiffSuppress,
+																			Description: `Interdigit timeout setting for matching dtmf input to regex.
+A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.500s".`,
+																		},
+																		"max_digits": {
+																			Type:        schema.TypeInt,
+																			Optional:    true,
+																			Description: `Max length of DTMF digits.`,
+																		},
+																	},
+																},
+															},
+															"speech_settings": {
+																Type:     schema.TypeList,
+																Optional: true,
+																Description: `Settings for speech to text detection. Exposed at the following levels:
+* Agent level
+* Flow level
+* Page level
+* Parameter level`,
+																MaxItems: 1,
+																Elem: &schema.Resource{
+																	Schema: map[string]*schema.Schema{
+																		"endpointer_sensitivity": {
+																			Type:        schema.TypeInt,
+																			Optional:    true,
+																			Description: `Sensitivity of the speech model that detects the end of speech. Scale from 0 to 100.`,
+																		},
+																		"models": {
+																			Type:     schema.TypeMap,
+																			Optional: true,
+																			Description: `Mapping from language to Speech-to-Text model. The mapped Speech-to-Text model will be selected for requests from its corresponding language. For more information, see [Speech models](https://cloud.google.com/dialogflow/cx/docs/concept/speech-models).
+An object containing a list of **"key": value** pairs. Example: **{ "name": "wrench", "mass": "1.3kg", "count": "3" }**.`,
+																			Elem: &schema.Schema{Type: schema.TypeString},
+																		},
+																		"no_speech_timeout": {
+																			Type:             schema.TypeString,
+																			Optional:         true,
+																			DiffSuppressFunc: tpgresource.DurationDiffSuppress,
+																			Description: `Timeout before detecting no speech.
+A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.500s".`,
+																		},
+																		"use_timeout_based_endpointing": {
+																			Type:        schema.TypeBool,
+																			Optional:    true,
+																			Description: `Use timeout based endpointing, interpreting endpointer sensitivity as seconds of timeout value.`,
+																		},
+																	},
+																},
+															},
+														},
+													},
+												},
+												"enable_generative_fallback": {
+													Type:        schema.TypeBool,
+													Optional:    true,
+													Description: `If the flag is true, the agent will utilize LLM to generate a text response. If LLM generation fails, the defined responses in the fulfillment will be respected. This flag is only useful for fulfillments associated with no-match event handlers.`,
+												},
+												"generators": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													Description: `A list of Generators to be called during this fulfillment.`,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"generator": {
+																Type:     schema.TypeString,
+																Required: true,
+																Description: `The generator to call.
+Format: projects/<Project ID>/locations/<Location ID>/agents/<Agent ID>/generators/<Generator ID>.`,
+															},
+															"output_parameter": {
+																Type:        schema.TypeString,
+																Required:    true,
+																Description: `Output parameter which should contain the generator response.`,
+															},
+															"input_parameters": {
+																Type:     schema.TypeMap,
+																Optional: true,
+																Description: `Map from placeholder parameter in the Generator to corresponding session parameters. By default, Dialogflow uses the session parameter with the same name to fill in the generator template. e.g. If there is a placeholder parameter 'city' in the Generator, Dialogflow defaults to filling in the '$city' with '$session.params.city'. However, you may choose to fill '$city' with '$session.params.destination-city'.
+* Map key: parameter ID
+* Map value: session parameter name`,
+																Elem: &schema.Schema{Type: schema.TypeString},
+															},
+														},
+													},
+												},
+												"return_partial_responses": {
+													Type:        schema.TypeBool,
+													Optional:    true,
+													Description: `Whether Dialogflow should return currently queued fulfillment response messages in streaming APIs. If a webhook is specified, it happens before Dialogflow invokes webhook. Warning: 1) This flag only affects streaming API. Responses are still queued and returned once in non-streaming API. 2) The flag can be enabled in any fulfillment but only the first 3 partial responses will be returned. You may only want to apply it to fulfillments that have slow webhooks.`,
+												},
+												"set_parameter_actions": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													Description: `Set parameter values before executing the webhook.`,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"parameter": {
+																Type:        schema.TypeString,
+																Required:    true,
+																Description: `Display name of the parameter.`,
+															},
+															"value": {
+																Type:         schema.TypeString,
+																Optional:     true,
+																ValidateFunc: validation.StringIsJSON,
+																StateFunc:    func(v interface{}) string { s, _ := structure.NormalizeJsonString(v); return s },
+																Description:  `The new JSON-encoded value of the parameter. A null value clears the parameter.`,
+															},
+														},
+													},
+												},
+												"tag": {
+													Type:        schema.TypeString,
+													Optional:    true,
+													Description: `The tag used by the webhook to identify which fulfillment is being called. Only effective when 'webhook' is specified; ignored otherwise.`,
+												},
+												"webhook": {
+													Type:        schema.TypeString,
+													Optional:    true,
+													Description: `The webhook to call. Format: projects/<Project ID>/locations/<Location ID>/agents/<Agent ID>/webhooks/<Webhook ID>.`,
+												},
+												"code_block_function": {
+													Type:     schema.TypeString,
+													Computed: true,
+													Description: `The name of the code block function to execute, if this is a code block fulfillment. The code block itself is implied by the fulfillment's parent, e.g. a playbook.
+Populated by the server from the playbook's code block; cannot be set directly and is mutually exclusive with 'webhook'.`,
+												},
+											},
+										},
+									},
+									"condition": {
+										Type:        schema.TypeString,
+										Optional:    true,
+										Description: `The condition that must be satisfied to trigger this handler. If empty, the handler is always triggered when the event occurs.`,
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+			"input_parameter_definitions": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `Defined structured input parameters for this playbook.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"name": {
+							Type:        schema.TypeString,
+							Required:    true,
+							Description: `Name of parameter.`,
+						},
+						"type_schema": {
+							Type:        schema.TypeList,
+							Required:    true,
+							Description: `Type schema of parameter.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"inline_schema": {
+										Type:     schema.TypeList,
+										Optional: true,
+										Description: `Set if this is an inline schema definition.
+This field is part of a union field 'schema': Exactly one of 'inlineSchema' or 'schemaReference' must be set.`,
+										MaxItems: 1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"type": {
+													Type:         schema.TypeString,
+													Required:     true,
+													ValidateFunc: verify.ValidateEnum([]string{"STRING", "NUMBER", "BOOLEAN", "ARRAY"}),
+													Description:  `Data type of the schema. Possible values: ["STRING", "NUMBER", "BOOLEAN", "ARRAY"]`,
+												},
+												"items": {
+													Type:         schema.TypeString,
+													Optional:     true,
+													ValidateFunc: validation.StringIsJSON,
+													StateFunc:    func(v interface{}) string { s, _ := structure.NormalizeJsonString(v); return s },
+													Description: `Schema of the elements if this is an ARRAY type.
+
+This field uses JSON data as a string. The value provided must be a valid JSON representation documented in [TypeSchema](https://cloud.google.com/dialogflow/cx/docs/reference/rest/v3/ParameterDefinition#typeschema).`,
+												},
+											},
+										},
+									},
+									"schema_reference": {
+										Type:     schema.TypeList,
+										Optional: true,
+										Description: `Set if this is a schema reference.
+This field is part of a union field 'schema': Exactly one of 'inlineSchema' or 'schemaReference' must be set.`,
+										MaxItems: 1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"schema": {
+													Type:        schema.TypeString,
+													Required:    true,
+													Description: `The name of the schema.`,
+												},
+												"tool": {
+													Type:     schema.TypeString,
+													Required: true,
+													Description: `The tool that contains this schema definition.
+Format: 'projects/<ProjectID>/locations/<LocationID>/agents/<AgentID>/tools/<ToolID>'.`,
+												},
+											},
+										},
+									},
+								},
+							},
+						},
+						"description": {
+							Type:        schema.TypeString,
+							Optional:    true,
+							Description: `Human-readable description of the parameter. Limited to 300 characters.`,
+						},
+					},
+				},
+			},
 			"instruction": {
 				Type:        schema.TypeList,
 				Optional:    true,
@@ -194,6 +493,83 @@ This field uses JSON data as a string. The value provided must be a valid JSON r
 							Type:        schema.TypeString,
 							Optional:    true,
 							Description: `The custom prompt to use.`,
+						},
+					},
+				},
+			},
+			"output_parameter_definitions": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `Defined structured output parameters for this playbook.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"name": {
+							Type:        schema.TypeString,
+							Required:    true,
+							Description: `Name of parameter.`,
+						},
+						"type_schema": {
+							Type:        schema.TypeList,
+							Required:    true,
+							Description: `Type schema of parameter.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"inline_schema": {
+										Type:     schema.TypeList,
+										Optional: true,
+										Description: `Set if this is an inline schema definition.
+This field is part of a union field 'schema': Exactly one of 'inlineSchema' or 'schemaReference' must be set.`,
+										MaxItems: 1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"type": {
+													Type:         schema.TypeString,
+													Required:     true,
+													ValidateFunc: verify.ValidateEnum([]string{"STRING", "NUMBER", "BOOLEAN", "ARRAY"}),
+													Description:  `Data type of the schema. Possible values: ["STRING", "NUMBER", "BOOLEAN", "ARRAY"]`,
+												},
+												"items": {
+													Type:         schema.TypeString,
+													Optional:     true,
+													ValidateFunc: validation.StringIsJSON,
+													StateFunc:    func(v interface{}) string { s, _ := structure.NormalizeJsonString(v); return s },
+													Description: `Schema of the elements if this is an ARRAY type.
+
+This field uses JSON data as a string. The value provided must be a valid JSON representation documented in [TypeSchema](https://cloud.google.com/dialogflow/cx/docs/reference/rest/v3/ParameterDefinition#typeschema).`,
+												},
+											},
+										},
+									},
+									"schema_reference": {
+										Type:     schema.TypeList,
+										Optional: true,
+										Description: `Set if this is a schema reference.
+This field is part of a union field 'schema': Exactly one of 'inlineSchema' or 'schemaReference' must be set.`,
+										MaxItems: 1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"schema": {
+													Type:        schema.TypeString,
+													Required:    true,
+													Description: `The name of the schema.`,
+												},
+												"tool": {
+													Type:     schema.TypeString,
+													Required: true,
+													Description: `The tool that contains this schema definition.
+Format: 'projects/<ProjectID>/locations/<LocationID>/agents/<AgentID>/tools/<ToolID>'.`,
+												},
+											},
+										},
+									},
+								},
+							},
+						},
+						"description": {
+							Type:        schema.TypeString,
+							Optional:    true,
+							Description: `Human-readable description of the parameter. Limited to 300 characters.`,
 						},
 					},
 				},
@@ -298,6 +674,18 @@ func resourceDialogflowCXPlaybookCreate(d *schema.ResourceData, meta interface{}
 	} else if v, ok := d.GetOkExists("goal"); !tpgresource.IsEmptyValue(reflect.ValueOf(goalProp)) && (ok || !reflect.DeepEqual(v, goalProp)) {
 		obj["goal"] = goalProp
 	}
+	inputParameterDefinitionsProp, err := expandDialogflowCXPlaybookInputParameterDefinitions(d.Get("input_parameter_definitions"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("input_parameter_definitions"); !tpgresource.IsEmptyValue(reflect.ValueOf(inputParameterDefinitionsProp)) && (ok || !reflect.DeepEqual(v, inputParameterDefinitionsProp)) {
+		obj["inputParameterDefinitions"] = inputParameterDefinitionsProp
+	}
+	outputParameterDefinitionsProp, err := expandDialogflowCXPlaybookOutputParameterDefinitions(d.Get("output_parameter_definitions"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("output_parameter_definitions"); !tpgresource.IsEmptyValue(reflect.ValueOf(outputParameterDefinitionsProp)) && (ok || !reflect.DeepEqual(v, outputParameterDefinitionsProp)) {
+		obj["outputParameterDefinitions"] = outputParameterDefinitionsProp
+	}
 	instructionProp, err := expandDialogflowCXPlaybookInstruction(d.Get("instruction"), d, config)
 	if err != nil {
 		return err
@@ -310,6 +698,12 @@ func resourceDialogflowCXPlaybookCreate(d *schema.ResourceData, meta interface{}
 	} else if v, ok := d.GetOkExists("referenced_tools"); !tpgresource.IsEmptyValue(reflect.ValueOf(referencedToolsProp)) && (ok || !reflect.DeepEqual(v, referencedToolsProp)) {
 		obj["referencedTools"] = referencedToolsProp
 	}
+	codeBlockProp, err := expandDialogflowCXPlaybookCodeBlock(d.Get("code_block"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("code_block"); !tpgresource.IsEmptyValue(reflect.ValueOf(codeBlockProp)) && (ok || !reflect.DeepEqual(v, codeBlockProp)) {
+		obj["codeBlock"] = codeBlockProp
+	}
 	llmModelSettingsProp, err := expandDialogflowCXPlaybookLlmModelSettings(d.Get("llm_model_settings"), d, config)
 	if err != nil {
 		return err
@@ -321,6 +715,12 @@ func resourceDialogflowCXPlaybookCreate(d *schema.ResourceData, meta interface{}
 		return err
 	} else if v, ok := d.GetOkExists("playbook_type"); !tpgresource.IsEmptyValue(reflect.ValueOf(playbookTypeProp)) && (ok || !reflect.DeepEqual(v, playbookTypeProp)) {
 		obj["playbookType"] = playbookTypeProp
+	}
+	handlersProp, err := expandDialogflowCXPlaybookHandlers(d.Get("handlers"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("handlers"); !tpgresource.IsEmptyValue(reflect.ValueOf(handlersProp)) && (ok || !reflect.DeepEqual(v, handlersProp)) {
+		obj["handlers"] = handlersProp
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"{{parent}}/playbooks")
@@ -555,6 +955,18 @@ func resourceDialogflowCXPlaybookUpdate(d *schema.ResourceData, meta interface{}
 	} else if v, ok := d.GetOkExists("goal"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, goalProp)) {
 		obj["goal"] = goalProp
 	}
+	inputParameterDefinitionsProp, err := expandDialogflowCXPlaybookInputParameterDefinitions(d.Get("input_parameter_definitions"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("input_parameter_definitions"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, inputParameterDefinitionsProp)) {
+		obj["inputParameterDefinitions"] = inputParameterDefinitionsProp
+	}
+	outputParameterDefinitionsProp, err := expandDialogflowCXPlaybookOutputParameterDefinitions(d.Get("output_parameter_definitions"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("output_parameter_definitions"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, outputParameterDefinitionsProp)) {
+		obj["outputParameterDefinitions"] = outputParameterDefinitionsProp
+	}
 	instructionProp, err := expandDialogflowCXPlaybookInstruction(d.Get("instruction"), d, config)
 	if err != nil {
 		return err
@@ -567,6 +979,12 @@ func resourceDialogflowCXPlaybookUpdate(d *schema.ResourceData, meta interface{}
 	} else if v, ok := d.GetOkExists("referenced_tools"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, referencedToolsProp)) {
 		obj["referencedTools"] = referencedToolsProp
 	}
+	codeBlockProp, err := expandDialogflowCXPlaybookCodeBlock(d.Get("code_block"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("code_block"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, codeBlockProp)) {
+		obj["codeBlock"] = codeBlockProp
+	}
 	llmModelSettingsProp, err := expandDialogflowCXPlaybookLlmModelSettings(d.Get("llm_model_settings"), d, config)
 	if err != nil {
 		return err
@@ -578,6 +996,12 @@ func resourceDialogflowCXPlaybookUpdate(d *schema.ResourceData, meta interface{}
 		return err
 	} else if v, ok := d.GetOkExists("playbook_type"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, playbookTypeProp)) {
 		obj["playbookType"] = playbookTypeProp
+	}
+	handlersProp, err := expandDialogflowCXPlaybookHandlers(d.Get("handlers"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("handlers"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, handlersProp)) {
+		obj["handlers"] = handlersProp
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"{{parent}}/playbooks/{{name}}")
@@ -600,6 +1024,14 @@ func resourceDialogflowCXPlaybookUpdate(d *schema.ResourceData, meta interface{}
 		updateMask = append(updateMask, "goal")
 	}
 
+	if d.HasChange("input_parameter_definitions") {
+		updateMask = append(updateMask, "inputParameterDefinitions")
+	}
+
+	if d.HasChange("output_parameter_definitions") {
+		updateMask = append(updateMask, "outputParameterDefinitions")
+	}
+
 	if d.HasChange("instruction") {
 		updateMask = append(updateMask, "instruction")
 	}
@@ -608,12 +1040,20 @@ func resourceDialogflowCXPlaybookUpdate(d *schema.ResourceData, meta interface{}
 		updateMask = append(updateMask, "referencedTools")
 	}
 
+	if d.HasChange("code_block") {
+		updateMask = append(updateMask, "codeBlock.code")
+	}
+
 	if d.HasChange("llm_model_settings") {
 		updateMask = append(updateMask, "llmModelSettings")
 	}
 
 	if d.HasChange("playbook_type") {
 		updateMask = append(updateMask, "playbookType")
+	}
+
+	if d.HasChange("handlers") {
+		updateMask = append(updateMask, "handlers")
 	}
 	// updateMask is a URL parameter but not present in the schema, so ReplaceVars
 	// won't set it
@@ -801,6 +1241,200 @@ func flattenDialogflowCXPlaybookGoal(v interface{}, d *schema.ResourceData, conf
 	return v
 }
 
+func flattenDialogflowCXPlaybookInputParameterDefinitions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"name":        flattenDialogflowCXPlaybookInputParameterDefinitionsName(original["name"], d, config),
+			"description": flattenDialogflowCXPlaybookInputParameterDefinitionsDescription(original["description"], d, config),
+			"type_schema": flattenDialogflowCXPlaybookInputParameterDefinitionsTypeSchema(original["typeSchema"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenDialogflowCXPlaybookInputParameterDefinitionsName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPlaybookInputParameterDefinitionsDescription(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPlaybookInputParameterDefinitionsTypeSchema(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["inline_schema"] =
+		flattenDialogflowCXPlaybookInputParameterDefinitionsTypeSchemaInlineSchema(original["inlineSchema"], d, config)
+	transformed["schema_reference"] =
+		flattenDialogflowCXPlaybookInputParameterDefinitionsTypeSchemaSchemaReference(original["schemaReference"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowCXPlaybookInputParameterDefinitionsTypeSchemaInlineSchema(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["type"] =
+		flattenDialogflowCXPlaybookInputParameterDefinitionsTypeSchemaInlineSchemaType(original["type"], d, config)
+	transformed["items"] =
+		flattenDialogflowCXPlaybookInputParameterDefinitionsTypeSchemaInlineSchemaItems(original["items"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowCXPlaybookInputParameterDefinitionsTypeSchemaInlineSchemaType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPlaybookInputParameterDefinitionsTypeSchemaInlineSchemaItems(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		log.Printf("[ERROR] failed to marshal schema to JSON: %v", err)
+	}
+	return string(b)
+}
+
+func flattenDialogflowCXPlaybookInputParameterDefinitionsTypeSchemaSchemaReference(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["tool"] =
+		flattenDialogflowCXPlaybookInputParameterDefinitionsTypeSchemaSchemaReferenceTool(original["tool"], d, config)
+	transformed["schema"] =
+		flattenDialogflowCXPlaybookInputParameterDefinitionsTypeSchemaSchemaReferenceSchema(original["schema"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowCXPlaybookInputParameterDefinitionsTypeSchemaSchemaReferenceTool(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPlaybookInputParameterDefinitionsTypeSchemaSchemaReferenceSchema(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPlaybookOutputParameterDefinitions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"name":        flattenDialogflowCXPlaybookOutputParameterDefinitionsName(original["name"], d, config),
+			"description": flattenDialogflowCXPlaybookOutputParameterDefinitionsDescription(original["description"], d, config),
+			"type_schema": flattenDialogflowCXPlaybookOutputParameterDefinitionsTypeSchema(original["typeSchema"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenDialogflowCXPlaybookOutputParameterDefinitionsName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPlaybookOutputParameterDefinitionsDescription(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPlaybookOutputParameterDefinitionsTypeSchema(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["inline_schema"] =
+		flattenDialogflowCXPlaybookOutputParameterDefinitionsTypeSchemaInlineSchema(original["inlineSchema"], d, config)
+	transformed["schema_reference"] =
+		flattenDialogflowCXPlaybookOutputParameterDefinitionsTypeSchemaSchemaReference(original["schemaReference"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowCXPlaybookOutputParameterDefinitionsTypeSchemaInlineSchema(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["type"] =
+		flattenDialogflowCXPlaybookOutputParameterDefinitionsTypeSchemaInlineSchemaType(original["type"], d, config)
+	transformed["items"] =
+		flattenDialogflowCXPlaybookOutputParameterDefinitionsTypeSchemaInlineSchemaItems(original["items"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowCXPlaybookOutputParameterDefinitionsTypeSchemaInlineSchemaType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPlaybookOutputParameterDefinitionsTypeSchemaInlineSchemaItems(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		log.Printf("[ERROR] failed to marshal schema to JSON: %v", err)
+	}
+	return string(b)
+}
+
+func flattenDialogflowCXPlaybookOutputParameterDefinitionsTypeSchemaSchemaReference(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["tool"] =
+		flattenDialogflowCXPlaybookOutputParameterDefinitionsTypeSchemaSchemaReferenceTool(original["tool"], d, config)
+	transformed["schema"] =
+		flattenDialogflowCXPlaybookOutputParameterDefinitionsTypeSchemaSchemaReferenceSchema(original["schema"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowCXPlaybookOutputParameterDefinitionsTypeSchemaSchemaReferenceTool(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPlaybookOutputParameterDefinitionsTypeSchemaSchemaReferenceSchema(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenDialogflowCXPlaybookInstruction(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -879,6 +1513,23 @@ func flattenDialogflowCXPlaybookReferencedTools(v interface{}, d *schema.Resourc
 	return v
 }
 
+func flattenDialogflowCXPlaybookCodeBlock(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["code"] =
+		flattenDialogflowCXPlaybookCodeBlockCode(original["code"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowCXPlaybookCodeBlockCode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenDialogflowCXPlaybookLlmModelSettings(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -902,11 +1553,600 @@ func flattenDialogflowCXPlaybookLlmModelSettingsPromptText(v interface{}, d *sch
 	return v
 }
 
+func flattenDialogflowCXPlaybookHandlers(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"event_handler": flattenDialogflowCXPlaybookHandlersEventHandler(original["eventHandler"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenDialogflowCXPlaybookHandlersEventHandler(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["event"] =
+		flattenDialogflowCXPlaybookHandlersEventHandlerEvent(original["event"], d, config)
+	transformed["condition"] =
+		flattenDialogflowCXPlaybookHandlersEventHandlerCondition(original["condition"], d, config)
+	transformed["fulfillment"] =
+		flattenDialogflowCXPlaybookHandlersEventHandlerFulfillment(original["fulfillment"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowCXPlaybookHandlersEventHandlerEvent(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPlaybookHandlersEventHandlerCondition(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPlaybookHandlersEventHandlerFulfillment(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	transformed := make(map[string]interface{})
+	transformed["webhook"] =
+		flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentWebhook(original["webhook"], d, config)
+	transformed["return_partial_responses"] =
+		flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentReturnPartialResponses(original["returnPartialResponses"], d, config)
+	transformed["tag"] =
+		flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentTag(original["tag"], d, config)
+	transformed["code_block_function"] =
+		flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentCodeBlockFunction(original["codeBlockFunction"], d, config)
+	transformed["set_parameter_actions"] =
+		flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentSetParameterActions(original["setParameterActions"], d, config)
+	transformed["advanced_settings"] =
+		flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettings(original["advancedSettings"], d, config)
+	transformed["enable_generative_fallback"] =
+		flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentEnableGenerativeFallback(original["enableGenerativeFallback"], d, config)
+	transformed["generators"] =
+		flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentGenerators(original["generators"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentWebhook(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentReturnPartialResponses(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentTag(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentCodeBlockFunction(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentSetParameterActions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"parameter": flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentSetParameterActionsParameter(original["parameter"], d, config),
+			"value":     flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentSetParameterActionsValue(original["value"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentSetParameterActionsParameter(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentSetParameterActionsValue(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		log.Printf("[ERROR] failed to marshal schema to JSON: %v", err)
+	}
+	return string(b)
+}
+
+func flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettings(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["speech_settings"] =
+		flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsSpeechSettings(original["speechSettings"], d, config)
+	transformed["dtmf_settings"] =
+		flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsDtmfSettings(original["dtmfSettings"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsSpeechSettings(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["endpointer_sensitivity"] =
+		flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsSpeechSettingsEndpointerSensitivity(original["endpointerSensitivity"], d, config)
+	transformed["no_speech_timeout"] =
+		flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsSpeechSettingsNoSpeechTimeout(original["noSpeechTimeout"], d, config)
+	transformed["use_timeout_based_endpointing"] =
+		flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsSpeechSettingsUseTimeoutBasedEndpointing(original["useTimeoutBasedEndpointing"], d, config)
+	transformed["models"] =
+		flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsSpeechSettingsModels(original["models"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsSpeechSettingsEndpointerSensitivity(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsSpeechSettingsNoSpeechTimeout(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsSpeechSettingsUseTimeoutBasedEndpointing(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsSpeechSettingsModels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsDtmfSettings(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["enabled"] =
+		flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsDtmfSettingsEnabled(original["enabled"], d, config)
+	transformed["max_digits"] =
+		flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsDtmfSettingsMaxDigits(original["maxDigits"], d, config)
+	transformed["finish_digit"] =
+		flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsDtmfSettingsFinishDigit(original["finishDigit"], d, config)
+	transformed["interdigit_timeout_duration"] =
+		flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsDtmfSettingsInterdigitTimeoutDuration(original["interdigitTimeoutDuration"], d, config)
+	transformed["endpointing_timeout_duration"] =
+		flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsDtmfSettingsEndpointingTimeoutDuration(original["endpointingTimeoutDuration"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsDtmfSettingsEnabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsDtmfSettingsMaxDigits(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsDtmfSettingsFinishDigit(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsDtmfSettingsInterdigitTimeoutDuration(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsDtmfSettingsEndpointingTimeoutDuration(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentEnableGenerativeFallback(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentGenerators(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"generator":        flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentGeneratorsGenerator(original["generator"], d, config),
+			"input_parameters": flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentGeneratorsInputParameters(original["inputParameters"], d, config),
+			"output_parameter": flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentGeneratorsOutputParameter(original["outputParameter"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentGeneratorsGenerator(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentGeneratorsInputParameters(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXPlaybookHandlersEventHandlerFulfillmentGeneratorsOutputParameter(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandDialogflowCXPlaybookDisplayName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
 func expandDialogflowCXPlaybookGoal(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPlaybookInputParameterDefinitions(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedName, err := expandDialogflowCXPlaybookInputParameterDefinitionsName(original["name"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["name"] = transformedName
+		}
+
+		transformedDescription, err := expandDialogflowCXPlaybookInputParameterDefinitionsDescription(original["description"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedDescription); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["description"] = transformedDescription
+		}
+
+		transformedTypeSchema, err := expandDialogflowCXPlaybookInputParameterDefinitionsTypeSchema(original["type_schema"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedTypeSchema); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["typeSchema"] = transformedTypeSchema
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandDialogflowCXPlaybookInputParameterDefinitionsName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPlaybookInputParameterDefinitionsDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPlaybookInputParameterDefinitionsTypeSchema(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedInlineSchema, err := expandDialogflowCXPlaybookInputParameterDefinitionsTypeSchemaInlineSchema(original["inline_schema"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedInlineSchema); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["inlineSchema"] = transformedInlineSchema
+	}
+
+	transformedSchemaReference, err := expandDialogflowCXPlaybookInputParameterDefinitionsTypeSchemaSchemaReference(original["schema_reference"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSchemaReference); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["schemaReference"] = transformedSchemaReference
+	}
+
+	return transformed, nil
+}
+
+func expandDialogflowCXPlaybookInputParameterDefinitionsTypeSchemaInlineSchema(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedType, err := expandDialogflowCXPlaybookInputParameterDefinitionsTypeSchemaInlineSchemaType(original["type"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["type"] = transformedType
+	}
+
+	transformedItems, err := expandDialogflowCXPlaybookInputParameterDefinitionsTypeSchemaInlineSchemaItems(original["items"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedItems); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["items"] = transformedItems
+	}
+
+	return transformed, nil
+}
+
+func expandDialogflowCXPlaybookInputParameterDefinitionsTypeSchemaInlineSchemaType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPlaybookInputParameterDefinitionsTypeSchemaInlineSchemaItems(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	b := []byte(v.(string))
+	if len(b) == 0 {
+		return nil, nil
+	}
+	var j interface{}
+	if err := json.Unmarshal(b, &j); err != nil {
+		return nil, err
+	}
+	return j, nil
+}
+
+func expandDialogflowCXPlaybookInputParameterDefinitionsTypeSchemaSchemaReference(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedTool, err := expandDialogflowCXPlaybookInputParameterDefinitionsTypeSchemaSchemaReferenceTool(original["tool"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTool); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["tool"] = transformedTool
+	}
+
+	transformedSchema, err := expandDialogflowCXPlaybookInputParameterDefinitionsTypeSchemaSchemaReferenceSchema(original["schema"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSchema); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["schema"] = transformedSchema
+	}
+
+	return transformed, nil
+}
+
+func expandDialogflowCXPlaybookInputParameterDefinitionsTypeSchemaSchemaReferenceTool(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPlaybookInputParameterDefinitionsTypeSchemaSchemaReferenceSchema(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPlaybookOutputParameterDefinitions(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedName, err := expandDialogflowCXPlaybookOutputParameterDefinitionsName(original["name"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["name"] = transformedName
+		}
+
+		transformedDescription, err := expandDialogflowCXPlaybookOutputParameterDefinitionsDescription(original["description"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedDescription); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["description"] = transformedDescription
+		}
+
+		transformedTypeSchema, err := expandDialogflowCXPlaybookOutputParameterDefinitionsTypeSchema(original["type_schema"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedTypeSchema); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["typeSchema"] = transformedTypeSchema
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandDialogflowCXPlaybookOutputParameterDefinitionsName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPlaybookOutputParameterDefinitionsDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPlaybookOutputParameterDefinitionsTypeSchema(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedInlineSchema, err := expandDialogflowCXPlaybookOutputParameterDefinitionsTypeSchemaInlineSchema(original["inline_schema"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedInlineSchema); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["inlineSchema"] = transformedInlineSchema
+	}
+
+	transformedSchemaReference, err := expandDialogflowCXPlaybookOutputParameterDefinitionsTypeSchemaSchemaReference(original["schema_reference"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSchemaReference); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["schemaReference"] = transformedSchemaReference
+	}
+
+	return transformed, nil
+}
+
+func expandDialogflowCXPlaybookOutputParameterDefinitionsTypeSchemaInlineSchema(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedType, err := expandDialogflowCXPlaybookOutputParameterDefinitionsTypeSchemaInlineSchemaType(original["type"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["type"] = transformedType
+	}
+
+	transformedItems, err := expandDialogflowCXPlaybookOutputParameterDefinitionsTypeSchemaInlineSchemaItems(original["items"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedItems); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["items"] = transformedItems
+	}
+
+	return transformed, nil
+}
+
+func expandDialogflowCXPlaybookOutputParameterDefinitionsTypeSchemaInlineSchemaType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPlaybookOutputParameterDefinitionsTypeSchemaInlineSchemaItems(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	b := []byte(v.(string))
+	if len(b) == 0 {
+		return nil, nil
+	}
+	var j interface{}
+	if err := json.Unmarshal(b, &j); err != nil {
+		return nil, err
+	}
+	return j, nil
+}
+
+func expandDialogflowCXPlaybookOutputParameterDefinitionsTypeSchemaSchemaReference(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedTool, err := expandDialogflowCXPlaybookOutputParameterDefinitionsTypeSchemaSchemaReferenceTool(original["tool"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTool); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["tool"] = transformedTool
+	}
+
+	transformedSchema, err := expandDialogflowCXPlaybookOutputParameterDefinitionsTypeSchemaSchemaReferenceSchema(original["schema"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSchema); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["schema"] = transformedSchema
+	}
+
+	return transformed, nil
+}
+
+func expandDialogflowCXPlaybookOutputParameterDefinitionsTypeSchemaSchemaReferenceTool(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPlaybookOutputParameterDefinitionsTypeSchemaSchemaReferenceSchema(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -995,6 +2235,32 @@ func expandDialogflowCXPlaybookReferencedTools(v interface{}, d tpgresource.Terr
 	return v, nil
 }
 
+func expandDialogflowCXPlaybookCodeBlock(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedCode, err := expandDialogflowCXPlaybookCodeBlockCode(original["code"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCode); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["code"] = transformedCode
+	}
+
+	return transformed, nil
+}
+
+func expandDialogflowCXPlaybookCodeBlockCode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandDialogflowCXPlaybookLlmModelSettings(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	if v == nil {
 		return nil, nil
@@ -1036,6 +2302,442 @@ func expandDialogflowCXPlaybookPlaybookType(v interface{}, d tpgresource.Terrafo
 	return v, nil
 }
 
+func expandDialogflowCXPlaybookHandlers(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedEventHandler, err := expandDialogflowCXPlaybookHandlersEventHandler(original["event_handler"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedEventHandler); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["eventHandler"] = transformedEventHandler
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandler(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedEvent, err := expandDialogflowCXPlaybookHandlersEventHandlerEvent(original["event"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEvent); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["event"] = transformedEvent
+	}
+
+	transformedCondition, err := expandDialogflowCXPlaybookHandlersEventHandlerCondition(original["condition"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCondition); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["condition"] = transformedCondition
+	}
+
+	transformedFulfillment, err := expandDialogflowCXPlaybookHandlersEventHandlerFulfillment(original["fulfillment"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["fulfillment"] = transformedFulfillment
+	}
+
+	return transformed, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandlerEvent(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandlerCondition(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandlerFulfillment(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedWebhook, err := expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentWebhook(original["webhook"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedWebhook); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["webhook"] = transformedWebhook
+	}
+
+	transformedReturnPartialResponses, err := expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentReturnPartialResponses(original["return_partial_responses"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedReturnPartialResponses); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["returnPartialResponses"] = transformedReturnPartialResponses
+	}
+
+	transformedTag, err := expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentTag(original["tag"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTag); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["tag"] = transformedTag
+	}
+
+	transformedCodeBlockFunction, err := expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentCodeBlockFunction(original["code_block_function"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCodeBlockFunction); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["codeBlockFunction"] = transformedCodeBlockFunction
+	}
+
+	transformedSetParameterActions, err := expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentSetParameterActions(original["set_parameter_actions"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSetParameterActions); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["setParameterActions"] = transformedSetParameterActions
+	}
+
+	transformedAdvancedSettings, err := expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettings(original["advanced_settings"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedAdvancedSettings); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["advancedSettings"] = transformedAdvancedSettings
+	}
+
+	transformedEnableGenerativeFallback, err := expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentEnableGenerativeFallback(original["enable_generative_fallback"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEnableGenerativeFallback); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["enableGenerativeFallback"] = transformedEnableGenerativeFallback
+	}
+
+	transformedGenerators, err := expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentGenerators(original["generators"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGenerators); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["generators"] = transformedGenerators
+	}
+
+	return transformed, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentWebhook(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentReturnPartialResponses(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentTag(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentCodeBlockFunction(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentSetParameterActions(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedParameter, err := expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentSetParameterActionsParameter(original["parameter"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedParameter); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["parameter"] = transformedParameter
+		}
+
+		transformedValue, err := expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentSetParameterActionsValue(original["value"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedValue); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["value"] = transformedValue
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentSetParameterActionsParameter(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentSetParameterActionsValue(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	b := []byte(v.(string))
+	if len(b) == 0 {
+		return nil, nil
+	}
+	var j interface{}
+	if err := json.Unmarshal(b, &j); err != nil {
+		return nil, err
+	}
+	return j, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettings(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedSpeechSettings, err := expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsSpeechSettings(original["speech_settings"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSpeechSettings); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["speechSettings"] = transformedSpeechSettings
+	}
+
+	transformedDtmfSettings, err := expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsDtmfSettings(original["dtmf_settings"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDtmfSettings); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["dtmfSettings"] = transformedDtmfSettings
+	}
+
+	return transformed, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsSpeechSettings(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedEndpointerSensitivity, err := expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsSpeechSettingsEndpointerSensitivity(original["endpointer_sensitivity"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEndpointerSensitivity); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["endpointerSensitivity"] = transformedEndpointerSensitivity
+	}
+
+	transformedNoSpeechTimeout, err := expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsSpeechSettingsNoSpeechTimeout(original["no_speech_timeout"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedNoSpeechTimeout); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["noSpeechTimeout"] = transformedNoSpeechTimeout
+	}
+
+	transformedUseTimeoutBasedEndpointing, err := expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsSpeechSettingsUseTimeoutBasedEndpointing(original["use_timeout_based_endpointing"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedUseTimeoutBasedEndpointing); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["useTimeoutBasedEndpointing"] = transformedUseTimeoutBasedEndpointing
+	}
+
+	transformedModels, err := expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsSpeechSettingsModels(original["models"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedModels); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["models"] = transformedModels
+	}
+
+	return transformed, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsSpeechSettingsEndpointerSensitivity(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsSpeechSettingsNoSpeechTimeout(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsSpeechSettingsUseTimeoutBasedEndpointing(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsSpeechSettingsModels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsDtmfSettings(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedEnabled, err := expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsDtmfSettingsEnabled(original["enabled"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEnabled); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["enabled"] = transformedEnabled
+	}
+
+	transformedMaxDigits, err := expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsDtmfSettingsMaxDigits(original["max_digits"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMaxDigits); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["maxDigits"] = transformedMaxDigits
+	}
+
+	transformedFinishDigit, err := expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsDtmfSettingsFinishDigit(original["finish_digit"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedFinishDigit); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["finishDigit"] = transformedFinishDigit
+	}
+
+	transformedInterdigitTimeoutDuration, err := expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsDtmfSettingsInterdigitTimeoutDuration(original["interdigit_timeout_duration"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedInterdigitTimeoutDuration); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["interdigitTimeoutDuration"] = transformedInterdigitTimeoutDuration
+	}
+
+	transformedEndpointingTimeoutDuration, err := expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsDtmfSettingsEndpointingTimeoutDuration(original["endpointing_timeout_duration"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEndpointingTimeoutDuration); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["endpointingTimeoutDuration"] = transformedEndpointingTimeoutDuration
+	}
+
+	return transformed, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsDtmfSettingsEnabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsDtmfSettingsMaxDigits(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsDtmfSettingsFinishDigit(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsDtmfSettingsInterdigitTimeoutDuration(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentAdvancedSettingsDtmfSettingsEndpointingTimeoutDuration(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentEnableGenerativeFallback(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentGenerators(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedGenerator, err := expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentGeneratorsGenerator(original["generator"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedGenerator); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["generator"] = transformedGenerator
+		}
+
+		transformedInputParameters, err := expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentGeneratorsInputParameters(original["input_parameters"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedInputParameters); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["inputParameters"] = transformedInputParameters
+		}
+
+		transformedOutputParameter, err := expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentGeneratorsOutputParameter(original["output_parameter"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedOutputParameter); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["outputParameter"] = transformedOutputParameter
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentGeneratorsGenerator(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentGeneratorsInputParameters(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
+func expandDialogflowCXPlaybookHandlersEventHandlerFulfillmentGeneratorsOutputParameter(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func resourceDialogflowCXPlaybookPostCreateSetComputedFields(d *schema.ResourceData, meta interface{}, res map[string]interface{}) error {
 	config := meta.(*transport_tpg.Config)
 	if err := d.Set("name", flattenDialogflowCXPlaybookName(res["name"], d, config)); err != nil {
@@ -1054,6 +2756,12 @@ func ResourceDialogflowCXPlaybookFlatten(d *schema.ResourceData, meta interface{
 		return fmt.Errorf("Error reading Playbook: %s", err)
 	}
 	if err = d.Set("goal", flattenDialogflowCXPlaybookGoal(res["goal"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Playbook: %s", err)
+	}
+	if err = d.Set("input_parameter_definitions", flattenDialogflowCXPlaybookInputParameterDefinitions(res["inputParameterDefinitions"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Playbook: %s", err)
+	}
+	if err = d.Set("output_parameter_definitions", flattenDialogflowCXPlaybookOutputParameterDefinitions(res["outputParameterDefinitions"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Playbook: %s", err)
 	}
 	if err = d.Set("instruction", flattenDialogflowCXPlaybookInstruction(res["instruction"], d, config)); err != nil {
@@ -1077,7 +2785,13 @@ func ResourceDialogflowCXPlaybookFlatten(d *schema.ResourceData, meta interface{
 	if err = d.Set("referenced_tools", flattenDialogflowCXPlaybookReferencedTools(res["referencedTools"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Playbook: %s", err)
 	}
+	if err = d.Set("code_block", flattenDialogflowCXPlaybookCodeBlock(res["codeBlock"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Playbook: %s", err)
+	}
 	if err = d.Set("llm_model_settings", flattenDialogflowCXPlaybookLlmModelSettings(res["llmModelSettings"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Playbook: %s", err)
+	}
+	if err = d.Set("handlers", flattenDialogflowCXPlaybookHandlers(res["handlers"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Playbook: %s", err)
 	}
 
