@@ -540,6 +540,123 @@ resource "google_network_security_security_profile" "wildfire_profile_updated" {
 `, context)
 }
 
+func TestAccNetworkSecuritySecurityProfileGroup_networkSecuritySecurityProfileGroupUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgFromEnv(t),
+		"group_name":    "tf-test-my-security-profile-group" + randomSuffix,
+		"profile_name":  "tf-test-my-security-profile" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":               envvar.GetTestOrgFromEnv(t),
+		"group_name":           "tf-test-my-security-profile-group" + randomSuffix,
+		"profile_name":         "tf-test-my-security-profile" + randomSuffix,
+		"profile_updated_name": "tf-test-my-security-profile-updated" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkSecuritySecurityProfileGroupDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkSecuritySecurityProfileGroup_networkSecuritySecurityProfileGroupUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_network_security_security_profile_group.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "parent", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_security_security_profile_group.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkSecuritySecurityProfileGroup_networkSecuritySecurityProfileGroupUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_security_security_profile_group.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_security_security_profile_group.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "parent", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_security_security_profile_group.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkSecuritySecurityProfileGroup_networkSecuritySecurityProfileGroupUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_security_security_profile" "foobar" {
+  name     = "%{profile_name}"
+  type     = "THREAT_PREVENTION"
+  parent   = "organizations/%{org_id}"
+  location = "global"
+}
+
+resource "google_network_security_security_profile_group" "foobar" {
+  name                      = "%{group_name}"
+  parent                    = "organizations/%{org_id}"
+  location                  = "global"
+  description               = "My security profile group."
+  threat_prevention_profile = google_network_security_security_profile.foobar.id
+
+  labels = {
+    foo = "bar"
+  }
+}
+`, context)
+}
+
+func testAccNetworkSecuritySecurityProfileGroup_networkSecuritySecurityProfileGroupUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_security_security_profile" "foobar" {
+  name     = "%{profile_name}"
+  type     = "THREAT_PREVENTION"
+  parent   = "organizations/%{org_id}"
+  location = "global"
+}
+
+resource "google_network_security_security_profile" "foobar_updated" {
+  name     = "%{profile_updated_name}"
+  type     = "THREAT_PREVENTION"
+  parent   = "organizations/%{org_id}"
+  location = "global"
+}
+
+resource "google_network_security_security_profile_group" "foobar" {
+  name                      = "%{group_name}"
+  parent                    = "organizations/%{org_id}"
+  location                  = "global"
+  description               = "My security profile group. Update"
+  threat_prevention_profile = google_network_security_security_profile.foobar_updated.id
+
+  labels = {
+    foo = "foo"
+  }
+}
+`, context)
+}
+
 func testAccCheckNetworkSecuritySecurityProfileGroupDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {

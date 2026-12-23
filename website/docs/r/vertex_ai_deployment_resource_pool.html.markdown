@@ -60,6 +60,122 @@ resource "google_vertex_ai_deployment_resource_pool" "deployment_resource_pool" 
     }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=vertex_ai_deployment_resource_pool_full&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Vertex Ai Deployment Resource Pool Full
+
+
+```hcl
+resource "google_service_account" "service_account" {
+  account_id   = "drp-sa"
+  display_name = "Vertex AI Deployment Resource Pool Service Account"
+}
+
+resource "google_vertex_ai_deployment_resource_pool" "deployment_resource_pool" {
+  region = "us-central1"
+  name   = "example-drp-full"
+
+  dedicated_resources {
+    machine_spec {
+      machine_type       = "a2-highgpu-1g"
+      accelerator_type   = "NVIDIA_TESLA_A100"
+      accelerator_count  = 1
+      gpu_partition_size = "1g.5gb"
+
+      reservation_affinity {
+        reservation_affinity_type = "NO_RESERVATION"
+      }
+    }
+
+    min_replica_count      = 2
+    max_replica_count      = 2
+    required_replica_count = 1
+    spot                   = true
+  }
+
+  encryption_spec {
+    kms_key_name = "kms-name"
+  }
+
+  service_account           = google_service_account.service_account.email
+  disable_container_logging = true
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=vertex_ai_deployment_resource_pool_reservation&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Vertex Ai Deployment Resource Pool Reservation
+
+
+```hcl
+resource "google_compute_reservation" "reservation" {
+  name                          = "vertex-drp-reservation"
+  zone                          = "us-central1-a"
+  specific_reservation_required = true
+
+  specific_reservation {
+    count = 1
+    instance_properties {
+      machine_type = "n1-standard-4"
+    }
+  }
+}
+
+resource "google_vertex_ai_deployment_resource_pool" "deployment_resource_pool" {
+  region = "us-central1"
+  name   = "example-drp-res"
+
+  dedicated_resources {
+    machine_spec {
+      machine_type = "n1-standard-4"
+
+      reservation_affinity {
+        reservation_affinity_type = "SPECIFIC_RESERVATION"
+        key                       = "compute.googleapis.com/reservation-name"
+        values                    = [google_compute_reservation.reservation.id]
+      }
+    }
+
+    min_replica_count = 1
+    max_replica_count = 1
+    spot              = false
+  }
+
+  disable_container_logging = false
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=vertex_ai_deployment_resource_pool_tpu&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Vertex Ai Deployment Resource Pool Tpu
+
+
+```hcl
+resource "google_vertex_ai_deployment_resource_pool" "deployment_resource_pool" {
+  region = "us-central1"
+  name   = "example-drp-tpu"
+
+  dedicated_resources {
+    machine_spec {
+      machine_type = "ct5lp-hightpu-4t"
+      tpu_topology = "2x2"
+    }
+
+    min_replica_count = 1
+    max_replica_count = 1
+  }
+}
+```
 
 ## Argument Reference
 
@@ -75,6 +191,29 @@ The following arguments are supported:
   (Optional)
   The underlying dedicated resources that the deployment resource pool uses.
   Structure is [documented below](#nested_dedicated_resources).
+
+* `encryption_spec` -
+  (Optional)
+  Customer-managed encryption key spec for a DeploymentResourcePool. If set, this
+  DeploymentResourcePool will be secured by this key. Endpoints and the DeploymentResourcePool
+  they deploy in need to have the same EncryptionSpec.
+  Structure is [documented below](#nested_encryption_spec).
+
+* `service_account` -
+  (Optional)
+  The service account that the DeploymentResourcePool's container(s) run as. Specify the email
+  address of the service account. If this service account is not specified, the container(s)
+  run as a service account that doesn't have access to the resource project.
+  Users deploying the Models to this DeploymentResourcePool must have the
+  `iam.serviceAccounts.actAs` permission on this service account.
+
+* `disable_container_logging` -
+  (Optional)
+  If the DeploymentResourcePool is deployed with custom-trained Models or AutoML Tabular Models,
+  the container(s) of the DeploymentResourcePool will send `stderr` and `stdout` streams to
+  Cloud Logging by default. Please note that the logs incur cost, which are subject to
+  [Cloud Logging pricing](https://cloud.google.com/logging/pricing).
+  User can disable container logging by setting this flag to true.
 
 * `region` -
   (Optional)
@@ -106,10 +245,23 @@ The following arguments are supported:
   (Optional)
   The maximum number of replicas this DeployedModel may be deployed on when the traffic against it increases. If the requested value is too large, the deployment will error, but if deployment succeeds then the ability to scale the model to that many replicas is guaranteed (barring service outages). If traffic against the DeployedModel increases beyond what its replicas at maximum may handle, a portion of the traffic will be dropped. If this value is not provided, will use min_replica_count as the default value. The value of this field impacts the charge against Vertex CPU and GPU quotas. Specifically, you will be charged for max_replica_count * number of cores in the selected machine type) and (max_replica_count * number of GPUs per replica in the selected machine type).
 
+* `required_replica_count` -
+  (Optional)
+  Number of required available replicas for the deployment to succeed. This field is only
+  needed when partial deployment/mutation is desired. If set, the deploy/mutate operation
+  will succeed once `available_replica_count` reaches `required_replica_count`, and the rest
+  of the replicas will be retried. If not set, the default `required_replica_count` will be
+  `min_replica_count`.
+
 * `autoscaling_metric_specs` -
   (Optional)
   A list of the metric specifications that overrides a resource utilization metric.
   Structure is [documented below](#nested_dedicated_resources_autoscaling_metric_specs).
+
+* `spot` -
+  (Optional)
+  If true, schedule the deployment workload on
+  [spot VMs](https://cloud.google.com/kubernetes-engine/docs/concepts/spot-vms).
 
 
 <a name="nested_dedicated_resources_machine_spec"></a>The `machine_spec` block supports:
@@ -126,6 +278,47 @@ The following arguments are supported:
   (Optional)
   The number of accelerators to attach to the machine.
 
+* `gpu_partition_size` -
+  (Optional)
+  The Nvidia GPU partition size.
+  When specified, the requested accelerators will be partitioned into smaller GPU partitions.
+  For example, if the request is for 8 units of NVIDIA A100 GPUs, and `gpu_partition_size="1g.10gb"`,
+  the service will create 8 * 7 = 56 partitioned MIG instances.
+  The partition size must be a value supported by the requested accelerator.
+  Refer to [Nvidia GPU Partitioning](https://cloud.google.com/kubernetes-engine/docs/how-to/gpus-multi#multi-instance_gpu_partitions)
+  for the available partition sizes.
+  If set, the `accelerator_count` should be set to 1.
+
+* `tpu_topology` -
+  (Optional)
+  The topology of the TPUs. Corresponds to the TPU topologies available from GKE.
+  (Example: `tpu_topology: "2x2x1"`).
+
+* `reservation_affinity` -
+  (Optional)
+  Configuration controlling how this resource pool consumes reservation.
+  Structure is [documented below](#nested_dedicated_resources_machine_spec_reservation_affinity).
+
+
+<a name="nested_dedicated_resources_machine_spec_reservation_affinity"></a>The `reservation_affinity` block supports:
+
+* `reservation_affinity_type` -
+  (Required)
+  Specifies the reservation affinity type.
+  Possible values: `NO_RESERVATION`, `ANY_RESERVATION`, `SPECIFIC_RESERVATION`.
+  See the [ReservationAffinity API documentation](https://cloud.google.com/vertex-ai/docs/reference/rest/v1/MachineSpec#type) for more details.
+
+* `key` -
+  (Optional)
+  Corresponds to the label key of a reservation resource. To target a `SPECIFIC_RESERVATION`
+  by name, use `compute.googleapis.com/reservation-name` as the key and specify the name
+  of your reservation as its value.
+
+* `values` -
+  (Optional)
+  Corresponds to the label values of a reservation resource. This must be the resource
+  name of the reservation, reservation block, or reservation sub-block.
+
 <a name="nested_dedicated_resources_autoscaling_metric_specs"></a>The `autoscaling_metric_specs` block supports:
 
 * `metric_name` -
@@ -136,6 +329,14 @@ The following arguments are supported:
   (Optional)
   The target resource utilization in percentage (1% - 100%) for the given metric; once the real usage deviates from the target by a certain percentage, the machine replicas change. The default value is 60 (representing 60%) if not provided.
 
+<a name="nested_encryption_spec"></a>The `encryption_spec` block supports:
+
+* `kms_key_name` -
+  (Required)
+  Resource name of the Cloud KMS key used to protect the resource. The Cloud KMS key must be
+  in the same region as the resource. It must have the format
+  `projects/{project}/locations/{location}/keyRings/{key_ring}/cryptoKeys/{crypto_key}`.
+
 ## Attributes Reference
 
 In addition to the arguments listed above, the following computed attributes are exported:
@@ -144,6 +345,12 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `create_time` -
   A timestamp in RFC3339 UTC "Zulu" format, with nanosecond resolution and up to nine fractional digits.
+
+* `satisfies_pzs` -
+  Reserved for future use.
+
+* `satisfies_pzi` -
+  Reserved for future use.
 
 
 ## Timeouts

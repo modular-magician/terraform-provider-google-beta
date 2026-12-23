@@ -27,11 +27,15 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/certificatemanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/networksecurity"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/networkservices"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -919,6 +923,717 @@ resource "google_compute_subnetwork" "subnetwork" {
 resource "google_compute_network" "network" {
   name                    = "%{name}"
   auto_create_subnetworks = false
+}
+`, context)
+}
+
+func TestAccComputeServiceAttachment_serviceAttachmentMetadataExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"nat_subnetwork_name":           "tf-test-psc-ilb-nat" + randomSuffix,
+		"network_name":                  "tf-test-psc-ilb-network" + randomSuffix,
+		"producer_forwarding_rule_name": "tf-test-producer-forwarding-rule" + randomSuffix,
+		"producer_health_check_name":    "tf-test-producer-service-health-check" + randomSuffix,
+		"producer_service_name":         "tf-test-producer-service" + randomSuffix,
+		"producer_subnetwork_name":      "tf-test-psc-ilb-producer-subnetwork" + randomSuffix,
+		"service_attachment_name":       "tf-test-my-psc-ilb" + randomSuffix,
+		"random_suffix":                 randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"nat_subnetwork_name":           "tf-test-psc-ilb-nat" + randomSuffix,
+		"network_name":                  "tf-test-psc-ilb-network" + randomSuffix,
+		"producer_forwarding_rule_name": "tf-test-producer-forwarding-rule" + randomSuffix,
+		"producer_health_check_name":    "tf-test-producer-service-health-check" + randomSuffix,
+		"producer_service_name":         "tf-test-producer-service" + randomSuffix,
+		"producer_subnetwork_name":      "tf-test-psc-ilb-producer-subnetwork" + randomSuffix,
+		"service_attachment_name":       "tf-test-my-psc-ilb" + randomSuffix,
+		"random_suffix":                 randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"nat_subnetwork_name":           "tf-test-psc-ilb-nat" + randomSuffix,
+		"network_name":                  "tf-test-psc-ilb-network" + randomSuffix,
+		"producer_forwarding_rule_name": "tf-test-producer-forwarding-rule" + randomSuffix,
+		"producer_health_check_name":    "tf-test-producer-service-health-check" + randomSuffix,
+		"producer_service_name":         "tf-test-producer-service" + randomSuffix,
+		"producer_subnetwork_name":      "tf-test-psc-ilb-producer-subnetwork" + randomSuffix,
+		"service_attachment_name":       "tf-test-my-psc-ilb" + randomSuffix,
+		"random_suffix":                 randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeServiceAttachmentDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeServiceAttachment_serviceAttachmentMetadataExample(context),
+			},
+			{
+				ResourceName:            "google_compute_service_attachment.psc_ilb_service_attachment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region", "show_nat_ips", "tunneling_config"},
+			},
+			{
+				ResourceName:       "google_compute_service_attachment.psc_ilb_service_attachment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeServiceAttachment_serviceAttachmentMetadataUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_service_attachment.psc_ilb_service_attachment", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_service_attachment.psc_ilb_service_attachment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region", "show_nat_ips", "tunneling_config"},
+			},
+			{
+				ResourceName:       "google_compute_service_attachment.psc_ilb_service_attachment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeServiceAttachment_serviceAttachmentMetadataUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_service_attachment.psc_ilb_service_attachment", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_service_attachment.psc_ilb_service_attachment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region", "show_nat_ips", "tunneling_config"},
+			},
+			{
+				ResourceName:       "google_compute_service_attachment.psc_ilb_service_attachment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeServiceAttachment_serviceAttachmentMetadataExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_service_attachment" "psc_ilb_service_attachment" {
+  name        = "%{service_attachment_name}"
+  region      = "us-central1"
+  description = "A service attachment configured with Terraform"
+
+  enable_proxy_protocol = true
+  connection_preference = "ACCEPT_AUTOMATIC"
+  nat_subnets           = [google_compute_subnetwork.psc_ilb_nat.self_link]
+  target_service        = google_compute_forwarding_rule.psc_ilb_target_service.id
+  metadata = {
+    "key1" = "value1"
+    "key2" = "value2"
+  }
+}
+
+resource "google_compute_forwarding_rule" "psc_ilb_target_service" {
+  name   = "%{producer_forwarding_rule_name}"
+  region = "us-central1"
+
+  load_balancing_scheme = "INTERNAL"
+  backend_service       = google_compute_region_backend_service.producer_service_backend.id
+  all_ports             = true
+  network               = google_compute_network.psc_ilb_network.name
+  subnetwork            = google_compute_subnetwork.psc_ilb_producer_subnetwork.name
+}
+
+resource "google_compute_region_backend_service" "producer_service_backend" {
+  name   = "%{producer_service_name}"
+  region = "us-central1"
+
+  health_checks = [google_compute_health_check.producer_service_health_check.id]
+}
+
+resource "google_compute_health_check" "producer_service_health_check" {
+  name = "%{producer_health_check_name}"
+
+  check_interval_sec = 1
+  timeout_sec        = 1
+  tcp_health_check {
+    port = "80"
+  }
+}
+
+resource "google_compute_network" "psc_ilb_network" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "psc_ilb_producer_subnetwork" {
+  name   = "%{producer_subnetwork_name}"
+  region = "us-central1"
+
+  network       = google_compute_network.psc_ilb_network.id
+  ip_cidr_range = "10.0.0.0/16"
+}
+
+resource "google_compute_subnetwork" "psc_ilb_nat" {
+  name   = "%{nat_subnetwork_name}"
+  region = "us-central1"
+
+  network       = google_compute_network.psc_ilb_network.id
+  purpose       = "PRIVATE_SERVICE_CONNECT"
+  ip_cidr_range = "10.1.0.0/16"
+}
+`, context)
+}
+
+func testAccComputeServiceAttachment_serviceAttachmentMetadataUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_service_attachment" "psc_ilb_service_attachment" {
+  name        = "%{service_attachment_name}"
+  region      = "us-central1"
+  description = "A service attachment configured with Terraform"
+
+  enable_proxy_protocol = true
+  connection_preference = "ACCEPT_AUTOMATIC"
+  nat_subnets           = [google_compute_subnetwork.psc_ilb_nat.self_link]
+  target_service        = google_compute_forwarding_rule.psc_ilb_target_service.id
+  metadata = {
+    "key1" = "value1-updated"
+    "key3" = "value3"
+  }
+}
+
+resource "google_compute_forwarding_rule" "psc_ilb_target_service" {
+  name   = "%{producer_forwarding_rule_name}"
+  region = "us-central1"
+
+  load_balancing_scheme = "INTERNAL"
+  backend_service       = google_compute_region_backend_service.producer_service_backend.id
+  all_ports             = true
+  network               = google_compute_network.psc_ilb_network.name
+  subnetwork            = google_compute_subnetwork.psc_ilb_producer_subnetwork.name
+}
+
+resource "google_compute_region_backend_service" "producer_service_backend" {
+  name   = "%{producer_service_name}"
+  region = "us-central1"
+
+  health_checks = [google_compute_health_check.producer_service_health_check.id]
+}
+
+resource "google_compute_health_check" "producer_service_health_check" {
+  name = "%{producer_health_check_name}"
+
+  check_interval_sec = 1
+  timeout_sec        = 1
+  tcp_health_check {
+    port = "80"
+  }
+}
+
+resource "google_compute_network" "psc_ilb_network" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "psc_ilb_producer_subnetwork" {
+  name   = "%{producer_subnetwork_name}"
+  region = "us-central1"
+
+  network       = google_compute_network.psc_ilb_network.id
+  ip_cidr_range = "10.0.0.0/16"
+}
+
+resource "google_compute_subnetwork" "psc_ilb_nat" {
+  name   = "%{nat_subnetwork_name}"
+  region = "us-central1"
+
+  network       = google_compute_network.psc_ilb_network.id
+  purpose       = "PRIVATE_SERVICE_CONNECT"
+  ip_cidr_range = "10.1.0.0/16"
+}
+`, context)
+}
+
+func testAccComputeServiceAttachment_serviceAttachmentMetadataUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_service_attachment" "psc_ilb_service_attachment" {
+  name        = "%{service_attachment_name}"
+  region      = "us-central1"
+  description = "A service attachment configured with Terraform"
+
+  enable_proxy_protocol = true
+  connection_preference = "ACCEPT_AUTOMATIC"
+  nat_subnets           = [google_compute_subnetwork.psc_ilb_nat.self_link]
+  target_service        = google_compute_forwarding_rule.psc_ilb_target_service.id
+}
+
+resource "google_compute_forwarding_rule" "psc_ilb_target_service" {
+  name   = "%{producer_forwarding_rule_name}"
+  region = "us-central1"
+
+  load_balancing_scheme = "INTERNAL"
+  backend_service       = google_compute_region_backend_service.producer_service_backend.id
+  all_ports             = true
+  network               = google_compute_network.psc_ilb_network.name
+  subnetwork            = google_compute_subnetwork.psc_ilb_producer_subnetwork.name
+}
+
+resource "google_compute_region_backend_service" "producer_service_backend" {
+  name   = "%{producer_service_name}"
+  region = "us-central1"
+
+  health_checks = [google_compute_health_check.producer_service_health_check.id]
+}
+
+resource "google_compute_health_check" "producer_service_health_check" {
+  name = "%{producer_health_check_name}"
+
+  check_interval_sec = 1
+  timeout_sec        = 1
+  tcp_health_check {
+    port = "80"
+  }
+}
+
+resource "google_compute_network" "psc_ilb_network" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "psc_ilb_producer_subnetwork" {
+  name   = "%{producer_subnetwork_name}"
+  region = "us-central1"
+
+  network       = google_compute_network.psc_ilb_network.id
+  ip_cidr_range = "10.0.0.0/16"
+}
+
+resource "google_compute_subnetwork" "psc_ilb_nat" {
+  name   = "%{nat_subnetwork_name}"
+  region = "us-central1"
+
+  network       = google_compute_network.psc_ilb_network.id
+  purpose       = "PRIVATE_SERVICE_CONNECT"
+  ip_cidr_range = "10.1.0.0/16"
+}
+`, context)
+}
+
+func TestAccComputeServiceAttachment_serviceAttachmentBasicGatewayExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cert_name":             "tf-test-sa-certificate-" + randomSuffix,
+		"default_subnet_name":   "tf-test-sa-default-subnet-" + randomSuffix,
+		"network_name":          "tf-test-sa-network-" + randomSuffix,
+		"proxyonly_subnet_name": "tf-test-sa-proxyonly-subnet-" + randomSuffix,
+		"psc_subnet_name":       "tf-test-sa-psc-subnet-" + randomSuffix,
+		"sa_name":               "tf-test-sa-" + randomSuffix,
+		"swp_name":              "tf-test-sa-swp-" + randomSuffix,
+		"swp_policy_name":       "tf-test-sa-swp-policy-" + randomSuffix,
+		"swp_rule_name":         "tf-test-sa-swp-rule-" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeServiceAttachmentDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeServiceAttachment_serviceAttachmentBasicGatewayExample(context),
+			},
+			{
+				ResourceName:            "google_compute_service_attachment.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region", "show_nat_ips", "target_service", "tunneling_config"},
+			},
+			{
+				ResourceName:       "google_compute_service_attachment.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeServiceAttachment_serviceAttachmentBasicGatewayExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_service_attachment" "default" {
+  name        = "%{sa_name}"
+  region      = "us-east1"
+  description = "A service attachment configured with Terraform"
+
+  enable_proxy_protocol = false
+  connection_preference = "ACCEPT_AUTOMATIC"
+  nat_subnets           = [google_compute_subnetwork.psc.id]
+  target_service        = google_network_services_gateway.default.self_link
+}
+
+resource "google_certificate_manager_certificate" "default" {
+  name     = "%{cert_name}"
+  location = "us-east1"
+  self_managed {
+    pem_certificate = file("../../test-fixtures/cert.pem")
+    pem_private_key = file("../../test-fixtures/private-key.pem")
+  }
+}
+
+resource "google_compute_network" "default" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "psc" {
+  name   = "%{psc_subnet_name}"
+  region = "us-east1"
+
+  network       = google_compute_network.default.id
+  purpose       = "PRIVATE_SERVICE_CONNECT"
+  ip_cidr_range = "10.1.0.0/16"
+}
+
+resource "google_compute_subnetwork" "proxyonly" {
+  name          = "%{proxyonly_subnet_name}"
+  purpose       = "REGIONAL_MANAGED_PROXY"
+  ip_cidr_range = "192.168.0.0/23"
+  region        = "us-east1"
+  network       = google_compute_network.default.id
+  role          = "ACTIVE"
+}
+
+resource "google_compute_subnetwork" "default" {
+  name          = "%{default_subnet_name}"
+  purpose       = "PRIVATE"
+  ip_cidr_range = "10.128.0.0/20"
+  region        = "us-east1"
+  network       = google_compute_network.default.id
+  role          = "ACTIVE"
+}
+
+resource "google_network_security_gateway_security_policy" "default" {
+  name     = "%{swp_policy_name}"
+  location = "us-east1"
+}
+
+resource "google_network_security_gateway_security_policy_rule" "default" {
+  name                    = "%{swp_rule_name}"
+  location                = "us-east1"
+  gateway_security_policy = google_network_security_gateway_security_policy.default.name
+  enabled                 = true
+  priority                = 1
+  session_matcher         = "host() == 'example.com'"
+  basic_profile           = "ALLOW"
+}
+
+resource "google_network_services_gateway" "default" {
+  name                                 = "%{swp_name}"
+  location                             = "us-east1"
+  addresses                            = ["10.128.0.99"]
+  type                                 = "SECURE_WEB_GATEWAY"
+  ports                                = [443]
+  description                          = "my description"
+  scope                                = "serviceAttachment"
+  certificate_urls                     = [google_certificate_manager_certificate.default.id]
+  gateway_security_policy              = google_network_security_gateway_security_policy.default.id
+  network                              = google_compute_network.default.id
+  subnetwork                           = google_compute_subnetwork.default.id
+  delete_swg_autogen_router_on_destroy = true
+  depends_on                           = [google_compute_subnetwork.proxyonly]
+}
+`, context)
+}
+
+func TestAccComputeServiceAttachment_serviceAttachmentMultipleSubnetsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"consumer_address_name": "tf-test-psc-ilb-consumer-address" + randomSuffix,
+		"consumer_fr_name":      "tf-test-psc-ilb-consumer-forwarding-rule" + randomSuffix,
+		"nat_subnet_name":       "tf-test-psc-ilb-nat" + randomSuffix,
+		"network_name":          "tf-test-psc-ilb-network" + randomSuffix,
+		"producer_bs_name":      "tf-test-producer-service" + randomSuffix,
+		"producer_fr_name":      "tf-test-producer-forwarding-rule" + randomSuffix,
+		"producer_hc_name":      "tf-test-producer-service-health-check" + randomSuffix,
+		"producer_subnet_name":  "tf-test-psc-ilb-producer-subnetwork" + randomSuffix,
+		"sa_name":               "tf-test-my-psc-ilb" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeServiceAttachmentDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeServiceAttachment_serviceAttachmentMultipleSubnetsExample(context),
+			},
+			{
+				ResourceName:            "google_compute_service_attachment.psc_ilb_service_attachment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region", "show_nat_ips", "tunneling_config"},
+			},
+			{
+				ResourceName:       "google_compute_service_attachment.psc_ilb_service_attachment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeServiceAttachment_serviceAttachmentMultipleSubnetsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_service_attachment" "psc_ilb_service_attachment" {
+  name                  = "%{sa_name}"
+  region                = "us-west2"
+  description           = "A service attachment configured with Terraform"
+  enable_proxy_protocol = true
+  connection_preference = "ACCEPT_AUTOMATIC"
+  nat_subnets           = [for subnet in google_compute_subnetwork.psc_ilb_nat : subnet.id]
+  target_service        = google_compute_forwarding_rule.psc_ilb_target_service.id
+}
+
+resource "google_compute_address" "psc_ilb_consumer_address" {
+  name         = "%{consumer_address_name}"
+  region       = "us-west2"
+  subnetwork   = "default"
+  address_type = "INTERNAL"
+}
+
+resource "google_compute_forwarding_rule" "psc_ilb_consumer" {
+  name                  = "%{consumer_fr_name}"
+  region                = "us-west2"
+  target                = google_compute_service_attachment.psc_ilb_service_attachment.id
+  load_balancing_scheme = "" # need to override EXTERNAL default when target is a service attachment
+  network               = "default"
+  ip_address            = google_compute_address.psc_ilb_consumer_address.id
+}
+
+resource "google_compute_forwarding_rule" "psc_ilb_target_service" {
+  name                  = "%{producer_fr_name}"
+  region                = "us-west2"
+  load_balancing_scheme = "INTERNAL"
+  backend_service       = google_compute_region_backend_service.producer_service_backend.id
+  all_ports             = true
+  network               = google_compute_network.psc_ilb_network.name
+  subnetwork            = google_compute_subnetwork.psc_ilb_producer_subnetwork.name
+}
+
+resource "google_compute_region_backend_service" "producer_service_backend" {
+  name          = "%{producer_bs_name}"
+  region        = "us-west2"
+  health_checks = [google_compute_health_check.producer_service_health_check.id]
+}
+
+resource "google_compute_health_check" "producer_service_health_check" {
+  name               = "%{producer_hc_name}"
+  check_interval_sec = 1
+  timeout_sec        = 1
+  tcp_health_check {
+    port = "80"
+  }
+}
+
+resource "google_compute_network" "psc_ilb_network" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "psc_ilb_producer_subnetwork" {
+  name          = "%{producer_subnet_name}"
+  region        = "us-west2"
+  network       = google_compute_network.psc_ilb_network.id
+  ip_cidr_range = "10.0.0.0/16"
+}
+
+resource "google_compute_subnetwork" "psc_ilb_nat" {
+  count         = 8
+  name          = "%{nat_subnet_name}-${count.index}"
+  region        = "us-west2"
+  network       = google_compute_network.psc_ilb_network.id
+  purpose       = "PRIVATE_SERVICE_CONNECT"
+  ip_cidr_range = cidrsubnet("10.0.0.0/8", 8, count.index + 1)
+}
+`, context)
+}
+
+func TestAccComputeServiceAttachment_serviceAttachmentTunnelingConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"encapsulation_profile": "IPV4",
+		"nat_subnet_name":       "tf-test-psc-ilb-nat" + randomSuffix,
+		"network_name":          "tf-test-psc-ilb-network" + randomSuffix,
+		"producer_bs_name":      "tf-test-producer-service" + randomSuffix,
+		"producer_fr_name":      "tf-test-producer-forwarding-rule" + randomSuffix,
+		"producer_hc_name":      "tf-test-producer-service-health-check" + randomSuffix,
+		"producer_subnet_name":  "tf-test-psc-ilb-producer-subnetwork" + randomSuffix,
+		"routing_mode":          "REGIONAL",
+		"sa_name":               "tf-test-my-psc-ilb" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"encapsulation_profile": "IPV6",
+		"nat_subnet_name":       "tf-test-psc-ilb-nat" + randomSuffix,
+		"network_name":          "tf-test-psc-ilb-network" + randomSuffix,
+		"producer_bs_name":      "tf-test-producer-service" + randomSuffix,
+		"producer_fr_name":      "tf-test-producer-forwarding-rule" + randomSuffix,
+		"producer_hc_name":      "tf-test-producer-service-health-check" + randomSuffix,
+		"producer_subnet_name":  "tf-test-psc-ilb-producer-subnetwork" + randomSuffix,
+		"routing_mode":          "GLOBAL",
+		"sa_name":               "tf-test-my-psc-ilb" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckComputeServiceAttachmentDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeServiceAttachment_serviceAttachmentTunnelingConfigUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_compute_service_attachment.psc_ilb_service_attachment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region", "show_nat_ips", "target_service", "tunneling_config"},
+			},
+			{
+				ResourceName:       "google_compute_service_attachment.psc_ilb_service_attachment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeServiceAttachment_serviceAttachmentTunnelingConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_service_attachment.psc_ilb_service_attachment", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_service_attachment.psc_ilb_service_attachment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region", "show_nat_ips", "target_service", "tunneling_config"},
+			},
+			{
+				ResourceName:       "google_compute_service_attachment.psc_ilb_service_attachment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeServiceAttachment_serviceAttachmentTunnelingConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_service_attachment" "psc_ilb_service_attachment" {
+  provider = google-beta
+
+  name        = "%{sa_name}"
+  region      = "us-west2"
+  description = "A service attachment configured with tunneling"
+
+  enable_proxy_protocol = false
+  connection_preference = "ACCEPT_AUTOMATIC"
+  nat_subnets           = [google_compute_subnetwork.psc_ilb_nat.id]
+  target_service        = google_compute_forwarding_rule.psc_ilb_target_service.id
+
+  tunneling_config {
+    routing_mode          = "%{routing_mode}"
+    encapsulation_profile = "%{encapsulation_profile}"
+  }
+}
+
+resource "google_compute_forwarding_rule" "psc_ilb_target_service" {
+  provider = google-beta
+
+  name   = "%{producer_fr_name}"
+  region = "us-west2"
+
+  load_balancing_scheme = "INTERNAL"
+  backend_service       = google_compute_region_backend_service.producer_service_backend.id
+  all_ports             = true
+  network               = google_compute_network.psc_ilb_network.name
+  subnetwork            = google_compute_subnetwork.psc_ilb_producer_subnetwork.name
+}
+
+resource "google_compute_region_backend_service" "producer_service_backend" {
+  provider = google-beta
+
+  name   = "%{producer_bs_name}"
+  region = "us-west2"
+
+  health_checks = [google_compute_health_check.producer_service_health_check.id]
+}
+
+resource "google_compute_health_check" "producer_service_health_check" {
+  provider = google-beta
+
+  name = "%{producer_hc_name}"
+
+  check_interval_sec = 1
+  timeout_sec        = 1
+  tcp_health_check {
+    port = "80"
+  }
+}
+
+resource "google_compute_network" "psc_ilb_network" {
+  provider = google-beta
+
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "psc_ilb_producer_subnetwork" {
+  provider = google-beta
+
+  name   = "%{producer_subnet_name}"
+  region = "us-west2"
+
+  network       = google_compute_network.psc_ilb_network.id
+  ip_cidr_range = "10.0.0.0/16"
+}
+
+resource "google_compute_subnetwork" "psc_ilb_nat" {
+  provider = google-beta
+
+  name   = "%{nat_subnet_name}"
+  region = "us-west2"
+
+  network       = google_compute_network.psc_ilb_network.id
+  purpose       = "PRIVATE_SERVICE_CONNECT"
+  ip_cidr_range = "10.1.0.0/16"
 }
 `, context)
 }
