@@ -21,6 +21,19 @@ fields:
       provider_only: true
     - api_field: loggingConfig.logActionStates
     - api_field: loggingConfig.logActions
+    - api_field: projectSource.bucketFilters.description
+    - api_field: projectSource.bucketFilters.expression
+    - api_field: projectSource.bucketFilters.location
+    - api_field: projectSource.bucketFilters.title
+    - api_field: projectSource.insightsDatasetConfig
+    - api_field: projectSource.objectFilters.description
+    - api_field: projectSource.objectFilters.expression
+    - api_field: projectSource.objectFilters.location
+    - api_field: projectSource.objectFilters.title
+    - api_field: projectSource.project
+    - api_field: projectSource.snapshotTime
+    - api_field: projectSource.targetLocations.locations
+    - api_field: projectSource.targetLocations.snapshotTime
     - api_field: putMetadata.cacheControl
     - api_field: putMetadata.contentDisposition
     - api_field: putMetadata.contentEncoding

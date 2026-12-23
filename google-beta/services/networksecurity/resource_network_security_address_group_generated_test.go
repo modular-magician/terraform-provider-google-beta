@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -210,13 +211,39 @@ func TestAccNetworkSecurityAddressGroup_networkSecurityAddressGroupsCloudArmorEx
 		"random_suffix": randomSuffix,
 	}
 
+	context_1 := map[string]interface{}{
+		"project":       envvar.GetTestProjectFromEnv(),
+		"resource_name": "tf-test-my-address-groups" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
-		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
 		CheckDestroy:             testAccCheckNetworkSecurityAddressGroupDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccNetworkSecurityAddressGroup_networkSecurityAddressGroupsCloudArmorExample(context),
+			},
+			{
+				ResourceName:            "google_network_security_address_group.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "parent", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_security_address_group.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkSecurityAddressGroup_networkSecurityAddressGroupsCloudArmorUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_security_address_group.default", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_network_security_address_group.default",
@@ -237,7 +264,6 @@ func TestAccNetworkSecurityAddressGroup_networkSecurityAddressGroupsCloudArmorEx
 func testAccNetworkSecurityAddressGroup_networkSecurityAddressGroupsCloudArmorExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_network_security_address_group" "default" {
-  provider    = google-beta
   name        = "%{resource_name}"
   parent      = "projects/%{project}"
   location    = "global"
@@ -245,6 +271,115 @@ resource "google_network_security_address_group" "default" {
   capacity    = "100"
   purpose     = ["CLOUD_ARMOR"]
   items       = ["208.80.154.224/32"]
+}
+`, context)
+}
+
+func testAccNetworkSecurityAddressGroup_networkSecurityAddressGroupsCloudArmorUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_security_address_group" "default" {
+  name        = "%{resource_name}"
+  parent      = "projects/%{project}"
+  location    = "global"
+  type        = "IPV4"
+  capacity    = "100"
+  purpose     = ["DEFAULT"]
+  items       = ["208.80.154.224/32"]
+}
+`, context)
+}
+
+func TestAccNetworkSecurityAddressGroup_networkSecurityAddressGroupsUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project":       envvar.GetTestProjectFromEnv(),
+		"name":          "tf-test-address-group-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project":       envvar.GetTestProjectFromEnv(),
+		"name":          "tf-test-address-group-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkSecurityAddressGroupDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkSecurityAddressGroup_networkSecurityAddressGroupsUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_network_security_address_group.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "parent", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_security_address_group.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkSecurityAddressGroup_networkSecurityAddressGroupsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_security_address_group.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_security_address_group.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "parent", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_security_address_group.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkSecurityAddressGroup_networkSecurityAddressGroupsUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_security_address_group" "foobar" {
+  name        = "%{name}"
+  parent      = "projects/%{project}"
+  location    = "us-central1"
+  description = "my address groups"
+  type        = "IPV4"
+  capacity    = "100"
+  labels = {
+    foo = "bar"
+  }
+  items = ["208.80.154.224/32"]
+}
+`, context)
+}
+
+func testAccNetworkSecurityAddressGroup_networkSecurityAddressGroupsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_security_address_group" "foobar" {
+  name        = "%{name}"
+  parent      = "projects/%{project}"
+  location    = "us-central1"
+  description = "my address groups. Update"
+  type        = "IPV4"
+  capacity    = "100"
+  labels = {
+    foo = "foo"
+  }
+  items = ["208.80.155.224/32", "208.80.154.224/32"]
 }
 `, context)
 }

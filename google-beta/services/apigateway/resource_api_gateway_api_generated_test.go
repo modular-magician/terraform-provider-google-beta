@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -135,6 +136,53 @@ func testAccApiGatewayApi_apigatewayApiFullExample(context map[string]interface{
 resource "google_api_gateway_api" "api" {
   api_id = "%{api_id}"
   display_name = "MM Dev API"
+  labels = {
+    environment = "dev"
+  }
+}
+`, context)
+}
+
+func TestAccApiGatewayApi_apigatewayApiBasicUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"api_id":        "tf-test-my-api" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"api_id":        "tf-test-my-api" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckApiGatewayApiDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccApiGatewayApi_apigatewayApiBasicExample(context),
+			},
+			{
+				Config: testAccApiGatewayApi_apigatewayApiBasicUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_api_gateway_api.api", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+		},
+	})
+}
+
+func testAccApiGatewayApi_apigatewayApiBasicUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_api_gateway_api" "api" {
+  api_id = "%{api_id}"
+  display_name = "Magical API"
   labels = {
     environment = "dev"
   }
