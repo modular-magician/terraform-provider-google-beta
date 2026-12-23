@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -54,7 +55,6 @@ func TestAccCloudfunctions2functionIamBindingGenerated(t *testing.T) {
 
 		"bucket_name": "tf-test-gcf-source" + randomSuffix,
 		"function":    "tf-test-function-v2" + randomSuffix,
-		"zip_path":    "./test-fixtures/function-source.zip",
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -73,6 +73,11 @@ func TestAccCloudfunctions2functionIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccCloudfunctions2functionIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudfunctions2_function_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_cloudfunctions2_function_iam_binding.foo",
@@ -96,7 +101,6 @@ func TestAccCloudfunctions2functionIamMemberGenerated(t *testing.T) {
 
 		"bucket_name": "tf-test-gcf-source" + randomSuffix,
 		"function":    "tf-test-function-v2" + randomSuffix,
-		"zip_path":    "./test-fixtures/function-source.zip",
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -136,7 +140,6 @@ func TestAccCloudfunctions2functionIamPolicyGenerated(t *testing.T) {
 
 		"bucket_name": "tf-test-gcf-source" + randomSuffix,
 		"function":    "tf-test-function-v2" + randomSuffix,
-		"zip_path":    "./test-fixtures/function-source.zip",
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -155,6 +158,11 @@ func TestAccCloudfunctions2functionIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccCloudfunctions2functionIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloudfunctions2_function_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_cloudfunctions2_function_iam_policy.foo",
@@ -181,7 +189,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "%{zip_path}"  # Add path to the zipped function source code
+  source = "../../test-fixtures/function-source.zip"  # Add path to the zipped function source code
 }
  
 resource "google_cloudfunctions2_function" "function" {
@@ -232,7 +240,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "%{zip_path}"  # Add path to the zipped function source code
+  source = "../../test-fixtures/function-source.zip"  # Add path to the zipped function source code
 }
  
 resource "google_cloudfunctions2_function" "function" {
@@ -298,7 +306,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "%{zip_path}"  # Add path to the zipped function source code
+  source = "../../test-fixtures/function-source.zip"  # Add path to the zipped function source code
 }
  
 resource "google_cloudfunctions2_function" "function" {
@@ -324,14 +332,14 @@ resource "google_cloudfunctions2_function" "function" {
   }
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_cloudfunctions2_function_iam_policy" "foo" {
   project = google_cloudfunctions2_function.function.project
   location = google_cloudfunctions2_function.function.location
   cloud_function = google_cloudfunctions2_function.function.name
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }
@@ -351,7 +359,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "%{zip_path}"  # Add path to the zipped function source code
+  source = "../../test-fixtures/function-source.zip"  # Add path to the zipped function source code
 }
  
 resource "google_cloudfunctions2_function" "function" {
@@ -402,7 +410,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "%{zip_path}"  # Add path to the zipped function source code
+  source = "../../test-fixtures/function-source.zip"  # Add path to the zipped function source code
 }
  
 resource "google_cloudfunctions2_function" "function" {
