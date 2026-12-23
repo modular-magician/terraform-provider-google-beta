@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -104,6 +105,123 @@ resource "google_firebase_app_check_resource_policy" "default" {
   enforcement_mode = "UNENFORCED"
 
   depends_on = [google_project_service.firebaseappcheck]
+}
+`, context)
+}
+
+func TestAccFirebaseAppCheckResourcePolicy_firebaseAppCheckResourcePolicyUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_name":     envvar.GetTestProjectFromEnv(),
+		"enforcement_mode": "UNENFORCED",
+		"random_suffix":    randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_name":     envvar.GetTestProjectFromEnv(),
+		"enforcement_mode": "ENFORCED",
+		"random_suffix":    randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"project_name":     envvar.GetTestProjectFromEnv(),
+		"enforcement_mode": "",
+		"random_suffix":    randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckFirebaseAppCheckResourcePolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccFirebaseAppCheckResourcePolicy_firebaseAppCheckResourcePolicyUpdateUnenforcedExample(context),
+			},
+			{
+				ResourceName:            "google_firebase_app_check_resource_policy.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"service_id"},
+			},
+			{
+				ResourceName:       "google_firebase_app_check_resource_policy.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccFirebaseAppCheckResourcePolicy_firebaseAppCheckResourcePolicyUpdateEnforcedExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_firebase_app_check_resource_policy.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_firebase_app_check_resource_policy.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"service_id"},
+			},
+			{
+				ResourceName:       "google_firebase_app_check_resource_policy.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccFirebaseAppCheckResourcePolicy_firebaseAppCheckResourcePolicyUpdateEmptyExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_firebase_app_check_resource_policy.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_firebase_app_check_resource_policy.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"service_id"},
+			},
+			{
+				ResourceName:       "google_firebase_app_check_resource_policy.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccFirebaseAppCheckResourcePolicy_firebaseAppCheckResourcePolicyUpdateUnenforcedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_firebase_app_check_resource_policy" "default" {
+  service_id       = "oauth2.googleapis.com"
+  enforcement_mode = "%{enforcement_mode}"
+  target_resource  = "//oauth2.googleapis.com/projects/%{project_name}/oauthClients/tf-test%{random_suffix}"
+}
+`, context)
+}
+
+func testAccFirebaseAppCheckResourcePolicy_firebaseAppCheckResourcePolicyUpdateEnforcedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_firebase_app_check_resource_policy" "default" {
+  service_id       = "oauth2.googleapis.com"
+  enforcement_mode = "%{enforcement_mode}"
+  target_resource  = "//oauth2.googleapis.com/projects/%{project_name}/oauthClients/tf-test%{random_suffix}"
+}
+`, context)
+}
+
+func testAccFirebaseAppCheckResourcePolicy_firebaseAppCheckResourcePolicyUpdateEmptyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_firebase_app_check_resource_policy" "default" {
+  service_id       = "oauth2.googleapis.com"
+  enforcement_mode = "%{enforcement_mode}"
+  target_resource  = "//oauth2.googleapis.com/projects/%{project_name}/oauthClients/tf-test%{random_suffix}"
 }
 `, context)
 }

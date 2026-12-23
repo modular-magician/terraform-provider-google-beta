@@ -6,6 +6,8 @@ source_file: products/compute/NetworkFirewallPolicyAssociation.yaml
 api_service_name: compute.googleapis.com
 api_version: beta
 api_resource_type_kind: FirewallPolicy
+api_variant_patterns:
+    - projects/{project}/global/firewallPolicies/{firewallPolicy}
 fields:
     - api_field: associations.attachmentTarget
       field: attachment_target
@@ -13,6 +15,8 @@ fields:
       provider_only: true
     - api_field: associations.name
       field: name
+    - api_field: associations.priority
+      field: priority
     - api_field: associations.shortName
       field: short_name
     - field: deletion_policy

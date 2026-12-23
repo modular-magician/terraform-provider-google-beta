@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -221,6 +222,254 @@ resource "google_apphub_application" "example2" {
 		  display_name =  "%{operator_name}"
 		  email        =  "%{operator_email}"
 		}
+  }
+}
+`, context)
+}
+
+func TestAccApphubApplication_apphubApplicationUpdateFullExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"application_id":  "tf-test-example-application" + randomSuffix,
+		"business_email":  "alice@google.com" + randomSuffix,
+		"business_name":   "Alice" + randomSuffix,
+		"desc":            "Application for testing" + randomSuffix,
+		"developer_email": "bob@google.com" + randomSuffix,
+		"developer_name":  "Bob" + randomSuffix,
+		"display_name":    "Application Full" + randomSuffix,
+		"operator_email":  "charlie@google.com" + randomSuffix,
+		"operator_name":   "Charlie" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"application_id":      "tf-test-example-application" + randomSuffix,
+		"business_email":      "alice@google.com" + randomSuffix,
+		"business_name":       "Alice" + randomSuffix,
+		"criticality_type":    "MISSION_CRITICAL",
+		"developer_email":     "bob@google.com" + randomSuffix,
+		"developer_name":      "Bob" + randomSuffix,
+		"display_name_update": "Application Full New" + randomSuffix,
+		"environment_type":    "STAGING",
+		"operator_email":      "charlie@google.com" + randomSuffix,
+		"operator_name":       "Charlie" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"application_id":      "tf-test-example-application" + randomSuffix,
+		"business_email":      "alice@google.com" + randomSuffix,
+		"business_name":       "Alice" + randomSuffix,
+		"criticality_type":    "MISSION_CRITICAL",
+		"developer_email":     "bob@google.com" + randomSuffix,
+		"developer_name":      "Bob" + randomSuffix,
+		"display_name_update": "Application Full New" + randomSuffix,
+		"environment_type":    "TEST",
+		"operator_email":      "charlie@google.com" + randomSuffix,
+		"operator_name":       "Charlie" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"application_id":      "tf-test-example-application" + randomSuffix,
+		"business_email":      "alice@google.com" + randomSuffix,
+		"business_name":       "Alice" + randomSuffix,
+		"criticality_type":    "MEDIUM",
+		"developer_email":     "bob@google.com" + randomSuffix,
+		"developer_name":      "Bob" + randomSuffix,
+		"display_name_update": "Application Full New" + randomSuffix,
+		"environment_type":    "TEST",
+		"operator_email":      "charlie@google.com" + randomSuffix,
+		"operator_name":       "Charlie" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"application_id":      "tf-test-example-application" + randomSuffix,
+		"business_email":      "alice@google.com" + randomSuffix,
+		"business_name":       "Alice" + randomSuffix,
+		"developer_2_email":   "derek@google.com" + randomSuffix,
+		"developer_2_name":    "Derek" + randomSuffix,
+		"developer_email":     "bob@google.com" + randomSuffix,
+		"developer_name":      "Bob" + randomSuffix,
+		"display_name_update": "Application Full New" + randomSuffix,
+		"operator_email":      "charlie@google.com" + randomSuffix,
+		"operator_name":       "Charlie" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckApphubApplicationDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccApphubApplication_apphubApplicationFullExample(context),
+			},
+			{
+				ResourceName:            "google_apphub_application.example2",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"application_id", "location"},
+			},
+			{
+				ResourceName:       "google_apphub_application.example2",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccApphubApplication_apphubApplicationUpdateAttrsExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_apphub_application.example2", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_apphub_application.example2",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"application_id", "location"},
+			},
+			{
+				ResourceName:       "google_apphub_application.example2",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccApphubApplication_apphubApplicationUpdateAttrsExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_apphub_application.example2", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_apphub_application.example2",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"application_id", "location"},
+			},
+			{
+				ResourceName:       "google_apphub_application.example2",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccApphubApplication_apphubApplicationUpdateAttrsExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_apphub_application.example2", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_apphub_application.example2",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"application_id", "location"},
+			},
+			{
+				ResourceName:       "google_apphub_application.example2",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccApphubApplication_apphubApplicationUpdateOwnersExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_apphub_application.example2", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_apphub_application.example2",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"application_id", "location"},
+			},
+			{
+				ResourceName:       "google_apphub_application.example2",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccApphubApplication_apphubApplicationUpdateAttrsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_apphub_application" "example2" {
+  location       = "us-east1"
+  application_id = "%{application_id}"
+  display_name   = "%{display_name_update}"
+  scope {
+    type = "REGIONAL"
+  }
+  attributes {
+    environment {
+      type = "%{environment_type}"
+    }
+    criticality {
+      type = "%{criticality_type}"
+    }
+    business_owners {
+      display_name = "%{business_name}"
+      email        = "%{business_email}"
+    }
+    developer_owners {
+      display_name = "%{developer_name}"
+      email        = "%{developer_email}"
+    }
+    operator_owners {
+      display_name = "%{operator_name}"
+      email        = "%{operator_email}"
+    }
+  }
+}
+`, context)
+}
+
+func testAccApphubApplication_apphubApplicationUpdateOwnersExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_apphub_application" "example2" {
+  location       = "us-east1"
+  application_id = "%{application_id}"
+  display_name   = "%{display_name_update}"
+  scope {
+    type = "REGIONAL"
+  }
+  attributes {
+    environment {
+      type = "TEST"
+    }
+    criticality {
+      type = "MEDIUM"
+    }
+    business_owners {
+      display_name = "%{business_name}"
+      email        = "%{business_email}"
+    }
+    developer_owners {
+      display_name = "%{developer_name}"
+      email        = "%{developer_email}"
+    }
+    developer_owners {
+      display_name = "%{developer_2_name}"
+      email        = "%{developer_2_email}"
+    }
+    operator_owners {
+      display_name = "%{operator_name}"
+      email        = "%{operator_email}"
+    }
   }
 }
 `, context)

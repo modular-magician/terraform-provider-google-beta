@@ -192,6 +192,11 @@ The following arguments are supported:
   (Optional)
   The delay of data points caused by ingestion. Data points older than this age are guaranteed to be ingested and available to be read, excluding data loss due to errors. In `[duration format](https://developers.google.com/protocol-buffers/docs/reference/google.protobuf?&_ga=2.264881487.1507873253.1593446723-935052455.1591817775#google.protobuf.Duration)`.
 
+* `time_series_resource_hierarchy_level` -
+  (Optional)
+  The scope of the timeseries data of the metric.
+  Each value may be one of: `PROJECT`, `ORGANIZATION`, `FOLDER`.
+
 ## Attributes Reference
 
 In addition to the arguments listed above, the following computed attributes are exported:

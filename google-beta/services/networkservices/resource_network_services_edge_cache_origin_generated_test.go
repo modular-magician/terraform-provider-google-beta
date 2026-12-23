@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -255,6 +256,107 @@ resource "google_network_services_edge_cache_origin" "default" {
     access_key_id             = "ACCESSKEYID"
     secret_access_key_version = google_secret_manager_secret_version.secret-version-basic.id
     origin_region             = "auto"
+  }
+}
+`, context)
+}
+
+func TestAccNetworkServicesEdgeCacheOrigin_networkServicesEdgeCacheOriginUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"origin_name":   "tf-test-origin-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"origin_name":   "tf-test-origin-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkServicesEdgeCacheOriginDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkServicesEdgeCacheOrigin_networkServicesEdgeCacheOriginUpdateStartExample(context),
+			},
+			{
+				ResourceName:            "google_network_services_edge_cache_origin.instance",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_edge_cache_origin.instance",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkServicesEdgeCacheOrigin_networkServicesEdgeCacheOriginUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_services_edge_cache_origin.instance", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_services_edge_cache_origin.instance",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_edge_cache_origin.instance",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkServicesEdgeCacheOrigin_networkServicesEdgeCacheOriginUpdateStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_services_edge_cache_origin" "instance" {
+  name           = "%{origin_name}"
+  origin_address = "gs://media-edge-default"
+  description    = "The default bucket for media edge test"
+  max_attempts   = 2
+  labels = {
+    a = "b"
+  }
+  retry_conditions = ["NOT_FOUND"]
+  timeout {
+    connect_timeout = "10s"
+  }
+  flex_shielding {
+    flex_shielding_regions = ["AFRICA_SOUTH1"]
+  }
+}
+`, context)
+}
+
+func testAccNetworkServicesEdgeCacheOrigin_networkServicesEdgeCacheOriginUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_services_edge_cache_origin" "instance" {
+  name             = "%{origin_name}"
+  origin_address   = "gs://media-edge-fallback"
+  description      = "The default bucket for media edge test"
+  max_attempts     = 3
+  retry_conditions = ["FORBIDDEN"]
+  timeout {
+    connect_timeout      = "9s"
+    max_attempts_timeout = "14s"
+    response_timeout     = "29s"
+    read_timeout         = "13s"
+  }
+  flex_shielding {
+    flex_shielding_regions = ["ME_CENTRAL1"]
   }
 }
 `, context)

@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -94,6 +95,90 @@ resource "google_app_engine_domain_mapping" "domain_mapping" {
 
   ssl_settings {
     ssl_management_type = "AUTOMATIC"
+  }
+}
+`, context)
+}
+
+func TestAccAppEngineDomainMapping_appEngineDomainMappingUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"domain_name":   "tf-test-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"domain_name":   "tf-test-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAppEngineDomainMappingDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAppEngineDomainMapping_appEngineDomainMappingUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_app_engine_domain_mapping.domain_mapping",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"override_strategy", "ssl_settings.0.ssl_management_type"},
+			},
+			{
+				ResourceName:       "google_app_engine_domain_mapping.domain_mapping",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccAppEngineDomainMapping_appEngineDomainMappingUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_app_engine_domain_mapping.domain_mapping", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_app_engine_domain_mapping.domain_mapping",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"override_strategy", "ssl_settings.0.ssl_management_type"},
+			},
+			{
+				ResourceName:       "google_app_engine_domain_mapping.domain_mapping",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccAppEngineDomainMapping_appEngineDomainMappingUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_app_engine_domain_mapping" "domain_mapping" {
+  domain_name = "%{domain_name}.gcp.tfacc.hashicorptest.com"
+
+  ssl_settings {
+    ssl_management_type = "AUTOMATIC"
+  }
+}
+`, context)
+}
+
+func testAccAppEngineDomainMapping_appEngineDomainMappingUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_app_engine_domain_mapping" "domain_mapping" {
+  domain_name = "%{domain_name}.gcp.tfacc.hashicorptest.com"
+
+  ssl_settings {
+    certificate_id      = ""
+    ssl_management_type = "MANUAL"
   }
 }
 `, context)
