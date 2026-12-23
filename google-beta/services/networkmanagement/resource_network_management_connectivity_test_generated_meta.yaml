@@ -31,15 +31,27 @@ fields:
     - api_field: roundTrip
     - api_field: source.appEngineVersion.uri
     - api_field: source.cloudFunction.uri
+    - api_field: source.cloudRunJob
+    - api_field: source.cloudRunRevision.serviceUri
     - api_field: source.cloudRunRevision.uri
     - api_field: source.cloudSqlInstance
+    - api_field: source.datastreamPrivateConnection
+    - api_field: source.dmsPrivateConnection
+    - api_field: source.forwardingRule
+    - api_field: source.forwardingRuleTarget
+    - api_field: source.fqdn
     - api_field: source.gkeMasterCluster
+    - api_field: source.gkePod
     - api_field: source.instance
     - api_field: source.ipAddress
+    - api_field: source.loadBalancerId
+    - api_field: source.loadBalancerType
     - api_field: source.network
     - api_field: source.networkType
     - api_field: source.port
     - api_field: source.projectId
+    - api_field: source.redisCluster
+    - api_field: source.redisInstance
     - field: terraform_labels
       provider_only: true
     - field: deletion_policy

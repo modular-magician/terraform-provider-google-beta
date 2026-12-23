@@ -11,11 +11,13 @@ fields:
     - api_field: description
     - field: instance_group_manager
       provider_only: true
+    - api_field: instances.name
     - api_field: name
     - api_field: region
     - api_field: requestedRunDuration.nanos
     - api_field: requestedRunDuration.seconds
     - api_field: resizeBy
+    - api_field: selfLinkWithId
     - api_field: state
     - api_field: status.error.errors.code
     - api_field: status.error.errors.errorDetails.errorInfo.domain

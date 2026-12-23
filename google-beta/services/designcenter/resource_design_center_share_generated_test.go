@@ -61,7 +61,7 @@ func TestAccDesignCenterShare_designcenterShareBasicExample(t *testing.T) {
 
 	context := map[string]interface{}{
 		"catalog":           BootstrapDesignCenterCatalog(t),
-		"destination_space": BootstrapDesignCenterDestinationSpace(t),
+		"destination_space": BootstrapDesignCenterSpace(t),
 		"project":           BootstrapDesignCenterProject(t),
 		"share_id":          "tf-test-example-share" + randomSuffix,
 		"space":             BootstrapDesignCenterSpace(t),
