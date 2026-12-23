@@ -81,10 +81,21 @@ func (nodePoolCache *nodePoolCache) refreshIfNeeded(d *schema.ResourceData, conf
 	}
 
 	updateTime := time.Now()
+	listed := make(map[string]bool, len(listNodePoolsResponse.NodePools))
 	for _, nodePool := range listNodePoolsResponse.NodePools {
-		nodePoolCache.nodePools[nodePoolInfo.fullyQualifiedName(nodePool.Name)] = &nodePoolWithUpdateTime{
+		key := nodePoolInfo.fullyQualifiedName(nodePool.Name)
+		listed[key] = true
+		nodePoolCache.nodePools[key] = &nodePoolWithUpdateTime{
 			nodePool:   nodePool,
 			updateTime: updateTime,
+		}
+	}
+	// Drop cached node pools of this cluster that the API no longer lists, such as
+	// pools deleted outside Terraform, so reads do not keep finding them.
+	clusterPrefix := nodePoolInfo.fullyQualifiedName("")
+	for key := range nodePoolCache.nodePools {
+		if strings.HasPrefix(key, clusterPrefix) && !listed[key] {
+			delete(nodePoolCache.nodePools, key)
 		}
 	}
 	return nil
@@ -161,7 +172,9 @@ func (instanceGroupManagerCache *instanceGroupManagerCache) refreshIfNeeded(d *s
 			UserAgent: userAgent,
 		})
 		if err != nil {
-			return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("InstanceGroupManagers for node pool %q", npName))
+			// Do not call HandleNotFoundError with d: a Compute 404 must not clear
+			// the live GKE node pool or cluster ID from Terraform state.
+			return fmt.Errorf("Error reading InstanceGroupManagers for node pool %q: %w", npName, err)
 		}
 		if err := instanceGroupManagerCache.processList(updateTime)(res); err != nil {
 			return err
@@ -1589,7 +1602,7 @@ func flattenNodePool(d *schema.ResourceData, config *transport_tpg.Config, np *c
 			if len(matches) < 4 {
 				return nil, fmt.Errorf("Error reading instance group manage URL '%q'", url)
 			}
-			if strings.HasPrefix("gk3", matches[3]) {
+			if strings.HasPrefix(matches[3], "gk3") {
 				// IGM is autopilot so we know it will not be found, skip it
 				continue
 			}
@@ -1601,14 +1614,19 @@ func flattenNodePool(d *schema.ResourceData, config *transport_tpg.Config, np *c
 				// The IGM URL is stale; don't include it
 				continue
 			}
-			targetSize, ok := igm["targetSize"].(float64)
-			if !ok {
-				return nil, fmt.Errorf("targetSize field is missing or not a number in instance group manager %q", matches[0])
+			var targetSize float64
+			if rawTargetSize, exists := igm["targetSize"]; exists && rawTargetSize != nil {
+				var ok bool
+				targetSize, ok = rawTargetSize.(float64)
+				if !ok {
+					return nil, fmt.Errorf("targetSize field is not a number in instance group manager %q", matches[0])
+				}
 			}
 			size += int(targetSize)
 			igmUrls = append(igmUrls, url)
-			instanceGroup, _ := igm["instanceGroup"].(string)
-			managedIgmUrls = append(managedIgmUrls, instanceGroup)
+			if instanceGroup, ok := igm["instanceGroup"].(string); ok && instanceGroup != "" {
+				managedIgmUrls = append(managedIgmUrls, instanceGroup)
+			}
 		}
 		if len(igmUrls) > 0 {
 			nodeCount = size / len(igmUrls)

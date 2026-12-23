@@ -27,6 +27,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -151,4 +152,8 @@ func IsApigeeSecurityFeedbackTableNotFoundError(err error) (bool, string) {
 		}
 	}
 	return false, ""
+}
+
+func apigeePathEscape(s string) string {
+	return url.PathEscape(s)
 }

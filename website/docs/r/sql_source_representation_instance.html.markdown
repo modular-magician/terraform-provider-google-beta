@@ -77,6 +77,33 @@ resource "google_sql_source_representation_instance" "instance" {
 }
 ```
 
+## Example Usage - Sql Source Representation Instance Full
+
+
+```hcl
+resource "google_sql_source_representation_instance" "instance" {
+  name             = "my-instance"
+  region           = "us-central1"
+  database_version = "MYSQL_8_0"
+  host             = "10.20.30.40"
+  port             = 3306
+  username         = "some-user"
+  password         = "password-for-the-user"
+  dump_file_path   = "gs://replica-bucket/source-database.sql.gz"
+  ssl_option       = "REQUIRE"
+
+  selected_objects {
+    database = "my-database"
+  }
+
+  source_instance {
+    name    = "my-source-instance"
+    region  = "us-central1"
+    project = "my-project-name"
+  }
+}
+```
+
 ## Argument Reference
 
 The following arguments are supported:
@@ -130,6 +157,21 @@ The following arguments are supported:
   (Optional)
   The private key file for the client certificate on the external server. Required only for server-client authentication. Include only if SSL/TLS is used on the external server.
 
+* `selected_objects` -
+  (Optional)
+  A list of objects that the user selects for replication from an external source instance.
+  Structure is [documented below](#nested_selected_objects).
+
+* `source_instance` -
+  (Optional)
+  The reference to Cloud SQL instance if the source is Cloud SQL.
+  Structure is [documented below](#nested_source_instance).
+
+* `ssl_option` -
+  (Optional)
+  SSL option for replica connection to the on-premises source.
+  Possible values are: `DISABLE`, `REQUIRE`, `VERIFY_CA`.
+
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
 
@@ -141,11 +183,39 @@ The following arguments are supported:
 	When set to "DELETE", deleting the resource is allowed.
 
 
+<a name="nested_selected_objects"></a>The `selected_objects` block supports:
+
+* `database` -
+  (Required)
+  The name of the database to migrate.
+
+<a name="nested_source_instance"></a>The `source_instance` block supports:
+
+* `name` -
+  (Optional)
+  The name of the Cloud SQL instance being referenced. This does not include the project ID.
+
+* `region` -
+  (Optional)
+  The region of the Cloud SQL instance being referenced.
+
+* `project` -
+  (Optional)
+  The project ID of the Cloud SQL instance being referenced. The default is the same project ID as the instance references it.
+
 ## Attributes Reference
 
 In addition to the arguments listed above, the following computed attributes are exported:
 
 * `id` - an identifier for the resource with format `projects/{{project}}/instances/{{name}}`
+
+* `dms_managed` -
+  (Output)
+  Indicates whether the resource is managed by Database Migration Service.
+
+* `kind` -
+  (Output)
+  This is always `sql#onPremisesConfiguration`.
 
 
 ## Timeouts
