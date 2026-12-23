@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -430,6 +431,647 @@ resource "google_gkeonprem_bare_metal_cluster" "cluster-bgplb" {
   }
   os_environment_config {
     package_repo_excluded = true
+  }
+}
+`, context)
+}
+
+func TestAccGkeonpremBareMetalCluster_gkeonpremBareMetalClusterUpdateBasicExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"name":          "cluster-metallb" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"name":          "cluster-metallb" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckGkeonpremBareMetalClusterDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccGkeonpremBareMetalCluster_gkeonpremBareMetalClusterUpdateMetallbStartExample(context),
+			},
+			{
+				ResourceName:            "google_gkeonprem_bare_metal_cluster.cluster-metallb",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "location", "name"},
+			},
+			{
+				ResourceName:       "google_gkeonprem_bare_metal_cluster.cluster-metallb",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGkeonpremBareMetalCluster_gkeonpremBareMetalClusterUpdateMetallbExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gkeonprem_bare_metal_cluster.cluster-metallb", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_gkeonprem_bare_metal_cluster.cluster-metallb",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "location", "name"},
+			},
+			{
+				ResourceName:       "google_gkeonprem_bare_metal_cluster.cluster-metallb",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccGkeonpremBareMetalCluster_gkeonpremBareMetalClusterUpdateMetallbStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gkeonprem_bare_metal_cluster" "cluster-metallb" {
+  name = "%{name}"
+  location = "us-west1"
+  annotations = {
+    env = "test"
+  }
+  admin_cluster_membership = "projects/870316890899/locations/global/memberships/gkeonprem-terraform-test"
+  bare_metal_version = "1.12.3"
+  network_config {
+    island_mode_cidr {
+      service_address_cidr_blocks = ["172.26.0.0/16"]
+      pod_address_cidr_blocks = ["10.240.0.0/13"]
+    }
+  }
+  control_plane {
+    control_plane_node_pool_config {
+      node_pool_config {
+          labels = {}
+          operating_system = "LINUX"
+          node_configs {
+            labels = {}
+            node_ip = "10.200.0.9"
+          }
+      }
+    }
+  }
+  load_balancer {
+    port_config {
+      control_plane_load_balancer_port = 443
+    }
+    vip_config {
+      control_plane_vip = "10.200.0.13"
+      ingress_vip = "10.200.0.14"
+    }
+    metal_lb_config {
+      address_pools {
+        pool = "pool1"
+        addresses = [
+          "10.200.0.14/32",
+          "10.200.0.15/32",
+          "10.200.0.16/32",
+          "10.200.0.17/32",
+          "10.200.0.18/32",
+          "fd00:1::f/128",
+          "fd00:1::10/128",
+          "fd00:1::11/128",
+          "fd00:1::12/128"
+        ]
+      }
+    }
+  }
+  storage {
+    lvp_share_config {
+      lvp_config {
+        path = "/mnt/localpv-share"
+        storage_class = "local-shared"
+      }
+      shared_path_pv_count = 5
+    }
+    lvp_node_mounts_config {
+      path = "/mnt/localpv-disk"
+      storage_class = "local-disks"
+    }
+  }
+  security_config {
+    authorization {
+      admin_users {
+        username = "admin@hashicorptest.com"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccGkeonpremBareMetalCluster_gkeonpremBareMetalClusterUpdateMetallbExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gkeonprem_bare_metal_cluster" "cluster-metallb" {
+  name = "%{name}"
+  location = "us-west1"
+  annotations = {
+    env = "test-update"
+  }
+  admin_cluster_membership = "projects/870316890899/locations/global/memberships/gkeonprem-terraform-test"
+  bare_metal_version = "1.12.3"
+  network_config {
+    island_mode_cidr {
+      service_address_cidr_blocks = ["172.26.0.0/20"]
+      pod_address_cidr_blocks = ["10.240.0.0/14"]
+    }
+  }
+  control_plane {
+    control_plane_node_pool_config {
+      node_pool_config {
+          labels = {}
+          operating_system = "LINUX"
+          node_configs {
+            labels = {}
+            node_ip = "10.200.0.10"
+          }
+      }
+    }
+  }
+  load_balancer {
+    port_config {
+      control_plane_load_balancer_port = 80
+    }
+    vip_config {
+      control_plane_vip = "10.200.0.14"
+      ingress_vip = "10.200.0.15"
+    }
+    metal_lb_config {
+      address_pools {
+        pool = "pool2"
+        addresses = [
+          "10.200.0.14/32",
+          "10.200.0.15/32",
+          "10.200.0.16/32",
+          "10.200.0.17/32",
+          "fd00:1::f/128",
+          "fd00:1::10/128",
+          "fd00:1::11/128"
+        ]
+      }
+    }
+  }
+  storage {
+    lvp_share_config {
+      lvp_config {
+        path = "/mnt/localpv-share-updated"
+        storage_class = "local-shared-updated"
+      }
+      shared_path_pv_count = 6
+    }
+    lvp_node_mounts_config {
+      path = "/mnt/localpv-disk-updated"
+      storage_class = "local-disks-updated"
+    }
+  }
+  security_config {
+    authorization {
+      admin_users {
+        username = "admin-updated@hashicorptest.com"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccGkeonpremBareMetalCluster_gkeonpremBareMetalClusterUpdateManualLbExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"name":          "cluster-manuallb" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"name":          "cluster-manuallb" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckGkeonpremBareMetalClusterDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccGkeonpremBareMetalCluster_gkeonpremBareMetalClusterUpdateManuallbStartExample(context),
+			},
+			{
+				ResourceName:            "google_gkeonprem_bare_metal_cluster.cluster-manuallb",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "location", "name"},
+			},
+			{
+				ResourceName:       "google_gkeonprem_bare_metal_cluster.cluster-manuallb",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGkeonpremBareMetalCluster_gkeonpremBareMetalClusterUpdateManuallbExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gkeonprem_bare_metal_cluster.cluster-manuallb", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_gkeonprem_bare_metal_cluster.cluster-manuallb",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "location", "name"},
+			},
+			{
+				ResourceName:       "google_gkeonprem_bare_metal_cluster.cluster-manuallb",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccGkeonpremBareMetalCluster_gkeonpremBareMetalClusterUpdateManuallbStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gkeonprem_bare_metal_cluster" "cluster-manuallb" {
+  name = "%{name}"
+  location = "us-west1"
+  admin_cluster_membership = "projects/870316890899/locations/global/memberships/gkeonprem-terraform-test"
+  bare_metal_version = "1.12.3"
+  network_config {
+    island_mode_cidr {
+      service_address_cidr_blocks = ["172.26.0.0/20"]
+      pod_address_cidr_blocks = ["10.240.0.0/14"]
+    }
+  }
+  control_plane {
+    control_plane_node_pool_config {
+      node_pool_config {
+          labels = {}
+          operating_system = "LINUX"
+          node_configs {
+            labels = {}
+            node_ip = "10.200.0.10"
+          }
+      }
+    }
+  }
+  load_balancer {
+    port_config {
+      control_plane_load_balancer_port = 80
+    }
+    vip_config {
+      control_plane_vip = "10.200.0.13"
+      ingress_vip = "10.200.0.14"
+    }
+    metal_lb_config {
+      address_pools {
+        pool = "pool2"
+        addresses = [
+          "10.200.0.14/32",
+          "10.200.0.15/32",
+          "10.200.0.16/32",
+          "10.200.0.17/32",
+          "fd00:1::f/128",
+          "fd00:1::10/128",
+          "fd00:1::11/128"
+        ]
+      }
+    }
+  }
+  storage {
+    lvp_share_config {
+      lvp_config {
+        path = "/mnt/localpv-share"
+        storage_class = "local-shared"
+      }
+      shared_path_pv_count = 6
+    }
+    lvp_node_mounts_config {
+      path = "/mnt/localpv-disk"
+      storage_class = "local-disks"
+    }
+  }
+  security_config {
+    authorization {
+      admin_users {
+        username = "admin@hashicorptest.com"
+      }
+    }
+  }
+  binary_authorization {
+    evaluation_mode = "DISABLED"
+  }
+  upgrade_policy {
+    policy = "SERIAL"
+  }
+}
+`, context)
+}
+
+func testAccGkeonpremBareMetalCluster_gkeonpremBareMetalClusterUpdateManuallbExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gkeonprem_bare_metal_cluster" "cluster-manuallb" {
+  name = "%{name}"
+  location = "us-west1"
+  admin_cluster_membership = "projects/870316890899/locations/global/memberships/gkeonprem-terraform-test"
+  bare_metal_version = "1.12.3"
+  network_config {
+    island_mode_cidr {
+      service_address_cidr_blocks = ["172.26.0.0/20"]
+      pod_address_cidr_blocks = ["10.240.0.0/14"]
+    }
+  }
+  control_plane {
+    control_plane_node_pool_config {
+      node_pool_config {
+          labels = {}
+          operating_system = "LINUX"
+          node_configs {
+            labels = {}
+            node_ip = "10.200.0.10"
+          }
+      }
+    }
+  }
+  load_balancer {
+    port_config {
+      control_plane_load_balancer_port = 80
+    }
+    vip_config {
+      control_plane_vip = "10.200.0.14"
+      ingress_vip = "10.200.0.15"
+    }
+    manual_lb_config {
+      enabled = true
+    }
+  }
+  storage {
+    lvp_share_config {
+      lvp_config {
+        path = "/mnt/localpv-share-updated"
+        storage_class = "local-shared-updated"
+      }
+      shared_path_pv_count = 6
+    }
+    lvp_node_mounts_config {
+      path = "/mnt/localpv-disk-updated"
+      storage_class = "local-disks-updated"
+    }
+  }
+  security_config {
+    authorization {
+      admin_users {
+        username = "admin-updated@hashicorptest.com"
+      }
+    }
+  }
+  binary_authorization {
+    evaluation_mode = "PROJECT_SINGLETON_POLICY_ENFORCE"
+  }
+  upgrade_policy {
+    policy = "CONCURRENT"
+  }
+}
+`, context)
+}
+
+func TestAccGkeonpremBareMetalCluster_gkeonpremBareMetalClusterUpdateBgpLbExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"name":          "cluster-bgplb" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"name":          "cluster-bgplb" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckGkeonpremBareMetalClusterDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccGkeonpremBareMetalCluster_gkeonpremBareMetalClusterUpdateBgplbStartExample(context),
+			},
+			{
+				ResourceName:            "google_gkeonprem_bare_metal_cluster.cluster-bgplb",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "location", "name"},
+			},
+			{
+				ResourceName:       "google_gkeonprem_bare_metal_cluster.cluster-bgplb",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGkeonpremBareMetalCluster_gkeonpremBareMetalClusterUpdateBgplbExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gkeonprem_bare_metal_cluster.cluster-bgplb", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_gkeonprem_bare_metal_cluster.cluster-bgplb",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "location", "name"},
+			},
+			{
+				ResourceName:       "google_gkeonprem_bare_metal_cluster.cluster-bgplb",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccGkeonpremBareMetalCluster_gkeonpremBareMetalClusterUpdateBgplbStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gkeonprem_bare_metal_cluster" "cluster-bgplb" {
+  name = "%{name}"
+  location = "us-west1"
+  admin_cluster_membership = "projects/870316890899/locations/global/memberships/gkeonprem-terraform-test"
+  bare_metal_version = "1.12.3"
+  network_config {
+    island_mode_cidr {
+      service_address_cidr_blocks = ["172.26.0.0/20"]
+      pod_address_cidr_blocks = ["10.240.0.0/14"]
+    }
+  }
+  control_plane {
+    control_plane_node_pool_config {
+      node_pool_config {
+          labels = {}
+          operating_system = "LINUX"
+          node_configs {
+            labels = {}
+            node_ip = "10.200.0.10"
+          }
+      }
+    }
+  }
+  load_balancer {
+    port_config {
+      control_plane_load_balancer_port = 80
+    }
+    vip_config {
+      control_plane_vip = "10.200.0.13"
+      ingress_vip = "10.200.0.14"
+    }
+    bgp_lb_config {
+      asn = 123456
+      bgp_peer_configs {
+        asn = 123457
+        ip_address = "10.0.0.1"
+        control_plane_nodes = ["test-node"]
+      }
+      address_pools {
+        pool = "pool1"
+        addresses = [
+          "10.200.0.14/32",
+          "fd00:1::12/128"
+        ]
+        manual_assign = true
+      }
+      load_balancer_node_pool_config {
+        node_pool_config {
+          labels = {}
+          operating_system = "LINUX"
+          node_configs {
+            labels = {}
+            node_ip = "10.200.0.9"
+          }
+        }
+      }
+    }
+  }
+  storage {
+    lvp_share_config {
+      lvp_config {
+        path = "/mnt/localpv-share"
+        storage_class = "local-shared"
+      }
+      shared_path_pv_count = 6
+    }
+    lvp_node_mounts_config {
+      path = "/mnt/localpv-disk"
+      storage_class = "local-disks"
+    }
+  }
+  security_config {
+    authorization {
+      admin_users {
+        username = "admin@hashicorptest.com"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccGkeonpremBareMetalCluster_gkeonpremBareMetalClusterUpdateBgplbExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gkeonprem_bare_metal_cluster" "cluster-bgplb" {
+  name = "%{name}"
+  location = "us-west1"
+  admin_cluster_membership = "projects/870316890899/locations/global/memberships/gkeonprem-terraform-test"
+  bare_metal_version = "1.12.3"
+  network_config {
+    island_mode_cidr {
+      service_address_cidr_blocks = ["172.26.0.0/20"]
+      pod_address_cidr_blocks = ["10.240.0.0/14"]
+    }
+  }
+  control_plane {
+    control_plane_node_pool_config {
+      node_pool_config {
+          labels = {}
+          operating_system = "LINUX"
+          node_configs {
+            labels = {}
+            node_ip = "10.200.0.10"
+          }
+      }
+    }
+  }
+  load_balancer {
+    port_config {
+      control_plane_load_balancer_port = 80
+    }
+    vip_config {
+      control_plane_vip = "10.200.0.14"
+      ingress_vip = "10.200.0.15"
+    }
+    bgp_lb_config {
+      asn = 123457
+      bgp_peer_configs {
+        asn = 123458
+        ip_address = "10.0.0.2"
+        control_plane_nodes = ["test-node-updated"]
+      }
+      address_pools {
+        pool = "pool2"
+        addresses = [
+          "10.200.0.15/32",
+          "fd00:1::16/128"
+        ]
+      }
+      load_balancer_node_pool_config {
+        node_pool_config {
+          labels = {}
+          operating_system = "LINUX"
+          node_configs {
+            labels = {}
+            node_ip = "10.200.0.11"
+          }
+        }
+      }
+    }
+  }
+  storage {
+    lvp_share_config {
+      lvp_config {
+        path = "/mnt/localpv-share-updated"
+        storage_class = "local-shared-updated"
+      }
+      shared_path_pv_count = 6
+    }
+    lvp_node_mounts_config {
+      path = "/mnt/localpv-disk-updated"
+      storage_class = "local-disks-updated"
+    }
+  }
+  security_config {
+    authorization {
+      admin_users {
+        username = "admin-updated@hashicorptest.com"
+      }
+    }
   }
 }
 `, context)

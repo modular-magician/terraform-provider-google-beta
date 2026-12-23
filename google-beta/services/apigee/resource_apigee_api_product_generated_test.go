@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -629,6 +630,1303 @@ resource "google_apigee_api_product" "apigee_api_product" {
   depends_on = [
     google_apigee_instance.apigee_instance,
     google_apigee_environment.env_dev
+  ]
+}
+`, context)
+}
+
+func TestAccApigeeApiProduct_apigeeApiProductLlmAndPayloadOperationsTestExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":          envvar.GetTestOrgFromEnv(t),
+		"product_name":    "tf-test-llm-payload-api-product" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":          envvar.GetTestOrgFromEnv(t),
+		"product_name":    "tf-test-llm-payload-api-product" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":          envvar.GetTestOrgFromEnv(t),
+		"product_name":    "tf-test-llm-payload-api-product" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":          envvar.GetTestOrgFromEnv(t),
+		"product_name":    "tf-test-llm-payload-api-product" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":          envvar.GetTestOrgFromEnv(t),
+		"product_name":    "tf-test-llm-payload-api-product" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		CheckDestroy: testAccCheckApigeeApiProductDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccApigeeApiProduct_apigeeApiProductLlmAndPayloadOperationsTestExample(context),
+			},
+			{
+				ResourceName:            "google_apigee_api_product.apigee_api_product",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"org_id"},
+			},
+			{
+				ResourceName:       "google_apigee_api_product.apigee_api_product",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccApigeeApiProduct_apigeeApiProductLlmAndPayloadOperationsUpdateTestExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_apigee_api_product.apigee_api_product", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_apigee_api_product.apigee_api_product",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"org_id"},
+			},
+			{
+				ResourceName:       "google_apigee_api_product.apigee_api_product",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccApigeeApiProduct_apigeeApiProductLlmAndPayloadOperationsUnsetLeafTestExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_apigee_api_product.apigee_api_product", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_apigee_api_product.apigee_api_product",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"org_id"},
+			},
+			{
+				ResourceName:       "google_apigee_api_product.apigee_api_product",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccApigeeApiProduct_apigeeApiProductLlmAndPayloadOperationsUnsetNestedTestExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_apigee_api_product.apigee_api_product", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_apigee_api_product.apigee_api_product",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"org_id"},
+			},
+			{
+				ResourceName:       "google_apigee_api_product.apigee_api_product",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccApigeeApiProduct_apigeeApiProductLlmAndPayloadOperationsUnsetGroupsTestExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_apigee_api_product.apigee_api_product", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_apigee_api_product.apigee_api_product",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"org_id"},
+			},
+			{
+				ResourceName:       "google_apigee_api_product.apigee_api_product",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccApigeeApiProduct_apigeeApiProductLlmAndPayloadOperationsTestExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "tf-test%{random_suffix}"
+  name            = "tf-test%{random_suffix}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
+
+resource "time_sleep" "wait_60_seconds" {
+  create_duration = "60s"
+  depends_on      = [google_project.project]
+}
+
+resource "google_project_service" "apigee" {
+  project    = google_project.project.project_id
+  service    = "apigee.googleapis.com"
+  depends_on = [time_sleep.wait_60_seconds]
+}
+
+resource "google_project_service" "compute" {
+  project    = google_project.project.project_id
+  service    = "compute.googleapis.com"
+  depends_on = [google_project_service.apigee]
+}
+
+resource "google_project_service" "servicenetworking" {
+  project    = google_project.project.project_id
+  service    = "servicenetworking.googleapis.com"
+  depends_on = [google_project_service.compute]
+}
+
+resource "time_sleep" "wait_300_seconds" {
+  create_duration = "300s"
+  depends_on      = [google_project_service.servicenetworking]
+}
+
+resource "google_compute_network" "apigee_network" {
+  name       = "apigee-network"
+  project    = google_project.project.project_id
+  depends_on = [time_sleep.wait_300_seconds]
+}
+
+resource "google_compute_global_address" "apigee_range" {
+  name          = "apigee-range"
+  purpose       = "VPC_PEERING"
+  address_type  = "INTERNAL"
+  prefix_length = 16
+  network       = google_compute_network.apigee_network.id
+  project       = google_project.project.project_id
+}
+
+resource "google_service_networking_connection" "apigee_vpc_connection" {
+  network                 = google_compute_network.apigee_network.id
+  service                 = "servicenetworking.googleapis.com"
+  reserved_peering_ranges = [google_compute_global_address.apigee_range.name]
+  depends_on              = [google_project_service.servicenetworking]
+}
+
+resource "google_apigee_organization" "apigee_org" {
+  analytics_region   = "us-central1"
+  project_id         = google_project.project.project_id
+  authorized_network = google_compute_network.apigee_network.id
+  depends_on = [
+    google_service_networking_connection.apigee_vpc_connection,
+    google_project_service.apigee,
+  ]
+}
+
+resource "google_apigee_instance" "apigee_instance" {
+  name               = "tf-test%{random_suffix}"
+  location           = "us-central1"
+  org_id             = google_apigee_organization.apigee_org.id
+  peering_cidr_range = "SLASH_22"
+}
+
+resource "google_apigee_api_product" "apigee_api_product" {
+  org_id        = google_apigee_organization.apigee_org.id
+  name          = "%{product_name}"
+  display_name  = "My LLM and Payload API Product"
+  approval_type = "auto"
+
+  llm_quota           = "50000"
+  llm_quota_interval  = "12"
+  llm_quota_time_unit = "hour"
+
+  llm_operation_group {
+    operation_configs {
+      api_source = "hello-world"
+
+      llm_operations {
+        resource = "/chat"
+        methods  = ["POST", "GET"]
+        model    = "gemini-2.0-flash"
+      }
+
+      llm_token_quota {
+        limit     = "1000"
+        interval  = "5"
+        time_unit = "minute"
+      }
+
+      attributes {
+        name  = "custom"
+        value = "value"
+      }
+    }
+  }
+
+  payload_operation_group {
+    operation_configs {
+      api_source = "hello-world"
+
+      operations {
+        operation = "tools/list"
+      }
+
+      quota {
+        limit     = "100"
+        interval  = "1"
+        time_unit = "minute"
+      }
+
+      attributes {
+        name  = "custom"
+        value = "value"
+      }
+    }
+  }
+
+  depends_on = [
+    google_apigee_instance.apigee_instance
+  ]
+}
+`, context)
+}
+
+func testAccApigeeApiProduct_apigeeApiProductLlmAndPayloadOperationsUpdateTestExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "tf-test%{random_suffix}"
+  name            = "tf-test%{random_suffix}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
+
+resource "time_sleep" "wait_60_seconds" {
+  create_duration = "60s"
+  depends_on      = [google_project.project]
+}
+
+resource "google_project_service" "apigee" {
+  project    = google_project.project.project_id
+  service    = "apigee.googleapis.com"
+  depends_on = [time_sleep.wait_60_seconds]
+}
+
+resource "google_project_service" "compute" {
+  project    = google_project.project.project_id
+  service    = "compute.googleapis.com"
+  depends_on = [google_project_service.apigee]
+}
+
+resource "google_project_service" "servicenetworking" {
+  project    = google_project.project.project_id
+  service    = "servicenetworking.googleapis.com"
+  depends_on = [google_project_service.compute]
+}
+
+resource "time_sleep" "wait_300_seconds" {
+  create_duration = "300s"
+  depends_on      = [google_project_service.servicenetworking]
+}
+
+resource "google_compute_network" "apigee_network" {
+  name       = "apigee-network"
+  project    = google_project.project.project_id
+  depends_on = [time_sleep.wait_300_seconds]
+}
+
+resource "google_compute_global_address" "apigee_range" {
+  name          = "apigee-range"
+  purpose       = "VPC_PEERING"
+  address_type  = "INTERNAL"
+  prefix_length = 16
+  network       = google_compute_network.apigee_network.id
+  project       = google_project.project.project_id
+}
+
+resource "google_service_networking_connection" "apigee_vpc_connection" {
+  network                 = google_compute_network.apigee_network.id
+  service                 = "servicenetworking.googleapis.com"
+  reserved_peering_ranges = [google_compute_global_address.apigee_range.name]
+  depends_on              = [google_project_service.servicenetworking]
+}
+
+resource "google_apigee_organization" "apigee_org" {
+  analytics_region   = "us-central1"
+  project_id         = google_project.project.project_id
+  authorized_network = google_compute_network.apigee_network.id
+  depends_on = [
+    google_service_networking_connection.apigee_vpc_connection,
+    google_project_service.apigee,
+  ]
+}
+
+resource "google_apigee_instance" "apigee_instance" {
+  name               = "tf-test%{random_suffix}"
+  location           = "us-central1"
+  org_id             = google_apigee_organization.apigee_org.id
+  peering_cidr_range = "SLASH_22"
+}
+
+resource "google_apigee_api_product" "apigee_api_product" {
+  org_id        = google_apigee_organization.apigee_org.id
+  name          = "%{product_name}"
+  display_name  = "My LLM and Payload API Product"
+  approval_type = "auto"
+
+  llm_quota           = "100000"
+  llm_quota_interval  = "24"
+  llm_quota_time_unit = "day"
+
+  llm_operation_group {
+    operation_configs {
+      api_source = "another-proxy"
+
+      llm_operations {
+        resource = "/completions"
+        methods  = ["POST"]
+        model    = "gemini-2.5-pro"
+      }
+
+      llm_token_quota {
+        limit     = "2000"
+        interval  = "10"
+        time_unit = "day"
+      }
+
+      attributes {
+        name  = "custom_updated"
+        value = "value_updated"
+      }
+    }
+  }
+
+  payload_operation_group {
+    operation_configs {
+      api_source = "another-proxy"
+
+      operations {
+        operation = "tools/call/get_weather"
+      }
+
+      quota {
+        limit     = "200"
+        interval  = "2"
+        time_unit = "day"
+      }
+
+      attributes {
+        name  = "custom_updated"
+        value = "value_updated"
+      }
+    }
+  }
+
+  depends_on = [
+    google_apigee_instance.apigee_instance
+  ]
+}
+`, context)
+}
+
+func testAccApigeeApiProduct_apigeeApiProductLlmAndPayloadOperationsUnsetLeafTestExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "tf-test%{random_suffix}"
+  name            = "tf-test%{random_suffix}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
+
+resource "time_sleep" "wait_60_seconds" {
+  create_duration = "60s"
+  depends_on      = [google_project.project]
+}
+
+resource "google_project_service" "apigee" {
+  project    = google_project.project.project_id
+  service    = "apigee.googleapis.com"
+  depends_on = [time_sleep.wait_60_seconds]
+}
+
+resource "google_project_service" "compute" {
+  project    = google_project.project.project_id
+  service    = "compute.googleapis.com"
+  depends_on = [google_project_service.apigee]
+}
+
+resource "google_project_service" "servicenetworking" {
+  project    = google_project.project.project_id
+  service    = "servicenetworking.googleapis.com"
+  depends_on = [google_project_service.compute]
+}
+
+resource "time_sleep" "wait_300_seconds" {
+  create_duration = "300s"
+  depends_on      = [google_project_service.servicenetworking]
+}
+
+resource "google_compute_network" "apigee_network" {
+  name       = "apigee-network"
+  project    = google_project.project.project_id
+  depends_on = [time_sleep.wait_300_seconds]
+}
+
+resource "google_compute_global_address" "apigee_range" {
+  name          = "apigee-range"
+  purpose       = "VPC_PEERING"
+  address_type  = "INTERNAL"
+  prefix_length = 16
+  network       = google_compute_network.apigee_network.id
+  project       = google_project.project.project_id
+}
+
+resource "google_service_networking_connection" "apigee_vpc_connection" {
+  network                 = google_compute_network.apigee_network.id
+  service                 = "servicenetworking.googleapis.com"
+  reserved_peering_ranges = [google_compute_global_address.apigee_range.name]
+  depends_on              = [google_project_service.servicenetworking]
+}
+
+resource "google_apigee_organization" "apigee_org" {
+  analytics_region   = "us-central1"
+  project_id         = google_project.project.project_id
+  authorized_network = google_compute_network.apigee_network.id
+  depends_on = [
+    google_service_networking_connection.apigee_vpc_connection,
+    google_project_service.apigee,
+  ]
+}
+
+resource "google_apigee_instance" "apigee_instance" {
+  name               = "tf-test%{random_suffix}"
+  location           = "us-central1"
+  org_id             = google_apigee_organization.apigee_org.id
+  peering_cidr_range = "SLASH_22"
+}
+
+resource "google_apigee_api_product" "apigee_api_product" {
+  org_id        = google_apigee_organization.apigee_org.id
+  name          = "%{product_name}"
+  display_name  = "My LLM and Payload API Product"
+  approval_type = "auto"
+
+  llm_quota           = "100000"
+  llm_quota_interval  = "24"
+  llm_quota_time_unit = "day"
+
+  llm_operation_group {
+    operation_configs {
+      api_source = "another-proxy"
+
+      llm_operations {
+        resource = "/completions"
+        model    = "gemini-2.5-pro"
+      }
+
+      llm_token_quota {
+        limit    = "2000"
+        interval = "10"
+      }
+    }
+  }
+
+  payload_operation_group {
+    operation_configs {
+      api_source = "another-proxy"
+
+      operations {
+        operation = "tools/call/get_weather"
+      }
+
+      quota {
+        limit    = "200"
+        interval = "2"
+      }
+    }
+  }
+
+  depends_on = [
+    google_apigee_instance.apigee_instance
+  ]
+}
+`, context)
+}
+
+func testAccApigeeApiProduct_apigeeApiProductLlmAndPayloadOperationsUnsetNestedTestExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "tf-test%{random_suffix}"
+  name            = "tf-test%{random_suffix}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
+
+resource "time_sleep" "wait_60_seconds" {
+  create_duration = "60s"
+  depends_on      = [google_project.project]
+}
+
+resource "google_project_service" "apigee" {
+  project    = google_project.project.project_id
+  service    = "apigee.googleapis.com"
+  depends_on = [time_sleep.wait_60_seconds]
+}
+
+resource "google_project_service" "compute" {
+  project    = google_project.project.project_id
+  service    = "compute.googleapis.com"
+  depends_on = [google_project_service.apigee]
+}
+
+resource "google_project_service" "servicenetworking" {
+  project    = google_project.project.project_id
+  service    = "servicenetworking.googleapis.com"
+  depends_on = [google_project_service.compute]
+}
+
+resource "time_sleep" "wait_300_seconds" {
+  create_duration = "300s"
+  depends_on      = [google_project_service.servicenetworking]
+}
+
+resource "google_compute_network" "apigee_network" {
+  name       = "apigee-network"
+  project    = google_project.project.project_id
+  depends_on = [time_sleep.wait_300_seconds]
+}
+
+resource "google_compute_global_address" "apigee_range" {
+  name          = "apigee-range"
+  purpose       = "VPC_PEERING"
+  address_type  = "INTERNAL"
+  prefix_length = 16
+  network       = google_compute_network.apigee_network.id
+  project       = google_project.project.project_id
+}
+
+resource "google_service_networking_connection" "apigee_vpc_connection" {
+  network                 = google_compute_network.apigee_network.id
+  service                 = "servicenetworking.googleapis.com"
+  reserved_peering_ranges = [google_compute_global_address.apigee_range.name]
+  depends_on              = [google_project_service.servicenetworking]
+}
+
+resource "google_apigee_organization" "apigee_org" {
+  analytics_region   = "us-central1"
+  project_id         = google_project.project.project_id
+  authorized_network = google_compute_network.apigee_network.id
+  depends_on = [
+    google_service_networking_connection.apigee_vpc_connection,
+    google_project_service.apigee,
+  ]
+}
+
+resource "google_apigee_instance" "apigee_instance" {
+  name               = "tf-test%{random_suffix}"
+  location           = "us-central1"
+  org_id             = google_apigee_organization.apigee_org.id
+  peering_cidr_range = "SLASH_22"
+}
+
+resource "google_apigee_api_product" "apigee_api_product" {
+  org_id        = google_apigee_organization.apigee_org.id
+  name          = "%{product_name}"
+  display_name  = "My LLM and Payload API Product"
+  approval_type = "auto"
+
+  llm_quota           = "100000"
+  llm_quota_interval  = "24"
+  llm_quota_time_unit = "day"
+
+  llm_operation_group {
+    operation_configs {
+      api_source = "another-proxy"
+
+      llm_operations {
+        resource = "/completions"
+        model    = "gemini-2.5-pro"
+      }
+    }
+  }
+
+  payload_operation_group {
+    operation_configs {
+      api_source = "another-proxy"
+
+      operations {
+        operation = "tools/call/get_weather"
+      }
+    }
+  }
+
+  depends_on = [
+    google_apigee_instance.apigee_instance
+  ]
+}
+`, context)
+}
+
+func testAccApigeeApiProduct_apigeeApiProductLlmAndPayloadOperationsUnsetGroupsTestExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "tf-test%{random_suffix}"
+  name            = "tf-test%{random_suffix}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
+
+resource "time_sleep" "wait_60_seconds" {
+  create_duration = "60s"
+  depends_on      = [google_project.project]
+}
+
+resource "google_project_service" "apigee" {
+  project    = google_project.project.project_id
+  service    = "apigee.googleapis.com"
+  depends_on = [time_sleep.wait_60_seconds]
+}
+
+resource "google_project_service" "compute" {
+  project    = google_project.project.project_id
+  service    = "compute.googleapis.com"
+  depends_on = [google_project_service.apigee]
+}
+
+resource "google_project_service" "servicenetworking" {
+  project    = google_project.project.project_id
+  service    = "servicenetworking.googleapis.com"
+  depends_on = [google_project_service.compute]
+}
+
+resource "time_sleep" "wait_300_seconds" {
+  create_duration = "300s"
+  depends_on      = [google_project_service.servicenetworking]
+}
+
+resource "google_compute_network" "apigee_network" {
+  name       = "apigee-network"
+  project    = google_project.project.project_id
+  depends_on = [time_sleep.wait_300_seconds]
+}
+
+resource "google_compute_global_address" "apigee_range" {
+  name          = "apigee-range"
+  purpose       = "VPC_PEERING"
+  address_type  = "INTERNAL"
+  prefix_length = 16
+  network       = google_compute_network.apigee_network.id
+  project       = google_project.project.project_id
+}
+
+resource "google_service_networking_connection" "apigee_vpc_connection" {
+  network                 = google_compute_network.apigee_network.id
+  service                 = "servicenetworking.googleapis.com"
+  reserved_peering_ranges = [google_compute_global_address.apigee_range.name]
+  depends_on              = [google_project_service.servicenetworking]
+}
+
+resource "google_apigee_organization" "apigee_org" {
+  analytics_region   = "us-central1"
+  project_id         = google_project.project.project_id
+  authorized_network = google_compute_network.apigee_network.id
+  depends_on = [
+    google_service_networking_connection.apigee_vpc_connection,
+    google_project_service.apigee,
+  ]
+}
+
+resource "google_apigee_instance" "apigee_instance" {
+  name               = "tf-test%{random_suffix}"
+  location           = "us-central1"
+  org_id             = google_apigee_organization.apigee_org.id
+  peering_cidr_range = "SLASH_22"
+}
+
+resource "google_apigee_api_product" "apigee_api_product" {
+  org_id        = google_apigee_organization.apigee_org.id
+  name          = "%{product_name}"
+  display_name  = "My LLM and Payload API Product"
+  approval_type = "auto"
+
+  depends_on = [
+    google_apigee_instance.apigee_instance
+  ]
+}
+`, context)
+}
+
+func TestAccApigeeApiProduct_apigeeApiProductFullUpdateTestExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":          envvar.GetTestOrgFromEnv(t),
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":          envvar.GetTestOrgFromEnv(t),
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		CheckDestroy: testAccCheckApigeeApiProductDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccApigeeApiProduct_apigeeApiProductFullUpdateStartTestExample(context),
+			},
+			{
+				ResourceName:            "google_apigee_api_product.apigee_api_product",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"org_id"},
+			},
+			{
+				ResourceName:       "google_apigee_api_product.apigee_api_product",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccApigeeApiProduct_apigeeApiProductFullUpdateTestExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_apigee_api_product.apigee_api_product", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_apigee_api_product.apigee_api_product",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"org_id"},
+			},
+			{
+				ResourceName:       "google_apigee_api_product.apigee_api_product",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccApigeeApiProduct_apigeeApiProductFullUpdateStartTestExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "tf-test%{random_suffix}"
+  name            = "tf-test%{random_suffix}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
+resource "time_sleep" "wait_60_seconds" {
+  create_duration = "60s"
+  depends_on = [google_project.project]
+}
+resource "google_project_service" "apigee" {
+  project = google_project.project.project_id
+  service = "apigee.googleapis.com"
+  depends_on = [time_sleep.wait_60_seconds]
+}
+resource "google_project_service" "compute" {
+  project = google_project.project.project_id
+  service = "compute.googleapis.com"
+  depends_on = [google_project_service.apigee]
+}
+resource "google_project_service" "servicenetworking" {
+  project = google_project.project.project_id
+  service = "servicenetworking.googleapis.com"
+  depends_on = [google_project_service.compute]
+}
+resource "time_sleep" "wait_300_seconds" {
+  create_duration = "300s"
+  depends_on = [google_project_service.servicenetworking]
+}
+resource "google_compute_network" "apigee_network" {
+  name       = "apigee-network"
+  project    = google_project.project.project_id
+  depends_on = [time_sleep.wait_300_seconds]
+}
+resource "google_compute_global_address" "apigee_range" {
+  name          = "apigee-range"
+  purpose       = "VPC_PEERING"
+  address_type  = "INTERNAL"
+  prefix_length = 16
+  network       = google_compute_network.apigee_network.id
+  project       = google_project.project.project_id
+}
+resource "google_service_networking_connection" "apigee_vpc_connection" {
+  network                 = google_compute_network.apigee_network.id
+  service                 = "servicenetworking.googleapis.com"
+  reserved_peering_ranges = [google_compute_global_address.apigee_range.name]
+  depends_on              = [google_project_service.servicenetworking]
+}
+resource "google_apigee_organization" "apigee_org" {
+  analytics_region   = "us-central1"
+  project_id         = google_project.project.project_id
+  authorized_network = google_compute_network.apigee_network.id
+  depends_on         = [
+    google_service_networking_connection.apigee_vpc_connection,
+    google_project_service.apigee,
+  ]
+}
+resource "google_apigee_instance" "apigee_instance" {
+  name               = "tf-test%{random_suffix}"
+  location           = "us-central1"
+  org_id             = google_apigee_organization.apigee_org.id
+  peering_cidr_range = "SLASH_22"
+}
+resource "google_apigee_environment" "env_dev" {
+  name   = "dev"
+  org_id = google_apigee_organization.apigee_org.id
+}
+resource "google_apigee_api_product" "apigee_api_product" {
+  org_id        = google_apigee_organization.apigee_org.id
+  name              = "tf-test%{random_suffix}"
+  display_name  = "My full API Product"
+
+  approval_type = "auto"
+
+  description   = "This is a sample API Product created with Terraform."
+
+  quota               = "10000"
+  quota_interval      = "1"
+  quota_time_unit     = "day"
+  quota_counter_scope = "PROXY"
+
+  environments = ["dev"]
+  scopes = [
+    "read:weather",
+    "write:reports"
+  ]
+
+  attributes {
+    name  = "access"
+    value = "private"
+  }
+
+  attributes {
+    name  = "custom"
+    value = "value"
+  }
+
+  operation_group {
+    operation_config_type = "proxy"
+
+    operation_configs {
+      api_source = "anoter-proxy"
+
+      operations {
+        resource = "/"
+        methods  = ["POST", "GET"]
+      }
+
+      quota {
+        limit     = "1000"
+        interval  = "5"
+        time_unit = "minute"
+      }
+
+      attributes {
+        name  = "custom"
+        value = "value"
+      }
+    }
+
+    operation_configs {
+      api_source = "hello-world"
+
+      operations {
+        resource = "/test"
+        methods  = ["POST", "GET"]
+      }
+
+      quota {
+        limit     = "10"
+        interval  = "30"
+        time_unit = "second"
+      }
+
+      attributes {
+        name  = "custom"
+        value = "value"
+      }
+    }
+  }
+
+  graphql_operation_group {
+    operation_config_type = "proxy"
+
+    operation_configs {
+      api_source = "hello-world"
+
+      quota {
+        limit     = "30"
+        interval  = "50"
+        time_unit = "second"
+      }
+
+      operations {
+        operation_types = ["QUERY"]
+        operation       = "test"
+      }
+
+      attributes {
+        name  = "custom"
+        value = "value"
+      }
+    }
+
+    operation_configs {
+      api_source = "another-proxy"
+
+      quota {
+        limit     = "50000"
+        interval  = "12"
+        time_unit = "hour"
+      }
+
+      operations {
+        operation_types = ["MUTATION"]
+        operation       = "test"
+      }
+
+      attributes {
+        name  = "custom"
+        value = "value"
+      }
+    }
+  }
+
+  grpc_operation_group {
+
+    operation_configs {
+      api_source = "another-proxy"
+      service    = "grpc another test"
+      methods    = ["method3", "method4"]
+
+      quota {
+        limit     = "1000000"
+        interval  = "1"
+        time_unit = "month"
+      }
+
+      attributes {
+        name  = "graph"
+        value = "value"
+      }
+    }
+
+    operation_configs {
+      api_source = "hello-world"
+      service    = "grpc test"
+      methods    = ["method1", "method2"]
+
+      quota {
+        limit     = "5"
+        interval  = "1"
+        time_unit = "second"
+      }
+
+      attributes {
+        name  = "graph"
+        value = "value"
+      }
+    }
+  }
+
+  depends_on = [
+    google_apigee_instance.apigee_instance,
+	google_apigee_environment.env_dev
+  ]
+}
+`, context)
+}
+
+func testAccApigeeApiProduct_apigeeApiProductFullUpdateTestExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "tf-test%{random_suffix}"
+  name            = "tf-test%{random_suffix}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
+resource "time_sleep" "wait_60_seconds" {
+  create_duration = "60s"
+  depends_on = [google_project.project]
+}
+resource "google_project_service" "apigee" {
+  project = google_project.project.project_id
+  service = "apigee.googleapis.com"
+  depends_on = [time_sleep.wait_60_seconds]
+}
+resource "google_project_service" "compute" {
+  project = google_project.project.project_id
+  service = "compute.googleapis.com"
+  depends_on = [google_project_service.apigee]
+}
+resource "google_project_service" "servicenetworking" {
+  project = google_project.project.project_id
+  service = "servicenetworking.googleapis.com"
+  depends_on = [google_project_service.compute]
+}
+resource "time_sleep" "wait_300_seconds" {
+  create_duration = "300s"
+  depends_on = [google_project_service.servicenetworking]
+}
+resource "google_compute_network" "apigee_network" {
+  name       = "apigee-network"
+  project    = google_project.project.project_id
+  depends_on = [time_sleep.wait_300_seconds]
+}
+resource "google_compute_global_address" "apigee_range" {
+  name          = "apigee-range"
+  purpose       = "VPC_PEERING"
+  address_type  = "INTERNAL"
+  prefix_length = 16
+  network       = google_compute_network.apigee_network.id
+  project       = google_project.project.project_id
+}
+resource "google_service_networking_connection" "apigee_vpc_connection" {
+  network                 = google_compute_network.apigee_network.id
+  service                 = "servicenetworking.googleapis.com"
+  reserved_peering_ranges = [google_compute_global_address.apigee_range.name]
+  depends_on              = [google_project_service.servicenetworking]
+}
+resource "google_apigee_organization" "apigee_org" {
+  analytics_region   = "us-central1"
+  project_id         = google_project.project.project_id
+  authorized_network = google_compute_network.apigee_network.id
+  depends_on         = [
+    google_service_networking_connection.apigee_vpc_connection,
+    google_project_service.apigee,
+  ]
+}
+resource "google_apigee_instance" "apigee_instance" {
+  name               = "tf-test%{random_suffix}"
+  location           = "us-central1"
+  org_id             = google_apigee_organization.apigee_org.id
+  peering_cidr_range = "SLASH_22"
+}
+resource "google_apigee_developer" "apigee_developer" {
+  email      = "tf-test%{random_suffix}@acme.com"
+  first_name = "John"
+  last_name  = "Doe"
+  user_name  = "john.doe"
+  org_id     = google_apigee_organization.apigee_org.id
+  depends_on = [
+    google_apigee_instance.apigee_instance
+  ]
+}
+resource "google_apigee_environment" "env_dev" {
+  name   = "dev"
+  org_id = google_apigee_organization.apigee_org.id
+}
+resource "google_apigee_environment" "env_hom" {
+  name   = "hom"
+  org_id = google_apigee_organization.apigee_org.id
+}
+resource "google_apigee_api_product" "apigee_api_product" {
+  org_id        = google_apigee_organization.apigee_org.id
+  name              = "tf-test%{random_suffix}"
+  display_name  = "My full API Product"
+
+  approval_type = "auto"
+
+  description   = "This is a sample API Product created with Terraform."
+
+  quota               = "5000"
+  quota_interval      = "2"
+  quota_time_unit     = "day"
+  quota_counter_scope = "PROXY"
+
+  environments = ["dev", "hom"]
+  scopes = [
+    "read:weather"
+  ]
+
+  attributes {
+    name  = "access"
+    value = "private"
+  }
+
+  attributes {
+    name  = "custom"
+    value = "value_changed"
+	}
+
+  operation_group {
+    operation_config_type = "proxy"
+
+    operation_configs {
+      api_source = "anoter-proxy"
+
+      operations {
+        resource = "/changed"
+        methods  = ["POST", "GET", "PUT"]
+      }
+
+      quota {
+        limit     = "500"
+        interval  = "6"
+        time_unit = "minute"
+      }
+
+      attributes {
+        name  = "custom"
+        value = "value_changed"
+      }
+    }
+
+    operation_configs {
+      api_source = "hello-world"
+
+      operations {
+        resource = "/test_changed"
+        methods  = ["POST"]
+      }
+
+      quota {
+        limit     = "7"
+        interval  = "20"
+        time_unit = "second"
+      }
+
+      attributes {
+        name  = "custom"
+        value = "value_changed"
+      }
+    }
+  }
+
+  graphql_operation_group {
+    operation_config_type = "proxy"
+
+    operation_configs {
+      api_source = "hello-world"
+
+      quota {
+        limit     = "20"
+        interval  = "40"
+        time_unit = "second"
+      }
+
+      operations {
+        operation_types = ["MUTATION"]
+        operation       = "test_changed"
+      }
+
+      attributes {
+        name  = "custom"
+        value = "value_changed"
+      }
+    }
+
+    operation_configs {
+      api_source = "another-proxy"
+
+      quota {
+        limit     = "5000"
+        interval  = "10"
+        time_unit = "hour"
+      }
+
+      operations {
+        operation_types = ["QUERY"]
+        operation       = "test_changed"
+      }
+
+      attributes {
+        name  = "custom"
+        value = "value_changed"
+      }
+    }
+  }
+
+  grpc_operation_group {
+
+    operation_configs {
+      api_source = "another-proxy"
+      service    = "grpc another test"
+      methods    = ["method3_changed", "method4_changed"]
+
+      quota {
+        limit     = "10000"
+        interval  = "10"
+        time_unit = "month"
+      }
+
+      attributes {
+        name  = "graph"
+        value = "value_changed"
+      }
+    }
+
+    operation_configs {
+      api_source = "hello-world"
+      service    = "grpc test"
+      methods    = ["method1_changed", "method2_changed"]
+
+      quota {
+        limit     = "50"
+        interval  = "5"
+        time_unit = "hour"
+      }
+
+      attributes {
+        name  = "graph"
+        value = "value_changed"
+      }
+    }
+  }
+
+  depends_on = [
+    google_apigee_instance.apigee_instance,
+	google_apigee_environment.env_dev,
+	google_apigee_environment.env_hom
   ]
 }
 `, context)

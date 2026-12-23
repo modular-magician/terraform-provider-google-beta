@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -731,6 +732,571 @@ resource "google_gke_backup_restore_plan" "volume_res" {
     volume_data_restore_policy_bindings {
         policy = "RESTORE_VOLUME_DATA_FROM_BACKUP"
         volume_type = "GCE_PERSISTENT_DISK"
+    }
+  }
+}
+`, context)
+}
+
+func TestAccGKEBackupRestorePlan_gkebackupRestoreplanSubstitutionRulesExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cluster":       container.BootstrapSharedGKECluster(t, "gkebackup"),
+		"name":          "tf-test-sub-rules" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"cluster":       container.BootstrapSharedGKECluster(t, "gkebackup"),
+		"name":          "tf-test-sub-rules" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"cluster":       container.BootstrapSharedGKECluster(t, "gkebackup"),
+		"name":          "tf-test-sub-rules" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"cluster":       container.BootstrapSharedGKECluster(t, "gkebackup"),
+		"name":          "tf-test-sub-rules" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"cluster":       container.BootstrapSharedGKECluster(t, "gkebackup"),
+		"name":          "tf-test-sub-rules" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_5 := map[string]interface{}{
+		"cluster":       container.BootstrapSharedGKECluster(t, "gkebackup"),
+		"name":          "tf-test-sub-rules" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckGKEBackupRestorePlanDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccGKEBackupRestorePlan_gkebackupRestoreplanSubstitutionRulesExample(context),
+			},
+			{
+				ResourceName:            "google_gke_backup_restore_plan.substitution_rules",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gke_backup_restore_plan.substitution_rules",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGKEBackupRestorePlan_gkebackupRestoreplanSubstitutionRulesUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gke_backup_restore_plan.substitution_rules", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_gke_backup_restore_plan.substitution_rules",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gke_backup_restore_plan.substitution_rules",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGKEBackupRestorePlan_gkebackupRestoreplanSubstitutionRulesUnsetGroupExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gke_backup_restore_plan.substitution_rules", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_gke_backup_restore_plan.substitution_rules",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gke_backup_restore_plan.substitution_rules",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGKEBackupRestorePlan_gkebackupRestoreplanSubstitutionRulesUnsetKindExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gke_backup_restore_plan.substitution_rules", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_gke_backup_restore_plan.substitution_rules",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gke_backup_restore_plan.substitution_rules",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGKEBackupRestorePlan_gkebackupRestoreplanSubstitutionRulesUnsetNestedExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gke_backup_restore_plan.substitution_rules", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_gke_backup_restore_plan.substitution_rules",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gke_backup_restore_plan.substitution_rules",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGKEBackupRestorePlan_gkebackupRestoreplanSubstitutionRulesUnsetExample(context_5),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gke_backup_restore_plan.substitution_rules", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_gke_backup_restore_plan.substitution_rules",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gke_backup_restore_plan.substitution_rules",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccGKEBackupRestorePlan_gkebackupRestoreplanSubstitutionRulesExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gke_backup_backup_plan" "basic" {
+  name = "%{name}"
+  cluster = "%{cluster}"
+  location = "us-east1"
+  backup_config {
+    include_volume_data = true
+    include_secrets = true
+    all_namespaces = true
+  }
+}
+
+resource "google_gke_backup_restore_plan" "substitution_rules" {
+  name = "%{name}-rp"
+  location = "us-east1"
+  backup_plan = google_gke_backup_backup_plan.basic.id
+  cluster = "%{cluster}"
+  restore_config {
+    all_namespaces = true
+    namespaced_resource_restore_mode = "FAIL_ON_CONFLICT"
+    volume_data_restore_policy = "REUSE_VOLUME_HANDLE_FROM_BACKUP"
+    cluster_resource_restore_scope {
+      no_group_kinds = true
+    }
+    substitution_rules {
+      target_namespaces = ["ns1", "ns2"]
+      target_group_kinds {
+        resource_group = "apps"
+        resource_kind = "Deployment"
+      }
+      target_json_path = ".spec.template.spec.containers[*].image"
+      original_value_pattern = "^nginx:.*$"
+      new_value = "nginx:1.25"
+    }
+  }
+}
+`, context)
+}
+
+func testAccGKEBackupRestorePlan_gkebackupRestoreplanSubstitutionRulesUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gke_backup_backup_plan" "basic" {
+  name = "%{name}"
+  cluster = "%{cluster}"
+  location = "us-east1"
+  backup_config {
+    include_volume_data = true
+    include_secrets = true
+    all_namespaces = true
+  }
+}
+
+resource "google_gke_backup_restore_plan" "substitution_rules" {
+  name = "%{name}-rp"
+  location = "us-east1"
+  backup_plan = google_gke_backup_backup_plan.basic.id
+  cluster = "%{cluster}"
+  restore_config {
+    all_namespaces = true
+    namespaced_resource_restore_mode = "FAIL_ON_CONFLICT"
+    volume_data_restore_policy = "REUSE_VOLUME_HANDLE_FROM_BACKUP"
+    cluster_resource_restore_scope {
+      no_group_kinds = true
+    }
+    substitution_rules {
+      target_namespaces = ["ns3"]
+      target_group_kinds {
+        resource_group = "batch"
+        resource_kind = "Job"
+      }
+      target_json_path = ".metadata.labels.env"
+      original_value_pattern = "dev"
+      new_value = "prod"
+    }
+  }
+}
+`, context)
+}
+
+func testAccGKEBackupRestorePlan_gkebackupRestoreplanSubstitutionRulesUnsetGroupExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gke_backup_backup_plan" "basic" {
+  name = "%{name}"
+  cluster = "%{cluster}"
+  location = "us-east1"
+  backup_config {
+    include_volume_data = true
+    include_secrets = true
+    all_namespaces = true
+  }
+}
+
+resource "google_gke_backup_restore_plan" "substitution_rules" {
+  name = "%{name}-rp"
+  location = "us-east1"
+  backup_plan = google_gke_backup_backup_plan.basic.id
+  cluster = "%{cluster}"
+  restore_config {
+    all_namespaces = true
+    namespaced_resource_restore_mode = "FAIL_ON_CONFLICT"
+    volume_data_restore_policy = "REUSE_VOLUME_HANDLE_FROM_BACKUP"
+    cluster_resource_restore_scope {
+      no_group_kinds = true
+    }
+    substitution_rules {
+      target_group_kinds {
+        resource_kind = "Job"
+      }
+      target_json_path = ".metadata.labels.env"
+    }
+  }
+}
+`, context)
+}
+
+func testAccGKEBackupRestorePlan_gkebackupRestoreplanSubstitutionRulesUnsetKindExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gke_backup_backup_plan" "basic" {
+  name = "%{name}"
+  cluster = "%{cluster}"
+  location = "us-east1"
+  backup_config {
+    include_volume_data = true
+    include_secrets = true
+    all_namespaces = true
+  }
+}
+
+resource "google_gke_backup_restore_plan" "substitution_rules" {
+  name = "%{name}-rp"
+  location = "us-east1"
+  backup_plan = google_gke_backup_backup_plan.basic.id
+  cluster = "%{cluster}"
+  restore_config {
+    all_namespaces = true
+    namespaced_resource_restore_mode = "FAIL_ON_CONFLICT"
+    volume_data_restore_policy = "REUSE_VOLUME_HANDLE_FROM_BACKUP"
+    cluster_resource_restore_scope {
+      no_group_kinds = true
+    }
+    substitution_rules {
+      target_group_kinds {
+        resource_group = "batch"
+      }
+      target_json_path = ".metadata.labels.env"
+    }
+  }
+}
+`, context)
+}
+
+func testAccGKEBackupRestorePlan_gkebackupRestoreplanSubstitutionRulesUnsetNestedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gke_backup_backup_plan" "basic" {
+  name = "%{name}"
+  cluster = "%{cluster}"
+  location = "us-east1"
+  backup_config {
+    include_volume_data = true
+    include_secrets = true
+    all_namespaces = true
+  }
+}
+
+resource "google_gke_backup_restore_plan" "substitution_rules" {
+  name = "%{name}-rp"
+  location = "us-east1"
+  backup_plan = google_gke_backup_backup_plan.basic.id
+  cluster = "%{cluster}"
+  restore_config {
+    all_namespaces = true
+    namespaced_resource_restore_mode = "FAIL_ON_CONFLICT"
+    volume_data_restore_policy = "REUSE_VOLUME_HANDLE_FROM_BACKUP"
+    cluster_resource_restore_scope {
+      no_group_kinds = true
+    }
+    substitution_rules {
+      target_json_path = ".metadata.labels.env"
+    }
+  }
+}
+`, context)
+}
+
+func testAccGKEBackupRestorePlan_gkebackupRestoreplanSubstitutionRulesUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gke_backup_backup_plan" "basic" {
+  name = "%{name}"
+  cluster = "%{cluster}"
+  location = "us-east1"
+  backup_config {
+    include_volume_data = true
+    include_secrets = true
+    all_namespaces = true
+  }
+}
+
+resource "google_gke_backup_restore_plan" "substitution_rules" {
+  name = "%{name}-rp"
+  location = "us-east1"
+  backup_plan = google_gke_backup_backup_plan.basic.id
+  cluster = "%{cluster}"
+  restore_config {
+    all_namespaces = true
+    namespaced_resource_restore_mode = "FAIL_ON_CONFLICT"
+    volume_data_restore_policy = "REUSE_VOLUME_HANDLE_FROM_BACKUP"
+    cluster_resource_restore_scope {
+      no_group_kinds = true
+    }
+  }
+}
+`, context)
+}
+
+func TestAccGKEBackupRestorePlan_gkebackupRestoreplanUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cluster":       container.BootstrapSharedGKECluster(t, "gkebackup"),
+		"name":          "tf-test-restore-plan" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"cluster":       container.BootstrapSharedGKECluster(t, "gkebackup"),
+		"name":          "tf-test-restore-plan" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckGKEBackupRestorePlanDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccGKEBackupRestorePlan_gkebackupRestoreplanUpdateFullExample(context),
+			},
+			{
+				ResourceName:            "google_gke_backup_restore_plan.restore_plan",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gke_backup_restore_plan.restore_plan",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGKEBackupRestorePlan_gkebackupRestoreplanUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gke_backup_restore_plan.restore_plan", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_gke_backup_restore_plan.restore_plan",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gke_backup_restore_plan.restore_plan",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccGKEBackupRestorePlan_gkebackupRestoreplanUpdateFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gke_backup_backup_plan" "basic" {
+  name     = "%{name}"
+  cluster  = "%{cluster}"
+  location = "us-east1"
+  backup_config {
+    include_volume_data = true
+    include_secrets     = true
+    all_namespaces      = true
+  }
+}
+
+resource "google_gke_backup_restore_plan" "restore_plan" {
+  name        = "%{name}"
+  location    = "us-east1"
+  backup_plan = google_gke_backup_backup_plan.basic.id
+  cluster     = "%{cluster}"
+  restore_config {
+    all_namespaces                   = true
+    namespaced_resource_restore_mode = "MERGE_SKIP_ON_CONFLICT"
+    volume_data_restore_policy       = "RESTORE_VOLUME_DATA_FROM_BACKUP"
+    cluster_resource_restore_scope {
+      all_group_kinds = true
+    }
+    cluster_resource_conflict_policy = "USE_EXISTING_VERSION"
+    restore_order {
+      group_kind_dependencies {
+        satisfying {
+          resource_group = "stable.example.com"
+          resource_kind  = "kindA"
+        }
+        requiring {
+          resource_group = "stable.example.com"
+          resource_kind  = "kindB"
+        }
+      }
+      group_kind_dependencies {
+        satisfying {
+          resource_group = "stable.example.com"
+          resource_kind  = "kindB"
+        }
+        requiring {
+          resource_group = "stable.example.com"
+          resource_kind  = "kindC"
+        }
+      }
+    }
+    volume_data_restore_policy_bindings {
+      policy      = "RESTORE_VOLUME_DATA_FROM_BACKUP"
+      volume_type = "GCE_PERSISTENT_DISK"
+    }
+  }
+}
+`, context)
+}
+
+func testAccGKEBackupRestorePlan_gkebackupRestoreplanUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gke_backup_backup_plan" "basic" {
+  name     = "%{name}"
+  cluster  = "%{cluster}"
+  location = "us-east1"
+  backup_config {
+    include_volume_data = true
+    include_secrets     = true
+    all_namespaces      = true
+  }
+}
+
+resource "google_gke_backup_restore_plan" "restore_plan" {
+  name        = "%{name}"
+  location    = "us-east1"
+  backup_plan = google_gke_backup_backup_plan.basic.id
+  cluster     = "%{cluster}"
+  restore_config {
+    all_namespaces                   = true
+    namespaced_resource_restore_mode = "MERGE_REPLACE_VOLUME_ON_CONFLICT"
+    volume_data_restore_policy       = "RESTORE_VOLUME_DATA_FROM_BACKUP"
+    cluster_resource_restore_scope {
+      all_group_kinds = true
+    }
+    cluster_resource_conflict_policy = "USE_EXISTING_VERSION"
+    restore_order {
+      group_kind_dependencies {
+        satisfying {
+          resource_group = "stable.example.com"
+          resource_kind  = "kindA"
+        }
+        requiring {
+          resource_group = "stable.example.com"
+          resource_kind  = "kindB"
+        }
+      }
+      group_kind_dependencies {
+        satisfying {
+          resource_group = "stable.example.com"
+          resource_kind  = "kindB"
+        }
+        requiring {
+          resource_group = "stable.example.com"
+          resource_kind  = "kindC"
+        }
+      }
+      group_kind_dependencies {
+        satisfying {
+          resource_group = "stable.example.com"
+          resource_kind  = "kindC"
+        }
+        requiring {
+          resource_group = "stable.example.com"
+          resource_kind  = "kindD"
+        }
+      }
+    }
+    volume_data_restore_policy_bindings {
+      policy      = "REUSE_VOLUME_HANDLE_FROM_BACKUP"
+      volume_type = "GCE_PERSISTENT_DISK"
     }
   }
 }

@@ -161,6 +161,37 @@ resource "google_compute_image" "example" {
   storage_locations = ["us-central1"]
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=image_full&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Image Full
+
+
+```hcl
+data "google_compute_image" "debian" {
+  family  = "debian-12"
+  project = "debian-cloud"
+}
+
+resource "google_compute_disk" "persistent" {
+  name  = "example-disk"
+  image = data.google_compute_image.debian.self_link
+  size  = 10
+  type  = "pd-ssd"
+  zone  = "us-central1-a"
+}
+
+resource "google_compute_image" "example" {
+  name          = "example-full-image"
+  source_disk   = google_compute_disk.persistent.id
+  source_type   = "RAW"
+  architecture  = "X86_64"
+  license_codes = ["2147286739765738111"]
+}
+```
 
 ## Argument Reference
 
@@ -177,6 +208,11 @@ The following arguments are supported:
   characters must be a dash, lowercase letter, or digit, except the
   last character, which cannot be a dash.
 
+
+* `architecture` -
+  (Optional)
+  The architecture of the image. Valid values are ARM64 or X86_64.
+  Possible values are: `ARM64`, `X86_64`.
 
 * `description` -
   (Optional)
@@ -230,6 +266,10 @@ The following arguments are supported:
   (Optional)
   Any applicable license URI.
 
+* `license_codes` -
+  (Optional)
+  Integer license codes indicating which licenses are attached to this image.
+
 * `raw_disk` -
   (Optional)
   The parameters of the raw disk image.
@@ -271,6 +311,12 @@ The following arguments are supported:
   * The sourceImage URL
   * The rawDisk.source URL
   * The sourceDisk URL
+
+* `source_type` -
+  (Optional)
+  The type of the image used to create this disk. The default and only valid
+  value is RAW.
+  Possible values are: `RAW`.
 
 * `shielded_instance_initial_state` -
   (Optional)
@@ -527,9 +573,44 @@ In addition to the arguments listed above, the following computed attributes are
 * `creation_timestamp` -
   Creation timestamp in RFC3339 text format.
 
+* `deprecated` -
+  The deprecation status associated with this image.
+  Structure is [documented below](#nested_deprecated).
+
+* `enable_confidential_compute` -
+  Whether this image is created from a confidential compute mode disk.
+  This field is not set by user, but from source disk.
+
 * `label_fingerprint` -
   The fingerprint used for optimistic locking of this resource. Used
   internally during updates.
+
+* `satisfies_pzi` -
+  Reserved for future use.
+
+* `satisfies_pzs` -
+  Reserved for future use.
+
+* `source_disk_id` -
+  The ID value of the disk used to create this image. This value may be used
+  to determine whether the image was taken from the current or a previous
+  instance of a given disk name.
+
+* `source_image_id` -
+  The ID value of the image used to create this image. This value may be used
+  to determine whether the image was taken from the current or a previous
+  instance of a given image name.
+
+* `source_snapshot_id` -
+  The ID value of the snapshot used to create this image. This value may be
+  used to determine whether the snapshot was taken from the current or a
+  previous instance of a given snapshot name.
+
+* `status` -
+  The status of the image. An image can be used to create other resources,
+  such as instances, only after the image has been successfully created and
+  the status is set to READY. Possible values are DELETING, FAILED, PENDING,
+  or READY.
 
 * `terraform_labels` -
   The combination of labels configured directly on the resource
@@ -539,6 +620,45 @@ In addition to the arguments listed above, the following computed attributes are
   All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.
 * `self_link` - The URI of the created resource.
 
+
+<a name="nested_deprecated"></a>The `deprecated` block contains:
+
+* `deleted` -
+  (Output)
+  An optional RFC3339 timestamp on or after which the state of this
+  resource is intended to change to DELETED. This is only
+  informational and the status will not change unless the client
+  explicitly changes it.
+
+* `deprecated` -
+  (Output)
+  An optional RFC3339 timestamp on or after which the state of this
+  resource is intended to change to DEPRECATED. This is only
+  informational and the status will not change unless the client
+  explicitly changes it.
+
+* `obsolete` -
+  (Output)
+  An optional RFC3339 timestamp on or after which the state of this
+  resource is intended to change to OBSOLETE. This is only
+  informational and the status will not change unless the client
+  explicitly changes it.
+
+* `replacement` -
+  (Output)
+  The URL of the suggested replacement for a deprecated resource.
+  The suggested replacement resource must be the same kind of resource
+  as the deprecated resource.
+
+* `state` -
+  (Output)
+  The deprecation state of this resource. This can be ACTIVE,
+  DEPRECATED, OBSOLETE, or DELETED. Operations which communicate the
+  end of life date for an image, can use ACTIVE. Operations which
+  create a new resource using a DEPRECATED resource will return
+  successfully, but with a warning indicating the deprecated resource
+  and recommending its replacement. Operations which use OBSOLETE or
+  DELETED resources will be rejected and result in an error.
 
 ## Timeouts
 

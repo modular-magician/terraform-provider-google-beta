@@ -28,27 +28,6 @@ import (
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/sourcerepo"
 )
 
-func TestAccSourceRepoRepository_basic(t *testing.T) {
-	t.Parallel()
-
-	repositoryName := fmt.Sprintf("source-repo-repository-test-%s", acctest.RandString(t, 10))
-	acctest.VcrTest(t, resource.TestCase{
-		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
-		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
-		CheckDestroy:             testAccCheckSourceRepoRepositoryDestroyProducer(t),
-		Steps: []resource.TestStep{
-			{
-				Config: testAccSourceRepoRepository_basic(repositoryName),
-			},
-			{
-				ResourceName:      "google_sourcerepo_repository.acceptance",
-				ImportState:       true,
-				ImportStateVerify: true,
-			},
-		},
-	})
-}
-
 func TestAccSourceRepoRepository_update(t *testing.T) {
 	t.Parallel()
 
