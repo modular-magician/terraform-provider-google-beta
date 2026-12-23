@@ -146,6 +146,14 @@ The following arguments are supported:
   APIs that the deployment needs.
   Structure is [documented below](#nested_roles_apis_config).
 
+* `params_update_strategy` -
+  (Optional)
+  Specifies how application parameters are updated when `source` changes.
+  If unset, existing parameter values are retained. Set to `REPLACE` to
+  replace existing parameter values with those from the new template
+  revision. This field is not returned by the API, so its value is not
+  imported.
+
 * `iac_engine_config` -
   (Optional)
   Configuration of the Infrastructure as Code (IaC) engine, such as
@@ -168,7 +176,17 @@ The following arguments are supported:
 
 * `application_template_revision` -
   (Optional)
-  Application template revision URI.
+  Application template revision URI in the format
+  `projects/{project}/locations/{location}/spaces/{space}/applicationTemplates/{application_template}/revisions/{revision}`.
+  Only one of `application_template_revision` or
+  `shared_template_revision_uri` can be set.
+
+* `shared_template_revision_uri` -
+  (Optional)
+  Shared template revision URI in the format
+  `projects/{project}/locations/{location}/spaces/{space}/sharedTemplates/{shared_template}/revisions/{revision}`.
+  Only one of `application_template_revision` or
+  `shared_template_revision_uri` can be set.
 
 <a name="nested_scope"></a>The `scope` block supports:
 
@@ -202,6 +220,14 @@ The following arguments are supported:
   (Output)
   The deployment state of the component.
 
+* `application_info` -
+  (Optional)
+  The App Hub application associated with the component. Used for
+  components in `COMPOSITE` application templates. When unset, the API
+  populates this from the composite template or preserves an existing
+  component's `application_info` on update.
+  Structure is [documented below](#nested_component_parameters_application_info).
+
 
 <a name="nested_component_parameters_parameters"></a>The `parameters` block supports:
 
@@ -213,6 +239,160 @@ The following arguments are supported:
   (Optional)
   The value of the parameter, as a JSON-encoded string. Use
   `jsonencode()` to set it.
+
+<a name="nested_component_parameters_application_info"></a>The `application_info` block supports:
+
+* `apphub_application_id` -
+  (Required)
+  The application ID of the App Hub application. The ID must be
+  1-63 characters long and should match the regular expression
+  `^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$`. Cannot be changed for an
+  existing component after creation.
+
+* `display_name` -
+  (Optional)
+  Display name for the App Hub application. Must be fewer than 64
+  characters.
+
+* `scope` -
+  (Optional)
+  Scope of the App Hub application. Cannot be changed for an
+  existing component after creation.
+  Structure is [documented below](#nested_component_parameters_application_info_scope).
+
+* `attributes` -
+  (Optional)
+  Attributes of the App Hub application.
+  Structure is [documented below](#nested_component_parameters_application_info_attributes).
+
+* `deployment_region` -
+  (Optional)
+  Deployment region for the component. If the scope is `REGIONAL`,
+  the App Hub application is created in this region, such as
+  `us-central1`. Cannot be changed for an existing component after
+  creation.
+
+
+<a name="nested_component_parameters_application_info_scope"></a>The `scope` block supports:
+
+* `type` -
+  (Required)
+  Scope type. Possible values include `REGIONAL`, `GLOBAL`,
+  and `MULTI_REGIONAL`. See the [REST API documentation](https://cloud.google.com/application-design-center/docs/reference/rest/Shared.Types/Scope)
+  for all possible values.
+
+<a name="nested_component_parameters_application_info_attributes"></a>The `attributes` block supports:
+
+* `criticality` -
+  (Optional)
+  Criticality of the application.
+  Structure is [documented below](#nested_component_parameters_application_info_attributes_criticality).
+
+* `environment` -
+  (Optional)
+  Environment of the application.
+  Structure is [documented below](#nested_component_parameters_application_info_attributes_environment).
+
+* `developer_owners` -
+  (Optional)
+  Developer team that owns development and coding.
+  Structure is [documented below](#nested_component_parameters_application_info_attributes_developer_owners).
+
+* `operator_owners` -
+  (Optional)
+  Operator team that ensures runtime and operations.
+  Structure is [documented below](#nested_component_parameters_application_info_attributes_operator_owners).
+
+* `business_owners` -
+  (Optional)
+  Business team that ensures user needs are met and value is
+  delivered.
+  Structure is [documented below](#nested_component_parameters_application_info_attributes_business_owners).
+
+
+<a name="nested_component_parameters_application_info_attributes_criticality"></a>The `criticality` block supports:
+
+* `type` -
+  (Required)
+  Criticality type. Possible values include
+  `MISSION_CRITICAL`, `HIGH`, `MEDIUM`, and `LOW`. See the
+  [REST API documentation](https://cloud.google.com/application-design-center/docs/reference/rest/Shared.Types/Attributes)
+  for all possible values.
+
+<a name="nested_component_parameters_application_info_attributes_environment"></a>The `environment` block supports:
+
+* `type` -
+  (Required)
+  Environment type. Possible values include `PRODUCTION`,
+  `STAGING`, `TEST`, and `DEVELOPMENT`. See the
+  [REST API documentation](https://cloud.google.com/application-design-center/docs/reference/rest/Shared.Types/Attributes)
+  for all possible values.
+
+<a name="nested_component_parameters_application_info_attributes_developer_owners"></a>The `developer_owners` block supports:
+
+* `display_name` -
+  (Optional)
+  Contact's name.
+
+* `email` -
+  (Required)
+  Email address of the contact.
+
+* `channel` -
+  (Optional)
+  Communication channel of the contacts.
+  Structure is [documented below](#nested_component_parameters_application_info_attributes_developer_owners_channel).
+
+
+<a name="nested_component_parameters_application_info_attributes_developer_owners_channel"></a>The `channel` block supports:
+
+* `uri` -
+  (Required)
+  URI of the channel.
+
+<a name="nested_component_parameters_application_info_attributes_operator_owners"></a>The `operator_owners` block supports:
+
+* `display_name` -
+  (Optional)
+  Contact's name.
+
+* `email` -
+  (Required)
+  Email address of the contact.
+
+* `channel` -
+  (Optional)
+  Communication channel of the contacts.
+  Structure is [documented below](#nested_component_parameters_application_info_attributes_operator_owners_channel).
+
+
+<a name="nested_component_parameters_application_info_attributes_operator_owners_channel"></a>The `channel` block supports:
+
+* `uri` -
+  (Required)
+  URI of the channel.
+
+<a name="nested_component_parameters_application_info_attributes_business_owners"></a>The `business_owners` block supports:
+
+* `display_name` -
+  (Optional)
+  Contact's name.
+
+* `email` -
+  (Required)
+  Email address of the contact.
+
+* `channel` -
+  (Optional)
+  Communication channel of the contacts.
+  Structure is [documented below](#nested_component_parameters_application_info_attributes_business_owners_channel).
+
+
+<a name="nested_component_parameters_application_info_attributes_business_owners_channel"></a>The `channel` block supports:
+
+* `uri` -
+  (Required)
+  URI of the channel.
 
 <a name="nested_attributes"></a>The `attributes` block supports:
 

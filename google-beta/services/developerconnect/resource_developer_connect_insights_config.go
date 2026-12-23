@@ -297,7 +297,7 @@ message types for APIs to use.`,
 									"detail_message": {
 										Type:        schema.TypeString,
 										Computed:    true,
-										Description: `A message with details about the error.`,
+										Description: `A JSON-encoded message with details about the error.`,
 									},
 								},
 							},
@@ -381,6 +381,48 @@ Format:
 										Description: `The name of the GKE deployment.
 Format:
 'projects/{project}/locations/{location}/clusters/{cluster}/namespaces/{namespace}/deployments/{deployment}'.`,
+									},
+								},
+							},
+						},
+						"app_hub_service": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `AppHubService represents the App Hub Service.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"apphub_service": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `The name of the App Hub Service.
+Format:
+'projects/{project}/locations/{location}/applications/{application}/services/{service}'.`,
+									},
+									"criticality": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `The criticality of the App Hub Service.`,
+									},
+									"environment": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `The environment of the App Hub Service.`,
+									},
+								},
+							},
+						},
+						"google_cloud_run": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `GoogleCloudRun represents the Cloud Run runtime.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"service_uri": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `The name of the Cloud Run service.
+Format:
+'projects/{project}/locations/{location}/services/{service}'.`,
 									},
 								},
 							},
@@ -1036,23 +1078,37 @@ func flattenDeveloperConnectInsightsConfigErrorsDetails(v interface{}, d *schema
 	if v == nil {
 		return v
 	}
-	l := v.([]interface{})
+	l, ok := v.([]interface{})
+	if !ok {
+		return nil
+	}
 	transformed := make([]interface{}, 0, len(l))
-	for i, raw := range l {
-		_ = i
-		original := raw.(map[string]interface{})
-		if len(original) < 1 {
+	for _, raw := range l {
+		original, ok := raw.(map[string]interface{})
+		if !ok || len(original) < 1 {
 			// Do not include empty json objects coming back from the api
 			continue
 		}
+		var detailMessage string
+		// Preserve legacy single-key detail_message inputs; marshal structured google.protobuf.Any objects as JSON.
+		if msg, ok := original["detail_message"].(string); ok && len(original) == 1 {
+			detailMessage = msg
+		} else {
+			b, err := json.Marshal(original)
+			if err != nil {
+				log.Printf("[ERROR] failed to marshal error details to JSON: %v", err)
+				continue
+			}
+			detailMessage = string(b)
+		}
 		transformed = append(transformed, map[string]interface{}{
-			"detail_message": flattenDeveloperConnectInsightsConfigErrorsDetailsDetailMessage(original["detail_message"], d, config),
+			"detail_message": detailMessage,
 		})
 	}
+	if len(transformed) == 0 {
+		return nil
+	}
 	return transformed
-}
-func flattenDeveloperConnectInsightsConfigErrorsDetailsDetailMessage(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return v
 }
 
 func flattenDeveloperConnectInsightsConfigCreateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1077,6 +1133,8 @@ func flattenDeveloperConnectInsightsConfigRuntimeConfigs(v interface{}, d *schem
 			"state":            flattenDeveloperConnectInsightsConfigRuntimeConfigsState(original["state"], d, config),
 			"gke_workload":     flattenDeveloperConnectInsightsConfigRuntimeConfigsGkeWorkload(original["gkeWorkload"], d, config),
 			"app_hub_workload": flattenDeveloperConnectInsightsConfigRuntimeConfigsAppHubWorkload(original["appHubWorkload"], d, config),
+			"app_hub_service":  flattenDeveloperConnectInsightsConfigRuntimeConfigsAppHubService(original["appHubService"], d, config),
+			"google_cloud_run": flattenDeveloperConnectInsightsConfigRuntimeConfigsGoogleCloudRun(original["googleCloudRun"], d, config),
 		})
 	}
 	return transformed
@@ -1138,6 +1196,52 @@ func flattenDeveloperConnectInsightsConfigRuntimeConfigsAppHubWorkloadEnvironmen
 }
 
 func flattenDeveloperConnectInsightsConfigRuntimeConfigsAppHubWorkloadWorkload(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDeveloperConnectInsightsConfigRuntimeConfigsAppHubService(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["apphub_service"] =
+		flattenDeveloperConnectInsightsConfigRuntimeConfigsAppHubServiceApphubService(original["apphubService"], d, config)
+	transformed["criticality"] =
+		flattenDeveloperConnectInsightsConfigRuntimeConfigsAppHubServiceCriticality(original["criticality"], d, config)
+	transformed["environment"] =
+		flattenDeveloperConnectInsightsConfigRuntimeConfigsAppHubServiceEnvironment(original["environment"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDeveloperConnectInsightsConfigRuntimeConfigsAppHubServiceApphubService(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDeveloperConnectInsightsConfigRuntimeConfigsAppHubServiceCriticality(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDeveloperConnectInsightsConfigRuntimeConfigsAppHubServiceEnvironment(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDeveloperConnectInsightsConfigRuntimeConfigsGoogleCloudRun(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["service_uri"] =
+		flattenDeveloperConnectInsightsConfigRuntimeConfigsGoogleCloudRunServiceUri(original["serviceUri"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDeveloperConnectInsightsConfigRuntimeConfigsGoogleCloudRunServiceUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 

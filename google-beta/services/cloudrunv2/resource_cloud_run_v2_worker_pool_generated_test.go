@@ -39,6 +39,7 @@ import (
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/secretmanager"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/sql"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/storage"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/vpcaccess"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -1078,6 +1079,714 @@ resource "google_cloud_run_v2_worker_pool" "default" {
         medium = "MEMORY"
         size_limit = "256Mi"
       }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccCloudRunV2WorkerPool_cloudrunv2WorkerPoolCpuScalingExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cloud_run_worker_pool_name": "tf-test-cloudrun-worker-pool" + randomSuffix,
+		"cpu_utilization":            "0.75",
+		"random_suffix":              randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"cloud_run_worker_pool_name": "tf-test-cloudrun-worker-pool" + randomSuffix,
+		"cpu_utilization":            "0.6",
+		"random_suffix":              randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"cloud_run_worker_pool_name": "tf-test-cloudrun-worker-pool" + randomSuffix,
+		"cpu_utilization":            nil,
+		"random_suffix":              randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"cloud_run_worker_pool_name": "tf-test-cloudrun-worker-pool" + randomSuffix,
+		"random_suffix":              randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckCloudRunV2WorkerPoolDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCloudRunV2WorkerPool_cloudrunv2WorkerPoolCpuScalingExample(context),
+			},
+			{
+				ResourceName:            "google_cloud_run_v2_worker_pool.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "deletion_protection", "labels", "location", "name", "scaling.0.scaling_mode", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_cloud_run_v2_worker_pool.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudRunV2WorkerPool_cloudrunv2WorkerPoolCpuScalingExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_run_v2_worker_pool.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloud_run_v2_worker_pool.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "deletion_protection", "labels", "location", "name", "scaling.0.scaling_mode", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_cloud_run_v2_worker_pool.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudRunV2WorkerPool_cloudrunv2WorkerPoolCpuScalingExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_run_v2_worker_pool.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloud_run_v2_worker_pool.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "deletion_protection", "labels", "location", "name", "scaling.0.scaling_mode", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_cloud_run_v2_worker_pool.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudRunV2WorkerPool_cloudrunv2WorkerPoolCpuScalingUnsetExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_run_v2_worker_pool.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloud_run_v2_worker_pool.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "deletion_protection", "labels", "location", "name", "scaling.0.scaling_mode", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_cloud_run_v2_worker_pool.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCloudRunV2WorkerPool_cloudrunv2WorkerPoolCpuScalingExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloud_run_v2_worker_pool" "default" {
+  provider            = google-beta
+  name                = "%{cloud_run_worker_pool_name}"
+  location            = "us-central1"
+  deletion_protection = false
+  launch_stage        = "BETA"
+
+  scaling {
+    scaling_mode       = "AUTOMATIC"
+    min_instance_count = 1
+    max_instance_count = 3
+    cpu_scaling {
+      cpu_utilization = %{cpu_utilization}
+    }
+  }
+
+  template {
+    containers {
+      image = "us-docker.pkg.dev/cloudrun/container/worker-pool"
+    }
+  }
+}
+`, context)
+}
+
+func testAccCloudRunV2WorkerPool_cloudrunv2WorkerPoolCpuScalingUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloud_run_v2_worker_pool" "default" {
+  provider            = google-beta
+  name                = "%{cloud_run_worker_pool_name}"
+  location            = "us-central1"
+  deletion_protection = false
+  launch_stage        = "BETA"
+
+  scaling {
+    scaling_mode       = "AUTOMATIC"
+    min_instance_count = 1
+    max_instance_count = 3
+  }
+
+  template {
+    containers {
+      image = "us-docker.pkg.dev/cloudrun/container/worker-pool"
+    }
+  }
+}
+`, context)
+}
+
+func TestAccCloudRunV2WorkerPool_cloudrunv2WorkerPoolFullUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"account_id":                 "tf-test-my-account" + randomSuffix,
+		"cloud_run_worker_pool_name": "tf-test-cloudrun-worker-pool" + randomSuffix,
+		"random_suffix":              randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"account_id":                 "tf-test-my-account" + randomSuffix,
+		"cloud_run_worker_pool_name": "tf-test-cloudrun-worker-pool" + randomSuffix,
+		"random_suffix":              randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCloudRunV2WorkerPoolDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCloudRunV2WorkerPool_cloudrunv2WorkerPoolFullExample(context),
+			},
+			{
+				ResourceName:            "google_cloud_run_v2_worker_pool.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "name", "scaling.0.scaling_mode", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_cloud_run_v2_worker_pool.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudRunV2WorkerPool_cloudrunv2WorkerPoolFullUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_run_v2_worker_pool.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloud_run_v2_worker_pool.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "deletion_protection", "labels", "launch_stage", "location", "name", "scaling.0.scaling_mode", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_cloud_run_v2_worker_pool.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCloudRunV2WorkerPool_cloudrunv2WorkerPoolFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloud_run_v2_worker_pool" "default" {
+  name     = "%{cloud_run_worker_pool_name}"
+  description = "description creating"
+  location = "us-central1"
+  launch_stage = "BETA"
+  annotations = {
+    generated-by = "magic-modules"
+  }
+
+  labels = {
+    label-1 = "value-1"
+  }
+  client = "client-1"
+  client_version = "client-version-1"
+  template {
+    labels = {
+      label-1 = "value-1"
+    }
+    service_account = google_service_account.service_account.email
+    annotations = {
+      generated-by = "magic-modules"
+    }
+    client = "template-client"
+    client_version = "template-client-version"
+    containers {
+      name = "container-1"
+      image = "us-docker.pkg.dev/cloudrun/container/worker-pool"
+      sandbox_launcher = true
+      env {
+        name = "SOURCE"
+        value = "remote"
+      }
+      env {
+        name = "TARGET"
+        value = "home"
+      }
+      resources {
+        limits = {
+          cpu = "4"
+          memory = "2Gi"
+        }
+      }
+    }
+  }
+}
+
+resource "google_service_account" "service_account" {
+  account_id   = "%{account_id}"
+  display_name = "Test Service Account"
+}
+`, context)
+}
+
+func testAccCloudRunV2WorkerPool_cloudrunv2WorkerPoolFullUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloud_run_v2_worker_pool" "default" {
+  name     = "%{cloud_run_worker_pool_name}"
+  description = "description updating"
+  location = "us-central1"
+  deletion_protection = false
+
+  annotations = {
+    generated-by = "magic-modules-files"
+  }
+
+  binary_authorization {
+    use_default = true
+    breakglass_justification = "Some justification"
+  }
+  labels = {
+    label-1 = "value-update"
+  }
+  client = "client-update"
+  client_version = "client-version-update"
+
+  template {
+    revision = "%{cloud_run_worker_pool_name}-001"
+    labels = {
+      label-1 = "value-update"
+    }
+    service_account = google_service_account.service_account.email
+    annotations = {
+      generated-by = "magic-modules"
+    }
+    client = "tempplate-client-update"
+    client_version = "template-client-version-update"
+    containers {
+      name = "container-update"
+      image = "us-docker.pkg.dev/cloudrun/container/worker-pool"
+      sandbox_launcher = false
+      args    = ["arg1", "arg2"]
+      command = ["/bin/sh", "-c"]
+      env {
+        name = "SOURCE_UPDATE"
+        value = "remote-update"
+      }
+      env {
+        name = "TARGET_UPDATE"
+        value = "home-update"
+      }
+      resources {
+        limits = {
+          cpu = "2"
+          memory = "8Gi"
+        }
+      }
+      startup_probe {
+        initial_delay_seconds = 0
+        timeout_seconds       = 1
+        period_seconds        = 3
+        failure_threshold     = 3
+
+        http_get {
+          path = "/"
+          port = 8080
+          http_headers {
+            name = "TEST-HEADER-1"
+            value = "test-value-1"
+          }
+          http_headers {
+            name = "TEST-HEADER-2"
+            value = "test-value-2"
+          }
+        }
+      }
+      working_dir = "/home"
+    }
+  }
+  instance_splits {
+    type = "INSTANCE_SPLIT_ALLOCATION_TYPE_REVISION"
+    revision = "%{cloud_run_worker_pool_name}-001"
+  }
+}
+
+resource "google_service_account" "service_account" {
+  account_id   = "%{account_id}"
+  display_name = "Test Service Account"
+}
+`, context)
+}
+
+func TestAccCloudRunV2WorkerPool_cloudrunv2WorkerPoolWithDirectVpcUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project":                    envvar.GetTestProjectFromEnv(),
+		"cloud_run_worker_pool_name": "tf-test-cloudrun-worker-pool" + randomSuffix,
+		"random_suffix":              randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project":                    envvar.GetTestProjectFromEnv(),
+		"cloud_run_worker_pool_name": "tf-test-cloudrun-worker-pool" + randomSuffix,
+		"random_suffix":              randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCloudRunV2WorkerPoolDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCloudRunV2WorkerPool_cloudrunv2WorkerPoolWithDirectVpcExample(context),
+			},
+			{
+				ResourceName:            "google_cloud_run_v2_worker_pool.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "deletion_protection", "labels", "location", "name", "scaling.0.scaling_mode", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_cloud_run_v2_worker_pool.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudRunV2WorkerPool_cloudrunv2WorkerPoolWithDirectVpcAndNamedBinAuthPolicyUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_run_v2_worker_pool.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloud_run_v2_worker_pool.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "deletion_protection", "labels", "location", "name", "scaling.0.scaling_mode", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_cloud_run_v2_worker_pool.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCloudRunV2WorkerPool_cloudrunv2WorkerPoolWithDirectVpcExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloud_run_v2_worker_pool" "default" {
+  name     = "%{cloud_run_worker_pool_name}"
+  location = "us-central1"
+  deletion_protection = false
+
+  template {
+    containers {
+      image = "us-docker.pkg.dev/cloudrun/container/worker-pool"
+    }
+    vpc_access {
+      egress = "ALL_TRAFFIC"
+      network_interfaces {
+        network = "default"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccCloudRunV2WorkerPool_cloudrunv2WorkerPoolWithDirectVpcAndNamedBinAuthPolicyUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloud_run_v2_worker_pool" "default" {
+  name     = "%{cloud_run_worker_pool_name}"
+  location = "us-central1"
+  deletion_protection = false
+
+  binary_authorization {
+    policy = "projects/%{project}/platforms/cloudRun/policies/my-policy"
+    breakglass_justification = "Some justification"
+  }
+  template {
+    containers {
+      image = "us-docker.pkg.dev/cloudrun/container/worker-pool"
+    }
+    vpc_access {
+      network_interfaces {
+        subnetwork = "default"
+        tags = ["foo", "bar"]
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccCloudRunV2WorkerPool_cloudrunv2WorkerPoolWithManualScalingExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cloud_run_worker_pool_name": "tf-test-cloudrun-worker-pool" + randomSuffix,
+		"manual_instance_count":      5,
+		"random_suffix":              randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"cloud_run_worker_pool_name": "tf-test-cloudrun-worker-pool" + randomSuffix,
+		"manual_instance_count":      2,
+		"random_suffix":              randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCloudRunV2WorkerPoolDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCloudRunV2WorkerPool_cloudrunv2WorkerPoolWithManualScalingExample(context),
+			},
+			{
+				ResourceName:            "google_cloud_run_v2_worker_pool.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "deletion_protection", "labels", "launch_stage", "location", "name", "scaling.0.scaling_mode", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_cloud_run_v2_worker_pool.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudRunV2WorkerPool_cloudrunv2WorkerPoolWithManualScalingExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_run_v2_worker_pool.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloud_run_v2_worker_pool.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "deletion_protection", "labels", "launch_stage", "location", "name", "scaling.0.scaling_mode", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_cloud_run_v2_worker_pool.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCloudRunV2WorkerPool_cloudrunv2WorkerPoolWithManualScalingExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloud_run_v2_worker_pool" "default" {
+  name     = "%{cloud_run_worker_pool_name}"
+  description = "description creating"
+  location = "us-central1"
+  deletion_protection = false
+  annotations = {
+    generated-by = "magic-modules"
+  }
+  scaling {
+    manual_instance_count = %{manual_instance_count}
+  }
+
+  labels = {
+    label-1 = "value-1"
+  }
+  client = "client-1"
+  client_version = "client-version-1"
+  template {
+    containers {
+      name = "container-1"
+      image = "us-docker.pkg.dev/cloudrun/container/worker-pool"
+    }
+  }
+}
+`, context)
+}
+
+func TestAccCloudRunV2WorkerPool_cloudrunv2WorkerPoolWithManualInstanceCountZeroExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cloud_run_worker_pool_name": "tf-test-cloudrun-worker-pool" + randomSuffix,
+		"random_suffix":              randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCloudRunV2WorkerPoolDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCloudRunV2WorkerPool_cloudrunv2WorkerPoolWithManualInstanceCountZeroExample(context),
+			},
+			{
+				ResourceName:            "google_cloud_run_v2_worker_pool.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "deletion_protection", "labels", "launch_stage", "location", "name", "scaling.0.scaling_mode", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_cloud_run_v2_worker_pool.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCloudRunV2WorkerPool_cloudrunv2WorkerPoolWithManualInstanceCountZeroExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloud_run_v2_worker_pool" "default" {
+  name     = "%{cloud_run_worker_pool_name}"
+  description = "description creating"
+  location = "us-central1"
+  deletion_protection = false
+  annotations = {
+    generated-by = "magic-modules"
+  }
+  scaling {
+    manual_instance_count = 0
+  }
+
+  labels = {
+    label-1 = "value-1"
+  }
+  client = "client-1"
+  client_version = "client-version-1"
+  template {
+    containers {
+      name = "container-1"
+      image = "us-docker.pkg.dev/cloudrun/container/worker-pool"
+    }
+  }
+}
+`, context)
+}
+
+func TestAccCloudRunV2WorkerPool_cloudrunv2WorkerPoolVpcAccessBasicExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cloud_run_worker_pool_name": "tf-test-crwp-" + randomSuffix,
+		"connector_name":             "tf-test-crwp-c-" + randomSuffix,
+		"network_name":               "tf-test-crwp-vpc-" + randomSuffix,
+		"subnetwork_name":            "tf-test-crwp-subnet-" + randomSuffix,
+		"random_suffix":              randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCloudRunV2WorkerPoolDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCloudRunV2WorkerPool_cloudrunv2WorkerPoolVpcAccessBasicExample(context),
+			},
+			{
+				ResourceName:            "google_cloud_run_v2_worker_pool.primary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "deletion_protection", "labels", "location", "name", "scaling.0.scaling_mode", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_cloud_run_v2_worker_pool.primary",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCloudRunV2WorkerPool_cloudrunv2WorkerPoolVpcAccessBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "primary" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "primary" {
+  name          = "%{subnetwork_name}"
+  ip_cidr_range = "10.0.0.0/16"
+  region        = "us-central1"
+  network       = google_compute_network.primary.id
+}
+
+resource "google_vpc_access_connector" "primary" {
+  name          = "%{connector_name}"
+  region        = "us-central1"
+  network       = google_compute_network.primary.name
+  ip_cidr_range = "10.8.0.0/28"
+
+  # The API currently requires explicit capacity settings
+  min_instances = 2
+  max_instances = 3
+}
+
+resource "google_cloud_run_v2_worker_pool" "primary" {
+  name                = "%{cloud_run_worker_pool_name}"
+  location            = "us-central1"
+  deletion_protection = false
+
+  template {
+    containers {
+      image = "gcr.io/cloudrun/hello"
+    }
+    vpc_access {
+      connector = google_vpc_access_connector.primary.id
     }
   }
 }

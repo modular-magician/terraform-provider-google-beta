@@ -221,6 +221,11 @@ The following arguments are supported:
   EUC configuration of the NotebookRuntimeTemplate.
   Structure is [documented below](#nested_euc_config).
 
+* `notebook_runtime_type` -
+  (Optional)
+  The type of the notebook runtime template.
+  Possible values are: `USER_DEFINED`, `ONE_CLICK`.
+
 * `shielded_vm_config` -
   (Optional)
   Runtime Shielded VM spec.
@@ -229,6 +234,11 @@ The following arguments are supported:
 * `network_tags` -
   (Optional)
   Applies the given Compute Engine tags to the runtime.
+
+* `reservation_affinity` -
+  (Optional)
+  Reservation Affinity of the notebook runtime template.
+  Structure is [documented below](#nested_reservation_affinity).
 
 * `encryption_spec` -
   (Optional)
@@ -265,6 +275,18 @@ The following arguments are supported:
   (Optional)
   The number of accelerators used by the runtime.
 
+* `gpu_partition_size` -
+  (Optional)
+  The Nvidia GPU partition size. When specified, the requested accelerators will be partitioned into smaller GPU partitions.
+  For example, if the request is for 8 units of NVIDIA A100 GPUs, and gpu_partition_size="1g.10gb", the service will create 8 * 7 = 56 partitioned MIG instances.
+  The partition size must be a value supported by the requested accelerator.
+  Refer to [Nvidia GPU Partitioning](https://cloud.google.com/kubernetes-engine/docs/how-to/gpus-multi#multi-instance_gpu_partitions) for the available partition sizes.
+  If set, the accelerator_count should be set to 1.
+
+* `tpu_topology` -
+  (Optional)
+  The topology of the TPUs. Corresponds to the TPU topologies available from GKE. (Example: tpu_topology: "2x2x1").
+
 <a name="nested_data_persistent_disk_spec"></a>The `data_persistent_disk_spec` block supports:
 
 * `disk_type` -
@@ -295,17 +317,44 @@ The following arguments are supported:
   (Optional)
   The duration after which the runtime is automatically shut down. An input of 0s disables the idle shutdown feature, and a valid range is [10m, 24h].
 
+* `idle_shutdown_disabled` -
+  (Optional)
+  Whether Idle Shutdown is disabled in this NotebookRuntimeTemplate.
+
 <a name="nested_euc_config"></a>The `euc_config` block supports:
 
 * `euc_disabled` -
   (Optional)
   Disable end user credential access for the runtime.
 
+* `bypass_actas_check` -
+  (Output)
+  Whether ActAs check is bypassed for service account attached to the VM.
+
 <a name="nested_shielded_vm_config"></a>The `shielded_vm_config` block supports:
 
 * `enable_secure_boot` -
   (Optional)
   Enables secure boot for the runtime.
+
+<a name="nested_reservation_affinity"></a>The `reservation_affinity` block supports:
+
+* `consume_reservation_type` -
+  (Required)
+  Specifies the type of reservation from which this instance can consume resources:
+  RESERVATION_NONE, RESERVATION_ANY, or RESERVATION_SPECIFIC.
+  Possible values are: `RESERVATION_NONE`, `RESERVATION_ANY`, `RESERVATION_SPECIFIC`.
+
+* `key` -
+  (Optional)
+  Corresponds to the label key of a reservation resource. To target a
+  RESERVATION_SPECIFIC by name, use compute.googleapis.com/reservation-name
+  as the key and specify the name of your reservation as its value.
+
+* `values` -
+  (Optional)
+  Corresponds to the label values of a reservation resource. This must be the
+  full path name of Reservation.
 
 <a name="nested_encryption_spec"></a>The `encryption_spec` block supports:
 
@@ -362,11 +411,21 @@ The following arguments are supported:
   (Optional)
   The release name of the NotebookRuntime Colab image, e.g. "py310". If not specified, detault to the latest release.
 
+* `description` -
+  (Output)
+  A human-readable description of the specified colab image release, populated by the system. Example: "Python 3.10", "Latest - current Python 3.11".
+
 ## Attributes Reference
 
 In addition to the arguments listed above, the following computed attributes are exported:
 
 * `id` - an identifier for the resource with format `projects/{{project}}/locations/{{location}}/notebookRuntimeTemplates/{{name}}`
+
+* `create_time` -
+  Timestamp when this NotebookRuntimeTemplate was created.
+
+* `update_time` -
+  Timestamp when this NotebookRuntimeTemplate was most recently updated.
 
 * `terraform_labels` -
   The combination of labels configured directly on the resource

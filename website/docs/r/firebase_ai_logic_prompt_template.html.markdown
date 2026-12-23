@@ -48,7 +48,7 @@ resource "google_firebase_ai_logic_prompt_template" "file" {
   provider = google-beta
   location = "global"
   template_id = "file-template"
-  template_string = file("test-fixtures/hello_world.prompt")
+  template_string = file("/path/to/hello_world.prompt")
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
@@ -66,7 +66,7 @@ resource "google_firebase_ai_logic_prompt_template" "global_only" {
   location = "global"
   template_id = "global-only-template"
   regional_propagation_disabled = true
-  template_string = file("test-fixtures/hello_world.prompt")
+  template_string = file("/path/to/hello_world.prompt")
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
