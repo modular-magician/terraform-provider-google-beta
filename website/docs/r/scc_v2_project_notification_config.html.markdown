@@ -132,6 +132,16 @@ In addition to the arguments listed above, the following computed attributes are
   The service account that needs "pubsub.topics.publish" permission to
   publish to the Pub/Sub topic.
 
+* `update_time` -
+  The timestamp of when the notification config was last updated.
+  A timestamp in RFC3339 UTC "Zulu" format, with nanosecond resolution and up to nine fractional digits.
+  Examples: "2014-10-02T15:01:23Z" and "2014-10-02T15:01:23.045123456Z".
+
+* `crypto_key_name` -
+  The resource name of the Cloud KMS `CryptoKey` used to protect this
+  configuration's data, if configured during Security Command Center
+  activation.
+
 
 ## Timeouts
 
