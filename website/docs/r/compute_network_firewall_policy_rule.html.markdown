@@ -83,7 +83,7 @@ resource "google_compute_network" "basic_network" {
 
 resource "google_tags_tag_key" "basic_key" {
   description = "For keyname resources."
-  parent      = "organizations/123456789"
+  parent      = "projects/my-project-name"
   purpose     = "GCE_FIREWALL"
   short_name  = "tag-key"
 

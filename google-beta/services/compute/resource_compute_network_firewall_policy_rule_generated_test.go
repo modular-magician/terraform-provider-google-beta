@@ -62,7 +62,6 @@ func TestAccComputeNetworkFirewallPolicyRule_networkFirewallPolicyRuleExample(t 
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"org_id":        envvar.GetTestOrgFromEnv(t),
 		"project_name":  envvar.GetTestProjectFromEnv(),
 		"service_acct":  envvar.GetTestServiceAccountFromEnv(t),
 		"address_group": "tf-test-address-group" + randomSuffix,
@@ -149,7 +148,7 @@ resource "google_compute_network" "basic_network" {
 
 resource "google_tags_tag_key" "basic_key" {
   description = "For keyname resources."
-  parent      = "organizations/%{org_id}"
+  parent      = "projects/%{project_name}"
   purpose     = "GCE_FIREWALL"
   short_name  = "%{tag_key}"
 

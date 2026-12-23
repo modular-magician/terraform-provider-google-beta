@@ -40,6 +40,7 @@ func TestAccMetastoreFederation_deletionprotection(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataprocMetastoreFederationDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccMetastoreFederationDeletionProtection(name, "us-central1"),
@@ -69,12 +70,12 @@ func TestAccMetastoreFederation_deletionprotection(t *testing.T) {
 
 func TestAccMetastoreFederation_tags(t *testing.T) {
 	t.Parallel()
-	tagKey := tags.BootstrapSharedTestOrganizationTagKey(t, "metastore-fed-tagkey", map[string]interface{}{})
+	tagKey := tags.BootstrapSharedTestProjectTagKey(t, "metastore-fed-tagkey", map[string]interface{}{})
 	context := map[string]interface{}{
 		"random_suffix": acctest.RandString(t, 10),
-		"org":           envvar.GetTestOrgFromEnv(t),
+		"pid":           envvar.GetTestProjectFromEnv(),
 		"tagKey":        tagKey,
-		"tagValue":      tags.BootstrapSharedTestOrganizationTagValue(t, "metastore-fed-tagvalue", tagKey),
+		"tagValue":      tags.BootstrapSharedTestProjectTagValue(t, "metastore-fed-tagvalue", tagKey),
 	}
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -278,7 +279,7 @@ resource "google_dataproc_metastore_service" "backend" {
 	    rank = "1"
 	  }
 	  tags = {
-	    "%{org}/%{tagKey}" = "%{tagValue}"
+	    "%{pid}/%{tagKey}" = "%{tagValue}"
 	  }
 }`, context)
 }

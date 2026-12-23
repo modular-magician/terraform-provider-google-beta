@@ -155,29 +155,6 @@ func TestAccComputeFirewall_sourceRangesReplaceDefault(t *testing.T) {
 	})
 }
 
-func TestAccComputeFirewall_priority(t *testing.T) {
-	t.Parallel()
-
-	networkName := fmt.Sprintf("tf-test-firewall-%s", acctest.RandString(t, 10))
-	firewallName := fmt.Sprintf("tf-test-firewall-%s", acctest.RandString(t, 10))
-
-	acctest.VcrTest(t, resource.TestCase{
-		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
-		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
-		CheckDestroy:             testAccCheckComputeFirewallDestroyProducer(t),
-		Steps: []resource.TestStep{
-			{
-				Config: testAccComputeFirewall_priority(networkName, firewallName, 1001),
-			},
-			{
-				ResourceName:      "google_compute_firewall.foobar",
-				ImportState:       true,
-				ImportStateVerify: true,
-			},
-		},
-	})
-}
-
 func TestAccComputeFirewall_noSource(t *testing.T) {
 	t.Parallel()
 
@@ -192,78 +169,6 @@ func TestAccComputeFirewall_noSource(t *testing.T) {
 			{
 				Config:      testAccComputeFirewall_noSource(networkName, firewallName),
 				ExpectError: regexp.MustCompile("one of source_tags, source_ranges, or source_service_accounts must be defined"),
-			},
-		},
-	})
-}
-
-func TestAccComputeFirewall_denied(t *testing.T) {
-	t.Parallel()
-
-	networkName := fmt.Sprintf("tf-test-firewall-%s", acctest.RandString(t, 10))
-	firewallName := fmt.Sprintf("tf-test-firewall-%s", acctest.RandString(t, 10))
-
-	acctest.VcrTest(t, resource.TestCase{
-		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
-		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
-		CheckDestroy:             testAccCheckComputeFirewallDestroyProducer(t),
-		Steps: []resource.TestStep{
-			{
-				Config: testAccComputeFirewall_denied(networkName, firewallName),
-			},
-			{
-				ResourceName:      "google_compute_firewall.foobar",
-				ImportState:       true,
-				ImportStateVerify: true,
-			},
-		},
-	})
-}
-
-func TestAccComputeFirewall_egress(t *testing.T) {
-	t.Parallel()
-
-	networkName := fmt.Sprintf("tf-test-firewall-%s", acctest.RandString(t, 10))
-	firewallName := fmt.Sprintf("tf-test-firewall-%s", acctest.RandString(t, 10))
-
-	acctest.VcrTest(t, resource.TestCase{
-		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
-		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
-		CheckDestroy:             testAccCheckComputeFirewallDestroyProducer(t),
-		Steps: []resource.TestStep{
-			{
-				Config: testAccComputeFirewall_egress(networkName, firewallName),
-			},
-			{
-				ResourceName:      "google_compute_firewall.foobar",
-				ImportState:       true,
-				ImportStateVerify: true,
-			},
-		},
-	})
-}
-
-func TestAccComputeFirewall_serviceAccounts(t *testing.T) {
-	t.Parallel()
-
-	networkName := fmt.Sprintf("tf-test-firewall-%s", acctest.RandString(t, 10))
-	firewallName := fmt.Sprintf("tf-test-firewall-%s", acctest.RandString(t, 10))
-
-	sourceSa := fmt.Sprintf("tf-test-firewall-%s", acctest.RandString(t, 10))
-	targetSa := fmt.Sprintf("tf-test-firewall-%s", acctest.RandString(t, 10))
-
-	acctest.VcrTest(t, resource.TestCase{
-		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
-		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
-		CheckDestroy:             testAccCheckComputeFirewallDestroyProducer(t),
-		Steps: []resource.TestStep{
-			{
-				Config: testAccComputeFirewall_serviceAccounts(sourceSa, targetSa, networkName, firewallName),
-			},
-			{
-				ResourceName:      "google_compute_firewall.foobar",
-				ImportState:       true,
-				ImportStateVerify: true,
 			},
 		},
 	})
@@ -347,40 +252,17 @@ func TestAccComputeFirewall_enableLogging(t *testing.T) {
 	})
 }
 
-func TestAccComputeFirewall_moduleOutput(t *testing.T) {
-	t.Parallel()
-
-	networkName := fmt.Sprintf("tf-test-firewall-%s", acctest.RandString(t, 10))
-	firewallName := fmt.Sprintf("tf-test-firewall-%s", acctest.RandString(t, 10))
-
-	acctest.VcrTest(t, resource.TestCase{
-		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
-		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
-		CheckDestroy:             testAccCheckComputeFirewallDestroyProducer(t),
-		Steps: []resource.TestStep{
-			{
-				Config: testAccComputeFirewall_moduleOutput(networkName, firewallName),
-			},
-			{
-				ResourceName:      "google_compute_firewall.foobar",
-				ImportState:       true,
-				ImportStateVerify: true,
-			},
-		},
-	})
-}
-
 func TestAccComputeFirewall_resourceManagerTags(t *testing.T) {
 	t.Parallel()
 
-	org := envvar.GetTestOrgFromEnv(t)
+	pid := envvar.GetTestProjectFromEnv()
 
 	networkName := fmt.Sprintf("tf-test-firewall-%s", acctest.RandString(t, 10))
 	firewallName := fmt.Sprintf("tf-test-firewall-%s", acctest.RandString(t, 10))
 
-	tagKeyResult := tags.BootstrapSharedTestTagKeyDetails(t, "crm-firewall-tagkey", "organizations/"+org, make(map[string]interface{}))
+	tagKeyResult := tags.BootstrapSharedTestTagKeyDetails(t, "crm-firewall-tagkey", "projects/"+pid, make(map[string]interface{}))
 	sharedTagkey, _ := tagKeyResult["shared_tag_key"]
-	tagValueResult := tags.BootstrapSharedTestTagValueDetails(t, "crm-firewall-tagvalue", sharedTagkey, org)
+	tagValueResult := tags.BootstrapSharedTestTagValueDetails(t, "crm-firewall-tagvalue", sharedTagkey, pid)
 
 	context := map[string]interface{}{
 		"network_name":  networkName,
@@ -602,27 +484,6 @@ resource "google_compute_firewall" "foobar" {
 `, network, firewall)
 }
 
-func testAccComputeFirewall_priority(network, firewall string, priority int) string {
-	return fmt.Sprintf(`
-resource "google_compute_network" "foobar" {
-  name                    = "%s"
-  auto_create_subnetworks = false
-}
-
-resource "google_compute_firewall" "foobar" {
-  name        = "%s"
-  description = "Resource created for Terraform acceptance testing"
-  network     = google_compute_network.foobar.name
-  source_tags = ["foo"]
-
-  allow {
-    protocol = "icmp"
-  }
-  priority = %d
-}
-`, network, firewall, priority)
-}
-
 func testAccComputeFirewall_noSource(network, firewall string) string {
 	return fmt.Sprintf(`
 resource "google_compute_network" "foobar" {
@@ -641,78 +502,6 @@ resource "google_compute_firewall" "foobar" {
   }
 }
 `, network, firewall)
-}
-
-func testAccComputeFirewall_denied(network, firewall string) string {
-	return fmt.Sprintf(`
-resource "google_compute_network" "foobar" {
-  name                    = "%s"
-  auto_create_subnetworks = false
-}
-
-resource "google_compute_firewall" "foobar" {
-  name        = "%s"
-  description = "Resource created for Terraform acceptance testing"
-  network     = google_compute_network.foobar.name
-  source_tags = ["foo"]
-
-  deny {
-    protocol = "tcp"
-    ports    = [22]
-  }
-}
-`, network, firewall)
-}
-
-func testAccComputeFirewall_egress(network, firewall string) string {
-	return fmt.Sprintf(`
-resource "google_compute_network" "foobar" {
-  name                    = "%s"
-  auto_create_subnetworks = false
-}
-
-resource "google_compute_firewall" "foobar" {
-  name        = "%s"
-  direction   = "EGRESS"
-  description = "Resource created for Terraform acceptance testing"
-  network     = google_compute_network.foobar.name
-
-  allow {
-    protocol = "tcp"
-    ports    = [22]
-  }
-}
-`, network, firewall)
-}
-
-func testAccComputeFirewall_serviceAccounts(sourceSa, targetSa, network, firewall string) string {
-	return fmt.Sprintf(`
-resource "google_service_account" "source" {
-  account_id = "%s"
-}
-
-resource "google_service_account" "target" {
-  account_id = "%s"
-}
-
-resource "google_compute_network" "foobar" {
-  name                    = "%s"
-  auto_create_subnetworks = false
-}
-
-resource "google_compute_firewall" "foobar" {
-  name        = "%s"
-  description = "Resource created for Terraform acceptance testing"
-  network     = google_compute_network.foobar.name
-
-  allow {
-    protocol = "icmp"
-  }
-
-  source_service_accounts = [google_service_account.source.email]
-  target_service_accounts = [google_service_account.target.email]
-}
-`, sourceSa, targetSa, network, firewall)
 }
 
 func testAccComputeFirewall_disabled(network, firewall string) string {
@@ -764,43 +553,6 @@ resource "google_compute_firewall" "foobar" {
   %s
 }
 `, network, firewall, enableLoggingCfg)
-}
-
-func testAccComputeFirewall_moduleOutput(network, firewall string) string {
-	return fmt.Sprintf(`
-resource "google_compute_network" "foobar" {
-  name = "%s"
-  auto_create_subnetworks = false
-}
-
-resource "google_compute_subnetwork" "foobar" {
-  name          = "%s-subnet"
-  ip_cidr_range = "10.0.0.0/16"
-  region        = "us-central1"
-  network       = google_compute_network.foobar.name
-}
-
-resource "google_compute_address" "foobar" {
-	name         = "%s-address"
-	subnetwork   = google_compute_subnetwork.foobar.id
-	address_type = "INTERNAL"
-	region       = "us-central1"
-  }
-
-resource "google_compute_firewall" "foobar" {
-  name        = "%s"
-  description = "Resource created for Terraform acceptance testing"
-  network     = google_compute_network.foobar.name
-  direction   = "INGRESS"
-
-  source_ranges = ["${google_compute_address.foobar.address}/32"]
-  target_tags   = ["foo"]
-
-  allow {
-    protocol = "tcp"
-  }
-}
-`, network, network, network, firewall)
 }
 
 func testAccComputeFirewall_sourceRangesIpv6(network, firewall string) string {

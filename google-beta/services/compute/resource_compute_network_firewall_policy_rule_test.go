@@ -41,6 +41,7 @@ func TestAccComputeNetworkFirewallPolicyRule_update(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeNetworkFirewallPolicyRuleDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccComputeNetworkFirewallPolicyRule_start(context),
@@ -113,6 +114,7 @@ func TestAccComputeNetworkFirewallPolicyRule_multipleRules(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeNetworkFirewallPolicyRuleDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccComputeNetworkFirewallPolicyRule_multiple(context),
@@ -171,6 +173,7 @@ func TestAccComputeNetworkFirewallPolicyRule_addressGroupOrder(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeNetworkFirewallPolicyRuleDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccComputeNetworkFirewallPolicyRule_addressGroupOrder(context),
@@ -207,6 +210,7 @@ func TestAccComputeNetworkFirewallPolicyRule_securityProfileGroup_update(t *test
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeNetworkFirewallPolicyRuleDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccComputeNetworkFirewallPolicyRule_securityProfileGroup_basic(context),
@@ -241,7 +245,6 @@ func TestAccComputeNetworkFirewallPolicyRule_secureTags(t *testing.T) {
 	t.Parallel()
 
 	context := map[string]interface{}{
-		"org_id":        envvar.GetTestOrgFromEnv(t),
 		"project_name":  envvar.GetTestProjectFromEnv(),
 		"service_acct":  envvar.GetTestServiceAccountFromEnv(t),
 		"random_suffix": acctest.RandString(t, 10),
@@ -293,6 +296,7 @@ func TestAccComputeNetworkFirewallSecurityProfileGroupDiffsuppress(t *testing.T)
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeNetworkFirewallPolicyRuleDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccComputeNetworkFirewallPolicyRule_securityProfileGroup_update(context),
@@ -318,6 +322,7 @@ func TestAccComputeNetworkFirewallPolicyRule_disable_enable(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeNetworkFirewallPolicyRuleDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccComputeNetworkFirewallPolicyRule_disabled(context, true),
@@ -399,7 +404,7 @@ resource "google_compute_network" "basic_network" {
 
 resource "google_tags_tag_key" "basic_key" {
   description = "For keyname resources."
-  parent      = "organizations/%{org_id}"
+  parent      = "projects/%{project_name}"
   purpose     = "GCE_FIREWALL"
   short_name  = "tf-test-tagkey-%{random_suffix}"
   purpose_data = {
@@ -470,7 +475,7 @@ resource "google_compute_network" "basic_network" {
 
 resource "google_tags_tag_key" "basic_key" {
   description = "For keyname resources."
-  parent      = "organizations/%{org_id}"
+  parent      = "projects/%{project_name}"
   purpose     = "GCE_FIREWALL"
   short_name  = "tf-test-tagkey-%{random_suffix}"
   purpose_data = {

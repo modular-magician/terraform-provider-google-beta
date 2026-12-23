@@ -118,6 +118,7 @@ var WorkbenchInstanceProvidedMetadata = []string{
 	"notebooks-api-version",
 	"notebooks-examples-location",
 	"notebooks-location",
+	"nvidia-driver-gcs-path",
 	"proxy-backend-id",
 	"proxy-byoid-url",
 	"proxy-mode",
@@ -710,6 +711,32 @@ Learn more about using your own encryption keys.'`,
 							Description: `Optional. Flag to enable ip forwarding or not, default false/off.
 https://cloud.google.com/vpc/docs/using-routes#canipforward`,
 						},
+						"gpu_driver_config": {
+							Type:     schema.TypeList,
+							Computed: true,
+							Optional: true,
+							Description: `Configuration for GPU drivers.
+To clear this configuration after it has been set, specify an empty
+'gpu_driver_config {}' block; omitting the block retains the existing values.`,
+							MaxItems: 1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"custom_gpu_driver_path": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Description: `Specify a custom Cloud Storage path where the GPU driver is stored.
+If not specified, we'll automatically choose from official GPU drivers.`,
+									},
+									"enable_gpu_driver": {
+										Type:     schema.TypeBool,
+										Optional: true,
+										Description: `Whether the end user authorizes Google Cloud to install GPU driver
+on this VM instance. If this field is empty or set to false, the GPU driver
+won't be installed. Only applicable to instances with GPUs.`,
+									},
+								},
+							},
+						},
 						"machine_type": {
 							Type:             schema.TypeString,
 							Computed:         true,
@@ -762,6 +789,15 @@ the zone of the instance.`,
 												},
 											},
 										},
+									},
+									"internal_ip": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Optional: true,
+										ForceNew: true,
+										Description: `An internal IP address associated with this instance. Specify an unused
+static internal IP address available to the subnet this instance is in, or
+leave this field undefined to use an IP from the subnet's ephemeral range.`,
 									},
 									"network": {
 										Type:             schema.TypeString,
@@ -936,6 +972,21 @@ image in this family will be used.`,
 										Description: `The name of the Google Cloud project that this VM image belongs to.
 Format: {project_id}`,
 									},
+									"image_description": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `A human-readable description of the image running on the
+instance (for example, "Debian 11, Python 3.10"), derived at read time
+from the image release configuration (the source of truth). Set to
+"Custom" for unrecognized boot-disk images.`,
+									},
+									"image_id": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `The ID of the specific Compute Engine VM image the instance is
+currently running (for example,
+"workbench-instances-2603-20260918-2130-rc0").`,
+									},
 								},
 							},
 							ConflictsWith: []string{"gce_setup.0.container_image"},
@@ -944,6 +995,13 @@ Format: {project_id}`,
 							Type:        schema.TypeString,
 							Computed:    true,
 							Description: `Output only. The unique numeric identifier of the underlying Compute Engine VM instance.`,
+						},
+						"system_metadata": {
+							Type:     schema.TypeMap,
+							Computed: true,
+							Description: `Represents system-managed metadata for this instance: the
+subset of 'metadata' whose keys are recognized Workbench system keys.`,
+							Elem: &schema.Schema{Type: schema.TypeString},
 						},
 					},
 				},
@@ -1015,6 +1073,16 @@ healthInfo": { "docker_proxy_agent_status": "1", "docker_status": "1", "jupyterl
 				Computed:    true,
 				Description: `Output only. The proxy endpoint that is used to access the Jupyter notebook.`,
 			},
+			"satisfies_pzi": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Reserved for future use for Zone Isolation.`,
+			},
+			"satisfies_pzs": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Reserved for future use for Zone Separation.`,
+			},
 			"state": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -1026,6 +1094,11 @@ healthInfo": { "docker_proxy_agent_status": "1", "docker_status": "1", "jupyterl
 				Description: `The combination of labels configured directly on the resource
  and default labels configured on the provider.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
+			},
+			"third_party_proxy_url": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The workforce pools proxy endpoint that is used to access the Jupyter notebook.`,
 			},
 			"update_time": {
 				Type:     schema.TypeString,
@@ -1550,6 +1623,10 @@ func resourceWorkbenchInstanceUpdate(d *schema.ResourceData, meta interface{}) e
 	if d.HasChange("gce_setup.0.data_disks.0.resource_policies") {
 		newUpdateMask = append(newUpdateMask, "gce_setup.data_disks.resource_policies")
 	}
+	// Send the parent mask path because the API requires it to clear custom_gpu_driver_path.
+	if d.HasChange("gce_setup.0.gpu_driver_config") {
+		newUpdateMask = append(newUpdateMask, "gce_setup.gpu_driver_config")
+	}
 	updateMask = newUpdateMask
 	// Overwrite the previously set mask.
 	url, err = transport_tpg.AddQueryParams(url, map[string]string{"updateMask": strings.Join(newUpdateMask, ",")})
@@ -1574,6 +1651,23 @@ func resourceWorkbenchInstanceUpdate(d *schema.ResourceData, meta interface{}) e
 			return fmt.Errorf("gceSetup cannot be empty")
 		}
 		gceSetup.(map[string]interface{})["metadata"] = mergeMaps(old_metadata, new_metadata)
+	}
+
+	// Omit output-only systemMetadata and immutable vmImage from PATCH bodies,
+	// and avoid clearing gpu_driver_config's nvidia-driver-gcs-path during unrelated metadata updates.
+	if gceSetup, ok := obj["gceSetup"].(map[string]interface{}); ok {
+		if d.HasChange("gce_setup.0.metadata") {
+			if md, ok := gceSetup["metadata"].(map[string]string); ok {
+				_, newMeta := d.GetChange("gce_setup.0.metadata")
+				if newMap, ok := newMeta.(map[string]interface{}); ok {
+					if _, inNew := newMap["nvidia-driver-gcs-path"]; !inNew {
+						delete(md, "nvidia-driver-gcs-path")
+					}
+				}
+			}
+		}
+		delete(gceSetup, "systemMetadata")
+		delete(gceSetup, "vmImage")
 	}
 
 	name := d.Get("name").(string)
@@ -1793,8 +1887,12 @@ func flattenWorkbenchInstanceGceSetup(v interface{}, d *schema.ResourceData, con
 		flattenWorkbenchInstanceGceSetupTags(original["tags"], d, config)
 	transformed["metadata"] =
 		flattenWorkbenchInstanceGceSetupMetadata(original["metadata"], d, config)
+	transformed["system_metadata"] =
+		flattenWorkbenchInstanceGceSetupSystemMetadata(original["systemMetadata"], d, config)
 	transformed["enable_ip_forwarding"] =
 		flattenWorkbenchInstanceGceSetupEnableIpForwarding(original["enableIpForwarding"], d, config)
+	transformed["gpu_driver_config"] =
+		flattenWorkbenchInstanceGceSetupGpuDriverConfig(original["gpuDriverConfig"], d, config)
 	transformed["confidential_instance_config"] =
 		flattenWorkbenchInstanceGceSetupConfidentialInstanceConfig(original["confidentialInstanceConfig"], d, config)
 	transformed["reservation_affinity"] =
@@ -1896,8 +1994,39 @@ func flattenWorkbenchInstanceGceSetupServiceAccountsScopes(v interface{}, d *sch
 	return v
 }
 
+// Preserve configured project/name/family from state because GET resolves a
+// configured family to a concrete image name (which would trigger ForceNew drift),
+// while still refreshing output-only image_description and image_id. Guard d != nil
+// for callers without ResourceData (such as CAI conversion).
 func flattenWorkbenchInstanceGceSetupVmImage(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return d.Get("gce_setup.0.vm_image")
+	original, ok := v.(map[string]interface{})
+	if !ok || len(original) == 0 {
+		if d != nil {
+			return d.Get("gce_setup.0.vm_image")
+		}
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	if d != nil {
+		if existing, ok := d.Get("gce_setup.0.vm_image").([]interface{}); ok && len(existing) > 0 {
+			if existingMap, ok := existing[0].(map[string]interface{}); ok {
+				for k, val := range existingMap {
+					transformed[k] = val
+				}
+			}
+		}
+	}
+	hasConfiguredImage := (transformed["project"] != nil && transformed["project"] != "") ||
+		(transformed["name"] != nil && transformed["name"] != "") ||
+		(transformed["family"] != nil && transformed["family"] != "")
+	if !hasConfiguredImage {
+		transformed["project"] = original["project"]
+		transformed["name"] = original["name"]
+		transformed["family"] = original["family"]
+	}
+	transformed["image_description"] = original["imageDescription"]
+	transformed["image_id"] = original["imageId"]
+	return []interface{}{transformed}
 }
 
 func flattenWorkbenchInstanceGceSetupContainerImage(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2019,6 +2148,7 @@ func flattenWorkbenchInstanceGceSetupNetworkInterfaces(v interface{}, d *schema.
 			"subnet":         flattenWorkbenchInstanceGceSetupNetworkInterfacesSubnet(original["subnet"], d, config),
 			"nic_type":       flattenWorkbenchInstanceGceSetupNetworkInterfacesNicType(original["nicType"], d, config),
 			"access_configs": flattenWorkbenchInstanceGceSetupNetworkInterfacesAccessConfigs(original["accessConfigs"], d, config),
+			"internal_ip":    flattenWorkbenchInstanceGceSetupNetworkInterfacesInternalIp(original["internalIp"], d, config),
 		})
 	}
 	return transformed
@@ -2058,6 +2188,10 @@ func flattenWorkbenchInstanceGceSetupNetworkInterfacesAccessConfigsExternalIp(v 
 	return v
 }
 
+func flattenWorkbenchInstanceGceSetupNetworkInterfacesInternalIp(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenWorkbenchInstanceGceSetupDisablePublicIp(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -2070,7 +2204,31 @@ func flattenWorkbenchInstanceGceSetupMetadata(v interface{}, d *schema.ResourceD
 	return v
 }
 
+func flattenWorkbenchInstanceGceSetupSystemMetadata(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenWorkbenchInstanceGceSetupEnableIpForwarding(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenWorkbenchInstanceGceSetupGpuDriverConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	transformed := make(map[string]interface{})
+	transformed["enable_gpu_driver"] =
+		flattenWorkbenchInstanceGceSetupGpuDriverConfigEnableGpuDriver(original["enableGpuDriver"], d, config)
+	transformed["custom_gpu_driver_path"] =
+		flattenWorkbenchInstanceGceSetupGpuDriverConfigCustomGpuDriverPath(original["customGpuDriverPath"], d, config)
+	return []interface{}{transformed}
+}
+func flattenWorkbenchInstanceGceSetupGpuDriverConfigEnableGpuDriver(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenWorkbenchInstanceGceSetupGpuDriverConfigCustomGpuDriverPath(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2242,6 +2400,18 @@ func flattenWorkbenchInstanceLabels(v interface{}, d *schema.ResourceData, confi
 	return transformed
 }
 
+func flattenWorkbenchInstanceThirdPartyProxyUrl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenWorkbenchInstanceSatisfiesPzs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenWorkbenchInstanceSatisfiesPzi(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenWorkbenchInstanceEnableThirdPartyIdentity(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -2376,11 +2546,25 @@ func expandWorkbenchInstanceGceSetup(v interface{}, d tpgresource.TerraformResou
 		transformed["metadata"] = transformedMetadata
 	}
 
+	transformedSystemMetadata, err := expandWorkbenchInstanceGceSetupSystemMetadata(original["system_metadata"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSystemMetadata); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["systemMetadata"] = transformedSystemMetadata
+	}
+
 	transformedEnableIpForwarding, err := expandWorkbenchInstanceGceSetupEnableIpForwarding(original["enable_ip_forwarding"], d, config)
 	if err != nil {
 		return nil, err
 	} else if val := reflect.ValueOf(transformedEnableIpForwarding); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 		transformed["enableIpForwarding"] = transformedEnableIpForwarding
+	}
+
+	transformedGpuDriverConfig, err := expandWorkbenchInstanceGceSetupGpuDriverConfig(original["gpu_driver_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGpuDriverConfig); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["gpuDriverConfig"] = transformedGpuDriverConfig
 	}
 
 	transformedConfidentialInstanceConfig, err := expandWorkbenchInstanceGceSetupConfidentialInstanceConfig(original["confidential_instance_config"], d, config)
@@ -2581,6 +2765,20 @@ func expandWorkbenchInstanceGceSetupVmImage(v interface{}, d tpgresource.Terrafo
 		transformed["family"] = transformedFamily
 	}
 
+	transformedImageDescription, err := expandWorkbenchInstanceGceSetupVmImageImageDescription(original["image_description"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedImageDescription); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["imageDescription"] = transformedImageDescription
+	}
+
+	transformedImageId, err := expandWorkbenchInstanceGceSetupVmImageImageId(original["image_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedImageId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["imageId"] = transformedImageId
+	}
+
 	return transformed, nil
 }
 
@@ -2593,6 +2791,14 @@ func expandWorkbenchInstanceGceSetupVmImageName(v interface{}, d tpgresource.Ter
 }
 
 func expandWorkbenchInstanceGceSetupVmImageFamily(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandWorkbenchInstanceGceSetupVmImageImageDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandWorkbenchInstanceGceSetupVmImageImageId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -2806,6 +3012,13 @@ func expandWorkbenchInstanceGceSetupNetworkInterfaces(v interface{}, d tpgresour
 			transformed["accessConfigs"] = transformedAccessConfigs
 		}
 
+		transformedInternalIp, err := expandWorkbenchInstanceGceSetupNetworkInterfacesInternalIp(original["internal_ip"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedInternalIp); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["internalIp"] = transformedInternalIp
+		}
+
 		req = append(req, transformed)
 	}
 	return req, nil
@@ -2852,6 +3065,10 @@ func expandWorkbenchInstanceGceSetupNetworkInterfacesAccessConfigsExternalIp(v i
 	return v, nil
 }
 
+func expandWorkbenchInstanceGceSetupNetworkInterfacesInternalIp(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandWorkbenchInstanceGceSetupDisablePublicIp(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -2871,7 +3088,60 @@ func expandWorkbenchInstanceGceSetupMetadata(v interface{}, d tpgresource.Terraf
 	return m, nil
 }
 
+func expandWorkbenchInstanceGceSetupSystemMetadata(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
 func expandWorkbenchInstanceGceSetupEnableIpForwarding(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandWorkbenchInstanceGceSetupGpuDriverConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedEnableGpuDriver, err := expandWorkbenchInstanceGceSetupGpuDriverConfigEnableGpuDriver(original["enable_gpu_driver"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEnableGpuDriver); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["enableGpuDriver"] = transformedEnableGpuDriver
+	}
+
+	transformedCustomGpuDriverPath, err := expandWorkbenchInstanceGceSetupGpuDriverConfigCustomGpuDriverPath(original["custom_gpu_driver_path"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCustomGpuDriverPath); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["customGpuDriverPath"] = transformedCustomGpuDriverPath
+	}
+
+	return transformed, nil
+}
+
+func expandWorkbenchInstanceGceSetupGpuDriverConfigEnableGpuDriver(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandWorkbenchInstanceGceSetupGpuDriverConfigCustomGpuDriverPath(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -3037,6 +3307,15 @@ func ResourceWorkbenchInstanceFlatten(d *schema.ResourceData, meta interface{}, 
 		return fmt.Errorf("Error reading Instance: %s", err)
 	}
 	if err = d.Set("labels", flattenWorkbenchInstanceLabels(res["labels"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
+	if err = d.Set("third_party_proxy_url", flattenWorkbenchInstanceThirdPartyProxyUrl(res["thirdPartyProxyUrl"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
+	if err = d.Set("satisfies_pzs", flattenWorkbenchInstanceSatisfiesPzs(res["satisfiesPzs"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
+	if err = d.Set("satisfies_pzi", flattenWorkbenchInstanceSatisfiesPzi(res["satisfiesPzi"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Instance: %s", err)
 	}
 	if err = d.Set("enable_third_party_identity", flattenWorkbenchInstanceEnableThirdPartyIdentity(res["enableThirdPartyIdentity"], d, config)); err != nil {

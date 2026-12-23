@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -183,6 +184,388 @@ resource "google_discovery_engine_search_engine" "agentspace_basic" {
 `, context)
 }
 
+func TestAccDiscoveryEngineSearchEngine_discoveryengineSearchengineBasicUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"example2_datastore": "tf-test-example2-datastore" + randomSuffix,
+		"example_datastore":  "tf-test-example-datastore" + randomSuffix,
+		"example_engine_id":  "tf-test-example-engine-id" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"example2_datastore": "tf-test-example2-datastore" + randomSuffix,
+		"example_datastore":  "tf-test-example-datastore" + randomSuffix,
+		"example_engine_id":  "tf-test-example-engine-id" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"example2_datastore": "tf-test-example2-datastore" + randomSuffix,
+		"example_datastore":  "tf-test-example-datastore" + randomSuffix,
+		"example_engine_id":  "tf-test-example-engine-id" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"example2_datastore": "tf-test-example2-datastore" + randomSuffix,
+		"example_datastore":  "tf-test-example-datastore" + randomSuffix,
+		"example_engine_id":  "tf-test-example-engine-id" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDiscoveryEngineSearchEngineDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDiscoveryEngineSearchEngine_discoveryengineSearchengineBasicUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_discovery_engine_search_engine.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"collection_id", "data_store_ids", "engine_id", "kms_key_name", "location"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_search_engine.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDiscoveryEngineSearchEngine_discoveryengineSearchengineBasicUpdateStep2Example(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_discovery_engine_search_engine.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_discovery_engine_search_engine.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"collection_id", "data_store_ids", "engine_id", "kms_key_name", "location"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_search_engine.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDiscoveryEngineSearchEngine_discoveryengineSearchengineBasicUpdateStep3Example(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_discovery_engine_search_engine.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_discovery_engine_search_engine.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"collection_id", "data_store_ids", "engine_id", "kms_key_name", "location"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_search_engine.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDiscoveryEngineSearchEngine_discoveryengineSearchengineBasicUpdateExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_discovery_engine_search_engine.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_discovery_engine_search_engine.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"collection_id", "data_store_ids", "engine_id", "kms_key_name", "location"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_search_engine.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDiscoveryEngineSearchEngine_discoveryengineSearchengineBasicUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_data_store" "basic" {
+    location                    = "global"
+    data_store_id               = "%{example_datastore}"
+    display_name                = "tf-test-structured-datastore"
+    industry_vertical           = "GENERIC"
+    content_config              = "NO_CONTENT"
+    solution_types              = ["SOLUTION_TYPE_SEARCH"]
+    create_advanced_site_search = false
+    }
+resource "google_discovery_engine_data_store" "second" {
+    location                    = "global"
+    data_store_id               = "%{example2_datastore}"
+    display_name                = "tf-test-structured-datastore2"
+    industry_vertical           = "GENERIC"
+    content_config              = "NO_CONTENT"
+    solution_types              = ["SOLUTION_TYPE_SEARCH"]
+    create_advanced_site_search = false
+    }
+resource "google_discovery_engine_search_engine" "basic" {
+  engine_id = "%{example_engine_id}"
+  collection_id = "default_collection"
+  location = google_discovery_engine_data_store.basic.location
+  display_name = "Example Display Name"
+  data_store_ids = [google_discovery_engine_data_store.basic.data_store_id, google_discovery_engine_data_store.second.data_store_id]
+  industry_vertical = google_discovery_engine_data_store.basic.industry_vertical
+  disable_analytics = true
+  common_config {
+    company_name = "Example Company Name"
+  }
+  app_type = "APP_TYPE_INTRANET"
+  search_engine_config {
+    search_tier = "SEARCH_TIER_ENTERPRISE"
+    required_subscription_tier = "SUBSCRIPTION_TIER_ENTERPRISE"
+    search_add_ons = ["SEARCH_ADD_ON_LLM"]
+  }
+  features = {
+    "agent-sharing-without-admin-approval" = "FEATURE_STATE_ON"
+    "disable-agent-sharing" = "FEATURE_STATE_OFF"
+    "enable-end-user-sharing-with-groups" = "FEATURE_STATE_OFF"
+    "workflow-agents" = "FEATURE_STATE_ON"
+  }
+  model_configs = {
+    "gemini-3.5-flash"       = "MODEL_ENABLED"
+    "gemini-3.1-pro-preview" = "MODEL_ENABLED"
+    "gemini-2.5-flash-image" = "MODEL_DISABLED"
+  }
+  knowledge_graph_config {
+    enable_cloud_knowledge_graph = false
+    enable_private_knowledge_graph = true
+  }
+  procurement_contact_emails = ["test@example.com"]
+}
+`, context)
+}
+
+func testAccDiscoveryEngineSearchEngine_discoveryengineSearchengineBasicUpdateStep2Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_data_store" "basic" {
+    location                    = "global"
+    data_store_id               = "%{example_datastore}"
+    display_name                = "tf-test-structured-datastore"
+    industry_vertical           = "GENERIC"
+    content_config              = "NO_CONTENT"
+    solution_types              = ["SOLUTION_TYPE_SEARCH"]
+    create_advanced_site_search = false
+    }
+resource "google_discovery_engine_data_store" "second" {
+    location                    = "global"
+    data_store_id               = "%{example2_datastore}"
+    display_name                = "tf-test-structured-datastore2"
+    industry_vertical           = "GENERIC"
+    content_config              = "NO_CONTENT"
+    solution_types              = ["SOLUTION_TYPE_SEARCH"]
+    create_advanced_site_search = false
+    }
+resource "google_discovery_engine_search_engine" "basic" {
+  engine_id = "%{example_engine_id}"
+  collection_id = "default_collection"
+  location = google_discovery_engine_data_store.basic.location
+  display_name = "Updated Example Display Name"
+  data_store_ids = [google_discovery_engine_data_store.second.data_store_id, google_discovery_engine_data_store.basic.data_store_id]
+  industry_vertical = google_discovery_engine_data_store.basic.industry_vertical
+  disable_analytics = true
+  common_config {
+    company_name = "Example Company Name"
+  }
+  app_type = "APP_TYPE_INTRANET"
+  search_engine_config {
+    search_tier = "SEARCH_TIER_STANDARD"
+    required_subscription_tier = "SUBSCRIPTION_TIER_SEARCH"
+    search_add_ons = ["SEARCH_ADD_ON_LLM"]
+  }
+  features = {
+    feedback = "FEATURE_STATE_OFF"
+    "agent-sharing-without-admin-approval" = "FEATURE_STATE_ON"
+    "disable-agent-sharing" = "FEATURE_STATE_OFF"
+    "enable-end-user-sharing-with-groups" = "FEATURE_STATE_OFF"
+    "workflow-agents" = "FEATURE_STATE_ON"
+  }
+  model_configs = {
+    "gemini-3.5-flash"       = "MODEL_ENABLED"
+    "gemini-3.1-pro-preview" = "MODEL_DISABLED"
+    "gemini-2.5-pro"         = "MODEL_ENABLED"
+  }
+  session_config {
+    session_management_policy = "VERTEX_AI_MANAGED"
+    session_ttl {
+      days = 30
+    }
+  }
+  knowledge_graph_config {
+    enable_cloud_knowledge_graph = false
+    cloud_knowledge_graph_types = ["foobar"]
+    enable_private_knowledge_graph = true
+    feature_config {
+      disable_private_kg_query_understanding = true
+      disable_private_kg_enrichment = true
+      disable_private_kg_auto_complete = true
+      disable_private_kg_query_ui_chips = true
+    }
+  }
+  procurement_contact_emails = ["updated@example.com", "second@example.com"]
+}
+`, context)
+}
+
+func testAccDiscoveryEngineSearchEngine_discoveryengineSearchengineBasicUpdateStep3Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_data_store" "basic" {
+    location                    = "global"
+    data_store_id               = "%{example_datastore}"
+    display_name                = "tf-test-structured-datastore"
+    industry_vertical           = "GENERIC"
+    content_config              = "NO_CONTENT"
+    solution_types              = ["SOLUTION_TYPE_SEARCH"]
+    create_advanced_site_search = false
+    }
+resource "google_discovery_engine_data_store" "second" {
+    location                    = "global"
+    data_store_id               = "%{example2_datastore}"
+    display_name                = "tf-test-structured-datastore2"
+    industry_vertical           = "GENERIC"
+    content_config              = "NO_CONTENT"
+    solution_types              = ["SOLUTION_TYPE_SEARCH"]
+    create_advanced_site_search = false
+    }
+resource "google_discovery_engine_search_engine" "basic" {
+  engine_id = "%{example_engine_id}"
+  collection_id = "default_collection"
+  location = google_discovery_engine_data_store.basic.location
+  display_name = "Updated Example Display Name"
+  data_store_ids = [google_discovery_engine_data_store.second.data_store_id, google_discovery_engine_data_store.basic.data_store_id]
+  industry_vertical = google_discovery_engine_data_store.basic.industry_vertical
+  disable_analytics = true
+  common_config {
+    company_name = "Example Company Name"
+  }
+  app_type = "APP_TYPE_INTRANET"
+  search_engine_config {
+    search_tier = "SEARCH_TIER_STANDARD"
+    required_subscription_tier = "SUBSCRIPTION_TIER_SEARCH"
+    search_add_ons = ["SEARCH_ADD_ON_LLM"]
+  }
+  features = {
+    feedback = "FEATURE_STATE_OFF"
+    "agent-sharing-without-admin-approval" = "FEATURE_STATE_ON"
+    "disable-agent-sharing" = "FEATURE_STATE_OFF"
+    "enable-end-user-sharing-with-groups" = "FEATURE_STATE_OFF"
+    "workflow-agents" = "FEATURE_STATE_ON"
+  }
+  model_configs = {
+    "gemini-3.5-flash" = "MODEL_DISABLED"
+    "gemini-2.5-pro"   = "MODEL_ENABLED"
+  }
+  session_config {
+    session_management_policy = "VERTEX_AI_MANAGED"
+    session_ttl {
+      days = 60
+    }
+  }
+  knowledge_graph_config {
+    enable_cloud_knowledge_graph = false
+    cloud_knowledge_graph_types = ["foobar"]
+    enable_private_knowledge_graph = true
+    feature_config {
+      disable_private_kg_query_understanding = true
+      disable_private_kg_enrichment = true
+      disable_private_kg_auto_complete = true
+      disable_private_kg_query_ui_chips = true
+    }
+  }
+  procurement_contact_emails = ["updated@example.com", "second@example.com"]
+}
+`, context)
+}
+
+func testAccDiscoveryEngineSearchEngine_discoveryengineSearchengineBasicUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_data_store" "basic" {
+    location                    = "global"
+    data_store_id               = "%{example_datastore}"
+    display_name                = "tf-test-structured-datastore"
+    industry_vertical           = "GENERIC"
+    content_config              = "NO_CONTENT"
+    solution_types              = ["SOLUTION_TYPE_SEARCH"]
+    create_advanced_site_search = false
+    }
+resource "google_discovery_engine_data_store" "second" {
+    location                    = "global"
+    data_store_id               = "%{example2_datastore}"
+    display_name                = "tf-test-structured-datastore2"
+    industry_vertical           = "GENERIC"
+    content_config              = "NO_CONTENT"
+    solution_types              = ["SOLUTION_TYPE_SEARCH"]
+    create_advanced_site_search = false
+    }
+resource "google_discovery_engine_search_engine" "basic" {
+  engine_id = "%{example_engine_id}"
+  collection_id = "default_collection"
+  location = google_discovery_engine_data_store.basic.location
+  display_name = "Updated Example Display Name"
+  data_store_ids = [google_discovery_engine_data_store.second.data_store_id, google_discovery_engine_data_store.basic.data_store_id]
+  industry_vertical = google_discovery_engine_data_store.basic.industry_vertical
+  disable_analytics = true
+  common_config {
+    company_name = "Example Company Name"
+  }
+  app_type = "APP_TYPE_INTRANET"
+  search_engine_config {
+    search_tier = "SEARCH_TIER_STANDARD"
+    required_subscription_tier = "SUBSCRIPTION_TIER_SEARCH"
+    search_add_ons = ["SEARCH_ADD_ON_LLM"]
+  }
+  features = {
+    feedback = "FEATURE_STATE_OFF"
+    "agent-sharing-without-admin-approval" = "FEATURE_STATE_ON"
+    "disable-agent-sharing" = "FEATURE_STATE_OFF"
+    "enable-end-user-sharing-with-groups" = "FEATURE_STATE_OFF"
+    "workflow-agents" = "FEATURE_STATE_ON"
+  }
+  model_configs = {}
+  session_config {
+    session_management_policy = "VERTEX_AI_MANAGED"
+    session_ttl {
+      days = 60
+    }
+  }
+  knowledge_graph_config {
+    enable_cloud_knowledge_graph = false
+    cloud_knowledge_graph_types = ["foobar"]
+    enable_private_knowledge_graph = true
+    feature_config {
+      disable_private_kg_query_understanding = true
+      disable_private_kg_enrichment = true
+      disable_private_kg_auto_complete = true
+      disable_private_kg_query_ui_chips = true
+    }
+  }
+  procurement_contact_emails = ["updated@example.com", "second@example.com"]
+}
+`, context)
+}
+
 func testAccCheckDiscoveryEngineSearchEngineDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -194,12 +577,19 @@ func testAccCheckDiscoveryEngineSearchEngineDestroyProducer(t *testing.T) func(s
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(discoveryengine.Product, config)+"projects/{{project}}/locations/{{location}}/collections/{{collection_id}}/engines/{{engine_id}}")
+			baseUrl := transport_tpg.BaseUrl(discoveryengine.Product, config)
+			if strings.Contains(baseUrl, "{{location}}") {
+				regionalVal, err := tpgresource.ReplaceVarsForTest(config, rs, "{{location}}")
+				if err != nil {
+					return err
+				}
+				if regionalVal == "" {
+					return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", baseUrl)
+				}
+			}
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, baseUrl+"projects/{{project}}/locations/{{location}}/collections/{{collection_id}}/engines/{{engine_id}}")
 			if err != nil {
 				return err
-			}
-			if strings.Contains(url, "{{location}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 			}
 
 			billingProject := ""

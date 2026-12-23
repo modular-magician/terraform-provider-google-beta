@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -34,6 +35,7 @@ import (
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/kms"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/parametermanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/tags"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -238,6 +240,370 @@ data "google_project" "project" {}
 
 resource "google_parameter_manager_parameter" "parameter-with-kms-key" {
   parameter_id = "%{parameter_id}"
+  kms_key = "%{kms_key}"
+}
+`, context)
+}
+
+func TestAccParameterManagerParameter_parameterWithTagsTestExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project":       envvar.GetTestProjectFromEnv(),
+		"parameter_id":  "tf_test_parameter" + randomSuffix,
+		"tag_key":       tags.BootstrapSharedTestProjectTagKey(t, "parameter_manager_parameter-tagkey", map[string]interface{}{}),
+		"tag_value":     tags.BootstrapSharedTestProjectTagValue(t, "parameter_manager_parameter-tagvalue", tags.BootstrapSharedTestProjectTagKey(t, "parameter_manager_parameter-tagkey", map[string]interface{}{})),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckParameterManagerParameterDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccParameterManagerParameter_parameterWithTagsTestExample(context),
+			},
+			{
+				ResourceName:            "google_parameter_manager_parameter.parameter-tags",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "parameter_id", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_parameter_manager_parameter.parameter-tags",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccParameterManagerParameter_parameterWithTagsTestExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_parameter_manager_parameter" "parameter-tags" {
+  parameter_id = "%{parameter_id}"
+  format       = "JSON"
+
+  labels = {
+    environment = "test"
+  }
+
+  tags = {
+    "%{project}/%{tag_key}" = "%{tag_value}"
+  }
+}
+`, context)
+}
+
+func TestAccParameterManagerParameter_parameterLabelsUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"parameter_id":  "tf_test_parameter" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"parameter_id":  "tf_test_parameter" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"parameter_id":  "tf_test_parameter" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"parameter_id":  "tf_test_parameter" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckParameterManagerParameterDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccParameterManagerParameter_parameterLabelsUpdateNoneExample(context),
+			},
+			{
+				ResourceName:            "google_parameter_manager_parameter.parameter-with-labels",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "parameter_id", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_parameter_manager_parameter.parameter-with-labels",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccParameterManagerParameter_parameterLabelsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_parameter_manager_parameter.parameter-with-labels", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_parameter_manager_parameter.parameter-with-labels",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "parameter_id", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_parameter_manager_parameter.parameter-with-labels",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccParameterManagerParameter_parameterLabelsUpdateOtherExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_parameter_manager_parameter.parameter-with-labels", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_parameter_manager_parameter.parameter-with-labels",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "parameter_id", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_parameter_manager_parameter.parameter-with-labels",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccParameterManagerParameter_parameterLabelsUpdateNoneExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_parameter_manager_parameter.parameter-with-labels", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_parameter_manager_parameter.parameter-with-labels",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "parameter_id", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_parameter_manager_parameter.parameter-with-labels",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccParameterManagerParameter_parameterLabelsUpdateNoneExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_parameter_manager_parameter" "parameter-with-labels" {
+  parameter_id = "%{parameter_id}"
+  format = "JSON"
+}
+`, context)
+}
+
+func testAccParameterManagerParameter_parameterLabelsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_parameter_manager_parameter" "parameter-with-labels" {
+  parameter_id = "%{parameter_id}"
+  format       = "JSON"
+
+  labels = {
+    key1 = "val1"
+    key2 = "val2"
+    key3 = "val3"
+    key4 = "val4"
+    key5 = "val5"
+  }
+}
+`, context)
+}
+
+func testAccParameterManagerParameter_parameterLabelsUpdateOtherExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_parameter_manager_parameter" "parameter-with-labels" {
+  parameter_id = "%{parameter_id}"
+  format       = "JSON"
+
+  labels = {
+    key1       = "val1"
+    key2       = "updateval2"
+    updatekey3 = "val3"
+    updatekey4 = "updateval4"
+    key6       = "val6"
+  }
+}
+`, context)
+}
+
+func TestAccParameterManagerParameter_parameterKmsKeyUpdateExample(t *testing.T) {
+	t.Parallel()
+	resourcemanager.BootstrapIamMembers(t, []resourcemanager.IamMember{
+		{
+			Member: "serviceAccount:service-{project_number}@gcp-sa-pm.iam.gserviceaccount.com",
+			Role:   "roles/cloudkms.cryptoKeyEncrypterDecrypter",
+		},
+	})
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"kms_key":       nil,
+		"parameter_id":  "tf_test_parameter" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"kms_key":       kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "global", "tf-parameter-manager-managed-1").CryptoKey.Name,
+		"parameter_id":  "tf_test_parameter" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"kms_key":       kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "global", "tf-parameter-manager-managed-2").CryptoKey.Name,
+		"parameter_id":  "tf_test_parameter" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"kms_key":       nil,
+		"parameter_id":  "tf_test_parameter" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckParameterManagerParameterDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccParameterManagerParameter_parameterKmsKeyUpdateUnsetExample(context),
+			},
+			{
+				ResourceName:            "google_parameter_manager_parameter.parameter-with-kms-key",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "parameter_id", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_parameter_manager_parameter.parameter-with-kms-key",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccParameterManagerParameter_parameterKmsKeyUpdateSetExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_parameter_manager_parameter.parameter-with-kms-key", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_parameter_manager_parameter.parameter-with-kms-key",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "parameter_id", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_parameter_manager_parameter.parameter-with-kms-key",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccParameterManagerParameter_parameterKmsKeyUpdateOtherExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_parameter_manager_parameter.parameter-with-kms-key", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_parameter_manager_parameter.parameter-with-kms-key",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "parameter_id", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_parameter_manager_parameter.parameter-with-kms-key",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccParameterManagerParameter_parameterKmsKeyUpdateUnsetExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_parameter_manager_parameter.parameter-with-kms-key", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_parameter_manager_parameter.parameter-with-kms-key",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "parameter_id", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_parameter_manager_parameter.parameter-with-kms-key",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccParameterManagerParameter_parameterKmsKeyUpdateUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_parameter_manager_parameter" "parameter-with-kms-key" {
+  parameter_id = "%{parameter_id}"
+  format       = "JSON"
+
+  kms_key = "%{kms_key}"
+}
+`, context)
+}
+
+func testAccParameterManagerParameter_parameterKmsKeyUpdateSetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_parameter_manager_parameter" "parameter-with-kms-key" {
+  parameter_id = "%{parameter_id}"
+  format       = "JSON"
+
+  kms_key = "%{kms_key}"
+}
+`, context)
+}
+
+func testAccParameterManagerParameter_parameterKmsKeyUpdateOtherExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_parameter_manager_parameter" "parameter-with-kms-key" {
+  parameter_id = "%{parameter_id}"
+  format       = "JSON"
+
   kms_key = "%{kms_key}"
 }
 `, context)

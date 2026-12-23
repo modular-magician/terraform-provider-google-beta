@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -195,6 +196,274 @@ resource "google_observability_folder_settings" "primary_global" {
   location                 = "global"
   folder                   = google_folder.test_folder.folder_id
   default_storage_location = "us"
+  depends_on               = [data.google_observability_folder_settings.settings_data]
+}
+`, context)
+}
+
+func TestAccObservabilityFolderSettings_observabilityFolderSettingsUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgFromEnv(t),
+		"kms_key_name":  kms.BootstrapKMSKeyInLocation(t, "us").CryptoKey.Name,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgFromEnv(t),
+		"kms_key_name":  kms.BootstrapKMSKeyInLocation(t, "us").CryptoKey.Name,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		Steps: []resource.TestStep{
+			{
+				Config: testAccObservabilityFolderSettings_observabilityFolderSettingsUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_observability_folder_settings.primary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"folder", "location"},
+			},
+			{
+				ResourceName:       "google_observability_folder_settings.primary",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccObservabilityFolderSettings_observabilityFolderSettingsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_observability_folder_settings.primary", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_observability_folder_settings.primary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"folder", "location"},
+			},
+			{
+				ResourceName:       "google_observability_folder_settings.primary",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccObservabilityFolderSettings_observabilityFolderSettingsUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_folder" "test_folder" {
+  display_name        = "tf-test-%{random_suffix}"
+  parent              = "organizations/%{org_id}"
+  deletion_protection = false
+}
+
+# Add a delay to allow the folder creation to propagate before reading settings
+resource "time_sleep" "wait_for_folder" {
+  create_duration = "90s"
+  depends_on      = [google_folder.test_folder]
+}
+
+data "google_observability_folder_settings" "settings_data" {
+  folder     = google_folder.test_folder.folder_id
+  location   = "us"
+  depends_on = [time_sleep.wait_for_folder]
+}
+
+# Added this to bridge the gap between discovery and IAM usage
+resource "time_sleep" "wait_for_sa_propagation" {
+  create_duration = "60s"
+  depends_on      = [data.google_observability_folder_settings.settings_data]
+}
+
+resource "google_kms_crypto_key_iam_member" "iam" {
+  crypto_key_id = "%{kms_key_name}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:${data.google_observability_folder_settings.settings_data.service_account_id}"
+  depends_on    = [time_sleep.wait_for_sa_propagation]
+}
+
+resource "google_observability_folder_settings" "primary" {
+  location     = "us"
+  folder       = google_folder.test_folder.folder_id
+  kms_key_name = "%{kms_key_name}"
+  depends_on   = [google_kms_crypto_key_iam_member.iam]
+}
+`, context)
+}
+
+func testAccObservabilityFolderSettings_observabilityFolderSettingsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_folder" "test_folder" {
+  display_name        = "tf-test-%{random_suffix}"
+  parent              = "organizations/%{org_id}"
+  deletion_protection = false
+}
+
+# Add a delay to allow the folder creation to propagate before reading settings
+resource "time_sleep" "wait_for_folder" {
+  create_duration = "90s"
+  depends_on      = [google_folder.test_folder]
+}
+
+data "google_observability_folder_settings" "settings_data" {
+  folder     = google_folder.test_folder.folder_id
+  location   = "us"
+  depends_on = [time_sleep.wait_for_folder]
+}
+
+# Added this to bridge the gap between discovery and IAM usage
+resource "time_sleep" "wait_for_sa_propagation" {
+  create_duration = "60s"
+  depends_on      = [data.google_observability_folder_settings.settings_data]
+}
+
+resource "google_kms_crypto_key_iam_member" "iam" {
+  crypto_key_id = "%{kms_key_name}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:${data.google_observability_folder_settings.settings_data.service_account_id}"
+  depends_on    = [time_sleep.wait_for_sa_propagation]
+}
+
+resource "google_observability_folder_settings" "primary" {
+  location     = "us"
+  folder       = google_folder.test_folder.folder_id
+  kms_key_name = "" # Unset KMS key
+  depends_on   = [google_kms_crypto_key_iam_member.iam]
+}
+`, context)
+}
+
+func TestAccObservabilityFolderSettings_observabilityFolderSettingsGlobalUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":                   envvar.GetTestOrgFromEnv(t),
+		"default_storage_location": "us",
+		"random_suffix":            randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":                   envvar.GetTestOrgFromEnv(t),
+		"default_storage_location": "eu",
+		"random_suffix":            randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		Steps: []resource.TestStep{
+			{
+				Config: testAccObservabilityFolderSettings_observabilityFolderSettingsGlobalUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_observability_folder_settings.primary_global",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"folder", "location"},
+			},
+			{
+				ResourceName:       "google_observability_folder_settings.primary_global",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccObservabilityFolderSettings_observabilityFolderSettingsGlobalUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_observability_folder_settings.primary_global", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_observability_folder_settings.primary_global",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"folder", "location"},
+			},
+			{
+				ResourceName:       "google_observability_folder_settings.primary_global",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccObservabilityFolderSettings_observabilityFolderSettingsGlobalUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_folder" "test_folder" {
+  display_name        = "tf-test-%{random_suffix}"
+  parent              = "organizations/%{org_id}"
+  deletion_protection = false
+}
+
+# Add a delay to allow the folder creation to propagate before reading settings
+resource "time_sleep" "wait_for_folder" {
+  create_duration = "90s"
+  depends_on      = [google_folder.test_folder]
+}
+
+data "google_observability_folder_settings" "settings_data" {
+  folder     = google_folder.test_folder.folder_id
+  location   = "global"
+  depends_on = [time_sleep.wait_for_folder]
+}
+
+resource "google_observability_folder_settings" "primary_global" {
+  location                 = "global"
+  folder                   = google_folder.test_folder.folder_id
+  default_storage_location = "%{default_storage_location}"
+  depends_on               = [data.google_observability_folder_settings.settings_data]
+}
+`, context)
+}
+
+func testAccObservabilityFolderSettings_observabilityFolderSettingsGlobalUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_folder" "test_folder" {
+  display_name        = "tf-test-%{random_suffix}"
+  parent              = "organizations/%{org_id}"
+  deletion_protection = false
+}
+
+# Add a delay to allow the folder creation to propagate before reading settings
+resource "time_sleep" "wait_for_folder" {
+  create_duration = "90s"
+  depends_on      = [google_folder.test_folder]
+}
+
+data "google_observability_folder_settings" "settings_data" {
+  folder     = google_folder.test_folder.folder_id
+  location   = "global"
+  depends_on = [time_sleep.wait_for_folder]
+}
+
+resource "google_observability_folder_settings" "primary_global" {
+  location                 = "global"
+  folder                   = google_folder.test_folder.folder_id
+  default_storage_location = "%{default_storage_location}"
   depends_on               = [data.google_observability_folder_settings.settings_data]
 }
 `, context)

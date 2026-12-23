@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -101,6 +102,119 @@ resource "google_iap_tunnel_dest_group" "dest_group" {
     "10.1.0.0/16",
     "192.168.10.0/24",
   ]
+}
+`, context)
+}
+
+func TestAccIapTunnelDestGroup_iapDestgroupUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"group_name":    "tf-test-testgroup" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"group_name":    "tf-test-testgroup" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"group_name":    "tf-test-testgroup" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"random": {},
+			"time":   {},
+		},
+		CheckDestroy: testAccCheckIapTunnelDestGroupDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccIapTunnelDestGroup_iapDestgroupExample(context),
+			},
+			{
+				ResourceName:            "google_iap_tunnel_dest_group.dest_group",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"group_name", "region"},
+			},
+			{
+				ResourceName:       "google_iap_tunnel_dest_group.dest_group",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIapTunnelDestGroup_iapDestgroupUpdateCidrsExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iap_tunnel_dest_group.dest_group", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_iap_tunnel_dest_group.dest_group",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"group_name", "region"},
+			},
+			{
+				ResourceName:       "google_iap_tunnel_dest_group.dest_group",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIapTunnelDestGroup_iapDestgroupUpdateFqdnsExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iap_tunnel_dest_group.dest_group", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_iap_tunnel_dest_group.dest_group",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"group_name", "region"},
+			},
+			{
+				ResourceName:       "google_iap_tunnel_dest_group.dest_group",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccIapTunnelDestGroup_iapDestgroupUpdateCidrsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_iap_tunnel_dest_group" "dest_group" {
+  region = "us-central1"
+  group_name = "%{group_name}"
+  cidrs = [
+    "10.1.0.0/16",
+  ]
+}
+`, context)
+}
+
+func testAccIapTunnelDestGroup_iapDestgroupUpdateFqdnsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_iap_tunnel_dest_group" "dest_group" {
+  region = "us-central1"
+  group_name = "%{group_name}"
+  cidrs = [
+    "10.1.0.0/16",
+  ]
+  fqdns = ["proxied.lan"]
 }
 `, context)
 }

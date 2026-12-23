@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -54,7 +55,6 @@ func TestAccWorkstationsWorkstationConfigIamBindingGenerated(t *testing.T) {
 		"role":                     "roles/viewer",
 		"account_id":               "tf-test-my-account" + randomSuffix,
 		"key_short_name":           "tf-test-keyname" + randomSuffix,
-		"org_id":                   envvar.GetTestOrgFromEnv(t),
 		"value_short_name":         "tf-test-valuename" + randomSuffix,
 		"workstation_cluster_name": "tf-test-workstation-cluster" + randomSuffix,
 		"workstation_config_name":  "tf-test-workstation-config" + randomSuffix,
@@ -76,6 +76,11 @@ func TestAccWorkstationsWorkstationConfigIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccWorkstationsWorkstationConfigIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_workstations_workstation_config_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_workstations_workstation_config_iam_binding.foo",
@@ -97,7 +102,6 @@ func TestAccWorkstationsWorkstationConfigIamMemberGenerated(t *testing.T) {
 		"role":                     "roles/viewer",
 		"account_id":               "tf-test-my-account" + randomSuffix,
 		"key_short_name":           "tf-test-keyname" + randomSuffix,
-		"org_id":                   envvar.GetTestOrgFromEnv(t),
 		"value_short_name":         "tf-test-valuename" + randomSuffix,
 		"workstation_cluster_name": "tf-test-workstation-cluster" + randomSuffix,
 		"workstation_config_name":  "tf-test-workstation-config" + randomSuffix,
@@ -138,7 +142,6 @@ func TestAccWorkstationsWorkstationConfigIamPolicyGenerated(t *testing.T) {
 		"role":                     "roles/viewer",
 		"account_id":               "tf-test-my-account" + randomSuffix,
 		"key_short_name":           "tf-test-keyname" + randomSuffix,
-		"org_id":                   envvar.GetTestOrgFromEnv(t),
 		"value_short_name":         "tf-test-valuename" + randomSuffix,
 		"workstation_cluster_name": "tf-test-workstation-cluster" + randomSuffix,
 		"workstation_config_name":  "tf-test-workstation-config" + randomSuffix,
@@ -160,6 +163,11 @@ func TestAccWorkstationsWorkstationConfigIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccWorkstationsWorkstationConfigIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_workstations_workstation_config_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_workstations_workstation_config_iam_policy.foo",
@@ -173,8 +181,10 @@ func TestAccWorkstationsWorkstationConfigIamPolicyGenerated(t *testing.T) {
 
 func testAccWorkstationsWorkstationConfigIamMember_basicGenerated(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+data "google_project" "project" {}
+
 resource "google_tags_tag_key" "tag_key1" {
-  parent     = "organizations/%{org_id}"
+  parent     = data.google_project.project.id
   short_name = "%{key_short_name}"
 }
 
@@ -273,8 +283,10 @@ resource "google_workstations_workstation_config_iam_member" "foo" {
 
 func testAccWorkstationsWorkstationConfigIamPolicy_basicGenerated(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+data "google_project" "project" {}
+
 resource "google_tags_tag_key" "tag_key1" {
-  parent     = "organizations/%{org_id}"
+  parent     = data.google_project.project.id
   short_name = "%{key_short_name}"
 }
 
@@ -389,8 +401,10 @@ data "google_workstations_workstation_config_iam_policy" "foo" {
 
 func testAccWorkstationsWorkstationConfigIamPolicy_emptyBinding(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+data "google_project" "project" {}
+
 resource "google_tags_tag_key" "tag_key1" {
-  parent     = "organizations/%{org_id}"
+  parent     = data.google_project.project.id
   short_name = "%{key_short_name}"
 }
 
@@ -476,7 +490,7 @@ resource "google_workstations_workstation_config" "default" {
   }
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_workstations_workstation_config_iam_policy" "foo" {
@@ -484,15 +498,17 @@ resource "google_workstations_workstation_config_iam_policy" "foo" {
   location = google_workstations_workstation_config.default.location
   workstation_cluster_id = google_workstations_workstation_config.default.workstation_cluster_id
   workstation_config_id = google_workstations_workstation_config.default.workstation_config_id
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }
 
 func testAccWorkstationsWorkstationConfigIamBinding_basicGenerated(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+data "google_project" "project" {}
+
 resource "google_tags_tag_key" "tag_key1" {
-  parent     = "organizations/%{org_id}"
+  parent     = data.google_project.project.id
   short_name = "%{key_short_name}"
 }
 
@@ -591,8 +607,10 @@ resource "google_workstations_workstation_config_iam_binding" "foo" {
 
 func testAccWorkstationsWorkstationConfigIamBinding_updateGenerated(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+data "google_project" "project" {}
+
 resource "google_tags_tag_key" "tag_key1" {
-  parent     = "organizations/%{org_id}"
+  parent     = data.google_project.project.id
   short_name = "%{key_short_name}"
 }
 

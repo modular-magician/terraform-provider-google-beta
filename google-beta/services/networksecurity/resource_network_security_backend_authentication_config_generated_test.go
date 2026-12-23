@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -148,8 +149,8 @@ resource "google_certificate_manager_certificate" "certificate" {
   }
   location    = "global"
   self_managed {
-    pem_certificate = file("test-fixtures/cert.pem")
-    pem_private_key = file("test-fixtures/key.pem")
+    pem_certificate = file("../../test-fixtures/cert.pem")
+    pem_private_key = file("../../test-fixtures/private-key.pem")
   }
   scope       = "CLIENT_AUTH"
 }
@@ -161,10 +162,10 @@ resource "google_certificate_manager_trust_config" "trust_config" {
 
   trust_stores {
     trust_anchors { 
-      pem_certificate = file("test-fixtures/cert.pem")
+      pem_certificate = file("../../test-fixtures/cert.pem")
     }
     intermediate_cas { 
-      pem_certificate = file("test-fixtures/cert.pem")
+      pem_certificate = file("../../test-fixtures/cert.pem")
     }
   }
 
@@ -252,6 +253,111 @@ resource "google_compute_health_check" "default" {
 resource "google_network_security_backend_authentication_config" "default" {
   name             = "%{authentication_name}"
   well_known_roots = "PUBLIC_ROOTS"
+}
+`, context)
+}
+
+func TestAccNetworkSecurityBackendAuthenticationConfig_networkSecurityBackendAuthenticationConfigFullUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cert_name":         "tf-test-my-certificate" + randomSuffix,
+		"config_name":       "tf-test-my-backend-authentication-config" + randomSuffix,
+		"description":       "my description",
+		"trust_config_name": "tf-test-my-trust-config" + randomSuffix,
+		"well_known_roots":  "PUBLIC_ROOTS",
+		"random_suffix":     randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"cert_name":         "tf-test-my-certificate" + randomSuffix,
+		"config_name":       "tf-test-my-backend-authentication-config" + randomSuffix,
+		"description":       "updated description",
+		"trust_config_name": "tf-test-my-trust-config" + randomSuffix,
+		"well_known_roots":  "NONE",
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkSecurityBackendAuthenticationConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkSecurityBackendAuthenticationConfig_networkSecurityBackendAuthenticationConfigFullUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_network_security_backend_authentication_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_security_backend_authentication_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkSecurityBackendAuthenticationConfig_networkSecurityBackendAuthenticationConfigFullUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_security_backend_authentication_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_security_backend_authentication_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_security_backend_authentication_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkSecurityBackendAuthenticationConfig_networkSecurityBackendAuthenticationConfigFullUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_certificate_manager_certificate" "certificate" {
+  name     = "%{cert_name}"
+  location = "global"
+  self_managed {
+    pem_certificate = file("../../test-fixtures/cert.pem")
+    pem_private_key = file("../../test-fixtures/private-key.pem")
+  }
+  scope = "CLIENT_AUTH"
+}
+
+resource "google_certificate_manager_trust_config" "trust_config" {
+  name        = "%{trust_config_name}"
+  description = "sample description for the trust config"
+  location    = "global"
+
+  trust_stores {
+    trust_anchors {
+      pem_certificate = file("../../test-fixtures/cert.pem")
+    }
+    intermediate_cas {
+      pem_certificate = file("../../test-fixtures/cert.pem")
+    }
+  }
+}
+
+resource "google_network_security_backend_authentication_config" "default" {
+  name               = "%{config_name}"
+  location           = "global"
+  description        = "%{description}"
+  well_known_roots   = "%{well_known_roots}"
+  client_certificate = google_certificate_manager_certificate.certificate.id
+  trust_config       = google_certificate_manager_trust_config.trust_config.id
 }
 `, context)
 }

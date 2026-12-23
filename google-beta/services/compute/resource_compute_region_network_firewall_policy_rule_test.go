@@ -42,6 +42,7 @@ func TestAccComputeRegionNetworkFirewallPolicyRule_update(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionNetworkFirewallPolicyRuleDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccComputeRegionNetworkFirewallPolicyRule_start(context),
@@ -114,6 +115,7 @@ func TestAccComputeRegionNetworkFirewallPolicyRule_multipleRules(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionNetworkFirewallPolicyRuleDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccComputeRegionNetworkFirewallPolicyRule_multiple(context),
@@ -165,7 +167,6 @@ func TestAccComputeRegionNetworkFirewallPolicyRule_secureTags(t *testing.T) {
 	t.Parallel()
 
 	context := map[string]interface{}{
-		"org_id":        envvar.GetTestOrgFromEnv(t),
 		"project_name":  envvar.GetTestProjectFromEnv(),
 		"region":        envvar.GetTestRegionFromEnv(),
 		"service_acct":  envvar.GetTestServiceAccountFromEnv(t),
@@ -265,7 +266,7 @@ resource "google_compute_network" "basic_network" {
 
 resource "google_tags_tag_key" "basic_key" {
   description = "For keyname resources."
-  parent      = "organizations/%{org_id}"
+  parent      = "projects/%{project_name}"
   purpose     = "GCE_FIREWALL"
   short_name  = "tf-test-tagkey-%{random_suffix}"
 
@@ -340,7 +341,7 @@ resource "google_compute_network" "basic_network" {
 
 resource "google_tags_tag_key" "basic_key" {
   description = "For keyname resources."
-  parent      = "organizations/%{org_id}"
+  parent      = "projects/%{project_name}"
   purpose     = "GCE_FIREWALL"
   short_name  = "tf-test-tagkey-%{random_suffix}"
 
