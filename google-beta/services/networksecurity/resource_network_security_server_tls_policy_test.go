@@ -157,10 +157,10 @@ resource "google_certificate_manager_trust_config" "trust_config_1" {
 
   trust_stores {
     trust_anchors {
-      pem_certificate = file("test-fixtures/ca_cert.pem")
+      pem_certificate = file("../../test-fixtures/cert.pem")
     }
     intermediate_cas {
-      pem_certificate = file("test-fixtures/ca_cert.pem")
+      pem_certificate = file("../../test-fixtures/cert.pem")
     }
   }
 }
@@ -172,10 +172,10 @@ resource "google_certificate_manager_trust_config" "trust_config_2" {
 
   trust_stores {
     trust_anchors {
-      pem_certificate = file("test-fixtures/ca_cert.pem")
+      pem_certificate = file("../../test-fixtures/cert.pem")
     }
     intermediate_cas {
-      pem_certificate = file("test-fixtures/ca_cert.pem")
+      pem_certificate = file("../../test-fixtures/cert.pem")
     }
   }
 }
@@ -211,10 +211,10 @@ resource "google_certificate_manager_trust_config" "trust_config_1" {
 
   trust_stores {
     trust_anchors {
-      pem_certificate = file("test-fixtures/ca_cert.pem")
+      pem_certificate = file("../../test-fixtures/cert.pem")
     }
     intermediate_cas {
-      pem_certificate = file("test-fixtures/ca_cert.pem")
+      pem_certificate = file("../../test-fixtures/cert.pem")
     }
   }
 }
@@ -226,10 +226,10 @@ resource "google_certificate_manager_trust_config" "trust_config_2" {
 
   trust_stores {
     trust_anchors {
-      pem_certificate = file("test-fixtures/ca_cert.pem")
+      pem_certificate = file("../../test-fixtures/cert.pem")
     }
     intermediate_cas {
-      pem_certificate = file("test-fixtures/ca_cert.pem")
+      pem_certificate = file("../../test-fixtures/cert.pem")
     }
   }
 }
@@ -265,10 +265,10 @@ resource "google_certificate_manager_trust_config" "trust_config_1" {
 
   trust_stores {
     trust_anchors {
-      pem_certificate = file("test-fixtures/ca_cert.pem")
+      pem_certificate = file("../../test-fixtures/cert.pem")
     }
     intermediate_cas {
-      pem_certificate = file("test-fixtures/ca_cert.pem")
+      pem_certificate = file("../../test-fixtures/cert.pem")
     }
   }
 }
@@ -280,10 +280,10 @@ resource "google_certificate_manager_trust_config" "trust_config_2" {
 
   trust_stores {
     trust_anchors {
-      pem_certificate = file("test-fixtures/ca_cert.pem")
+      pem_certificate = file("../../test-fixtures/cert.pem")
     }
     intermediate_cas {
-      pem_certificate = file("test-fixtures/ca_cert.pem")
+      pem_certificate = file("../../test-fixtures/cert.pem")
     }
   }
 }

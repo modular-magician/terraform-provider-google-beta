@@ -1,0 +1,26 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_compute_instant_snapshot_group
+generation_type: mmv1
+source_file: products/compute/InstantSnapshotGroup.yaml
+api_service_name: compute.googleapis.com
+api_version: beta
+api_resource_type_kind: InstantSnapshotGroup
+api_variant_patterns:
+    - projects/{project}/zones/{zone}/instantSnapshotGroups/{instantSnapshotGroup}
+fields:
+    - api_field: creationTimestamp
+    - api_field: description
+    - api_field: id
+      field: instant_snapshot_group_id
+    - api_field: name
+    - api_field: resourceStatus.consistencyMembershipResolutionTime
+    - api_field: resourceStatus.sourceInfo.consistencyGroup
+    - api_field: resourceStatus.sourceInfo.consistencyGroupId
+    - api_field: selfLinkWithId
+    - api_field: sourceConsistencyGroup
+    - api_field: status
+    - api_field: zone
+    - api_field: selfLink
+    - field: deletion_policy
+      provider_only: true
