@@ -100,8 +100,21 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `metageneration` -
   The metadata generation of the folder.
+
+* `pending_rename_info` -
+  Only present if the folder is part of an ongoing rename folder operation.
+  Contains information which can be used to query the operation status.
+  The presence of this field also indicates all write operations are blocked
+  for this folder, including folder, managed folder, and object operations.
+  Structure is [documented below](#nested_pending_rename_info).
 * `self_link` - The URI of the created resource.
 
+
+<a name="nested_pending_rename_info"></a>The `pending_rename_info` block contains:
+
+* `operation_id` -
+  (Output)
+  The ID of the rename folder operation.
 
 ## Timeouts
 

@@ -40,6 +40,7 @@ func TestAccLustreInstance_withMaintenancePolicy(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckLustreInstanceDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccLustreInstance_withMaintenancePolicy(context),
@@ -120,6 +121,7 @@ func TestAccLustreInstance_update(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckLustreInstanceDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccLustreInstance_full(context),
@@ -191,6 +193,7 @@ func TestAccLustreInstance_withAccessRulesOptions(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckLustreInstanceDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccLustreInstance_withAccessRulesOptions(context),
@@ -307,6 +310,7 @@ func TestAccLustreInstance_withKmsKey(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckLustreInstanceDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccLustreInstance_withKmsKey(context),
@@ -399,6 +403,7 @@ func TestAccLustreInstance_withPlacementPolicy(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckLustreInstanceDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccLustreInstance_withPlacementPolicy(context),
@@ -462,6 +467,7 @@ func TestAccLustreInstance_dynamicTier(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckLustreInstanceDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccLustreInstance_dynamicTierCreate(context),

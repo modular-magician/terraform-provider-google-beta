@@ -53,6 +53,27 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+func bigqueryDatapolicyv2DataPolicyMatchingConditionCustomizeDiff(_ context.Context, diff *schema.ResourceDiff, _ interface{}) error {
+	if diff.Id() == "" || !diff.HasChange("matching_condition") {
+		return nil
+	}
+	// If the value is unknown until apply, replace now: a planned update can't
+	// become a replacement during apply.
+	if !diff.NewValueKnown("matching_condition") {
+		return diff.ForceNew("matching_condition")
+	}
+	oldVal, newVal := diff.GetChange("matching_condition")
+	oldStr, _ := oldVal.(string)
+	newStr, _ := newVal.(string)
+	// The API can change one non-empty matching_condition to another in place, but it rejects
+	// adding matching_condition to an existing DataPolicy created without one, and removing it
+	// from a DataPolicy that has one.
+	if oldStr == "" || newStr == "" {
+		return diff.ForceNew("matching_condition")
+	}
+	return nil
+}
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -111,6 +132,7 @@ func ResourceBigqueryDatapolicyv2DataPolicy() *schema.Resource {
 		},
 
 		CustomizeDiff: customdiff.All(
+			bigqueryDatapolicyv2DataPolicyMatchingConditionCustomizeDiff,
 			tpgresource.DefaultProviderProject,
 			tpgresource.DefaultProviderDeletionPolicy("DELETE"),
 		),
@@ -165,7 +187,7 @@ COLUMN_LEVEL_SECURITY_POLICY`,
 				Type:        schema.TypeList,
 				Optional:    true,
 				ForceNew:    true,
-				Description: `Data Governance tag bound to the Data Policy.`,
+				Description: `Data Governance tag bound to the Data Policy. Conflicts with 'matching_condition'.`,
 				MaxItems:    1,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
@@ -183,6 +205,7 @@ COLUMN_LEVEL_SECURITY_POLICY`,
 						},
 					},
 				},
+				ConflictsWith: []string{"matching_condition"},
 			},
 			"data_masking_policy": {
 				Type:        schema.TypeList,
@@ -231,6 +254,19 @@ This field is supported in V2 Data Policy only. In case of V1 data policies
 				Elem: &schema.Schema{
 					Type: schema.TypeString,
 				},
+			},
+			"matching_condition": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Description: `Matching condition specified as a SQL expression string, for example
+"COLUMN_HAS_TAG_KEY('project-id/pii')" or "COLUMN_MATCH_TAG('project-id/pii', 'ssn')".
+Conflicts with 'data_governance_tag'. While an existing 'matching_condition' can be
+updated in-place, adding it to or removing it from an existing data policy forces
+resource recreation.
+Supported Data Governance Tag matcher functions:
+* 'COLUMN_HAS_TAG_KEY(keyName STRING) -> BOOL'
+* 'COLUMN_MATCH_TAG(keyName STRING, valueShortName STRING) -> BOOL'`,
+				ConflictsWith: []string{"data_governance_tag"},
 			},
 			"etag": {
 				Type:     schema.TypeString,
@@ -329,6 +365,12 @@ func resourceBigqueryDatapolicyv2DataPolicyCreate(d *schema.ResourceData, meta i
 		return err
 	} else if v, ok := d.GetOkExists("data_governance_tag"); !tpgresource.IsEmptyValue(reflect.ValueOf(dataGovernanceTagProp)) && (ok || !reflect.DeepEqual(v, dataGovernanceTagProp)) {
 		obj["dataGovernanceTag"] = dataGovernanceTagProp
+	}
+	matchingConditionProp, err := expandBigqueryDatapolicyv2DataPolicyMatchingCondition(d.Get("matching_condition"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("matching_condition"); !tpgresource.IsEmptyValue(reflect.ValueOf(matchingConditionProp)) && (ok || !reflect.DeepEqual(v, matchingConditionProp)) {
+		obj["matchingCondition"] = matchingConditionProp
 	}
 
 	obj, err = resourceBigqueryDatapolicyv2DataPolicyEncoder(d, meta, obj)
@@ -571,6 +613,12 @@ func resourceBigqueryDatapolicyv2DataPolicyUpdate(d *schema.ResourceData, meta i
 	} else if v, ok := d.GetOkExists("data_policy_id"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, dataPolicyIdProp)) {
 		obj["dataPolicyId"] = dataPolicyIdProp
 	}
+	matchingConditionProp, err := expandBigqueryDatapolicyv2DataPolicyMatchingCondition(d.Get("matching_condition"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("matching_condition"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, matchingConditionProp)) {
+		obj["matchingCondition"] = matchingConditionProp
+	}
 
 	obj, err = resourceBigqueryDatapolicyv2DataPolicyUpdateEncoder(d, meta, obj)
 	if err != nil {
@@ -604,6 +652,10 @@ func resourceBigqueryDatapolicyv2DataPolicyUpdate(d *schema.ResourceData, meta i
 
 	if d.HasChange("data_policy_id") {
 		updateMask = append(updateMask, "dataPolicyId")
+	}
+
+	if d.HasChange("matching_condition") {
+		updateMask = append(updateMask, "matchingCondition")
 	}
 	// updateMask is a URL parameter but not present in the schema, so ReplaceVars
 	// won't set it
@@ -789,6 +841,10 @@ func flattenBigqueryDatapolicyv2DataPolicyDataGovernanceTagValue(v interface{}, 
 	return v
 }
 
+func flattenBigqueryDatapolicyv2DataPolicyMatchingCondition(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandBigqueryDatapolicyv2DataPolicyDataMaskingPolicy(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	if v == nil {
 		return nil, nil
@@ -879,6 +935,10 @@ func expandBigqueryDatapolicyv2DataPolicyDataGovernanceTagValue(v interface{}, d
 	return v, nil
 }
 
+func expandBigqueryDatapolicyv2DataPolicyMatchingCondition(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func resourceBigqueryDatapolicyv2DataPolicyEncoder(d *schema.ResourceData, meta interface{}, obj map[string]interface{}) (map[string]interface{}, error) {
 	// The create request is not in the same format as the resource.
 	// The API request needs resource to be nested inside the "data_policy" field.
@@ -920,6 +980,9 @@ func ResourceBigqueryDatapolicyv2DataPolicyFlatten(d *schema.ResourceData, meta 
 		return fmt.Errorf("Error reading DataPolicy: %s", err)
 	}
 	if err = d.Set("data_governance_tag", flattenBigqueryDatapolicyv2DataPolicyDataGovernanceTag(res["dataGovernanceTag"], d, config)); err != nil {
+		return fmt.Errorf("Error reading DataPolicy: %s", err)
+	}
+	if err = d.Set("matching_condition", flattenBigqueryDatapolicyv2DataPolicyMatchingCondition(res["matchingCondition"], d, config)); err != nil {
 		return fmt.Errorf("Error reading DataPolicy: %s", err)
 	}
 
