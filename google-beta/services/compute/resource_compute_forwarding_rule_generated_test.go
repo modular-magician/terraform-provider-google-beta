@@ -27,11 +27,13 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/servicedirectory"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -1840,6 +1842,245 @@ resource "google_compute_subnetwork" "default" {
   stack_type       = "IPV4_IPV6"
   ipv6_access_type = "INTERNAL"
   network       = google_compute_network.default.id
+}
+`, context)
+}
+
+func TestAccComputeForwardingRule_forwardingRuleAllowGlobalAccessInternalUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"allow_global_access": false,
+		"rule_name":           "tf-test-" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"allow_global_access": true,
+		"rule_name":           "tf-test-" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeForwardingRuleDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeForwardingRule_forwardingRuleAllowGlobalAccessInternalUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_compute_forwarding_rule.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"backend_service", "labels", "network", "no_automate_dns_zone", "region", "subnetwork", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_forwarding_rule.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeForwardingRule_forwardingRuleAllowGlobalAccessInternalUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_forwarding_rule.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_forwarding_rule.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"backend_service", "labels", "network", "no_automate_dns_zone", "region", "subnetwork", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_forwarding_rule.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeForwardingRule_forwardingRuleAllowGlobalAccessInternalUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "default" {
+  name                    = "%{rule_name}-network"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "default" {
+  name          = "%{rule_name}-subnet"
+  ip_cidr_range = "10.0.0.0/16"
+  region        = "us-central1"
+  network       = google_compute_network.default.id
+}
+
+resource "google_compute_health_check" "default" {
+  name               = "%{rule_name}-hc"
+  check_interval_sec = 1
+  timeout_sec        = 1
+  tcp_health_check {
+    port = "80"
+  }
+}
+
+resource "google_compute_region_backend_service" "default" {
+  name                  = "%{rule_name}-backend"
+  region                = "us-central1"
+  health_checks         = [google_compute_health_check.default.id]
+  load_balancing_scheme = "INTERNAL"
+  protocol              = "TCP"
+}
+
+resource "google_compute_forwarding_rule" "foobar" {
+  name                  = "%{rule_name}"
+  region                = "us-central1"
+  network               = google_compute_network.default.id
+  subnetwork            = google_compute_subnetwork.default.id
+  load_balancing_scheme = "INTERNAL"
+  backend_service       = google_compute_region_backend_service.default.id
+  all_ports             = true
+  allow_global_access   = %{allow_global_access}
+}
+`, context)
+}
+
+func TestAccComputeForwardingRule_forwardingRuleNetworkTierExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"pool_name":     "tf-test-" + randomSuffix,
+		"rule_name":     "tf-test-" + acctest.RandString(t, 10),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeForwardingRuleDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeForwardingRule_forwardingRuleNetworkTierExample(context),
+			},
+			{
+				ResourceName:            "google_compute_forwarding_rule.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"backend_service", "labels", "network", "no_automate_dns_zone", "region", "subnetwork", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_forwarding_rule.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeForwardingRule_forwardingRuleNetworkTierExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_target_pool" "foobar-tp" {
+  description = "Resource created for Terraform acceptance testing"
+  instances   = ["us-central1-a/foo", "us-central1-b/bar"]
+  name        = "%{pool_name}"
+}
+
+resource "google_compute_forwarding_rule" "foobar" {
+  description = "Resource created for Terraform acceptance testing"
+  ip_protocol = "UDP"
+  name        = "%{rule_name}"
+  port_range  = "80-81"
+  target      = google_compute_target_pool.foobar-tp.self_link
+
+  network_tier = "STANDARD"
+}
+`, context)
+}
+
+func TestAccComputeForwardingRule_forwardingRuleServiceDirectoryRegistrationsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"id_1_rule_name":    "tf-test-" + acctest.RandString(t, 10),
+		"id_2_namespace_id": "tf-test-" + acctest.RandString(t, 10),
+		"id_3_service_id":   "tf-test-" + acctest.RandString(t, 10),
+		"pool_name":         "tf-test-" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckComputeForwardingRuleDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeForwardingRule_forwardingRuleServiceDirectoryRegistrationsExample(context),
+			},
+			{
+				ResourceName:            "google_compute_forwarding_rule.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"backend_service", "labels", "network", "no_automate_dns_zone", "region", "subnetwork", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_forwarding_rule.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeForwardingRule_forwardingRuleServiceDirectoryRegistrationsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_target_pool" "foo-tp" {
+  provider    = google-beta
+  description = "Resource created for Terraform acceptance testing"
+  instances   = ["us-central1-a/foo", "us-central1-b/bar"]
+  name        = "%{pool_name}-foo"
+}
+
+resource "google_compute_forwarding_rule" "foobar" {
+  provider    = google-beta
+  description = "Resource created for Terraform acceptance testing"
+  ip_protocol = "UDP"
+  name        = "%{id_1_rule_name}"
+  port_range  = "80-81"
+  target      = google_compute_target_pool.foo-tp.self_link
+
+  service_directory_registrations {
+    namespace = google_service_directory_namespace.examplens.namespace_id
+    service   = google_service_directory_service.examplesvc.service_id
+  }
+}
+
+resource "google_service_directory_namespace" "examplens" {
+  provider     = google-beta
+  namespace_id = "%{id_2_namespace_id}"
+  location     = "us-central1"
+}
+
+resource "google_service_directory_service" "examplesvc" {
+  provider   = google-beta
+  service_id = "%{id_3_service_id}"
+  namespace  = google_service_directory_namespace.examplens.id
+
+  metadata = {
+    stage  = "prod"
+    region = "us-central1"
+  }
 }
 `, context)
 }

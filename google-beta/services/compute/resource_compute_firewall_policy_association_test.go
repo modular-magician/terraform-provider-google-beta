@@ -32,7 +32,7 @@ func TestAccComputeFirewallPolicyAssociation_basic(t *testing.T) {
 
 	context := map[string]interface{}{
 		"random_suffix": acctest.RandString(t, 10),
-		"org_name":      fmt.Sprintf("organizations/%s", envvar.GetTestOrgFromEnv(t)),
+		"org_name":      fmt.Sprintf("organizations/%s", envvar.GetTestOrgTargetFromEnv(t)),
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -86,7 +86,7 @@ func TestAccComputeFirewallPolicyAssociation_organization(t *testing.T) {
 
 	context := map[string]interface{}{
 		"random_suffix": acctest.RandString(t, 10),
-		"org_name":      fmt.Sprintf("organizations/%s", envvar.GetTestOrgFromEnv(t)),
+		"org_name":      fmt.Sprintf("organizations/%s", envvar.GetTestOrgTargetFromEnv(t)),
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -136,7 +136,7 @@ func TestAccComputeFirewallPolicyAssociation_swapover(t *testing.T) {
 
 	context := map[string]interface{}{
 		"random_suffix": acctest.RandString(t, 10),
-		"org_name":      fmt.Sprintf("organizations/%s", envvar.GetTestOrgFromEnv(t)),
+		"org_name":      fmt.Sprintf("organizations/%s", envvar.GetTestOrgTargetFromEnv(t)),
 	}
 
 	acctest.VcrTest(t, resource.TestCase{

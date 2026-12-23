@@ -31,7 +31,7 @@ func TestAccOSConfigV2PolicyOrchestratorForFolder_basic(t *testing.T) {
 	t.Parallel()
 
 	context := map[string]interface{}{
-		"org_id":        envvar.GetTestOrgFromEnv(t),
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
 		"zone":          envvar.GetTestZoneFromEnv(),
 		"random_suffix": acctest.RandString(t, 10),
 	}
@@ -42,6 +42,7 @@ func TestAccOSConfigV2PolicyOrchestratorForFolder_basic(t *testing.T) {
 		ExternalProviders: map[string]resource.ExternalProvider{
 			"time": {},
 		},
+		CheckDestroy: testAccCheckOSConfigV2PolicyOrchestratorForFolderDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccOSConfigV2PolicyOrchestratorForFolder_basic(context),

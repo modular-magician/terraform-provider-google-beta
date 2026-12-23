@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -135,6 +136,128 @@ resource "google_saas_runtime_release" "example" {
     variable = "name"
     value    = "test"
     type     = "STRING"
+  }
+}
+`, context)
+}
+
+func TestAccSaasRuntimeRelease_saasRuntimeReleaseUpdateExample(t *testing.T) {
+	t.Parallel()
+	resourcemanager.BootstrapIamMembers(t, []resourcemanager.IamMember{
+		{
+			Member: "serviceAccount:service-{project_number}@gcp-sa-saasservicemgmt.iam.gserviceaccount.com",
+			Role:   "roles/saasservicemgmt.serviceAgent",
+		},
+	})
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"previous_release_name": "tf-test-previous-release" + randomSuffix,
+		"release_name":          "tf-test-example-release" + randomSuffix,
+		"saas_name":             "tf-test-example-saas" + randomSuffix,
+		"unitkind_name":         "tf-test-example-unitkind" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"previous_release_name": "tf-test-previous-release" + randomSuffix,
+		"release_name":          "tf-test-example-release" + randomSuffix,
+		"saas_name":             "tf-test-example-saas" + randomSuffix,
+		"unitkind_name":         "tf-test-example-unitkind" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSaasRuntimeReleaseDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSaasRuntimeRelease_saasRuntimeReleaseBasicExample(context),
+			},
+			{
+				ResourceName:            "google_saas_runtime_release.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "release_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_saas_runtime_release.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSaasRuntimeRelease_saasRuntimeReleaseUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_saas_runtime_release.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_saas_runtime_release.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "release_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_saas_runtime_release.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSaasRuntimeRelease_saasRuntimeReleaseUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_saas_runtime_saas" "example_saas" {
+  saas_id  = "%{saas_name}"
+  location = "global"
+
+  locations {
+    name = "us-central1"
+  }
+}
+
+resource "google_saas_runtime_unit_kind" "example_unitkind" {
+  location     = "global"
+  unit_kind_id = "%{unitkind_name}"
+  saas         = google_saas_runtime_saas.example_saas.id
+}
+
+resource "google_saas_runtime_release" "example_previous" {
+  location          = "global"
+  release_id        = "%{previous_release_name}"
+  unit_kind         = google_saas_runtime_unit_kind.example_unitkind.id
+  blueprint {
+    package = "us-central1-docker.pkg.dev/ci-test-project-188019/test-repo/tf-test-easysaas-alpha-image@sha256:16f50ddbcbc7926ad9d4f09fa6c37306b88ccc4d6370f627a4733b1ab0823680"
+  }
+}
+
+resource "google_saas_runtime_release" "example" {
+  location          = "global"
+  release_id        = "%{release_name}"
+  unit_kind         = google_saas_runtime_unit_kind.example_unitkind.id
+  blueprint {
+    package = "us-central1-docker.pkg.dev/ci-test-project-188019/test-repo/tf-test-easysaas-beta-image@sha256:c28fbfbb6c5d8ee1c1c1a00561df17c8e47d2c5b673c61ce0c189de9a27ae09a"
+  }
+  input_variable_defaults {
+    variable = "name"
+    value    = "test"
+    type     = "STRING"
+  }
+  labels = {
+    "key" = "value"
+  }
+  annotations = {
+    "key" = "value"
+  }
+  release_requirements {
+    upgradeable_from_releases = [google_saas_runtime_release.example_previous.id]
   }
 }
 `, context)

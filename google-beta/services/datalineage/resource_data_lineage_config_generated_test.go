@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -61,7 +62,7 @@ func TestAccDataLineageConfig_dataLineageConfigProjectExample(t *testing.T) {
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"org_id":        envvar.GetTestOrgFromEnv(t),
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
 		"random_suffix": randomSuffix,
 	}
 
@@ -137,7 +138,7 @@ func TestAccDataLineageConfig_dataLineageConfigFolderExample(t *testing.T) {
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"organization":    envvar.GetTestOrgFromEnv(t),
+		"organization":    envvar.GetTestOrgTargetFromEnv(t),
 		"service_account": envvar.GetTestServiceAccountFromEnv(t),
 		"folder_name":     "tf-test-config-f" + randomSuffix,
 		"random_suffix":   randomSuffix,
@@ -214,7 +215,7 @@ func TestAccDataLineageConfig_dataLineageConfigOrganizationExample(t *testing.T)
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"organization":  envvar.GetTestOrgFromEnv(t),
+		"organization":  envvar.GetTestOrgTargetFromEnv(t),
 		"random_suffix": randomSuffix,
 	}
 
@@ -258,6 +259,154 @@ resource "google_data_lineage_config" "default" {
       }
     }
   }
+}
+`, context)
+}
+
+func TestAccDataLineageConfig_dataLineageConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		CheckDestroy: testAccCheckDataLineageConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataLineageConfig_dataLineageConfigUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_data_lineage_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "parent"},
+			},
+			{
+				ResourceName:       "google_data_lineage_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataLineageConfig_dataLineageConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_data_lineage_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_data_lineage_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "parent"},
+			},
+			{
+				ResourceName:       "google_data_lineage_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataLineageConfig_dataLineageConfigUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "tf-test%{random_suffix}"
+  name            = "tf-test%{random_suffix}"
+  org_id          = "%{org_id}"
+  deletion_policy = "DELETE"
+}
+
+resource "time_sleep" "wait_for_project" {
+  create_duration = "60s"
+  depends_on      = [google_project.project]
+}
+
+resource "google_project_service" "datalineage_api" {
+  project    = google_project.project.project_id
+  service    = "datalineage.googleapis.com"
+  depends_on = [time_sleep.wait_for_project]
+}
+
+resource "google_data_lineage_config" "default" {
+  parent   = "projects/${google_project.project.project_id}"
+  location = "global"
+
+  ingestion {
+    rule {
+      integration_selector {
+        integration = "DATAPROC"
+      }
+      lineage_enablement {
+        enabled = true
+      }
+    }
+    rule {
+      integration_selector {
+        integration = "LOOKER_CORE"
+      }
+      lineage_enablement {
+        enabled = true
+      }
+    }
+  }
+  depends_on = [google_project_service.datalineage_api]
+}
+`, context)
+}
+
+func testAccDataLineageConfig_dataLineageConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "tf-test%{random_suffix}"
+  name            = "tf-test%{random_suffix}"
+  org_id          = "%{org_id}"
+  deletion_policy = "DELETE"
+}
+
+resource "time_sleep" "wait_for_project" {
+  create_duration = "60s"
+  depends_on      = [google_project.project]
+}
+
+resource "google_project_service" "datalineage_api" {
+  project    = google_project.project.project_id
+  service    = "datalineage.googleapis.com"
+  depends_on = [time_sleep.wait_for_project]
+}
+
+resource "google_data_lineage_config" "default" {
+  parent   = "projects/${google_project.project.project_id}"
+  location = "global"
+
+  ingestion {
+    rule {
+      integration_selector {
+        integration = "DATAPROC"
+      }
+      lineage_enablement {
+        enabled = false
+      }
+    }
+  }
+  depends_on = [google_project_service.datalineage_api]
 }
 `, context)
 }

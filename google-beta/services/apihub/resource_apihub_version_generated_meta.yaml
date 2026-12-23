@@ -1,0 +1,72 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_apihub_version
+generation_type: mmv1
+source_file: products/apihub/Version.yaml
+api_service_name: apihub.googleapis.com
+api_version: v1
+api_resource_type_kind: Version
+autogen_status: true
+autogen_version: 2
+fields:
+    - api_field: accreditation.attribute
+    - api_field: accreditation.enumValues.values.description
+    - api_field: accreditation.enumValues.values.displayName
+    - api_field: accreditation.enumValues.values.id
+    - api_field: accreditation.enumValues.values.immutable
+    - field: api
+      provider_only: true
+    - api_field: apiOperations
+    - api_field: attributes.key
+      field: attributes.attribute
+    - api_field: attributes.value.enumValues.values.description
+      field: attributes.enum_values.values.description
+    - api_field: attributes.value.enumValues.values.displayName
+      field: attributes.enum_values.values.display_name
+    - api_field: attributes.value.enumValues.values.id
+      field: attributes.enum_values.values.id
+    - api_field: attributes.value.enumValues.values.immutable
+      field: attributes.enum_values.values.immutable
+    - api_field: attributes.value.jsonValues.values
+      field: attributes.json_values.values
+    - api_field: attributes.value.stringValues.values
+      field: attributes.string_values.values
+    - api_field: attributes.value.uriValues.values
+      field: attributes.uri_values.values
+    - api_field: compliance.attribute
+    - api_field: compliance.enumValues.values.description
+    - api_field: compliance.enumValues.values.displayName
+    - api_field: compliance.enumValues.values.id
+    - api_field: compliance.enumValues.values.immutable
+    - api_field: createTime
+    - api_field: definitions
+    - api_field: deployments
+    - api_field: description
+    - api_field: displayName
+    - api_field: documentation.externalUri
+    - field: location
+      provider_only: true
+    - api_field: name
+    - api_field: selectedDeployment
+    - api_field: sourceMetadata.originalResourceCreateTime
+    - api_field: sourceMetadata.originalResourceId
+    - api_field: sourceMetadata.originalResourceUpdateTime
+    - api_field: sourceMetadata.pluginInstanceActionSource.actionId
+    - api_field: sourceMetadata.pluginInstanceActionSource.pluginInstance
+    - api_field: sourceMetadata.sourceType
+    - api_field: specs
+    - api_field: updateTime
+    - field: version_id
+      provider_only: true
+    - api_field: lifecycle.attribute
+      field: version_lifecycle.attribute
+    - api_field: lifecycle.enumValues.values.description
+      field: version_lifecycle.enum_values.values.description
+    - api_field: lifecycle.enumValues.values.displayName
+      field: version_lifecycle.enum_values.values.display_name
+    - api_field: lifecycle.enumValues.values.id
+      field: version_lifecycle.enum_values.values.id
+    - api_field: lifecycle.enumValues.values.immutable
+      field: version_lifecycle.enum_values.values.immutable
+    - field: deletion_policy
+      provider_only: true
