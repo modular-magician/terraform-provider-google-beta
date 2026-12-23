@@ -598,7 +598,7 @@ func TestAccTranscoderJob_transcoderJobOverlaysExample(t *testing.T) {
 				ResourceName:            "google_transcoder_job.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"end_time", "labels", "location", "state", "template_id", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"end_time", "labels", "location", "start_time", "state", "template_id", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_transcoder_job.default",
@@ -669,20 +669,26 @@ resource "google_transcoder_job" "default" {
       key = "video-stream0"
       video_stream {
         h264 {
-          width_pixels      = 640
-          height_pixels     = 360
-          bitrate_bps       = 550000
-          frame_rate        = 60
-          pixel_format      = "yuv420p"
-          rate_control_mode = "vbr"
-          crf_level         = 21
-          gop_duration      = "3s"
-          vbv_size_bits     = 550000
-          vbv_fullness_bits = 495000
-          entropy_coder     = "cabac"
-          profile           = "high"
-          preset            = "veryfast"
-
+          width_pixels                   = 640
+          height_pixels                  = 360
+          bitrate_bps                    = 550000
+          frame_rate                     = 60
+          frame_rate_conversion_strategy = "DOWNSAMPLE"
+          pixel_format                   = "yuv420p"
+          rate_control_mode              = "vbr"
+          crf_level                      = 21
+          allow_open_gop                 = true
+          gop_duration                   = "3s"
+          enable_two_pass                = true
+          vbv_size_bits                  = 550000
+          vbv_fullness_bits              = 495000
+          entropy_coder                  = "cabac"
+          b_pyramid                      = true
+          b_frame_count                  = 3
+          aq_strength                    = 0.5
+          profile                        = "high"
+          tune                           = "film"
+          preset                         = "veryfast"
         }
       }
     }
@@ -697,10 +703,14 @@ resource "google_transcoder_job" "default" {
           pixel_format      = "yuv420p"
           rate_control_mode = "vbr"
           crf_level         = 21
-          gop_duration      = "3s"
+          allow_open_gop    = false
+          gop_frame_count   = 60
+          enable_two_pass   = false
           vbv_size_bits     = 2500000
           vbv_fullness_bits = 2250000
           entropy_coder     = "cabac"
+          b_pyramid         = false
+          b_frame_count     = 2
           profile           = "high"
           preset            = "veryfast"
         }
@@ -930,6 +940,518 @@ resource "google_transcoder_job" "default" {
   }
   labels = {
     "label" = "key"
+  }
+}
+`, context)
+}
+
+func TestAccTranscoderJob_transcoderJobH265Example(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":   "tf-test-transcoder-job" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckTranscoderJobDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccTranscoderJob_transcoderJobH265Example(context),
+			},
+			{
+				ResourceName:            "google_transcoder_job.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"end_time", "labels", "location", "start_time", "state", "template_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_transcoder_job.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccTranscoderJob_transcoderJobH265Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "default" {
+  name          = "%{bucket_name}"
+  location      = "US"
+  force_destroy = true
+
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+}
+
+resource "google_storage_bucket_object" "example_mp4" {
+  name   = "example.mp4"
+  source = "./test-fixtures/example.mp4"
+  bucket = google_storage_bucket.default.name
+}
+
+resource "google_transcoder_job" "default" {
+  location = "us-central1"
+
+  config {
+    inputs {
+      key = "input0"
+      uri = "gs://${google_storage_bucket.default.name}/${google_storage_bucket_object.example_mp4.name}"
+    }
+
+    edit_list {
+      key               = "atom0"
+      start_time_offset = "0s"
+      inputs            = ["input0"]
+    }
+
+    elementary_streams {
+      key = "video-stream0"
+      video_stream {
+        h265 {
+          width_pixels                   = 640
+          height_pixels                  = 360
+          frame_rate                     = 30
+          frame_rate_conversion_strategy = "DOWNSAMPLE"
+          bitrate_bps                    = 550000
+          pixel_format                   = "yuv420p"
+          rate_control_mode              = "vbr"
+          crf_level                      = 21
+          allow_open_gop                 = true
+          gop_duration                   = "3s"
+          enable_two_pass                = true
+          vbv_size_bits                  = 550000
+          vbv_fullness_bits              = 495000
+          b_pyramid                      = true
+          b_frame_count                  = 3
+          aq_strength                    = 0.5
+          profile                        = "main"
+          tune                           = "film"
+          preset                         = "veryfast"
+          sdr {}
+        }
+      }
+    }
+
+    elementary_streams {
+      key = "video-stream1"
+      video_stream {
+        h265 {
+          width_pixels      = 1280
+          height_pixels     = 720
+          frame_rate        = 29.97
+          bitrate_bps       = 1000000
+          rate_control_mode = "crf"
+          crf_level         = 25
+          allow_open_gop    = false
+          gop_frame_count   = 60
+          enable_two_pass   = false
+          b_pyramid         = false
+          b_frame_count     = 2
+          hlg {}
+        }
+      }
+    }
+
+    elementary_streams {
+      key = "video-stream2"
+      video_stream {
+        h265 {
+          width_pixels  = 1280
+          height_pixels = 720
+          frame_rate    = 60
+          bitrate_bps   = 2500000
+          pixel_format  = "yuv420p10"
+          profile       = "main10"
+          hdr10 {}
+        }
+      }
+    }
+
+    elementary_streams {
+      key = "audio-stream0"
+      audio_stream {
+        codec             = "aac"
+        bitrate_bps       = 64000
+        channel_count     = 2
+        channel_layout    = ["fl", "fr"]
+        sample_rate_hertz = 48000
+      }
+    }
+
+    mux_streams {
+      key                = "sd"
+      file_name          = "sd.mp4"
+      container          = "mp4"
+      elementary_streams = ["video-stream0", "audio-stream0"]
+    }
+
+    mux_streams {
+      key                = "hd"
+      file_name          = "hd.mp4"
+      container          = "mp4"
+      elementary_streams = ["video-stream1", "audio-stream0"]
+    }
+
+    mux_streams {
+      key                = "hdr"
+      file_name          = "hdr.mp4"
+      container          = "mp4"
+      elementary_streams = ["video-stream2", "audio-stream0"]
+    }
+
+    output {
+      uri = "gs://${google_storage_bucket.default.name}/outputs/"
+    }
+  }
+}
+`, context)
+}
+
+func TestAccTranscoderJob_transcoderJobH265MinimalExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":   "tf-test-transcoder-job" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckTranscoderJobDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccTranscoderJob_transcoderJobH265MinimalExample(context),
+			},
+			{
+				ResourceName:            "google_transcoder_job.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"end_time", "labels", "location", "start_time", "state", "template_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_transcoder_job.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccTranscoderJob_transcoderJobH265MinimalExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "default" {
+  name          = "%{bucket_name}"
+  location      = "US"
+  force_destroy = true
+
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+}
+
+resource "google_storage_bucket_object" "example_mp4" {
+  name   = "example.mp4"
+  source = "./test-fixtures/example.mp4"
+  bucket = google_storage_bucket.default.name
+}
+
+resource "google_transcoder_job" "default" {
+  location = "us-central1"
+
+  config {
+    inputs {
+      key = "input0"
+      uri = "gs://${google_storage_bucket.default.name}/${google_storage_bucket_object.example_mp4.name}"
+    }
+
+    edit_list {
+      key               = "atom0"
+      start_time_offset = "0s"
+      inputs            = ["input0"]
+    }
+
+    elementary_streams {
+      key = "video-stream0"
+      video_stream {
+        h265 {
+          width_pixels  = 640
+          height_pixels = 360
+          frame_rate    = 30
+          bitrate_bps   = 550000
+        }
+      }
+    }
+
+    elementary_streams {
+      key = "audio-stream0"
+      audio_stream {
+        codec             = "aac"
+        bitrate_bps       = 64000
+        channel_count     = 2
+        channel_layout    = ["fl", "fr"]
+        sample_rate_hertz = 48000
+      }
+    }
+
+    mux_streams {
+      key                = "sd"
+      file_name          = "sd.mp4"
+      container          = "mp4"
+      elementary_streams = ["video-stream0", "audio-stream0"]
+    }
+
+    output {
+      uri = "gs://${google_storage_bucket.default.name}/outputs/"
+    }
+  }
+}
+`, context)
+}
+
+func TestAccTranscoderJob_transcoderJobVp9Example(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":   "tf-test-transcoder-job" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckTranscoderJobDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccTranscoderJob_transcoderJobVp9Example(context),
+			},
+			{
+				ResourceName:            "google_transcoder_job.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"end_time", "labels", "location", "start_time", "state", "template_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_transcoder_job.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccTranscoderJob_transcoderJobVp9Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "default" {
+  name          = "%{bucket_name}"
+  location      = "US"
+  force_destroy = true
+
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+}
+
+resource "google_storage_bucket_object" "example_mp4" {
+  name   = "example.mp4"
+  source = "./test-fixtures/example.mp4"
+  bucket = google_storage_bucket.default.name
+}
+
+resource "google_transcoder_job" "default" {
+  location = "us-central1"
+
+  config {
+    inputs {
+      key = "input0"
+      uri = "gs://${google_storage_bucket.default.name}/${google_storage_bucket_object.example_mp4.name}"
+    }
+
+    edit_list {
+      key               = "atom0"
+      start_time_offset = "0s"
+      inputs            = ["input0"]
+    }
+
+    elementary_streams {
+      key = "video-stream0"
+      video_stream {
+        vp9 {
+          width_pixels                   = 640
+          height_pixels                  = 360
+          frame_rate                     = 30
+          frame_rate_conversion_strategy = "DOWNSAMPLE"
+          bitrate_bps                    = 550000
+          pixel_format                   = "yuv420p"
+          rate_control_mode              = "vbr"
+          crf_level                      = 21
+          gop_duration                   = "3s"
+          profile                        = "profile0"
+          sdr {}
+        }
+      }
+    }
+
+    elementary_streams {
+      key = "video-stream1"
+      video_stream {
+        vp9 {
+          width_pixels    = 1280
+          height_pixels   = 720
+          frame_rate      = 29.97
+          bitrate_bps     = 1000000
+          pixel_format    = "yuv420p10"
+          crf_level       = 25
+          gop_frame_count = 60
+          profile         = "profile2"
+          hlg {}
+        }
+      }
+    }
+
+    elementary_streams {
+      key = "audio-stream0"
+      audio_stream {
+        codec             = "aac"
+        bitrate_bps       = 64000
+        channel_count     = 2
+        channel_layout    = ["fl", "fr"]
+        sample_rate_hertz = 48000
+      }
+    }
+
+    mux_streams {
+      key                = "sd"
+      file_name          = "sd.mp4"
+      container          = "mp4"
+      elementary_streams = ["video-stream0", "audio-stream0"]
+    }
+
+    mux_streams {
+      key                = "hd"
+      file_name          = "hd.mp4"
+      container          = "mp4"
+      elementary_streams = ["video-stream1", "audio-stream0"]
+    }
+
+    output {
+      uri = "gs://${google_storage_bucket.default.name}/outputs/"
+    }
+  }
+}
+`, context)
+}
+
+func TestAccTranscoderJob_transcoderJobVp9MinimalExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":   "tf-test-transcoder-job" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckTranscoderJobDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccTranscoderJob_transcoderJobVp9MinimalExample(context),
+			},
+			{
+				ResourceName:            "google_transcoder_job.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"end_time", "labels", "location", "start_time", "state", "template_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_transcoder_job.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccTranscoderJob_transcoderJobVp9MinimalExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "default" {
+  name          = "%{bucket_name}"
+  location      = "US"
+  force_destroy = true
+
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+}
+
+resource "google_storage_bucket_object" "example_mp4" {
+  name   = "example.mp4"
+  source = "./test-fixtures/example.mp4"
+  bucket = google_storage_bucket.default.name
+}
+
+resource "google_transcoder_job" "default" {
+  location = "us-central1"
+
+  config {
+    inputs {
+      key = "input0"
+      uri = "gs://${google_storage_bucket.default.name}/${google_storage_bucket_object.example_mp4.name}"
+    }
+
+    edit_list {
+      key               = "atom0"
+      start_time_offset = "0s"
+      inputs            = ["input0"]
+    }
+
+    elementary_streams {
+      key = "video-stream0"
+      video_stream {
+        vp9 {
+          width_pixels  = 640
+          height_pixels = 360
+          frame_rate    = 30
+          bitrate_bps   = 550000
+        }
+      }
+    }
+
+    elementary_streams {
+      key = "audio-stream0"
+      audio_stream {
+        codec             = "aac"
+        bitrate_bps       = 64000
+        channel_count     = 2
+        channel_layout    = ["fl", "fr"]
+        sample_rate_hertz = 48000
+      }
+    }
+
+    mux_streams {
+      key                = "sd"
+      file_name          = "sd.mp4"
+      container          = "mp4"
+      elementary_streams = ["video-stream0", "audio-stream0"]
+    }
+
+    output {
+      uri = "gs://${google_storage_bucket.default.name}/outputs/"
+    }
   }
 }
 `, context)

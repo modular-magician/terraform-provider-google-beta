@@ -17,11 +17,18 @@ fields:
     - api_field: config.elementaryStreams.audioStream.codec
     - api_field: config.elementaryStreams.audioStream.sampleRateHertz
     - api_field: config.elementaryStreams.key
+    - api_field: config.elementaryStreams.videoStream.h264.allowOpenGop
+    - api_field: config.elementaryStreams.videoStream.h264.aqStrength
+    - api_field: config.elementaryStreams.videoStream.h264.bFrameCount
+    - api_field: config.elementaryStreams.videoStream.h264.bPyramid
     - api_field: config.elementaryStreams.videoStream.h264.bitrateBps
     - api_field: config.elementaryStreams.videoStream.h264.crfLevel
+    - api_field: config.elementaryStreams.videoStream.h264.enableTwoPass
     - api_field: config.elementaryStreams.videoStream.h264.entropyCoder
     - api_field: config.elementaryStreams.videoStream.h264.frameRate
+    - api_field: config.elementaryStreams.videoStream.h264.frameRateConversionStrategy
     - api_field: config.elementaryStreams.videoStream.h264.gopDuration
+    - api_field: config.elementaryStreams.videoStream.h264.gopFrameCount
     - api_field: config.elementaryStreams.videoStream.h264.heightPixels
     - api_field: config.elementaryStreams.videoStream.h264.hlg
     - api_field: config.elementaryStreams.videoStream.h264.pixelFormat
@@ -29,9 +36,46 @@ fields:
     - api_field: config.elementaryStreams.videoStream.h264.profile
     - api_field: config.elementaryStreams.videoStream.h264.rateControlMode
     - api_field: config.elementaryStreams.videoStream.h264.sdr
+    - api_field: config.elementaryStreams.videoStream.h264.tune
     - api_field: config.elementaryStreams.videoStream.h264.vbvFullnessBits
     - api_field: config.elementaryStreams.videoStream.h264.vbvSizeBits
     - api_field: config.elementaryStreams.videoStream.h264.widthPixels
+    - api_field: config.elementaryStreams.videoStream.h265.allowOpenGop
+    - api_field: config.elementaryStreams.videoStream.h265.aqStrength
+    - api_field: config.elementaryStreams.videoStream.h265.bFrameCount
+    - api_field: config.elementaryStreams.videoStream.h265.bPyramid
+    - api_field: config.elementaryStreams.videoStream.h265.bitrateBps
+    - api_field: config.elementaryStreams.videoStream.h265.crfLevel
+    - api_field: config.elementaryStreams.videoStream.h265.enableTwoPass
+    - api_field: config.elementaryStreams.videoStream.h265.frameRate
+    - api_field: config.elementaryStreams.videoStream.h265.frameRateConversionStrategy
+    - api_field: config.elementaryStreams.videoStream.h265.gopDuration
+    - api_field: config.elementaryStreams.videoStream.h265.gopFrameCount
+    - api_field: config.elementaryStreams.videoStream.h265.hdr10
+    - api_field: config.elementaryStreams.videoStream.h265.heightPixels
+    - api_field: config.elementaryStreams.videoStream.h265.hlg
+    - api_field: config.elementaryStreams.videoStream.h265.pixelFormat
+    - api_field: config.elementaryStreams.videoStream.h265.preset
+    - api_field: config.elementaryStreams.videoStream.h265.profile
+    - api_field: config.elementaryStreams.videoStream.h265.rateControlMode
+    - api_field: config.elementaryStreams.videoStream.h265.sdr
+    - api_field: config.elementaryStreams.videoStream.h265.tune
+    - api_field: config.elementaryStreams.videoStream.h265.vbvFullnessBits
+    - api_field: config.elementaryStreams.videoStream.h265.vbvSizeBits
+    - api_field: config.elementaryStreams.videoStream.h265.widthPixels
+    - api_field: config.elementaryStreams.videoStream.vp9.bitrateBps
+    - api_field: config.elementaryStreams.videoStream.vp9.crfLevel
+    - api_field: config.elementaryStreams.videoStream.vp9.frameRate
+    - api_field: config.elementaryStreams.videoStream.vp9.frameRateConversionStrategy
+    - api_field: config.elementaryStreams.videoStream.vp9.gopDuration
+    - api_field: config.elementaryStreams.videoStream.vp9.gopFrameCount
+    - api_field: config.elementaryStreams.videoStream.vp9.heightPixels
+    - api_field: config.elementaryStreams.videoStream.vp9.hlg
+    - api_field: config.elementaryStreams.videoStream.vp9.pixelFormat
+    - api_field: config.elementaryStreams.videoStream.vp9.profile
+    - api_field: config.elementaryStreams.videoStream.vp9.rateControlMode
+    - api_field: config.elementaryStreams.videoStream.vp9.sdr
+    - api_field: config.elementaryStreams.videoStream.vp9.widthPixels
     - api_field: config.encryptions.aes128
     - api_field: config.encryptions.drmSystems.clearkey
     - api_field: config.encryptions.drmSystems.fairplay
