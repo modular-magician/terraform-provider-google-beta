@@ -27,11 +27,13 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/bigquery"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/kms"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/tags"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
@@ -645,6 +647,667 @@ resource "google_bigquery_dataset" "dataset" {
   resource_tags = {
     (google_tags_tag_key.tag_key1.namespaced_name) = google_tags_tag_value.tag_value1.short_name
     (google_tags_tag_key.tag_key2.namespaced_name) = google_tags_tag_value.tag_value2.short_name
+  }
+}
+`, context)
+}
+
+func TestAccBigQueryDataset_bigqueryDatasetLinkedDatasetExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"description":    "A linked dataset",
+		"linked_dataset": "tf_test_linked_dataset" + randomSuffix,
+		"source_dataset": "tf_test_source_dataset" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"description":    "An updated linked dataset",
+		"linked_dataset": "tf_test_linked_dataset" + randomSuffix,
+		"source_dataset": "tf_test_source_dataset" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigQueryDatasetDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigQueryDataset_bigqueryDatasetLinkedDatasetExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_dataset.linked_dataset",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_bigquery_dataset.linked_dataset",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBigQueryDataset_bigqueryDatasetLinkedDatasetUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_dataset.linked_dataset", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_bigquery_dataset.linked_dataset",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_bigquery_dataset.linked_dataset",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBigQueryDataset_bigqueryDatasetLinkedDatasetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "source" {
+  dataset_id  = "%{source_dataset}"
+  description = "Source dataset for linked dataset"
+  location    = "US"
+}
+
+resource "google_bigquery_dataset" "linked_dataset" {
+  dataset_id  = "%{linked_dataset}"
+  description = "%{description}"
+  location    = "US"
+
+  linked_dataset_source {
+    source_dataset {
+      dataset_id = google_bigquery_dataset.source.dataset_id
+      project_id = google_bigquery_dataset.source.project
+    }
+  }
+}
+`, context)
+}
+
+func testAccBigQueryDataset_bigqueryDatasetLinkedDatasetUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "source" {
+  dataset_id  = "%{source_dataset}"
+  description = "Source dataset for linked dataset"
+  location    = "US"
+}
+
+resource "google_bigquery_dataset" "linked_dataset" {
+  dataset_id  = "%{linked_dataset}"
+  description = "%{description}"
+  location    = "US"
+
+  linked_dataset_source {
+    source_dataset {
+      dataset_id = google_bigquery_dataset.source.dataset_id
+      project_id = google_bigquery_dataset.source.project
+    }
+  }
+}
+`, context)
+}
+
+func TestAccBigQueryDataset_bigqueryDatasetAccessMixedCaseUserByEmailExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"dataset_id":    "tf_test_access_" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigQueryDatasetDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigQueryDataset_bigqueryDatasetAccessMixedCaseUserByEmailExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_dataset.access_test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_bigquery_dataset.access_test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBigQueryDataset_bigqueryDatasetAccessMixedCaseUserByEmailExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "access_test" {
+  dataset_id = "%{dataset_id}"
+
+  access {
+    role          = "OWNER"
+    user_by_email = "alicE@google.COM"
+  }
+}
+`, context)
+}
+
+func TestAccBigQueryDataset_bigqueryDatasetAccessMixedCaseGroupByEmailExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"dataset_id":    "tf_test_access_" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigQueryDatasetDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigQueryDataset_bigqueryDatasetAccessMixedCaseGroupByEmailExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_dataset.access_test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_bigquery_dataset.access_test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBigQueryDataset_bigqueryDatasetAccessMixedCaseGroupByEmailExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "access_test" {
+  dataset_id = "%{dataset_id}"
+
+  access {
+    role           = "OWNER"
+    group_by_email = "MAGIC-MODULES@gOOgle.com"
+  }
+}
+`, context)
+}
+
+func TestAccBigQueryDataset_bigqueryDatasetRegionalLocationExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"dataset_id":    "tf_test_" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigQueryDatasetDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigQueryDataset_bigqueryDatasetRegionalLocationExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_dataset.test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_bigquery_dataset.test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBigQueryDataset_bigqueryDatasetRegionalLocationExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "test" {
+  dataset_id                  = "%{dataset_id}"
+  friendly_name               = "foo"
+  description                 = "This is a foo description"
+  location                    = "asia-south1"
+  default_table_expiration_ms = 3600000
+
+  labels = {
+    env                         = "foo"
+    default_table_expiration_ms = 3600000
+  }
+}
+`, context)
+}
+
+func TestAccBigQueryDataset_bigqueryDatasetCmekBootstrappedExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project":       envvar.GetTestProjectFromEnv(),
+		"dataset_id":    "tf_test_" + randomSuffix,
+		"kms_key_name":  kms.BootstrapKMSKeyInLocation(t, "us").CryptoKey.Name,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigQueryDatasetDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigQueryDataset_bigqueryDatasetCmekBootstrappedExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_dataset.test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_bigquery_dataset.test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBigQueryDataset_bigqueryDatasetCmekBootstrappedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+  project_id = "%{project}"
+}
+
+resource "google_kms_crypto_key_iam_member" "kms-member" {
+  crypto_key_id = "%{kms_key_name}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:bq-${data.google_project.project.number}@bigquery-encryption.iam.gserviceaccount.com"
+}
+
+resource "google_bigquery_dataset" "test" {
+  dataset_id                  = "%{dataset_id}"
+  friendly_name               = "test"
+  description                 = "This is a test description"
+  location                    = "US"
+  default_table_expiration_ms = 3600000
+
+  default_encryption_configuration {
+    kms_key_name = "%{kms_key_name}"
+  }
+
+  depends_on = [google_kms_crypto_key_iam_member.kms-member]
+}
+`, context)
+}
+
+func TestAccBigQueryDataset_bigqueryDatasetStorageBillingModelExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"dataset_id":    "tf_test_" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigQueryDatasetDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigQueryDataset_bigqueryDatasetStorageBillingModelExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_dataset.test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_bigquery_dataset.test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBigQueryDataset_bigqueryDatasetStorageBillingModelExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "test" {
+  dataset_id                      = "%{dataset_id}"
+  friendly_name                   = "foo"
+  description                     = "This is a foo description"
+  location                        = "EU"
+  default_partition_expiration_ms = 3600000
+  default_table_expiration_ms     = 3600000
+  storage_billing_model           = "PHYSICAL"
+
+  labels = {
+    env                         = "foo"
+    default_table_expiration_ms = 3600000
+  }
+}
+`, context)
+}
+
+func TestAccBigQueryDataset_bigqueryDatasetResourceTagsUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"dataset_id":    "tf_test_dataset" + randomSuffix,
+		"tag_key1":      "tf_test_tag_key1" + randomSuffix,
+		"tag_key2":      "tf_test_tag_key2" + randomSuffix,
+		"tag_value1":    "tf_test_tag_value1" + randomSuffix,
+		"tag_value2":    "tf_test_tag_value2" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"dataset_id":    "tf_test_dataset" + randomSuffix,
+		"tag_key1":      "tf_test_tag_key1" + randomSuffix,
+		"tag_key2":      "tf_test_tag_key2" + randomSuffix,
+		"tag_value1":    "tf_test_tag_value1" + randomSuffix,
+		"tag_value2":    "tf_test_tag_value2" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigQueryDatasetDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigQueryDataset_bigqueryDatasetResourceTagsInitialExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_dataset.dataset",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_bigquery_dataset.dataset",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBigQueryDataset_bigqueryDatasetResourceTagsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_dataset.dataset", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_bigquery_dataset.dataset",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_bigquery_dataset.dataset",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBigQueryDataset_bigqueryDatasetResourceTagsInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_tags_tag_key" "tag_key1" {
+  parent     = data.google_project.project.id
+  short_name = "%{tag_key1}"
+}
+
+resource "google_tags_tag_value" "tag_value1" {
+  parent     = google_tags_tag_key.tag_key1.id
+  short_name = "%{tag_value1}"
+}
+
+resource "google_tags_tag_key" "tag_key2" {
+  parent     = data.google_project.project.id
+  short_name = "%{tag_key2}"
+}
+
+resource "google_tags_tag_value" "tag_value2" {
+  parent     = google_tags_tag_key.tag_key2.id
+  short_name = "%{tag_value2}"
+}
+
+resource "google_bigquery_dataset" "dataset" {
+  dataset_id    = "%{dataset_id}"
+  friendly_name = "test"
+  description   = "This is a test description"
+  location      = "EU"
+
+  resource_tags = {
+    (google_tags_tag_key.tag_key1.namespaced_name) = google_tags_tag_value.tag_value1.short_name
+    (google_tags_tag_key.tag_key2.namespaced_name) = google_tags_tag_value.tag_value2.short_name
+  }
+}
+`, context)
+}
+
+func testAccBigQueryDataset_bigqueryDatasetResourceTagsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_tags_tag_key" "tag_key1" {
+  parent     = data.google_project.project.id
+  short_name = "%{tag_key1}"
+}
+
+resource "google_tags_tag_value" "tag_value1" {
+  parent     = google_tags_tag_key.tag_key1.id
+  short_name = "%{tag_value1}"
+}
+
+resource "google_tags_tag_key" "tag_key2" {
+  parent     = data.google_project.project.id
+  short_name = "%{tag_key2}"
+}
+
+resource "google_tags_tag_value" "tag_value2" {
+  parent     = google_tags_tag_key.tag_key2.id
+  short_name = "%{tag_value2}"
+}
+
+resource "google_bigquery_dataset" "dataset" {
+  dataset_id    = "%{dataset_id}"
+  friendly_name = "test"
+  description   = "This is a test description"
+  location      = "EU"
+
+  resource_tags = {
+  }
+}
+`, context)
+}
+
+func TestAccBigQueryDataset_bigqueryDatasetExternalReferenceAwsGlueExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"dataset_id":    "tf_test_dataset" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigQueryDatasetDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigQueryDataset_bigqueryDatasetExternalReferenceAwsGlueExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_dataset.dataset",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"etag", "labels", "last_modified_time", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_bigquery_dataset.dataset",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBigQueryDataset_bigqueryDatasetExternalReferenceAwsGlueExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "dataset" {
+  dataset_id    = "%{dataset_id}"
+  friendly_name = "test"
+  description   = "This is a test description"
+  location      = "aws-us-east-1"
+
+  external_dataset_reference {
+    external_source = "aws-glue://arn:aws:glue:us-east-1:772042918353:database/db_other_formats_external"
+    connection      = "projects/bigquerytestdefault/locations/aws-us-east-1/connections/external_test-connection"
+  }
+}
+`, context)
+}
+
+func TestAccBigQueryDataset_bigqueryDatasetExternalCatalogDatasetOptionsUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"dataset_id":                   "tf_test_dataset" + randomSuffix,
+		"default_storage_location_uri": "gs://test_dataset/tables",
+		"parameter":                    "dataset_owner",
+		"random_suffix":                randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"dataset_id":                   "tf_test_dataset" + randomSuffix,
+		"default_storage_location_uri": "gs://new_test_dataset/new_tables",
+		"parameter":                    "new_dataset_owner",
+		"random_suffix":                randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigQueryDatasetDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigQueryDataset_bigqueryDatasetExternalCatalogDatasetOptionsInitialExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_dataset.dataset",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_bigquery_dataset.dataset",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBigQueryDataset_bigqueryDatasetExternalCatalogDatasetOptionsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_dataset.dataset", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_bigquery_dataset.dataset",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_bigquery_dataset.dataset",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBigQueryDataset_bigqueryDatasetExternalCatalogDatasetOptionsInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "dataset" {
+  dataset_id    = "%{dataset_id}"
+  friendly_name = "test"
+  description   = "This is a test description"
+  location      = "US"
+
+  external_catalog_dataset_options {
+    parameters = {
+      "%{parameter}" = "%{parameter}"
+    }
+    default_storage_location_uri = "%{default_storage_location_uri}"
+  }
+}
+`, context)
+}
+
+func testAccBigQueryDataset_bigqueryDatasetExternalCatalogDatasetOptionsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "dataset" {
+  dataset_id    = "%{dataset_id}"
+  friendly_name = "test"
+  description   = "This is a test description"
+  location      = "US"
+
+  external_catalog_dataset_options {
+    parameters = {
+      "%{parameter}" = "%{parameter}"
+    }
+    default_storage_location_uri = "%{default_storage_location_uri}"
   }
 }
 `, context)

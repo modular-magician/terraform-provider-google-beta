@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -96,6 +97,97 @@ resource "google_identity_platform_oauth_idp_config" "oauth_idp_config" {
   issuer        = "issuer"
   enabled       = true
   client_secret = "secret"
+  response_type {
+    id_token = true
+    code = false
+  }
+}
+`, context)
+}
+
+func TestAccIdentityPlatformOauthIdpConfig_identityPlatformOauthIdpConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"name":          "oidc.oauth-idp-config" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"name":          "oidc.oauth-idp-config" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckIdentityPlatformOauthIdpConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccIdentityPlatformOauthIdpConfig_identityPlatformOauthIdpConfigUpdateInitialExample(context),
+			},
+			{
+				ResourceName:      "google_identity_platform_oauth_idp_config.oauth_idp_config",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_identity_platform_oauth_idp_config.oauth_idp_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIdentityPlatformOauthIdpConfig_identityPlatformOauthIdpConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_identity_platform_oauth_idp_config.oauth_idp_config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_identity_platform_oauth_idp_config.oauth_idp_config",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_identity_platform_oauth_idp_config.oauth_idp_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccIdentityPlatformOauthIdpConfig_identityPlatformOauthIdpConfigUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_identity_platform_oauth_idp_config" "oauth_idp_config" {
+  name          = "%{name}"
+  display_name  = "Display Name"
+  client_id     = "client-id"
+  issuer        = "issuer"
+  enabled       = true
+  client_secret = "secret"
+  response_type {
+    id_token = false
+    code = true
+  }
+}
+`, context)
+}
+
+func testAccIdentityPlatformOauthIdpConfig_identityPlatformOauthIdpConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_identity_platform_oauth_idp_config" "oauth_idp_config" {
+  name          = "%{name}"
+  display_name  = "Another display name"
+  client_id     = "different"
+  issuer        = "different-issuer"
+  enabled       = false
+  client_secret = "secret2"
   response_type {
     id_token = true
     code = false

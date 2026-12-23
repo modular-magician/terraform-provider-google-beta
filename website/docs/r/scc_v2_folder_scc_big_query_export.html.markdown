@@ -167,6 +167,11 @@ In addition to the arguments listed above, the following computed attributes are
 * `principal` -
   The service account that needs permission to create table and upload data to the BigQuery dataset.
 
+* `crypto_key_name` -
+  The resource name of the Cloud KMS `CryptoKey` used to protect this
+  configuration's data, if configured during Security Command Center
+  activation.
+
 
 ## Timeouts
 

@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -112,6 +113,99 @@ resource "google_saas_runtime_tenant" "example" {
   tenant_id = "%{tenant_name}"
   saas = google_saas_runtime_saas.example_saas.id
   consumer_resource = "//compute.googleapis.com/projects/example-project/zones/us-central1-a/instances/example-instance"
+}
+`, context)
+}
+
+func TestAccSaasRuntimeTenant_saasRuntimeTenantUpdateExample(t *testing.T) {
+	t.Parallel()
+	resourcemanager.BootstrapIamMembers(t, []resourcemanager.IamMember{
+		{
+			Member: "serviceAccount:service-{project_number}@gcp-sa-saasservicemgmt.iam.gserviceaccount.com",
+			Role:   "roles/saasservicemgmt.serviceAgent",
+		},
+	})
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"saas_name":     "tf-test-example-saas" + randomSuffix,
+		"tenant_name":   "tf-test-example-tenant" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"saas_name":     "tf-test-example-saas" + randomSuffix,
+		"tenant_name":   "tf-test-example-tenant" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSaasRuntimeTenantDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSaasRuntimeTenant_saasRuntimeTenantBasicExample(context),
+			},
+			{
+				ResourceName:            "google_saas_runtime_tenant.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "tenant_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_saas_runtime_tenant.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSaasRuntimeTenant_saasRuntimeTenantUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_saas_runtime_tenant.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_saas_runtime_tenant.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "tenant_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_saas_runtime_tenant.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSaasRuntimeTenant_saasRuntimeTenantUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_saas_runtime_saas" "example_saas" {
+  saas_id  = "%{saas_name}"
+  location = "global"
+
+  locations {
+    name = "us-central1"
+  }
+}
+
+resource "google_saas_runtime_tenant" "example" {
+  location = "global"
+  tenant_id = "%{tenant_name}"
+  saas = google_saas_runtime_saas.example_saas.id
+  consumer_resource = "//compute.googleapis.com/projects/example-project/zones/us-central1-a/instances/example-instance"
+  labels = {
+    "label-one": "foo"
+  }
+  annotations = {
+    "annotation-one": "bar"
+  }
 }
 `, context)
 }
