@@ -53,6 +53,8 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+const ComputeOrganizationSecurityPolicyAssociationApiVersion = "2026-11-01"
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -221,7 +223,7 @@ func resourceComputeOrganizationSecurityPolicyAssociationCreate(d *schema.Resour
 		obj["excludedFolders"] = excludedFoldersProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"{{policy_id}}/addAssociation")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"{{policy_id}}/addAssociation")
 	if err != nil {
 		return err
 	}
@@ -236,14 +238,15 @@ func resourceComputeOrganizationSecurityPolicyAssociationCreate(d *schema.Resour
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutCreate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutCreate),
+		Headers:    headers,
+		ApiVersion: ComputeOrganizationSecurityPolicyAssociationApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating OrganizationSecurityPolicyAssociation: %s", err)
@@ -258,17 +261,18 @@ func resourceComputeOrganizationSecurityPolicyAssociationCreate(d *schema.Resour
 
 	// `parent` is needed to poll the asynchronous operations but its available only on the policy.
 
-	policyUrl := fmt.Sprintf(transport_tpg.BaseUrl(Product, config)+"%s", d.Get("policy_id"))
+	policyUrl := fmt.Sprintf(transport_tpg.VersionedUrl(Product, config)+"%s", d.Get("policy_id"))
 	url, err = tpgresource.ReplaceVars(d, config, policyUrl)
 	if err != nil {
 		return err
 	}
 
 	policyRes, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		RawURL:    url,
-		UserAgent: userAgent,
+		Config:     config,
+		Method:     "GET",
+		RawURL:     url,
+		UserAgent:  userAgent,
+		ApiVersion: ComputeOrganizationSecurityPolicyAssociationApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputeOrganizationSecurityPolicy %q", d.Get("policy_id")))
@@ -316,7 +320,7 @@ func resourceComputeOrganizationSecurityPolicyAssociationRead(d *schema.Resource
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"{{policy_id}}/getAssociation?name={{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"{{policy_id}}/getAssociation?name={{name}}")
 	if err != nil {
 		return err
 	}
@@ -330,12 +334,13 @@ func resourceComputeOrganizationSecurityPolicyAssociationRead(d *schema.Resource
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Headers:   headers,
+		Config:     config,
+		Method:     "GET",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Headers:    headers,
+		ApiVersion: ComputeOrganizationSecurityPolicyAssociationApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(transformSecurityPolicyAssociationReadError(err), d, fmt.Sprintf("ComputeOrganizationSecurityPolicyAssociation %q", d.Id()))
@@ -404,7 +409,7 @@ func resourceComputeOrganizationSecurityPolicyAssociationDelete(d *schema.Resour
 
 	billingProject := ""
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"{{policy_id}}/removeAssociation?name={{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"{{policy_id}}/removeAssociation?name={{name}}")
 	if err != nil {
 		return err
 	}
@@ -420,14 +425,15 @@ func resourceComputeOrganizationSecurityPolicyAssociationDelete(d *schema.Resour
 
 	log.Printf("[DEBUG] Deleting OrganizationSecurityPolicyAssociation %q", d.Id())
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutDelete),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutDelete),
+		Headers:    headers,
+		ApiVersion: ComputeOrganizationSecurityPolicyAssociationApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "OrganizationSecurityPolicyAssociation")
@@ -435,17 +441,18 @@ func resourceComputeOrganizationSecurityPolicyAssociationDelete(d *schema.Resour
 
 	// `parent` is needed to poll the asynchronous operations but its available only on the policy.
 
-	policyUrl := fmt.Sprintf(transport_tpg.BaseUrl(Product, config)+"%s", d.Get("policy_id"))
+	policyUrl := fmt.Sprintf(transport_tpg.VersionedUrl(Product, config)+"%s", d.Get("policy_id"))
 	url, err = tpgresource.ReplaceVars(d, config, policyUrl)
 	if err != nil {
 		return err
 	}
 
 	policyRes, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		RawURL:    url,
-		UserAgent: userAgent,
+		Config:     config,
+		Method:     "GET",
+		RawURL:     url,
+		UserAgent:  userAgent,
+		ApiVersion: ComputeOrganizationSecurityPolicyAssociationApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputeOrganizationSecurityPolicy %q", d.Get("policy_id")))

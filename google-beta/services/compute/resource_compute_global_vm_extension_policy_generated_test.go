@@ -81,6 +81,8 @@ func TestAccComputeGlobalVmExtensionPolicy_computeGlobalVmExtensionPolicyBasicEx
 		"random_suffix":           randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/vmExtensionPolicies", compute.ComputeGlobalVmExtensionPolicyApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -182,6 +184,8 @@ func TestAccComputeGlobalVmExtensionPolicy_computeGlobalVmExtensionPolicyRollout
 		"random_suffix":           randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/vmExtensionPolicies", compute.ComputeGlobalVmExtensionPolicyApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -236,6 +240,8 @@ func TestAccComputeGlobalVmExtensionPolicy_computeGlobalVmExtensionPolicyCustomR
 		"rollout_plan_name": "tf-test-custom-rollout-plan" + randomSuffix,
 		"random_suffix":     randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/vmExtensionPolicies", compute.ComputeGlobalVmExtensionPolicyApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -331,7 +337,7 @@ func testAccCheckComputeGlobalVmExtensionPolicyDestroyProducer(t *testing.T) fun
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/global/vmExtensionPolicies/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/global/vmExtensionPolicies/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -343,11 +349,12 @@ func testAccCheckComputeGlobalVmExtensionPolicyDestroyProducer(t *testing.T) fun
 
 			err = resource.Retry(10*time.Minute, func() *resource.RetryError {
 				_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-					Config:    config,
-					Method:    "GET",
-					Project:   billingProject,
-					RawURL:    url,
-					UserAgent: config.UserAgent,
+					Config:     config,
+					Method:     "GET",
+					Project:    billingProject,
+					RawURL:     url,
+					UserAgent:  config.UserAgent,
+					ApiVersion: compute.ComputeGlobalVmExtensionPolicyApiVersion,
 				})
 				if err == nil {
 					return resource.RetryableError(fmt.Errorf("GlobalVmExtensionPolicy still exists at %s", url))

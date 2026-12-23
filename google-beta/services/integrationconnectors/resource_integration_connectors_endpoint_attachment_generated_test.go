@@ -27,11 +27,13 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/integrationconnectors"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -60,6 +62,7 @@ func TestAccIntegrationConnectorsEndpointAttachment_integrationConnectorsEndpoin
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
+		"region":                   envvar.GetTestRegionFromEnv(),
 		"endpoint_attachment_name": "tf-test-test-endpoint-attachment" + randomSuffix,
 		"random_suffix":            randomSuffix,
 	}
@@ -92,12 +95,98 @@ func testAccIntegrationConnectorsEndpointAttachment_integrationConnectorsEndpoin
 	return acctest.Nprintf(`
 resource "google_integration_connectors_endpoint_attachment" "sampleendpointattachment" {
   name     = "%{endpoint_attachment_name}"
-  location = "us-central1"
+  location = "%{region}"
   description = "tf created description"
   service_attachment = "projects/connectors-example/regions/us-central1/serviceAttachments/test"
   labels = {
     foo = "bar"
   }
+}
+`, context)
+}
+
+func TestAccIntegrationConnectorsEndpointAttachment_integrationConnectorsEndpointAttachmentUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"description":              "tf created description",
+		"endpoint_attachment_name": "tf-test-test-endpoint-attachment" + randomSuffix,
+		"endpoint_global_access":   false,
+		"label_key":                "foo",
+		"label_val":                "bar",
+		"random_suffix":            randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"description":              "tf updated description",
+		"endpoint_attachment_name": "tf-test-test-endpoint-attachment" + randomSuffix,
+		"endpoint_global_access":   true,
+		"label_key":                "bar",
+		"label_val":                "foo",
+		"random_suffix":            randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckIntegrationConnectorsEndpointAttachmentDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccIntegrationConnectorsEndpointAttachment_integrationConnectorsEndpointAttachmentUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_integration_connectors_endpoint_attachment.sampleendpointattachment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_integration_connectors_endpoint_attachment.sampleendpointattachment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIntegrationConnectorsEndpointAttachment_integrationConnectorsEndpointAttachmentUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_integration_connectors_endpoint_attachment.sampleendpointattachment", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_integration_connectors_endpoint_attachment.sampleendpointattachment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_integration_connectors_endpoint_attachment.sampleendpointattachment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccIntegrationConnectorsEndpointAttachment_integrationConnectorsEndpointAttachmentUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "test_project" {
+}
+
+resource "google_integration_connectors_endpoint_attachment" "sampleendpointattachment" {
+  name        = "%{endpoint_attachment_name}"
+  location    = "us-central1"
+  description = "%{description}"
+  # Third party dependency, see https://github.com/GoogleCloudPlatform/magic-modules/pull/9616#discussion_r1429029155
+  service_attachment = "projects/connectors-example/regions/us-central1/serviceAttachments/test"
+  labels = {
+    %{label_key} = "%{label_val}"
+  }
+  endpoint_global_access = %{endpoint_global_access}
 }
 `, context)
 }

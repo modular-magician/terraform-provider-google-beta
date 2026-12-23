@@ -53,6 +53,8 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+const ComputeFirewallPolicyAssociationApiVersion = "2026-11-01"
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -210,7 +212,7 @@ func resourceComputeFirewallPolicyAssociationCreate(d *schema.ResourceData, meta
 		obj["firewallPolicy"] = firewallPolicyProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"locations/global/firewallPolicies/{{firewall_policy}}/addAssociation")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"locations/global/firewallPolicies/{{firewall_policy}}/addAssociation")
 	if err != nil {
 		return err
 	}
@@ -225,14 +227,15 @@ func resourceComputeFirewallPolicyAssociationCreate(d *schema.ResourceData, meta
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutCreate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutCreate),
+		Headers:    headers,
+		ApiVersion: ComputeFirewallPolicyAssociationApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating FirewallPolicyAssociation: %s", err)
@@ -285,7 +288,7 @@ func resourceComputeFirewallPolicyAssociationRead(d *schema.ResourceData, meta i
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"locations/global/firewallPolicies/{{firewall_policy}}/getAssociation?name={{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"locations/global/firewallPolicies/{{firewall_policy}}/getAssociation?name={{name}}")
 	if err != nil {
 		return err
 	}
@@ -299,17 +302,18 @@ func resourceComputeFirewallPolicyAssociationRead(d *schema.ResourceData, meta i
 
 	headers := make(http.Header)
 	expandComputeFirewallPolicyAssociationFirewallPolicy(d.Get("firewall_policy"), d, config)
-	url, err = tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"locations/global/firewallPolicies/{{firewall_policy}}/getAssociation?name={{name}}")
+	url, err = tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"locations/global/firewallPolicies/{{firewall_policy}}/getAssociation?name={{name}}")
 	if err != nil {
 		return err
 	}
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Headers:   headers,
+		Config:     config,
+		Method:     "GET",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Headers:    headers,
+		ApiVersion: ComputeFirewallPolicyAssociationApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputeFirewallPolicyAssociation %q", d.Id()))
@@ -399,7 +403,7 @@ func resourceComputeFirewallPolicyAssociationUpdate(d *schema.ResourceData, meta
 		obj["firewallPolicy"] = firewallPolicyProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"locations/global/firewallPolicies/{{firewall_policy}}/addAssociation?replaceExistingAssociation=true")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"locations/global/firewallPolicies/{{firewall_policy}}/addAssociation?replaceExistingAssociation=true")
 	if err != nil {
 		return err
 	}
@@ -413,14 +417,15 @@ func resourceComputeFirewallPolicyAssociationUpdate(d *schema.ResourceData, meta
 	}
 
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutUpdate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutUpdate),
+		Headers:    headers,
+		ApiVersion: ComputeFirewallPolicyAssociationApiVersion,
 	})
 	//following section is the area of the `custom_update` function for this resource that is different
 	//`custom_update` was necessary over a `post_update"` because of the change to the error handler
@@ -464,7 +469,7 @@ func resourceComputeFirewallPolicyAssociationDelete(d *schema.ResourceData, meta
 
 	billingProject := ""
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"locations/global/firewallPolicies/{{firewall_policy}}/removeAssociation?name={{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"locations/global/firewallPolicies/{{firewall_policy}}/removeAssociation?name={{name}}")
 	if err != nil {
 		return err
 	}
@@ -480,14 +485,15 @@ func resourceComputeFirewallPolicyAssociationDelete(d *schema.ResourceData, meta
 
 	log.Printf("[DEBUG] Deleting FirewallPolicyAssociation %q", d.Id())
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutDelete),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutDelete),
+		Headers:    headers,
+		ApiVersion: ComputeFirewallPolicyAssociationApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "FirewallPolicyAssociation")

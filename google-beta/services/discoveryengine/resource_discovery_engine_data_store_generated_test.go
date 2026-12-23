@@ -27,11 +27,13 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/discoveryengine"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -76,7 +78,7 @@ func TestAccDiscoveryEngineDataStore_discoveryengineDatastoreBasicExample(t *tes
 				ResourceName:            "google_discovery_engine_data_store.basic",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"create_advanced_site_search", "data_store_id", "kms_key_name", "location", "skip_default_schema_creation"},
+				ImportStateVerifyIgnore: []string{"create_advanced_site_search", "data_store_id", "kms_key_name", "location", "skip_default_schema_creation", "starting_schema"},
 			},
 			{
 				ResourceName:       "google_discovery_engine_data_store.basic",
@@ -126,7 +128,7 @@ func TestAccDiscoveryEngineDataStore_discoveryengineDatastoreKmsKeyNameExample(t
 				ResourceName:            "google_discovery_engine_data_store.kms_key_name",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"create_advanced_site_search", "data_store_id", "kms_key_name", "location", "skip_default_schema_creation"},
+				ImportStateVerifyIgnore: []string{"create_advanced_site_search", "data_store_id", "kms_key_name", "location", "skip_default_schema_creation", "starting_schema"},
 			},
 			{
 				ResourceName:       "google_discovery_engine_data_store.kms_key_name",
@@ -176,7 +178,7 @@ func TestAccDiscoveryEngineDataStore_discoveryengineDatastoreDocumentProcessingC
 				ResourceName:            "google_discovery_engine_data_store.document_processing_config",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"create_advanced_site_search", "data_store_id", "kms_key_name", "location", "skip_default_schema_creation"},
+				ImportStateVerifyIgnore: []string{"create_advanced_site_search", "data_store_id", "kms_key_name", "location", "skip_default_schema_creation", "starting_schema"},
 			},
 			{
 				ResourceName:       "google_discovery_engine_data_store.document_processing_config",
@@ -235,7 +237,7 @@ func TestAccDiscoveryEngineDataStore_discoveryengineDatastoreDocumentProcessingC
 				ResourceName:            "google_discovery_engine_data_store.document_processing_config_ocr",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"create_advanced_site_search", "data_store_id", "kms_key_name", "location", "skip_default_schema_creation"},
+				ImportStateVerifyIgnore: []string{"create_advanced_site_search", "data_store_id", "kms_key_name", "location", "skip_default_schema_creation", "starting_schema"},
 			},
 			{
 				ResourceName:       "google_discovery_engine_data_store.document_processing_config_ocr",
@@ -290,7 +292,7 @@ func TestAccDiscoveryEngineDataStore_discoveryengineDatastoreDocumentProcessingC
 				ResourceName:            "google_discovery_engine_data_store.document_processing_config_layout",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"create_advanced_site_search", "data_store_id", "kms_key_name", "location", "skip_default_schema_creation"},
+				ImportStateVerifyIgnore: []string{"create_advanced_site_search", "data_store_id", "kms_key_name", "location", "skip_default_schema_creation", "starting_schema"},
 			},
 			{
 				ResourceName:       "google_discovery_engine_data_store.document_processing_config_layout",
@@ -349,7 +351,7 @@ func TestAccDiscoveryEngineDataStore_discoveryengineDatastoreDocumentProcessingC
 				ResourceName:            "google_discovery_engine_data_store.document_processing_config_layout_full",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"create_advanced_site_search", "data_store_id", "kms_key_name", "location", "skip_default_schema_creation"},
+				ImportStateVerifyIgnore: []string{"create_advanced_site_search", "data_store_id", "kms_key_name", "location", "skip_default_schema_creation", "starting_schema"},
 			},
 			{
 				ResourceName:       "google_discovery_engine_data_store.document_processing_config_layout_full",
@@ -426,7 +428,7 @@ func TestAccDiscoveryEngineDataStore_discoveryengineDatastoreAdvancedSiteSearchC
 				ResourceName:            "google_discovery_engine_data_store.advanced_site_search_config",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"create_advanced_site_search", "data_store_id", "kms_key_name", "location", "skip_default_schema_creation"},
+				ImportStateVerifyIgnore: []string{"create_advanced_site_search", "data_store_id", "kms_key_name", "location", "skip_default_schema_creation", "starting_schema"},
 			},
 			{
 				ResourceName:       "google_discovery_engine_data_store.advanced_site_search_config",
@@ -480,7 +482,7 @@ func TestAccDiscoveryEngineDataStore_discoveryengineDatastoreAclConfigExample(t 
 				ResourceName:            "google_discovery_engine_data_store.acl_config",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"create_advanced_site_search", "data_store_id", "kms_key_name", "location", "skip_default_schema_creation"},
+				ImportStateVerifyIgnore: []string{"create_advanced_site_search", "data_store_id", "kms_key_name", "location", "skip_default_schema_creation", "starting_schema"},
 			},
 			{
 				ResourceName:       "google_discovery_engine_data_store.acl_config",
@@ -513,6 +515,597 @@ resource "google_discovery_engine_data_store" "acl_config" {
 `, context)
 }
 
+func TestAccDiscoveryEngineDataStore_discoveryengineDatastoreSettingsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"data_store_id": "tf-test-data-store-id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"data_store_id": "tf-test-data-store-id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"data_store_id": "tf-test-data-store-id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"data_store_id": "tf-test-data-store-id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDiscoveryEngineDataStoreDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDiscoveryEngineDataStore_discoveryengineDatastoreSettingsExample(context),
+			},
+			{
+				ResourceName:            "google_discovery_engine_data_store.settings",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"create_advanced_site_search", "data_store_id", "kms_key_name", "location", "skip_default_schema_creation", "starting_schema"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_data_store.settings",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDiscoveryEngineDataStore_discoveryengineDatastoreSettingsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_discovery_engine_data_store.settings", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_discovery_engine_data_store.settings",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"create_advanced_site_search", "data_store_id", "kms_key_name", "location", "skip_default_schema_creation", "starting_schema"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_data_store.settings",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDiscoveryEngineDataStore_discoveryengineDatastoreSettingsExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_discovery_engine_data_store.settings", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_discovery_engine_data_store.settings",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"create_advanced_site_search", "data_store_id", "kms_key_name", "location", "skip_default_schema_creation", "starting_schema"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_data_store.settings",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDiscoveryEngineDataStore_discoveryengineDatastoreSettingsUnsetExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_discovery_engine_data_store.settings", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_discovery_engine_data_store.settings",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"create_advanced_site_search", "data_store_id", "kms_key_name", "location", "skip_default_schema_creation", "starting_schema"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_data_store.settings",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDiscoveryEngineDataStore_discoveryengineDatastoreSettingsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_data_store" "settings" {
+  location                     = "global"
+  data_store_id                = "%{data_store_id}"
+  display_name                 = "tf-test-settings-datastore"
+  industry_vertical            = "GENERIC"
+  content_config               = "NO_CONTENT"
+  solution_types               = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search  = false
+  skip_default_schema_creation = false
+  is_infobot_faq_data_store    = false
+
+  natural_language_query_understanding_config {
+    mode = "ENABLED"
+  }
+
+  serving_config_data_store {
+    disabled_for_serving = true
+  }
+}
+`, context)
+}
+
+func testAccDiscoveryEngineDataStore_discoveryengineDatastoreSettingsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_data_store" "settings" {
+  location                     = "global"
+  data_store_id                = "%{data_store_id}"
+  display_name                 = "tf-test-settings-datastore"
+  industry_vertical            = "GENERIC"
+  content_config               = "NO_CONTENT"
+  solution_types               = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search  = false
+  skip_default_schema_creation = false
+  is_infobot_faq_data_store    = false
+
+  natural_language_query_understanding_config {
+    mode = "DISABLED"
+  }
+
+  serving_config_data_store {
+    disabled_for_serving = false
+  }
+}
+`, context)
+}
+
+func testAccDiscoveryEngineDataStore_discoveryengineDatastoreSettingsUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_data_store" "settings" {
+  location                     = "global"
+  data_store_id                = "%{data_store_id}"
+  display_name                 = "tf-test-settings-datastore"
+  industry_vertical            = "GENERIC"
+  content_config               = "NO_CONTENT"
+  solution_types               = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search  = false
+  skip_default_schema_creation = false
+  is_infobot_faq_data_store    = false
+
+  natural_language_query_understanding_config {}
+
+  serving_config_data_store {}
+}
+`, context)
+}
+
+func TestAccDiscoveryEngineDataStore_discoveryengineDatastoreNluEmptyExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"data_store_id": "tf-test-data-store-id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDiscoveryEngineDataStoreDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDiscoveryEngineDataStore_discoveryengineDatastoreNluEmptyExample(context),
+			},
+			{
+				ResourceName:            "google_discovery_engine_data_store.nlu_empty",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"create_advanced_site_search", "data_store_id", "kms_key_name", "location", "skip_default_schema_creation", "starting_schema"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_data_store.nlu_empty",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDiscoveryEngineDataStore_discoveryengineDatastoreNluEmptyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_data_store" "nlu_empty" {
+  location                     = "global"
+  data_store_id                = "%{data_store_id}"
+  display_name                 = "tf-test-nlu-empty-datastore"
+  industry_vertical            = "GENERIC"
+  content_config               = "CONTENT_REQUIRED"
+  solution_types               = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search  = false
+  skip_default_schema_creation = false
+
+  document_processing_config {
+    default_parsing_config {
+      digital_parsing_config {}
+    }
+  }
+
+  natural_language_query_understanding_config {}
+}
+`, context)
+}
+
+func TestAccDiscoveryEngineDataStore_discoveryengineDatastoreInfobotFaqExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"data_store_id": "tf-test-data-store-id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDiscoveryEngineDataStoreDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDiscoveryEngineDataStore_discoveryengineDatastoreInfobotFaqExample(context),
+			},
+			{
+				ResourceName:            "google_discovery_engine_data_store.infobot_faq",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"create_advanced_site_search", "data_store_id", "kms_key_name", "location", "skip_default_schema_creation", "starting_schema"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_data_store.infobot_faq",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDiscoveryEngineDataStore_discoveryengineDatastoreInfobotFaqExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_data_store" "infobot_faq" {
+  location                     = "global"
+  data_store_id                = "%{data_store_id}"
+  display_name                 = "tf-test-infobot-faq-datastore"
+  industry_vertical            = "GENERIC"
+  content_config               = "NO_CONTENT"
+  solution_types               = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search  = false
+  skip_default_schema_creation = false
+  is_infobot_faq_data_store    = true
+}
+`, context)
+}
+
+func TestAccDiscoveryEngineDataStore_discoveryengineDatastoreStartingSchemaJsonExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"data_store_id": "tf-test-data-store-id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDiscoveryEngineDataStoreDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDiscoveryEngineDataStore_discoveryengineDatastoreStartingSchemaJsonExample(context),
+			},
+			{
+				ResourceName:            "google_discovery_engine_data_store.starting_schema_json",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"create_advanced_site_search", "data_store_id", "kms_key_name", "location", "skip_default_schema_creation", "starting_schema"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_data_store.starting_schema_json",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDiscoveryEngineDataStore_discoveryengineDatastoreStartingSchemaJsonExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_discovery_engine_data_store" "starting_schema_json" {
+  location                     = "global"
+  data_store_id                = "%{data_store_id}"
+  display_name                 = "tf-test-starting-schema-json-datastore"
+  industry_vertical            = "GENERIC"
+  content_config               = "NO_CONTENT"
+  solution_types               = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search  = false
+  skip_default_schema_creation = false
+
+  starting_schema {
+    name = "projects/${data.google_project.project.project_id}/locations/global/collections/default_collection/dataStores/%{data_store_id}/schemas/default_schema"
+    json_schema = jsonencode({
+      "$schema"             = "https://json-schema.org/draft/2020-12/schema"
+      datetime_detection    = true
+      type                  = "object"
+      geolocation_detection = true
+    })
+  }
+}
+`, context)
+}
+
+func TestAccDiscoveryEngineDataStore_discoveryengineDatastoreStartingSchemaStructExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"data_store_id": "tf-test-data-store-id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDiscoveryEngineDataStoreDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDiscoveryEngineDataStore_discoveryengineDatastoreStartingSchemaStructExample(context),
+			},
+			{
+				ResourceName:            "google_discovery_engine_data_store.starting_schema_struct",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"create_advanced_site_search", "data_store_id", "kms_key_name", "location", "skip_default_schema_creation", "starting_schema"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_data_store.starting_schema_struct",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDiscoveryEngineDataStore_discoveryengineDatastoreStartingSchemaStructExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_data_store" "starting_schema_struct" {
+  location                     = "global"
+  data_store_id                = "%{data_store_id}"
+  display_name                 = "tf-test-starting-schema-struct-datastore"
+  industry_vertical            = "GENERIC"
+  content_config               = "NO_CONTENT"
+  solution_types               = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search  = false
+  skip_default_schema_creation = false
+
+  starting_schema {
+    struct_schema = jsonencode({
+      "$schema"             = "https://json-schema.org/draft/2020-12/schema"
+      datetime_detection    = true
+      type                  = "object"
+      geolocation_detection = true
+    })
+  }
+}
+`, context)
+}
+
+func TestAccDiscoveryEngineDataStore_discoveryengineDatastoreWorkspaceConfigExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"data_store_id": "tf-test-data-store-id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDiscoveryEngineDataStoreDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDiscoveryEngineDataStore_discoveryengineDatastoreWorkspaceConfigExample(context),
+			},
+			{
+				ResourceName:            "google_discovery_engine_data_store.workspace_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"create_advanced_site_search", "data_store_id", "kms_key_name", "location", "skip_default_schema_creation", "starting_schema"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_data_store.workspace_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDiscoveryEngineDataStore_discoveryengineDatastoreWorkspaceConfigExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_acl_config" "acl_config" {
+  location = "us"
+  idp_config {
+    idp_type = "GSUITE"
+  }
+}
+
+resource "google_discovery_engine_data_store" "workspace_config" {
+  location                     = google_discovery_engine_acl_config.acl_config.location
+  data_store_id                = "%{data_store_id}"
+  display_name                 = "tf-test-workspace-config-datastore"
+  industry_vertical            = "GENERIC"
+  content_config               = "GOOGLE_WORKSPACE"
+  solution_types               = ["SOLUTION_TYPE_SEARCH"]
+  acl_enabled                  = true
+  create_advanced_site_search  = false
+  skip_default_schema_creation = false
+
+  workspace_config {
+    type                        = "GOOGLE_DRIVE"
+    super_admin_email_address   = "admin@example.com"
+    super_admin_service_account = "admin-sa@example.iam.gserviceaccount.com"
+  }
+}
+`, context)
+}
+
+func TestAccDiscoveryEngineDataStore_discoveryengineDatastoreWorkspaceConfigMinimalExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"data_store_id": "tf-test-data-store-id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDiscoveryEngineDataStoreDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDiscoveryEngineDataStore_discoveryengineDatastoreWorkspaceConfigMinimalExample(context),
+			},
+			{
+				ResourceName:            "google_discovery_engine_data_store.workspace_config_minimal",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"create_advanced_site_search", "data_store_id", "kms_key_name", "location", "skip_default_schema_creation", "starting_schema"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_data_store.workspace_config_minimal",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDiscoveryEngineDataStore_discoveryengineDatastoreWorkspaceConfigMinimalExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_acl_config" "acl_config" {
+  location = "us"
+  idp_config {
+    idp_type = "GSUITE"
+  }
+}
+
+resource "google_discovery_engine_data_store" "workspace_config_minimal" {
+  location                     = google_discovery_engine_acl_config.acl_config.location
+  data_store_id                = "%{data_store_id}"
+  display_name                 = "tf-test-workspace-config-minimal-datastore"
+  industry_vertical            = "GENERIC"
+  content_config               = "GOOGLE_WORKSPACE"
+  solution_types               = ["SOLUTION_TYPE_SEARCH"]
+  acl_enabled                  = true
+  create_advanced_site_search  = false
+  skip_default_schema_creation = false
+
+  workspace_config {
+    type = "GOOGLE_DRIVE"
+  }
+}
+`, context)
+}
+
+func TestAccDiscoveryEngineDataStore_discoveryengineDatastoreIdentityMappingStoreExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"data_store_id":             "tf-test-data-store-id" + randomSuffix,
+		"identity_mapping_store_id": "tf-test-identity-mapping-store-id" + randomSuffix,
+		"random_suffix":             randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDiscoveryEngineDataStoreDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDiscoveryEngineDataStore_discoveryengineDatastoreIdentityMappingStoreExample(context),
+			},
+			{
+				ResourceName:            "google_discovery_engine_data_store.identity_mapping_store",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"create_advanced_site_search", "data_store_id", "kms_key_name", "location", "skip_default_schema_creation", "starting_schema"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_data_store.identity_mapping_store",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDiscoveryEngineDataStore_discoveryengineDatastoreIdentityMappingStoreExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_acl_config" "acl_config" {
+  location = "us"
+  idp_config {
+    idp_type = "GSUITE"
+  }
+}
+
+resource "google_discovery_engine_identity_mapping_store" "ims" {
+  location                  = google_discovery_engine_acl_config.acl_config.location
+  identity_mapping_store_id = "%{identity_mapping_store_id}"
+}
+
+resource "google_discovery_engine_data_store" "identity_mapping_store" {
+  location                     = google_discovery_engine_identity_mapping_store.ims.location
+  data_store_id                = "%{data_store_id}"
+  display_name                 = "tf-test-identity-mapping-store-datastore"
+  industry_vertical            = "GENERIC"
+  content_config               = "NO_CONTENT"
+  solution_types               = ["SOLUTION_TYPE_SEARCH"]
+  acl_enabled                  = true
+  identity_mapping_store       = google_discovery_engine_identity_mapping_store.ims.name
+  create_advanced_site_search  = false
+  skip_default_schema_creation = false
+}
+`, context)
+}
+
 func testAccCheckDiscoveryEngineDataStoreDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -524,12 +1117,19 @@ func testAccCheckDiscoveryEngineDataStoreDestroyProducer(t *testing.T) func(s *t
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(discoveryengine.Product, config)+"projects/{{project}}/locations/{{location}}/collections/default_collection/dataStores/{{data_store_id}}")
+			baseUrl := transport_tpg.BaseUrl(discoveryengine.Product, config)
+			if strings.Contains(baseUrl, "{{location}}") {
+				regionalVal, err := tpgresource.ReplaceVarsForTest(config, rs, "{{location}}")
+				if err != nil {
+					return err
+				}
+				if regionalVal == "" {
+					return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", baseUrl)
+				}
+			}
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, baseUrl+"projects/{{project}}/locations/{{location}}/collections/default_collection/dataStores/{{data_store_id}}")
 			if err != nil {
 				return err
-			}
-			if strings.Contains(url, "{{location}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 			}
 
 			billingProject := ""

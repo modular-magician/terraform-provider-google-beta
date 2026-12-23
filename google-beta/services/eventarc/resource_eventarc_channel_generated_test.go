@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -148,6 +149,151 @@ func testAccEventarcChannel_eventarcChannelExample(context map[string]interface{
 resource "google_eventarc_channel" "primary" {
   location = "us-central1"
   name     = "%{channel_name}"
+}
+`, context)
+}
+
+func TestAccEventarcChannel_eventarcChannelCryptoKeyUpdateExample(t *testing.T) {
+	t.Parallel()
+	resourcemanager.BootstrapIamMembers(t, []resourcemanager.IamMember{
+		{
+			Member: "serviceAccount:service-{project_number}@gcp-sa-eventarc.iam.gserviceaccount.com",
+			Role:   "roles/cloudkms.cryptoKeyEncrypterDecrypter",
+		},
+	})
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project":       envvar.GetTestProjectFromEnv(),
+		"region":        envvar.GetTestRegionFromEnv(),
+		"channel_name":  "tf-test-name" + randomSuffix,
+		"key1":          kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", envvar.GetTestRegionFromEnv(), "tf-bootstrap-eventarc-channel-key1").CryptoKey.Name,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project":       envvar.GetTestProjectFromEnv(),
+		"region":        envvar.GetTestRegionFromEnv(),
+		"channel_name":  "tf-test-name" + randomSuffix,
+		"key2":          kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", envvar.GetTestRegionFromEnv(), "tf-bootstrap-eventarc-channel-key2").CryptoKey.Name,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckEventarcChannelDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccEventarcChannel_eventarcChannelCryptoKeyUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_eventarc_channel.primary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_eventarc_channel.primary",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccEventarcChannel_eventarcChannelCryptoKeyUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_eventarc_channel.primary", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_eventarc_channel.primary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_eventarc_channel.primary",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccEventarcChannel_eventarcChannelCryptoKeyUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_eventarc_channel" "primary" {
+  location             = "%{region}"
+  name                 = "%{channel_name}"
+  crypto_key_name      = "%{key1}"
+  third_party_provider = "projects/%{project}/locations/%{region}/providers/datadog"
+
+  labels = {
+    "foo" = "bar"
+  }
+}
+`, context)
+}
+
+func testAccEventarcChannel_eventarcChannelCryptoKeyUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_eventarc_channel" "primary" {
+  location             = "%{region}"
+  name                 = "%{channel_name}"
+  crypto_key_name      = "%{key2}"
+  third_party_provider = "projects/%{project}/locations/%{region}/providers/datadog"
+
+}
+`, context)
+}
+
+func TestAccEventarcChannel_eventarcChannelLongFormExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project":       envvar.GetTestProjectFromEnv(),
+		"region":        envvar.GetTestRegionFromEnv(),
+		"channel_name":  "tf-test-name" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckEventarcChannelDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccEventarcChannel_eventarcChannelLongFormExample(context),
+			},
+			{
+				ResourceName:            "google_eventarc_channel.primary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "project", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_eventarc_channel.primary",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccEventarcChannel_eventarcChannelLongFormExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_eventarc_channel" "primary" {
+  location             = "long/form/%{region}"
+  project              = "projects/%{project}"
+  name                 = "projects/%{project}/locations/%{region}/channels/%{channel_name}"
+  third_party_provider = "projects/%{project}/locations/%{region}/providers/datadog"
 }
 `, context)
 }

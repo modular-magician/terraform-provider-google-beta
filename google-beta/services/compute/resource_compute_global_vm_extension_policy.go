@@ -53,6 +53,8 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+const ComputeGlobalVmExtensionPolicyApiVersion = "2026-11-01"
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -434,7 +436,7 @@ func resourceComputeGlobalVmExtensionPolicyCreate(d *schema.ResourceData, meta i
 		obj["rolloutOperation"] = rolloutOperationProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/vmExtensionPolicies")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/vmExtensionPolicies")
 	if err != nil {
 		return err
 	}
@@ -455,14 +457,15 @@ func resourceComputeGlobalVmExtensionPolicyCreate(d *schema.ResourceData, meta i
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutCreate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutCreate),
+		Headers:    headers,
+		ApiVersion: ComputeGlobalVmExtensionPolicyApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating GlobalVmExtensionPolicy: %s", err)
@@ -513,7 +516,7 @@ func resourceComputeGlobalVmExtensionPolicyRead(d *schema.ResourceData, meta int
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/vmExtensionPolicies/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/vmExtensionPolicies/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -533,12 +536,13 @@ func resourceComputeGlobalVmExtensionPolicyRead(d *schema.ResourceData, meta int
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Headers:   headers,
+		Config:     config,
+		Method:     "GET",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Headers:    headers,
+		ApiVersion: ComputeGlobalVmExtensionPolicyApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputeGlobalVmExtensionPolicy %q", d.Id()))
@@ -664,7 +668,7 @@ func resourceComputeGlobalVmExtensionPolicyUpdate(d *schema.ResourceData, meta i
 		obj["rolloutOperation"] = rolloutOperationProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/vmExtensionPolicies/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/vmExtensionPolicies/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -680,14 +684,15 @@ func resourceComputeGlobalVmExtensionPolicyUpdate(d *schema.ResourceData, meta i
 	}
 
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "PATCH",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutUpdate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "PATCH",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutUpdate),
+		Headers:    headers,
+		ApiVersion: ComputeGlobalVmExtensionPolicyApiVersion,
 	})
 
 	if err != nil {
@@ -728,7 +733,7 @@ func resourceComputeGlobalVmExtensionPolicyDelete(d *schema.ResourceData, meta i
 		return fmt.Errorf("Error fetching project for GlobalVmExtensionPolicy: %s", err)
 	}
 	billingProject = project
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/vmExtensionPolicies/{{name}}/delete")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/vmExtensionPolicies/{{name}}/delete")
 	if err != nil {
 		return err
 	}
@@ -748,14 +753,15 @@ func resourceComputeGlobalVmExtensionPolicyDelete(d *schema.ResourceData, meta i
 
 	log.Printf("[DEBUG] Deleting GlobalVmExtensionPolicy %q", d.Id())
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutDelete),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutDelete),
+		Headers:    headers,
+		ApiVersion: ComputeGlobalVmExtensionPolicyApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "GlobalVmExtensionPolicy")
@@ -768,7 +774,7 @@ func resourceComputeGlobalVmExtensionPolicyDelete(d *schema.ResourceData, meta i
 	if err != nil {
 		return err
 	}
-	readUrl, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/vmExtensionPolicies/{{name}}")
+	readUrl, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/vmExtensionPolicies/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -777,11 +783,12 @@ func resourceComputeGlobalVmExtensionPolicyDelete(d *schema.ResourceData, meta i
 	deadline := time.Now().Add(10 * time.Minute)
 	for {
 		_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-			Config:    config,
-			Method:    "GET",
-			Project:   billingProject,
-			RawURL:    readUrl,
-			UserAgent: userAgent,
+			Config:     config,
+			Method:     "GET",
+			Project:    billingProject,
+			RawURL:     readUrl,
+			UserAgent:  userAgent,
+			ApiVersion: ComputeGlobalVmExtensionPolicyApiVersion,
 		})
 		if err != nil {
 			if transport_tpg.IsGoogleApiErrorWithCode(err, 404) {
@@ -803,13 +810,14 @@ func resourceComputeGlobalVmExtensionPolicyDelete(d *schema.ResourceData, meta i
 	}
 
 	if policyName != "" {
-		listUrl := transport_tpg.BaseUrl(Product, config) + fmt.Sprintf("projects/%s/global/rollouts?filter=rolloutEntity.orchestratedEntity.orchestrationSource%%20eq%%20%%22.*%s%%22", project, policyName)
+		listUrl := transport_tpg.VersionedUrl(Product, config) + fmt.Sprintf("projects/%s/global/rollouts?filter=rolloutEntity.orchestratedEntity.orchestrationSource%%20eq%%20%%22.*%s%%22", project, policyName)
 		listRes, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-			Config:    config,
-			Method:    "GET",
-			Project:   billingProject,
-			RawURL:    listUrl,
-			UserAgent: userAgent,
+			Config:     config,
+			Method:     "GET",
+			Project:    billingProject,
+			RawURL:     listUrl,
+			UserAgent:  userAgent,
+			ApiVersion: ComputeGlobalVmExtensionPolicyApiVersion,
 		})
 		if err != nil {
 			return fmt.Errorf("Error listing rollouts to clean up references: %s", err)
@@ -821,14 +829,15 @@ func resourceComputeGlobalVmExtensionPolicyDelete(d *schema.ResourceData, meta i
 					if rollout, ok := item.(map[string]interface{}); ok {
 						if rolloutName, ok := rollout["name"].(string); ok && rolloutName != "" {
 							log.Printf("[DEBUG] Deleting historical rollout %q owned by policy %q to unlock referenced rollout plan", rolloutName, policyName)
-							deleteUrl := transport_tpg.BaseUrl(Product, config) + fmt.Sprintf("projects/%s/global/rollouts/%s", project, rolloutName)
+							deleteUrl := transport_tpg.VersionedUrl(Product, config) + fmt.Sprintf("projects/%s/global/rollouts/%s", project, rolloutName)
 
 							res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-								Config:    config,
-								Method:    "DELETE",
-								Project:   billingProject,
-								RawURL:    deleteUrl,
-								UserAgent: userAgent,
+								Config:     config,
+								Method:     "DELETE",
+								Project:    billingProject,
+								RawURL:     deleteUrl,
+								UserAgent:  userAgent,
+								ApiVersion: ComputeGlobalVmExtensionPolicyApiVersion,
 							})
 							if err != nil {
 								log.Printf("[WARNING] Error deleting rollout %q: %s", rolloutName, err)

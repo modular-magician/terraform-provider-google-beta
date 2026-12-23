@@ -79,7 +79,7 @@ func dataSourceGoogleComputeSnapshotRead(d *schema.ResourceData, meta interface{
 			}
 		}
 
-		baseURL, err := tpgresource.ReplaceVars(d, config, "{{ComputeBasePath}}projects/{{project}}/global/snapshots")
+		baseURL, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/snapshots")
 		if err != nil {
 			return err
 		}
@@ -97,11 +97,12 @@ func dataSourceGoogleComputeSnapshotRead(d *schema.ResourceData, meta interface{
 				return err
 			}
 			resp, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: userAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  userAgent,
+				ApiVersion: ComputeSnapshotApiVersion,
 			})
 			if err != nil {
 				return fmt.Errorf("error retrieving list of snapshots: %s", err)

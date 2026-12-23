@@ -53,6 +53,8 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+const ComputeRegionUrlMapApiVersion = "2026-11-01"
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -2926,16 +2928,53 @@ succeed only if all of the test cases pass.`,
 							Required:    true,
 							Description: `Path portion of the URL.`,
 						},
-						"service": {
-							Type:             schema.TypeString,
-							Required:         true,
-							DiffSuppressFunc: tpgresource.CompareSelfLinkOrResourceName,
-							Description:      `A reference to expected RegionBackendService or RegionBackendBucket resource the given URL should be mapped to.`,
-						},
 						"description": {
 							Type:        schema.TypeString,
 							Optional:    true,
 							Description: `Description of this test case.`,
+						},
+						"expected_output_url": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Description: `The expected output URL evaluated by the load balancer containing the scheme, host, path and query parameters.
+
+For rules that forward requests to backends, the test passes only when expectedOutputUrl matches the request forwarded by the load balancer to backends. For rules with urlRewrite, the test verifies that the forwarded request matches hostRewrite and pathPrefixRewrite in the urlRewrite action. When service is specified, expectedOutputUrl's scheme is ignored.
+
+For rules with urlRedirect, the test passes only if expectedOutputUrl matches the URL in the load balancer's redirect response. If urlRedirect specifies httpsRedirect, the test passes only if the scheme in expectedOutputUrl is also set to HTTPS. If urlRedirect specifies stripQuery, the test passes only if expectedOutputUrl does not contain any query parameters.
+
+expectedOutputUrl is optional when service is specified.`,
+						},
+						"expected_redirect_response_code": {
+							Type:     schema.TypeInt,
+							Optional: true,
+							Description: `For rules with urlRedirect, the test passes only if expectedRedirectResponseCode matches the HTTP status code in load balancer's redirect response.
+
+expectedRedirectResponseCode cannot be set when service is set.`,
+						},
+						"headers": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `HTTP headers for this request.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"name": {
+										Type:        schema.TypeString,
+										Required:    true,
+										Description: `Header name.`,
+									},
+									"value": {
+										Type:        schema.TypeString,
+										Required:    true,
+										Description: `Header value.`,
+									},
+								},
+							},
+						},
+						"service": {
+							Type:             schema.TypeString,
+							Optional:         true,
+							DiffSuppressFunc: tpgresource.CompareSelfLinkOrResourceName,
+							Description:      `A reference to expected RegionBackendService or RegionBackendBucket resource the given URL should be mapped to.`,
 						},
 					},
 				},
@@ -3089,7 +3128,7 @@ func resourceComputeRegionUrlMapCreate(d *schema.ResourceData, meta interface{})
 		obj["region"] = regionProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/urlMaps")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/urlMaps")
 	if err != nil {
 		return err
 	}
@@ -3110,14 +3149,15 @@ func resourceComputeRegionUrlMapCreate(d *schema.ResourceData, meta interface{})
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutCreate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutCreate),
+		Headers:    headers,
+		ApiVersion: ComputeRegionUrlMapApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating RegionUrlMap: %s", err)
@@ -3173,7 +3213,7 @@ func resourceComputeRegionUrlMapRead(d *schema.ResourceData, meta interface{}) e
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/urlMaps/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/urlMaps/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -3193,12 +3233,13 @@ func resourceComputeRegionUrlMapRead(d *schema.ResourceData, meta interface{}) e
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Headers:   headers,
+		Config:     config,
+		Method:     "GET",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Headers:    headers,
+		ApiVersion: ComputeRegionUrlMapApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputeRegionUrlMap %q", d.Id()))
@@ -3371,7 +3412,7 @@ func resourceComputeRegionUrlMapUpdate(d *schema.ResourceData, meta interface{})
 		obj["region"] = regionProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/urlMaps/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/urlMaps/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -3385,14 +3426,15 @@ func resourceComputeRegionUrlMapUpdate(d *schema.ResourceData, meta interface{})
 	}
 
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "PUT",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutUpdate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "PUT",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutUpdate),
+		Headers:    headers,
+		ApiVersion: ComputeRegionUrlMapApiVersion,
 	})
 
 	if err != nil {
@@ -3433,7 +3475,7 @@ func resourceComputeRegionUrlMapDelete(d *schema.ResourceData, meta interface{})
 		return fmt.Errorf("Error fetching project for RegionUrlMap: %s", err)
 	}
 	billingProject = project
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/urlMaps/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/urlMaps/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -3449,14 +3491,15 @@ func resourceComputeRegionUrlMapDelete(d *schema.ResourceData, meta interface{})
 
 	log.Printf("[DEBUG] Deleting RegionUrlMap %q", d.Id())
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "DELETE",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutDelete),
-		Headers:   headers,
+		Config:     config,
+		Method:     "DELETE",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutDelete),
+		Headers:    headers,
+		ApiVersion: ComputeRegionUrlMapApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "RegionUrlMap")
@@ -5851,10 +5894,13 @@ func flattenComputeRegionUrlMapTest(v interface{}, d *schema.ResourceData, confi
 			continue
 		}
 		transformed = append(transformed, map[string]interface{}{
-			"description": flattenComputeRegionUrlMapTestDescription(original["description"], d, config),
-			"host":        flattenComputeRegionUrlMapTestHost(original["host"], d, config),
-			"path":        flattenComputeRegionUrlMapTestPath(original["path"], d, config),
-			"service":     flattenComputeRegionUrlMapTestService(original["service"], d, config),
+			"description":                     flattenComputeRegionUrlMapTestDescription(original["description"], d, config),
+			"host":                            flattenComputeRegionUrlMapTestHost(original["host"], d, config),
+			"path":                            flattenComputeRegionUrlMapTestPath(original["path"], d, config),
+			"headers":                         flattenComputeRegionUrlMapTestHeaders(original["headers"], d, config),
+			"service":                         flattenComputeRegionUrlMapTestService(original["service"], d, config),
+			"expected_output_url":             flattenComputeRegionUrlMapTestExpectedOutputUrl(original["expectedOutputUrl"], d, config),
+			"expected_redirect_response_code": flattenComputeRegionUrlMapTestExpectedRedirectResponseCode(original["expectedRedirectResponseCode"], d, config),
 		})
 	}
 	return transformed
@@ -5871,11 +5917,60 @@ func flattenComputeRegionUrlMapTestPath(v interface{}, d *schema.ResourceData, c
 	return v
 }
 
+func flattenComputeRegionUrlMapTestHeaders(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"name":  flattenComputeRegionUrlMapTestHeadersName(original["name"], d, config),
+			"value": flattenComputeRegionUrlMapTestHeadersValue(original["value"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenComputeRegionUrlMapTestHeadersName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeRegionUrlMapTestHeadersValue(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenComputeRegionUrlMapTestService(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
 	}
 	return tpgresource.ConvertSelfLinkToV1(v.(string))
+}
+
+func flattenComputeRegionUrlMapTestExpectedOutputUrl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeRegionUrlMapTestExpectedRedirectResponseCode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
 }
 
 func flattenComputeRegionUrlMapDefaultUrlRedirect(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -6560,7 +6655,7 @@ func expandComputeRegionUrlMapDefaultService(v interface{}, d tpgresource.Terraf
 		}
 		relPath = f.RelativeLink()
 	}
-	return transport_tpg.BaseUrl(Product, config) + relPath, nil
+	return transport_tpg.VersionedUrl(Product, config) + relPath, nil
 }
 
 func expandComputeRegionUrlMapDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -6890,7 +6985,7 @@ func expandComputeRegionUrlMapPathMatcherDefaultService(v interface{}, d tpgreso
 		}
 		relPath = f.RelativeLink()
 	}
-	return transport_tpg.BaseUrl(Product, config) + relPath, nil
+	return transport_tpg.VersionedUrl(Product, config) + relPath, nil
 }
 
 func expandComputeRegionUrlMapPathMatcherDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -7000,7 +7095,7 @@ func expandComputeRegionUrlMapPathMatcherRouteRulesService(v interface{}, d tpgr
 		}
 		relPath = f.RelativeLink()
 	}
-	return transport_tpg.BaseUrl(Product, config) + relPath, nil
+	return transport_tpg.VersionedUrl(Product, config) + relPath, nil
 }
 
 func expandComputeRegionUrlMapPathMatcherRouteRulesHeaderAction(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -7894,7 +7989,7 @@ func expandComputeRegionUrlMapPathMatcherRouteRulesRouteActionRequestMirrorPolic
 		}
 		relPath = f.RelativeLink()
 	}
-	return transport_tpg.BaseUrl(Product, config) + relPath, nil
+	return transport_tpg.VersionedUrl(Product, config) + relPath, nil
 }
 
 func expandComputeRegionUrlMapPathMatcherRouteRulesRouteActionRequestMirrorPolicyMirrorPercent(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -8185,7 +8280,7 @@ func expandComputeRegionUrlMapPathMatcherRouteRulesRouteActionWeightedBackendSer
 		}
 		relPath = f.RelativeLink()
 	}
-	return transport_tpg.BaseUrl(Product, config) + relPath, nil
+	return transport_tpg.VersionedUrl(Product, config) + relPath, nil
 }
 
 func expandComputeRegionUrlMapPathMatcherRouteRulesRouteActionWeightedBackendServicesHeaderAction(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -8507,7 +8602,7 @@ func expandComputeRegionUrlMapPathMatcherPathRuleService(v interface{}, d tpgres
 		}
 		relPath = f.RelativeLink()
 	}
-	return transport_tpg.BaseUrl(Product, config) + relPath, nil
+	return transport_tpg.VersionedUrl(Product, config) + relPath, nil
 }
 
 func expandComputeRegionUrlMapPathMatcherPathRulePaths(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -8882,7 +8977,7 @@ func expandComputeRegionUrlMapPathMatcherPathRuleRouteActionRequestMirrorPolicyB
 		}
 		relPath = f.RelativeLink()
 	}
-	return transport_tpg.BaseUrl(Product, config) + relPath, nil
+	return transport_tpg.VersionedUrl(Product, config) + relPath, nil
 }
 
 func expandComputeRegionUrlMapPathMatcherPathRuleRouteActionRequestMirrorPolicyMirrorPercent(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -9118,7 +9213,7 @@ func expandComputeRegionUrlMapPathMatcherPathRuleRouteActionWeightedBackendServi
 		}
 		relPath = f.RelativeLink()
 	}
-	return transport_tpg.BaseUrl(Product, config) + relPath, nil
+	return transport_tpg.VersionedUrl(Product, config) + relPath, nil
 }
 
 func expandComputeRegionUrlMapPathMatcherPathRuleRouteActionWeightedBackendServicesHeaderAction(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -9585,7 +9680,7 @@ func expandComputeRegionUrlMapPathMatcherDefaultRouteActionWeightedBackendServic
 		}
 		relPath = f.RelativeLink()
 	}
-	return transport_tpg.BaseUrl(Product, config) + relPath, nil
+	return transport_tpg.VersionedUrl(Product, config) + relPath, nil
 }
 
 func expandComputeRegionUrlMapPathMatcherDefaultRouteActionWeightedBackendServicesWeight(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -10012,7 +10107,7 @@ func expandComputeRegionUrlMapPathMatcherDefaultRouteActionRequestMirrorPolicyBa
 		}
 		relPath = f.RelativeLink()
 	}
-	return transport_tpg.BaseUrl(Product, config) + relPath, nil
+	return transport_tpg.VersionedUrl(Product, config) + relPath, nil
 }
 
 func expandComputeRegionUrlMapPathMatcherDefaultRouteActionRequestMirrorPolicyMirrorPercent(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -10292,11 +10387,32 @@ func expandComputeRegionUrlMapTest(v interface{}, d tpgresource.TerraformResourc
 			transformed["path"] = transformedPath
 		}
 
+		transformedHeaders, err := expandComputeRegionUrlMapTestHeaders(original["headers"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedHeaders); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["headers"] = transformedHeaders
+		}
+
 		transformedService, err := expandComputeRegionUrlMapTestService(original["service"], d, config)
 		if err != nil {
 			return nil, err
 		} else if val := reflect.ValueOf(transformedService); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 			transformed["service"] = transformedService
+		}
+
+		transformedExpectedOutputUrl, err := expandComputeRegionUrlMapTestExpectedOutputUrl(original["expected_output_url"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedExpectedOutputUrl); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["expectedOutputUrl"] = transformedExpectedOutputUrl
+		}
+
+		transformedExpectedRedirectResponseCode, err := expandComputeRegionUrlMapTestExpectedRedirectResponseCode(original["expected_redirect_response_code"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedExpectedRedirectResponseCode); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["expectedRedirectResponseCode"] = transformedExpectedRedirectResponseCode
 		}
 
 		req = append(req, transformed)
@@ -10313,6 +10429,46 @@ func expandComputeRegionUrlMapTestHost(v interface{}, d tpgresource.TerraformRes
 }
 
 func expandComputeRegionUrlMapTestPath(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandComputeRegionUrlMapTestHeaders(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedName, err := expandComputeRegionUrlMapTestHeadersName(original["name"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["name"] = transformedName
+		}
+
+		transformedValue, err := expandComputeRegionUrlMapTestHeadersValue(original["value"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedValue); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["value"] = transformedValue
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandComputeRegionUrlMapTestHeadersName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandComputeRegionUrlMapTestHeadersValue(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -10351,7 +10507,15 @@ func expandComputeRegionUrlMapTestService(v interface{}, d tpgresource.Terraform
 		}
 		relPath = f.RelativeLink()
 	}
-	return transport_tpg.BaseUrl(Product, config) + relPath, nil
+	return transport_tpg.VersionedUrl(Product, config) + relPath, nil
+}
+
+func expandComputeRegionUrlMapTestExpectedOutputUrl(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandComputeRegionUrlMapTestExpectedRedirectResponseCode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
 }
 
 func expandComputeRegionUrlMapDefaultUrlRedirect(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -10573,7 +10737,7 @@ func expandComputeRegionUrlMapDefaultRouteActionWeightedBackendServicesBackendSe
 		}
 		relPath = f.RelativeLink()
 	}
-	return transport_tpg.BaseUrl(Product, config) + relPath, nil
+	return transport_tpg.VersionedUrl(Product, config) + relPath, nil
 }
 
 func expandComputeRegionUrlMapDefaultRouteActionWeightedBackendServicesWeight(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -10952,7 +11116,7 @@ func expandComputeRegionUrlMapDefaultRouteActionRequestMirrorPolicyBackendServic
 		}
 		relPath = f.RelativeLink()
 	}
-	return transport_tpg.BaseUrl(Product, config) + relPath, nil
+	return transport_tpg.VersionedUrl(Product, config) + relPath, nil
 }
 
 func expandComputeRegionUrlMapDefaultRouteActionRequestMirrorPolicyMirrorPercent(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {

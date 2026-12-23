@@ -68,6 +68,8 @@ func CompareIpAddressOrSelfLinkOrResourceName(_, old, new string, _ *schema.Reso
 	return tpgresource.CompareSelfLinkOrResourceName("", old, new, nil)
 }
 
+const ComputeRouteApiVersion = "2026-11-01"
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -534,7 +536,7 @@ func resourceComputeRouteCreate(d *schema.ResourceData, meta interface{}) error 
 	transport_tpg.MutexStore.Lock(lockName)
 	defer transport_tpg.MutexStore.Unlock(lockName)
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/routes")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/routes")
 	if err != nil {
 		return err
 	}
@@ -564,6 +566,7 @@ func resourceComputeRouteCreate(d *schema.ResourceData, meta interface{}) error 
 		Timeout:              d.Timeout(schema.TimeoutCreate),
 		Headers:              headers,
 		ErrorRetryPredicates: []transport_tpg.RetryErrorPredicateFunc{transport_tpg.IsPeeringOperationInProgress},
+		ApiVersion:           ComputeRouteApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating Route: %s", err)
@@ -614,7 +617,7 @@ func resourceComputeRouteRead(d *schema.ResourceData, meta interface{}) error {
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/routes/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/routes/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -641,6 +644,7 @@ func resourceComputeRouteRead(d *schema.ResourceData, meta interface{}) error {
 		UserAgent:            userAgent,
 		Headers:              headers,
 		ErrorRetryPredicates: []transport_tpg.RetryErrorPredicateFunc{transport_tpg.IsPeeringOperationInProgress},
+		ApiVersion:           ComputeRouteApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputeRoute %q", d.Id()))
@@ -736,7 +740,7 @@ func resourceComputeRouteDelete(d *schema.ResourceData, meta interface{}) error 
 	}
 	transport_tpg.MutexStore.Lock(lockName)
 	defer transport_tpg.MutexStore.Unlock(lockName)
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/routes/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/routes/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -761,6 +765,7 @@ func resourceComputeRouteDelete(d *schema.ResourceData, meta interface{}) error 
 		Timeout:              d.Timeout(schema.TimeoutDelete),
 		Headers:              headers,
 		ErrorRetryPredicates: []transport_tpg.RetryErrorPredicateFunc{transport_tpg.IsPeeringOperationInProgress},
+		ApiVersion:           ComputeRouteApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "Route")
@@ -1038,13 +1043,14 @@ func expandComputeRouteNextHopInstance(v interface{}, d tpgresource.TerraformRes
 		return nil, err
 	}
 
-	url := fmt.Sprintf("%sprojects/%s/zones/%s/instances/%s", transport_tpg.BaseUrl(Product, config), val.Project, val.Zone, val.Name)
+	url := fmt.Sprintf("%sprojects/%s/zones/%s/instances/%s", transport_tpg.VersionedUrl(Product, config), val.Project, val.Zone, val.Name)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   val.Project,
-		RawURL:    url,
-		UserAgent: userAgent,
+		Config:     config,
+		Method:     "GET",
+		Project:    val.Project,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		ApiVersion: ComputeRouteApiVersion,
 	})
 	if err != nil {
 		return nil, err

@@ -53,6 +53,8 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+const ComputeInstanceSettingsApiVersion = "2026-11-01"
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -194,7 +196,7 @@ func resourceComputeInstanceSettingsCreate(d *schema.ResourceData, meta interfac
 		obj["zone"] = zoneProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/instanceSettings?update_mask=*")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/instanceSettings?update_mask=*")
 	if err != nil {
 		return err
 	}
@@ -215,17 +217,18 @@ func resourceComputeInstanceSettingsCreate(d *schema.ResourceData, meta interfac
 
 	headers := make(http.Header)
 
-	fingerprintUrl, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/instanceSettings/{{name}}")
+	fingerprintUrl, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/instanceSettings/{{name}}")
 	if err != nil {
 		return err
 	}
 
 	fingerPrintRes, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   project,
-		RawURL:    fingerprintUrl,
-		UserAgent: userAgent,
+		Config:     config,
+		Method:     "GET",
+		Project:    project,
+		RawURL:     fingerprintUrl,
+		UserAgent:  userAgent,
+		ApiVersion: ComputeInstanceSettingsApiVersion,
 	})
 	if err != nil {
 		return err
@@ -236,14 +239,15 @@ func resourceComputeInstanceSettingsCreate(d *schema.ResourceData, meta interfac
 		obj["fingerprint"] = fingerprintProp
 	}
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "PATCH",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutCreate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "PATCH",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutCreate),
+		Headers:    headers,
+		ApiVersion: ComputeInstanceSettingsApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating InstanceSettings: %s", err)
@@ -278,7 +282,7 @@ func resourceComputeInstanceSettingsRead(d *schema.ResourceData, meta interface{
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/instanceSettings")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/instanceSettings")
 	if err != nil {
 		return err
 	}
@@ -298,12 +302,13 @@ func resourceComputeInstanceSettingsRead(d *schema.ResourceData, meta interface{
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Headers:   headers,
+		Config:     config,
+		Method:     "GET",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Headers:    headers,
+		ApiVersion: ComputeInstanceSettingsApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputeInstanceSettings %q", d.Id()))
@@ -384,7 +389,7 @@ func resourceComputeInstanceSettingsUpdate(d *schema.ResourceData, meta interfac
 		obj["zone"] = zoneProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/instanceSettings?update_mask=*")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/instanceSettings?update_mask=*")
 	if err != nil {
 		return err
 	}
@@ -392,17 +397,18 @@ func resourceComputeInstanceSettingsUpdate(d *schema.ResourceData, meta interfac
 	log.Printf("[DEBUG] Updating InstanceSettings %q: %#v", d.Id(), obj)
 	headers := make(http.Header)
 
-	fingerprintUrl, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/instanceSettings/{{name}}")
+	fingerprintUrl, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/instanceSettings/{{name}}")
 	if err != nil {
 		return err
 	}
 
 	fingerPrintRes, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   project,
-		RawURL:    fingerprintUrl,
-		UserAgent: userAgent,
+		Config:     config,
+		Method:     "GET",
+		Project:    project,
+		RawURL:     fingerprintUrl,
+		UserAgent:  userAgent,
+		ApiVersion: ComputeInstanceSettingsApiVersion,
 	})
 	if err != nil {
 		return err
@@ -419,14 +425,15 @@ func resourceComputeInstanceSettingsUpdate(d *schema.ResourceData, meta interfac
 	}
 
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "PATCH",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutUpdate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "PATCH",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutUpdate),
+		Headers:    headers,
+		ApiVersion: ComputeInstanceSettingsApiVersion,
 	})
 
 	if err != nil {
@@ -460,7 +467,7 @@ func resourceComputeInstanceSettingsDelete(d *schema.ResourceData, meta interfac
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/instanceSettings")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/instanceSettings")
 	if err != nil {
 		return err
 	}
@@ -471,11 +478,12 @@ func resourceComputeInstanceSettingsDelete(d *schema.ResourceData, meta interfac
 	}
 
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   project,
-		RawURL:    url,
-		UserAgent: userAgent,
+		Config:     config,
+		Method:     "GET",
+		Project:    project,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		ApiVersion: ComputeInstanceSettingsApiVersion,
 	})
 
 	if err != nil {
@@ -491,13 +499,14 @@ func resourceComputeInstanceSettingsDelete(d *schema.ResourceData, meta interfac
 	}
 
 	res, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "PATCH",
-		Project:   project,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutUpdate),
+		Config:     config,
+		Method:     "PATCH",
+		Project:    project,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutUpdate),
+		ApiVersion: ComputeInstanceSettingsApiVersion,
 	})
 
 	if err != nil {

@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -320,6 +321,396 @@ resource "google_cloud_tasks_queue" "http_target_oauth" {
 resource "google_service_account" "oauth_service_account" {
   account_id   = "example-oauth"
   display_name = "Tasks Queue OAuth Service Account"
+}
+`, context)
+}
+
+func TestAccCloudTasksQueue_cloudTasksQueueUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"name":          "cloudtasksqueuetest-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"name":          "cloudtasksqueuetest-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCloudTasksQueueDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCloudTasksQueue_cloudTasksQueueFullExample(context),
+			},
+			{
+				ResourceName:            "google_cloud_tasks_queue.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_engine_routing_override.0.instance", "app_engine_routing_override.0.service", "app_engine_routing_override.0.version", "location"},
+			},
+			{
+				ResourceName:       "google_cloud_tasks_queue.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudTasksQueue_cloudTasksQueueUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_tasks_queue.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloud_tasks_queue.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_engine_routing_override.0.instance", "app_engine_routing_override.0.service", "app_engine_routing_override.0.version", "location"},
+			},
+			{
+				ResourceName:       "google_cloud_tasks_queue.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCloudTasksQueue_cloudTasksQueueFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloud_tasks_queue" "default" {
+  name          = "%{name}"
+  location      = "us-central1"
+  desired_state = "RUNNING"
+
+  app_engine_routing_override {
+    service  = "worker"
+    version  = "1.0"
+    instance = "test"
+  }
+
+  rate_limits {
+    max_concurrent_dispatches = 3
+    max_dispatches_per_second = 2
+  }
+
+  retry_config {
+    max_attempts       = 5
+    max_retry_duration = "4s"
+    max_backoff        = "3s"
+    min_backoff        = "2s"
+    max_doublings      = 1
+  }
+
+  stackdriver_logging_config {
+    sampling_ratio = 0.9
+  }
+}
+`, context)
+}
+
+func testAccCloudTasksQueue_cloudTasksQueueUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloud_tasks_queue" "default" {
+  name     = "%{name}"
+  location = "us-central1"
+
+  app_engine_routing_override {
+    service  = "main"
+    version  = "2.0"
+    instance = "beta"
+  }
+
+  rate_limits {
+    max_concurrent_dispatches = 4
+    max_dispatches_per_second = 3
+  }
+
+  retry_config {
+    max_attempts       = 6
+    max_retry_duration = "5s"
+    max_backoff        = "4s"
+    min_backoff        = "3s"
+    max_doublings      = 2
+  }
+
+  stackdriver_logging_config {
+    sampling_ratio = 0.1
+  }
+}
+`, context)
+}
+
+func TestAccCloudTasksQueue_cloudTasksQueueUpdateToBasicExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"name":          "cloudtasksqueuetest-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"name":          "cloudtasksqueuetest-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCloudTasksQueueDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCloudTasksQueue_cloudTasksQueueFullExample(context),
+			},
+			{
+				ResourceName:            "google_cloud_tasks_queue.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_engine_routing_override.0.instance", "app_engine_routing_override.0.service", "app_engine_routing_override.0.version", "location"},
+			},
+			{
+				ResourceName:       "google_cloud_tasks_queue.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudTasksQueue_cloudTasksQueueUpdateBasicExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_tasks_queue.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloud_tasks_queue.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_engine_routing_override.0.instance", "app_engine_routing_override.0.service", "app_engine_routing_override.0.version", "location"},
+			},
+			{
+				ResourceName:       "google_cloud_tasks_queue.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCloudTasksQueue_cloudTasksQueueUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloud_tasks_queue" "default" {
+  name     = "%{name}"
+  location = "us-central1"
+
+  retry_config {
+    max_attempts = 5
+  }
+}
+`, context)
+}
+
+func TestAccCloudTasksQueue_cloudTasksQueueMaxRetryDiffSuppress0sExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"name":          "tf-test-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCloudTasksQueueDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCloudTasksQueue_cloudTasksQueueMaxRetryDiffSuppress0sExample(context),
+			},
+			{
+				ResourceName:            "google_cloud_tasks_queue.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloud_tasks_queue.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCloudTasksQueue_cloudTasksQueueMaxRetryDiffSuppress0sExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloud_tasks_queue" "default" {
+  name     = "%{name}"
+  location = "us-central1"
+
+  retry_config {
+    max_attempts       = -1
+    max_backoff        = "3600s"
+    max_doublings      = 16
+    max_retry_duration = "0s"
+    min_backoff        = "0.100s"
+  }
+}
+`, context)
+}
+
+func TestAccCloudTasksQueue_cloudTasksQueueTimeUnitDiffExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"name":          "tf-test-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCloudTasksQueueDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCloudTasksQueue_cloudTasksQueueTimeUnitDiffExample(context),
+			},
+			{
+				ResourceName:            "google_cloud_tasks_queue.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_cloud_tasks_queue.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCloudTasksQueue_cloudTasksQueueTimeUnitDiffExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloud_tasks_queue" "default" {
+  name     = "%{name}"
+  location = "us-central1"
+
+  retry_config {
+    max_attempts       = -1
+    max_backoff        = "5.000s"
+    max_doublings      = 16
+    max_retry_duration = "1.0s"
+    min_backoff        = "0.10s"
+  }
+}
+`, context)
+}
+
+func TestAccCloudTasksQueue_cloudTasksQueuePausedExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"name":          "cloudtasksqueuetest-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"name":          "cloudtasksqueuetest-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCloudTasksQueueDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCloudTasksQueue_cloudTasksQueueFullExample(context),
+			},
+			{
+				ResourceName:            "google_cloud_tasks_queue.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_engine_routing_override.0.instance", "app_engine_routing_override.0.service", "app_engine_routing_override.0.version", "location"},
+			},
+			{
+				ResourceName:       "google_cloud_tasks_queue.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudTasksQueue_cloudTasksQueuePausedExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_tasks_queue.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloud_tasks_queue.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_engine_routing_override.0.instance", "app_engine_routing_override.0.service", "app_engine_routing_override.0.version", "desired_state", "location"},
+			},
+			{
+				ResourceName:       "google_cloud_tasks_queue.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCloudTasksQueue_cloudTasksQueuePausedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloud_tasks_queue" "default" {
+  name          = "%{name}"
+  location      = "us-central1"
+  desired_state = "PAUSED"
+
+  app_engine_routing_override {
+    service  = "main"
+    version  = "2.0"
+    instance = "beta"
+  }
+
+  rate_limits {
+    max_concurrent_dispatches = 4
+    max_dispatches_per_second = 3
+  }
+
+  retry_config {
+    max_attempts       = 6
+    max_retry_duration = "5s"
+    max_backoff        = "4s"
+    min_backoff        = "3s"
+    max_doublings      = 2
+  }
+
+  stackdriver_logging_config {
+    sampling_ratio = 0.1
+  }
 }
 `, context)
 }

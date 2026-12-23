@@ -543,7 +543,7 @@ func testAccCheckComputeSecurityPolicyRuleDestroyProducer(t *testing.T) func(s *
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/global/securityPolicies/{{security_policy}}/getRule?priority={{priority}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/global/securityPolicies/{{security_policy}}/getRule?priority={{priority}}")
 			if err != nil {
 				return err
 			}
@@ -555,11 +555,12 @@ func testAccCheckComputeSecurityPolicyRuleDestroyProducer(t *testing.T) func(s *
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeSecurityPolicyRuleApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeSecurityPolicyRule still exists at %s", url)
