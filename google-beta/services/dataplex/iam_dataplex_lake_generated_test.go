@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -68,6 +69,11 @@ func TestAccDataplexLakeIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccDataplexLakeIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataplex_lake_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_dataplex_lake_iam_binding.foo",
@@ -142,6 +148,11 @@ func TestAccDataplexLakeIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccDataplexLakeIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataplex_lake_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_dataplex_lake_iam_policy.foo",
@@ -233,14 +244,14 @@ resource "google_dataplex_lake" "example" {
   project = "%{project_name}"
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_dataplex_lake_iam_policy" "foo" {
   project = google_dataplex_lake.example.project
   location = google_dataplex_lake.example.location
   lake = google_dataplex_lake.example.name
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }
