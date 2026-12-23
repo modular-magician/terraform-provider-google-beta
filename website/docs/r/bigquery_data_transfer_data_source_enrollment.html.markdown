@@ -199,6 +199,10 @@ In addition to the arguments listed above, the following computed attributes are
   (Output)
   For list parameters, the max size of the list.
 
+* `secret_manager_allowed` -
+  (Output)
+  If true, the parameter value can be provided through Secret Manager.
+
 ## Timeouts
 
 This resource provides the following

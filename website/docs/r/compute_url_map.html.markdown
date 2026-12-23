@@ -503,8 +503,9 @@ resource "google_compute_url_map" "urlmap" {
     default_service = google_compute_backend_service.default.id
 
     route_rules {
-      priority = 1
-      service = google_compute_backend_service.service-a.id
+      priority    = 1
+      description = "route rule for service a"
+      service     = google_compute_backend_service.service-a.id
       match_rules {
         prefix_match = "/"
         ignore_case = true
@@ -3060,6 +3061,11 @@ The following arguments are supported:
   1, 2, 3, 4, 5, 9, 12, 16 is a valid series of priority numbers to which
   you could add rules numbered from 6 to 8, 10 to 11, and 13 to 15 in the
   future without any impact on existing rules.
+
+* `description` -
+  (Optional)
+  The short description conveying the intent of this routeRule.
+  The description can have a maximum length of 1024 characters.
 
 * `service` -
   (Optional)
