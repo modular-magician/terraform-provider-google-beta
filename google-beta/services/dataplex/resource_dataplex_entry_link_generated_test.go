@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -329,6 +330,223 @@ resource "google_dataplex_entry_link" "full_entry_link_with_aspect" {
         userManaged = true
       })
     }
+  }
+}
+`, context)
+}
+
+func TestAccDataplexEntryLink_dataplexEntryLinkUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_id":     envvar.GetTestProjectFromEnv(),
+		"project_number": envvar.GetTestProjectNumberFromEnv(),
+		"dataset_id":     "tf_test_dataset_" + randomSuffix,
+		"entry_link_id":  "tf-test-full-entry-link" + randomSuffix,
+		"table1_id":      "tf_test_table1_" + randomSuffix,
+		"table2_id":      "tf_test_table2_" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_id":     envvar.GetTestProjectFromEnv(),
+		"project_number": envvar.GetTestProjectNumberFromEnv(),
+		"dataset_id":     "tf_test_dataset_" + randomSuffix,
+		"entry_link_id":  "tf-test-full-entry-link" + randomSuffix,
+		"table1_id":      "tf_test_table1_" + randomSuffix,
+		"table2_id":      "tf_test_table2_" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataplexEntryLinkDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataplexEntryLink_dataplexEntryLinkUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_dataplex_entry_link.full_entry_link_with_aspect",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"aspects", "entry_group_id", "entry_link_id", "location"},
+			},
+			{
+				ResourceName:       "google_dataplex_entry_link.full_entry_link_with_aspect",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataplexEntryLink_dataplexEntryLinkUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataplex_entry_link.full_entry_link_with_aspect", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataplex_entry_link.full_entry_link_with_aspect",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"aspects", "entry_group_id", "entry_link_id", "location"},
+			},
+			{
+				ResourceName:       "google_dataplex_entry_link.full_entry_link_with_aspect",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataplexEntryLink_dataplexEntryLinkUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "bq_dataset" {
+  dataset_id = "%{dataset_id}"
+  project    = "%{project_number}"
+  location   = "us-central1"
+}
+
+resource "google_bigquery_table" "tf_test_table1" {
+  deletion_protection = false
+  dataset_id = google_bigquery_dataset.bq_dataset.dataset_id
+  table_id   = "%{table1_id}"
+  project    = "%{project_number}"
+  schema     = <<EOF
+[
+  {
+    "name": "col1",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "Column 1"
+  }
+]
+EOF
+}
+
+resource "google_bigquery_table" "tf_test_table2" {
+  deletion_protection = false
+  dataset_id = google_bigquery_dataset.bq_dataset.dataset_id
+  table_id   = "%{table2_id}"
+  project    = "%{project_number}"
+  schema     = <<EOF
+[
+  {
+    "name": "colA",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "Column A"
+  }
+]
+EOF
+}
+
+resource "google_dataplex_entry_link" "full_entry_link_with_aspect" {
+  project = "%{project_number}"
+  location = "us-central1"
+  entry_group_id = "@bigquery"
+  entry_link_id = "%{entry_link_id}"
+  entry_link_type = "projects/655216118709/locations/global/entryLinkTypes/schema-join"
+  entry_references {
+    name = "projects/%{project_number}/locations/us-central1/entryGroups/@bigquery/entries/bigquery.googleapis.com/projects/%{project_id}/datasets/${google_bigquery_dataset.bq_dataset.dataset_id}/tables/${google_bigquery_table.tf_test_table1.table_id}"
+    type = ""
+  }
+  entry_references {
+    name = "projects/%{project_number}/locations/us-central1/entryGroups/@bigquery/entries/bigquery.googleapis.com/projects/%{project_id}/datasets/${google_bigquery_dataset.bq_dataset.dataset_id}/tables/${google_bigquery_table.tf_test_table2.table_id}"
+    type = ""
+  }
+  aspects {
+    aspect_key = "655216118709.global.schema-join"
+	aspect {
+		data = jsonencode({
+			joins       = []
+			userManaged = true
+		})
+		aspect_source {
+			create_time  = "2024-01-01T00:00:00Z"
+			update_time  = "2024-01-01T00:00:00Z"
+			data_version = "1.0.0"
+		}
+	}
+  }
+}
+`, context)
+}
+
+func testAccDataplexEntryLink_dataplexEntryLinkUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "bq_dataset" {
+  dataset_id = "%{dataset_id}"
+  project    = "%{project_number}"
+  location   = "us-central1"
+}
+
+resource "google_bigquery_table" "tf_test_table1" {
+  deletion_protection = false
+  dataset_id = google_bigquery_dataset.bq_dataset.dataset_id
+  table_id   = "%{table1_id}"
+  project    = "%{project_number}"
+  schema     = <<EOF
+[
+  {
+    "name": "col1",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "Column 1"
+  }
+]
+EOF
+}
+
+resource "google_bigquery_table" "tf_test_table2" {
+  deletion_protection = false
+  dataset_id = google_bigquery_dataset.bq_dataset.dataset_id
+  table_id   = "%{table2_id}"
+  project    = "%{project_number}"
+  schema     = <<EOF
+[
+  {
+    "name": "colA",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "Column A"
+  }
+]
+EOF
+}
+
+resource "google_dataplex_entry_link" "full_entry_link_with_aspect" {
+  project = "%{project_number}"
+  location = "us-central1"
+  entry_group_id = "@bigquery"
+  entry_link_id = "%{entry_link_id}"
+  entry_link_type = "projects/655216118709/locations/global/entryLinkTypes/schema-join"
+  entry_references {
+    name = "projects/%{project_number}/locations/us-central1/entryGroups/@bigquery/entries/bigquery.googleapis.com/projects/%{project_id}/datasets/${google_bigquery_dataset.bq_dataset.dataset_id}/tables/${google_bigquery_table.tf_test_table1.table_id}"
+    type = ""
+  }
+  entry_references {
+    name = "projects/%{project_number}/locations/us-central1/entryGroups/@bigquery/entries/bigquery.googleapis.com/projects/%{project_id}/datasets/${google_bigquery_dataset.bq_dataset.dataset_id}/tables/${google_bigquery_table.tf_test_table2.table_id}"
+    type = ""
+  }
+  aspects {
+    aspect_key = "655216118709.global.schema-join"
+	aspect {
+		data = jsonencode({
+			joins       = []
+			userManaged = false
+		})
+		aspect_source {
+			create_time  = "2024-01-01T12:00:00Z"
+			update_time  = "2024-01-02T00:00:00Z"
+			data_version = "2.0.0"
+		}
+	}
   }
 }
 `, context)

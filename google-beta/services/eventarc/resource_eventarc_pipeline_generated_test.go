@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -113,6 +114,182 @@ resource "google_eventarc_pipeline" "primary" {
     test_annotation = "test-eventarc-annotation"
   }
   display_name = "Testing Pipeline"
+}
+`, context)
+}
+
+func TestAccEventarcPipeline_eventarcPipelineUpdateExample(t *testing.T) {
+	t.Parallel()
+	resourcemanager.BootstrapIamMembers(t, []resourcemanager.IamMember{
+		{
+			Member: "serviceAccount:service-{project_number}@gcp-sa-eventarc.iam.gserviceaccount.com",
+			Role:   "roles/cloudkms.cryptoKeyEncrypterDecrypter",
+		},
+	})
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"pipeline_name": "tf-test-some-pipeline" + randomSuffix,
+		"topic_name":    "tf-test-some-topic" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"service_account": envvar.GetTestServiceAccountFromEnv(t),
+		"key2_name":       kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "us-central1", "tf-bootstrap-eventarc-pipeline-key2").CryptoKey.Name,
+		"pipeline_name":   "tf-test-some-pipeline" + randomSuffix,
+		"topic_name":      "tf-test-some-topic" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"pipeline_name": "tf-test-some-pipeline" + randomSuffix,
+		"topic_name":    "tf-test-some-topic" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckEventarcPipelineDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccEventarcPipeline_eventarcPipelineWithTopicDestinationExample(context),
+			},
+			{
+				ResourceName:            "google_eventarc_pipeline.primary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "pipeline_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_eventarc_pipeline.primary",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccEventarcPipeline_eventarcPipelineUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_eventarc_pipeline.primary", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_eventarc_pipeline.primary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "pipeline_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_eventarc_pipeline.primary",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccEventarcPipeline_eventarcPipelineUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_eventarc_pipeline.primary", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_eventarc_pipeline.primary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "pipeline_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_eventarc_pipeline.primary",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccEventarcPipeline_eventarcPipelineUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_pubsub_topic" "topic_update" {
+  name = "%{topic_name}-2"
+}
+
+resource "google_eventarc_pipeline" "primary" {
+  location        = "us-central1"
+  pipeline_id     = "%{pipeline_name}"
+  crypto_key_name = "%{key2_name}"
+  display_name    = "updated pipeline"
+  logging_config {
+    log_severity = "ALERT"
+  }
+  destinations {
+    topic = google_pubsub_topic.topic_update.id
+    authentication_config {
+      google_oidc {
+        service_account = "%{service_account}"
+        audience        = "http://www.example.com"
+      }
+    }
+    output_payload_format {
+      protobuf {
+        schema_definition = <<-EOF
+syntax = "proto3";
+message schema {
+string name = 1;
+string severity = 2;
+}
+EOF
+      }
+    }
+  }
+  input_payload_format {
+    protobuf {
+      schema_definition = <<-EOF
+syntax = "proto3";
+message schema {
+string name = 1;
+string severity = 2;
+}
+EOF
+    }
+  }
+  retry_policy {
+    max_retry_delay = "55s"
+    max_attempts    = 3
+    min_retry_delay = "45s"
+  }
+  mediations {
+    transformation {
+      transformation_template = <<-EOF
+{
+"id": message.id,
+"datacontenttype": "application/json",
+"data": "{ \"scrubbed\": \"false\" }"
+}
+EOF
+    }
+  }
+}
+`, context)
+}
+
+func testAccEventarcPipeline_eventarcPipelineUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_pubsub_topic" "topic_update" {
+  name = "%{topic_name}-2"
+}
+
+resource "google_eventarc_pipeline" "primary" {
+  location        = "us-central1"
+  pipeline_id     = "%{pipeline_name}"
+  destinations {
+    topic = google_pubsub_topic.topic_update.id
+  }
 }
 `, context)
 }
@@ -525,6 +702,57 @@ EOF
   logging_config {
     log_severity = "DEBUG"
   }
+}
+`, context)
+}
+
+func testAccEventarcPipeline_withMessageBusDestinationExampleTest(t *testing.T) {
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"region":         envvar.GetTestRegionFromEnv(),
+		"message_bus_id": "tf-test-messagebus" + randomSuffix,
+		"pipeline_name":  "tf-test-some-pipeline" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckEventarcPipelineDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccEventarcPipeline_eventarcPipelineWithMessageBusDestinationExample(context),
+			},
+			{
+				ResourceName:            "google_eventarc_pipeline.primary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "pipeline_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_eventarc_pipeline.primary",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccEventarcPipeline_eventarcPipelineWithMessageBusDestinationExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_eventarc_pipeline" "primary" {
+  location    = "%{region}"
+  pipeline_id = "%{pipeline_name}"
+  destinations {
+    message_bus = google_eventarc_message_bus.primary.id
+  }
+}
+
+resource "google_eventarc_message_bus" "primary" {
+  location       = "%{region}"
+  message_bus_id = "%{message_bus_id}"
 }
 `, context)
 }
