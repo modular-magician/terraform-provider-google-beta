@@ -39,6 +39,7 @@ func TestAccContactCenterInsightsAssessmentRule_update(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckContactCenterInsightsAssessmentRuleDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccContactCenterInsightsAssessmentRule_full(context),
@@ -87,6 +88,7 @@ func TestAccContactCenterInsightsAssessmentRule_sampleRow(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckContactCenterInsightsAssessmentRuleDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccContactCenterInsightsAssessmentRule_sampleRow(context),

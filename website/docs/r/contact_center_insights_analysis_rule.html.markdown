@@ -30,9 +30,9 @@ One project can have multiple analysis rules.
 
 To get more information about AnalysisRule, see:
 
-* [API documentation](https://cloud.google.com/contact-center/insights/docs/reference/rest/v1/projects.locations.analysisRules)
+* [API documentation](https://docs.cloud.google.com/contact-center/insights/docs/reference/rest/v1/projects.locations.analysisRules)
 * How-to Guides
-    * [Configure analysis rules using the API](https://cloud.google.com/contact-center/insights/docs/analysis-rule)
+    * [Configure analysis rules using the API](https://docs.cloud.google.com/contact-center/insights/docs/analysis-rule)
 
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
   <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=contact_center_insights_analysis_rule_basic&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
@@ -118,6 +118,40 @@ resource "google_contact_center_insights_analysis_rule" "analysis_rule_profile" 
 }
 ```
 
+## Example Usage - Contact Center Insights Analysis Rule Generator
+
+
+```hcl
+resource "google_contact_center_insights_analysis_rule" "analysis_rule_generator" {
+  location = "us-central1"
+  display_name = "analysis-rule-display-name"
+  conversation_filter = "agent_id = \"1\""
+  annotator_selector {
+    run_interruption_annotator = false
+    issue_models    = ["projects/1111111111111/locations/us-central1/issueModels/some_issue_model_id"]
+    phrase_matchers = ["projects/1111111111111/locations/us-central1/phraseMatchers/123"]
+    qa_config {
+      scorecard_list {
+        qa_scorecard_revisions = ["projects/1111111111111/locations/us-central1/qaScorecards/*/revisions/some_scorecard_revision_id"]
+      }
+    }
+    run_entity_annotator         = false
+    run_intent_annotator         = false
+    run_issue_model_annotator    = false
+    run_phrase_matcher_annotator = false
+    run_qa_annotator             = false
+    run_sentiment_annotator      = false
+    run_silence_annotator        = true
+    run_summarization_annotator  = true
+    summarization_config {
+      generator = "projects/1111111111111/locations/us-central1/generators/some_generator_id"
+    }
+  }
+  analysis_percentage = 0.5
+  active    = true
+}
+```
+
 ## Argument Reference
 
 The following arguments are supported:
@@ -137,7 +171,7 @@ The following arguments are supported:
   Filter for the conversations that should apply this analysis
   rule. An empty filter means this analysis rule applies to all
   conversations.
-  Refer to https://cloud.google.com/contact-center/insights/docs/filtering
+  Refer to https://docs.cloud.google.com/contact-center/insights/docs/filtering
   for details.
 
 * `annotator_selector` -
@@ -246,6 +280,11 @@ The following arguments are supported:
   (Optional)
   Default summarization model to be used.
   Possible values are: `BASELINE_MODEL`, `BASELINE_MODEL_V2_0`.
+
+* `generator` -
+  (Optional)
+  The resource name of the existing created generator. Format:
+  projects/{project}/locations/{location}/generators/{generator}
 
 <a name="nested_annotator_selector_qa_config"></a>The `qa_config` block supports:
 
