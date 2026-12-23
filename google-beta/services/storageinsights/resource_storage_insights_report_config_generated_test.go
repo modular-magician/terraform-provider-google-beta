@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -133,6 +134,348 @@ resource "google_storage_insights_report_config" "config" {
   depends_on = [
     google_storage_bucket_iam_member.admin
   ]
+}
+
+resource "google_storage_bucket" "report_bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "us-central1"
+  force_destroy               = true
+  uniform_bucket_level_access = true
+}
+
+resource "google_storage_bucket_iam_member" "admin" {
+  bucket = google_storage_bucket.report_bucket.name
+  role   = "roles/storage.admin"
+  member = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-storageinsights.iam.gserviceaccount.com"
+}
+`, context)
+}
+
+func TestAccStorageInsightsReportConfig_storageInsightsReportConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":   "tf-test-my-bucket" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"bucket_name":   "tf-test-my-bucket" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckStorageInsightsReportConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccStorageInsightsReportConfig_storageInsightsReportConfigFullExample(context),
+			},
+			{
+				ResourceName:            "google_storage_insights_report_config.config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_storage_insights_report_config.config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccStorageInsightsReportConfig_storageInsightsReportConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_storage_insights_report_config.config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_storage_insights_report_config.config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"force_destroy", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_storage_insights_report_config.config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccStorageInsightsReportConfig_storageInsightsReportConfigFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+}
+
+resource "google_storage_insights_report_config" "config" {
+  display_name = "Test Report Config"
+  location     = "us-central1"
+  labels = {
+    key = "value"
+  }
+  frequency_options {
+    frequency = "WEEKLY"
+    start_date {
+      day   = 15
+      month = 3
+      year  = 2050
+    }
+    end_date {
+      day   = 15
+      month = 4
+      year  = 2050
+    }
+  }
+  csv_options {
+    record_separator = "\n"
+    delimiter        = ","
+    header_required  = false
+  }
+  object_metadata_report_options {
+    metadata_fields = ["bucket", "name", "project"]
+    storage_filters {
+      bucket = google_storage_bucket.report_bucket.name
+    }
+    storage_destination_options {
+      bucket           = google_storage_bucket.report_bucket.name
+      destination_path = "test-insights-reports"
+    }
+  }
+  depends_on = [
+    google_storage_bucket_iam_member.admin,
+  ]
+}
+
+resource "google_storage_bucket" "report_bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "us-central1"
+  force_destroy               = true
+  uniform_bucket_level_access = true
+}
+
+resource "google_storage_bucket_iam_member" "admin" {
+  bucket = google_storage_bucket.report_bucket.name
+  role   = "roles/storage.admin"
+  member = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-storageinsights.iam.gserviceaccount.com"
+}
+`, context)
+}
+
+func testAccStorageInsightsReportConfig_storageInsightsReportConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+}
+
+resource "google_storage_insights_report_config" "config" {
+  display_name = "Test Report Config Updated"
+  location     = "us-central1"
+  labels = {
+    key = "updated"
+  }
+  frequency_options {
+    frequency = "DAILY"
+    start_date {
+      day   = 14
+      month = 3
+      year  = 2040
+    }
+    end_date {
+      day   = 14
+      month = 4
+      year  = 2040
+    }
+  }
+  parquet_options {}
+  object_metadata_report_options {
+    metadata_fields = ["bucket", "name", "project"]
+    storage_filters {
+      bucket = google_storage_bucket.report_bucket.name
+    }
+    storage_destination_options {
+      bucket           = google_storage_bucket.report_bucket.name
+      destination_path = "test-insights-reports-updated"
+    }
+  }
+  depends_on = [
+    google_storage_bucket_iam_member.admin,
+  ]
+  force_destroy = true
+}
+
+resource "google_storage_bucket" "report_bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "us-central1"
+  force_destroy               = true
+  uniform_bucket_level_access = true
+}
+
+resource "google_storage_bucket_iam_member" "admin" {
+  bucket = google_storage_bucket.report_bucket.name
+  role   = "roles/storage.admin"
+  member = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-storageinsights.iam.gserviceaccount.com"
+}
+`, context)
+}
+
+func TestAccStorageInsightsReportConfig_storageInsightsReportConfigParquetExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":   "tf-test-my-bucket" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"bucket_name":   "tf-test-my-bucket" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckStorageInsightsReportConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccStorageInsightsReportConfig_storageInsightsReportConfigParquetExample(context),
+			},
+			{
+				ResourceName:            "google_storage_insights_report_config.config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_storage_insights_report_config.config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccStorageInsightsReportConfig_storageInsightsReportConfigUpdateCsvExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_storage_insights_report_config.config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_storage_insights_report_config.config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"force_destroy", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_storage_insights_report_config.config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccStorageInsightsReportConfig_storageInsightsReportConfigParquetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+}
+
+resource "google_storage_insights_report_config" "config" {
+  display_name = "Test Report Config"
+  location     = "us-central1"
+  frequency_options {
+    frequency = "WEEKLY"
+    start_date {
+      day   = 15
+      month = 3
+      year  = 2050
+    }
+    end_date {
+      day   = 15
+      month = 4
+      year  = 2050
+    }
+  }
+  parquet_options {}
+  object_metadata_report_options {
+    metadata_fields = ["bucket", "name", "project"]
+    storage_filters {
+      bucket = google_storage_bucket.report_bucket.name
+    }
+    storage_destination_options {
+      bucket           = google_storage_bucket.report_bucket.name
+      destination_path = "test-insights-reports"
+    }
+  }
+  depends_on = [
+    google_storage_bucket_iam_member.admin,
+  ]
+}
+
+resource "google_storage_bucket" "report_bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "us-central1"
+  force_destroy               = true
+  uniform_bucket_level_access = true
+}
+
+resource "google_storage_bucket_iam_member" "admin" {
+  bucket = google_storage_bucket.report_bucket.name
+  role   = "roles/storage.admin"
+  member = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-storageinsights.iam.gserviceaccount.com"
+}
+`, context)
+}
+
+func testAccStorageInsightsReportConfig_storageInsightsReportConfigUpdateCsvExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+}
+
+resource "google_storage_insights_report_config" "config" {
+  display_name = "Test Report Config"
+  location     = "us-central1"
+  frequency_options {
+    frequency = "WEEKLY"
+    start_date {
+      day   = 15
+      month = 3
+      year  = 2050
+    }
+    end_date {
+      day   = 15
+      month = 4
+      year  = 2050
+    }
+  }
+  csv_options {
+    record_separator = "\n"
+    delimiter        = ","
+    header_required  = false
+  }
+  object_metadata_report_options {
+    metadata_fields = ["bucket", "name", "project"]
+    storage_filters {
+      bucket = google_storage_bucket.report_bucket.name
+    }
+    storage_destination_options {
+      bucket           = google_storage_bucket.report_bucket.name
+      destination_path = "test-insights-reports"
+    }
+  }
+  depends_on = [
+    google_storage_bucket_iam_member.admin,
+  ]
+  force_destroy = true
 }
 
 resource "google_storage_bucket" "report_bucket" {

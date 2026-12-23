@@ -99,6 +99,51 @@ resource "google_compute_global_address" "default" {
 `, context)
 }
 
+func TestAccComputeGlobalAddress_globalAddressNetworkTierExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"global_address_name": "tf-test-global-appserver-ip" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/addresses", compute.ComputeGlobalAddressApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeGlobalAddressDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeGlobalAddress_globalAddressNetworkTierExample(context),
+			},
+			{
+				ResourceName:            "google_compute_global_address.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "network", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_global_address.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeGlobalAddress_globalAddressNetworkTierExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_global_address" "default" {
+  name         = "%{global_address_name}"
+  network_tier = "PREMIUM"
+}
+`, context)
+}
+
 func TestAccComputeGlobalAddress_globalAddressPrivateServicesConnectExample(t *testing.T) {
 	t.Parallel()
 
@@ -216,6 +261,106 @@ resource "google_network_connectivity_internal_range" "range" {
 resource "google_compute_network" "network" {
   name                    = "%{network_name}"
   auto_create_subnetworks = false
+}
+`, context)
+}
+
+func TestAccComputeGlobalAddress_globalAddressInternalExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"address_name":  "tf-test-address-" + acctest.RandString(t, 10),
+		"network_name":  "tf-test-address-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/addresses", compute.ComputeGlobalAddressApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeGlobalAddressDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeGlobalAddress_globalAddressInternalExample(context),
+			},
+			{
+				ResourceName:            "google_compute_global_address.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "network", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_global_address.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeGlobalAddress_globalAddressInternalExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "foobar" {
+  name = "%{network_name}"
+}
+
+resource "google_compute_global_address" "foobar" {
+  name          = "%{address_name}"
+  address_type  = "INTERNAL"
+  purpose       = "VPC_PEERING"
+  prefix_length = 24
+  address       = "172.20.181.0"
+  network       = google_compute_network.foobar.self_link
+}
+`, context)
+}
+
+func TestAccComputeGlobalAddress_globalAddressIpv6Example(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"address_name":  "tf-test-address-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/addresses", compute.ComputeGlobalAddressApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeGlobalAddressDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeGlobalAddress_globalAddressIpv6Example(context),
+			},
+			{
+				ResourceName:            "google_compute_global_address.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "network", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_global_address.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeGlobalAddress_globalAddressIpv6Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_global_address" "foobar" {
+  name        = "%{address_name}"
+  description = "Created for Terraform acceptance testing"
+  ip_version  = "IPV6"
 }
 `, context)
 }

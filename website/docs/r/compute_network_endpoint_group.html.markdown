@@ -103,6 +103,40 @@ resource "google_compute_network" "default" {
   name = "neg-network"
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=network_endpoint_group_annotations&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Network Endpoint Group Annotations
+
+
+```hcl
+resource "google_compute_network_endpoint_group" "neg" {
+  name         = "my-lb-neg"
+  network      = google_compute_network.default.id
+  subnetwork   = google_compute_subnetwork.default.id
+  default_port = "90"
+  zone         = "us-central1-a"
+  annotations = {
+    env   = "test"
+    owner = "team-a"
+  }
+}
+
+resource "google_compute_network" "default" {
+  name                    = "neg-network"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "default" {
+  name          = "neg-subnetwork"
+  ip_cidr_range = "10.0.0.0/16"
+  region        = "us-central1"
+  network       = google_compute_network.default.id
+}
+```
 
 ## Argument Reference
 
@@ -152,6 +186,13 @@ The following arguments are supported:
   The default port used if the port number is not specified in the
   network endpoint.
 
+* `annotations` -
+  (Optional)
+  Metadata defined as annotations on the network endpoint group.
+
+  **Note**: This field is non-authoritative, and will only manage the annotations present in your configuration.
+  Please refer to the field `effective_annotations` for all of the annotations present on the resource.
+
 * `zone` -
   (Optional)
   Zone where the network endpoint group is located.
@@ -176,8 +217,14 @@ In addition to the arguments listed above, the following computed attributes are
 * `size` -
   Number of network endpoints in the network endpoint group.
 
+* `creation_timestamp` -
+  Creation timestamp in RFC3339 text format.
+
 * `generated_id` -
   The uniquely generated identifier for the resource. This identifier is defined by the server.
+
+* `effective_annotations` -
+  All of annotations (key/value pairs) present on the resource in GCP, including the annotations configured through Terraform, other clients and services.
 * `self_link` - The URI of the created resource.
 
 

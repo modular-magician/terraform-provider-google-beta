@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -98,7 +99,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
 	name   = "hello-world.zip"
 	bucket = google_storage_bucket.bucket.name
-	source = "./test-fixtures/hello-world.zip"
+	source = "../../test-fixtures/hello-world.zip"
 }
 
 resource "google_app_engine_standard_app_version" "internalapp" {
@@ -122,6 +123,146 @@ resource "google_app_engine_standard_app_version" "internalapp" {
 
 resource "google_app_engine_service_network_settings" "internalapp" {
   service = google_app_engine_standard_app_version.internalapp.service
+  network_settings {
+    ingress_traffic_allowed = "INGRESS_TRAFFIC_ALLOWED_INTERNAL_ONLY"
+  }
+}
+`, context)
+}
+
+func TestAccAppEngineServiceNetworkSettings_appEngineServiceNetworkSettingsUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"ae_networksettings": "tf-test-" + randomSuffix + "-ae-networksettings",
+		"app":                "tf-test-app-" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"ae_networksettings": "tf-test-" + randomSuffix + "-ae-networksettings",
+		"app":                "tf-test-app-" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAppEngineServiceNetworkSettings_appEngineServiceNetworkSettingsUpdateBasicExample(context),
+			},
+			{
+				ResourceName:      "google_app_engine_service_network_settings.main",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_app_engine_service_network_settings.main",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccAppEngineServiceNetworkSettings_appEngineServiceNetworkSettingsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_app_engine_service_network_settings.main", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_app_engine_service_network_settings.main",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_app_engine_service_network_settings.main",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccAppEngineServiceNetworkSettings_appEngineServiceNetworkSettingsUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "bucket" {
+  name     = "%{ae_networksettings}"
+  location = "US"
+}
+
+resource "google_storage_bucket_object" "object" {
+  name = "hello-world.zip"
+  bucket = google_storage_bucket.bucket.name
+  source = "../../test-fixtures/hello-world.zip"
+}
+
+resource "google_app_engine_standard_app_version" "app" {
+  version_id = "v1"
+  service = "%{app}"
+  delete_service_on_destroy = true
+
+  runtime = "nodejs22"
+  entrypoint {
+    shell = "node ./app.js"
+  }
+  deployment {
+    zip {
+      source_url = "https://storage.googleapis.com/${google_storage_bucket.bucket.name}/${google_storage_bucket_object.object.name}"
+    }
+  }
+  env_variables = {
+    port = "8080"
+  }
+}
+
+resource "google_app_engine_service_network_settings" "main" {
+  service = google_app_engine_standard_app_version.app.service
+  network_settings {
+    ingress_traffic_allowed = "INGRESS_TRAFFIC_ALLOWED_ALL"
+  }
+}
+`, context)
+}
+
+func testAccAppEngineServiceNetworkSettings_appEngineServiceNetworkSettingsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "bucket" {
+  name     = "%{ae_networksettings}"
+  location = "US"
+}
+
+resource "google_storage_bucket_object" "object" {
+  name = "hello-world.zip"
+  bucket = google_storage_bucket.bucket.name
+  source = "../../test-fixtures/hello-world.zip"
+}
+
+resource "google_app_engine_standard_app_version" "app" {
+  version_id = "v1"
+  service = "%{app}"
+  delete_service_on_destroy = true
+
+  runtime = "nodejs22"
+  entrypoint {
+    shell = "node ./app.js"
+  }
+  deployment {
+    zip {
+      source_url = "https://storage.googleapis.com/${google_storage_bucket.bucket.name}/${google_storage_bucket_object.object.name}"
+    }
+  }
+  env_variables = {
+    port = "8080"
+  }
+}
+
+resource "google_app_engine_service_network_settings" "main" {
+  service = google_app_engine_standard_app_version.app.service
   network_settings {
     ingress_traffic_allowed = "INGRESS_TRAFFIC_ALLOWED_INTERNAL_ONLY"
   }
