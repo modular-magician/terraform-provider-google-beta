@@ -6,17 +6,18 @@ source_file: products/dataproc/SessionTemplate.yaml
 api_service_name: dataproc.googleapis.com
 api_version: v1
 api_resource_type_kind: SessionTemplate
-api_variant_patterns:
-    - projects/{project}/locations/{location}/sessionTemplates/{sessionTemplate}
 fields:
     - api_field: createTime
     - api_field: creator
+    - api_field: description
     - field: effective_labels
       provider_only: true
     - api_field: environmentConfig.executionConfig.authenticationConfig.userWorkloadAuthenticationType
     - api_field: environmentConfig.executionConfig.idleTtl
     - api_field: environmentConfig.executionConfig.kmsKey
     - api_field: environmentConfig.executionConfig.networkTags
+    - api_field: environmentConfig.executionConfig.networkUri
+    - api_field: environmentConfig.executionConfig.resourceManagerTags
     - api_field: environmentConfig.executionConfig.serviceAccount
     - api_field: environmentConfig.executionConfig.stagingBucket
     - api_field: environmentConfig.executionConfig.subnetworkUri
@@ -29,9 +30,12 @@ fields:
     - field: location
       provider_only: true
     - api_field: name
+    - api_field: runtimeConfig.autotuningConfig.scenarios
+    - api_field: runtimeConfig.cohort
     - api_field: runtimeConfig.containerImage
     - api_field: runtimeConfig.effective_properties
     - api_field: runtimeConfig.properties
+    - api_field: runtimeConfig.repositoryConfig.pypiRepositoryConfig.pypiRepository
     - api_field: runtimeConfig.version
     - api_field: sparkConnectSession
     - field: terraform_labels
