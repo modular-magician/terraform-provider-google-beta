@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -203,6 +204,429 @@ resource "google_ces_example" "my-example" {
                 mime_type = "image/png"
                 data = base64encode("This is some fake image binary data.")
                 alt_text = "alt text"
+            }
+        }
+        chunks {
+            text = "text_data"
+        }
+        chunks {
+            tool_call {
+                args = jsonencode({
+                    arg1 = "val1"
+                    arg2 = "val2"
+                })
+                id = "tool_call_id"
+                tool = "projects/${google_ces_app.my-app.project}/locations/us/apps/${google_ces_app.my-app.app_id}/tools/${google_ces_tool.ces_tool.tool_id}"
+            }
+        }
+        chunks {
+            tool_call {
+                args = jsonencode({
+                    arg1 = "val1"
+                    arg2 = "val2"
+                })
+                id = "tool_call_id2"
+                toolset_tool {
+                    toolset = "projects/${google_ces_app.my-app.project}/locations/us/apps/${google_ces_app.my-app.app_id}/toolsets/${google_ces_toolset.ces_toolset.toolset_id}"
+                    tool_id = "example-id"
+                }
+            }
+        }
+        chunks {
+            tool_response {
+                id = "tool_call_id"
+                response = jsonencode({
+                    output = "example-output"
+                })
+                tool = "projects/${google_ces_app.my-app.project}/locations/us/apps/${google_ces_app.my-app.app_id}/tools/${google_ces_tool.ces_tool.tool_id}"
+            }
+        }
+        chunks {
+            tool_response {
+                id = "tool_call_id2"
+                response = jsonencode({
+                    output = "example-output"
+                })
+                toolset_tool {
+                    toolset = "projects/${google_ces_app.my-app.project}/locations/us/apps/${google_ces_app.my-app.app_id}/toolsets/${google_ces_toolset.ces_toolset.toolset_id}"
+                    tool_id = "example-id"
+                }
+            }
+        }
+        chunks {
+            updated_variables = jsonencode({
+                var1 = "val1"
+                var2 = "val2"
+            })
+        }
+        role = "agent"
+    }
+}
+`, context)
+}
+
+func TestAccCESExample_cesExampleUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"app_id":         "tf-test-app-id" + randomSuffix,
+		"base_agent_id":  "tf-test-base-agent-id" + randomSuffix,
+		"child_agent_id": "tf-test-child-agent-id" + randomSuffix,
+		"example_id":     "tf-test-example-id" + randomSuffix,
+		"my_app":         "tf-test-my-app" + randomSuffix,
+		"my_example":     "tf-test-my-example" + randomSuffix,
+		"toolset_id":     "tf-test-toolset-id" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"app_id":         "tf-test-app-id" + randomSuffix,
+		"base_agent_id":  "tf-test-base-agent-id" + randomSuffix,
+		"child_agent_id": "tf-test-child-agent-id" + randomSuffix,
+		"example_id":     "tf-test-example-id" + randomSuffix,
+		"my_app":         "tf-test-my-app" + randomSuffix,
+		"my_example":     "tf-test-my-example" + randomSuffix,
+		"toolset_id":     "tf-test-toolset-id" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCESExampleDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCESExample_cesExampleUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_ces_example.my-example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "example_id", "location"},
+			},
+			{
+				ResourceName:       "google_ces_example.my-example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESExample_cesExampleUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_example.my-example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_example.my-example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "example_id", "location"},
+			},
+			{
+				ResourceName:       "google_ces_example.my-example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCESExample_cesExampleUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "my-app" {
+    location     = "us"
+    display_name = "%{my_app}"
+    app_id       = "%{app_id}"
+    time_zone_settings {
+        time_zone = "America/Los_Angeles"
+    }
+}
+
+resource "google_ces_tool" "ces_tool" {
+    location       = "us"
+    app            = google_ces_app.my-app.app_id
+    tool_id        = "tool-1"
+    execution_type = "SYNCHRONOUS"
+    python_function {
+        name = "example_function"
+        python_code = "def example_function() -> int: return 0"
+    }
+}
+
+resource "google_ces_toolset" "ces_toolset" {
+    toolset_id   = "%{toolset_id}"
+
+    location     = "us"
+    app          = google_ces_app.my-app.app_id
+    display_name = "Basic toolset display name"
+
+    open_api_toolset {
+        open_api_schema = <<-EOT
+        openapi: 3.0.0
+        info:
+            title: My Sample API
+            version: 1.0.0
+            description: A simple API example
+        servers:
+            - url: https://api.example.com/v1
+        paths: {}
+        EOT
+        ignore_unknown_fields = false
+        tls_config {
+            ca_certs {
+            display_name="example"
+            cert="ZXhhbXBsZQ=="
+            }
+        }
+        service_directory_config {
+        service = "projects/example/locations/us/namespaces/namespace/services/service"
+        }
+        api_authentication {
+            service_agent_id_token_auth_config {
+            }
+        }
+    }
+}
+
+resource "google_ces_agent" "ces_base_agent" {
+    agent_id = "%{base_agent_id}"
+    location = "us"
+    app      = google_ces_app.my-app.app_id
+    display_name = "base agent"
+
+    instruction = "You are a helpful assistant for this example."
+
+    model_settings {
+        model       = "gemini-3.0-flash-001"
+        temperature = 0.5
+    }
+
+    llm_agent {
+    }
+}
+
+resource "google_ces_agent" "ces_child_agent" {
+    agent_id = "%{child_agent_id}"
+    location = "us"
+    app      = google_ces_app.my-app.app_id
+    display_name = "child agent"
+
+    instruction = "You are a helpful assistant for this example."
+
+    model_settings {
+        model       = "gemini-3.0-flash-001"
+        temperature = 0.5
+    }
+
+    llm_agent {
+    }
+}
+
+resource "google_ces_example" "my-example" {
+    location     = "us"
+    display_name = "%{my_example}"
+    app          = google_ces_app.my-app.name
+    example_id   = "%{example_id}"
+    description  = "example description"
+    entry_agent  = "projects/${google_ces_app.my-app.project}/locations/us/apps/${google_ces_app.my-app.app_id}/agents/${google_ces_agent.ces_base_agent.agent_id}"
+    messages {
+        chunks {
+            agent_transfer {
+                target_agent = "projects/${google_ces_app.my-app.project}/locations/us/apps/${google_ces_app.my-app.app_id}/agents/${google_ces_agent.ces_child_agent.agent_id}"
+            }
+        }
+        chunks {
+            blob {
+                mime_type = "text/plain"
+                data = base64encode("This is some sample plain text blob data.")
+            }
+        }
+        chunks {
+            image {
+                mime_type = "image/png"
+                data = base64encode("This is some fake image binary data.")
+                alt_text = "alt text"
+            }
+        }
+        chunks {
+            text = "text_data"
+        }
+        chunks {
+            tool_call {
+                args = jsonencode({
+                    arg1 = "val1"
+                    arg2 = "val2"
+                })
+                id = "tool_call_id"
+                tool = "projects/${google_ces_app.my-app.project}/locations/us/apps/${google_ces_app.my-app.app_id}/tools/${google_ces_tool.ces_tool.tool_id}"
+            }
+        }
+        chunks {
+            tool_call {
+                args = jsonencode({
+                    arg1 = "val1"
+                    arg2 = "val2"
+                })
+                id = "tool_call_id2"
+                toolset_tool {
+                    toolset = "projects/${google_ces_app.my-app.project}/locations/us/apps/${google_ces_app.my-app.app_id}/toolsets/${google_ces_toolset.ces_toolset.toolset_id}"
+                    tool_id = "example-id"
+                }
+            }
+        }
+        chunks {
+            tool_response {
+                id = "tool_call_id"
+                response = jsonencode({
+                    output = "example-output"
+                })
+                tool = "projects/${google_ces_app.my-app.project}/locations/us/apps/${google_ces_app.my-app.app_id}/tools/${google_ces_tool.ces_tool.tool_id}"
+            }
+        }
+        chunks {
+            tool_response {
+                id = "tool_call_id2"
+                response = jsonencode({
+                    output = "example-output"
+                })
+                toolset_tool {
+                    toolset = "projects/${google_ces_app.my-app.project}/locations/us/apps/${google_ces_app.my-app.app_id}/toolsets/${google_ces_toolset.ces_toolset.toolset_id}"
+                    tool_id = "example-id"
+                }
+            }
+        }
+        chunks {
+            updated_variables = jsonencode({
+                var1 = "val1"
+                var2 = "val2"
+            })
+        }
+        role = "agent"
+    }
+}
+`, context)
+}
+
+func testAccCESExample_cesExampleUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "my-app" {
+    location     = "us"
+    display_name = "%{my_app}"
+    app_id       = "%{app_id}"
+    time_zone_settings {
+        time_zone = "America/Los_Angeles"
+    }
+}
+
+resource "google_ces_tool" "ces_tool" {
+    location       = "us"
+    app            = google_ces_app.my-app.app_id
+    tool_id        = "tool-1"
+    execution_type = "SYNCHRONOUS"
+    python_function {
+        name = "example_function"
+        python_code = "def example_function() -> int: return 0"
+    }
+}
+
+resource "google_ces_toolset" "ces_toolset" {
+    toolset_id   = "%{toolset_id}"
+
+    location     = "us"
+    app          = google_ces_app.my-app.app_id
+    display_name = "Basic toolset display name"
+
+    open_api_toolset {
+        open_api_schema = <<-EOT
+        openapi: 3.0.0
+        info:
+            title: My Sample API
+            version: 1.0.0
+            description: A simple API example
+        servers:
+            - url: https://api.example.com/v1
+        paths: {}
+        EOT
+        ignore_unknown_fields = false
+        tls_config {
+            ca_certs {
+            display_name="example"
+            cert="ZXhhbXBsZQ=="
+            }
+        }
+        service_directory_config {
+        service = "projects/example/locations/us/namespaces/namespace/services/service"
+        }
+        api_authentication {
+            service_agent_id_token_auth_config {
+            }
+        }
+    }
+}
+
+resource "google_ces_agent" "ces_base_agent" {
+    agent_id = "%{base_agent_id}"
+    location = "us"
+    app      = google_ces_app.my-app.app_id
+    display_name = "base agent"
+
+    instruction = "You are a helpful assistant for this example."
+
+    model_settings {
+        model       = "gemini-3.0-flash-001"
+        temperature = 0.5
+    }
+
+    llm_agent {
+    }
+}
+
+resource "google_ces_agent" "ces_child_agent" {
+    agent_id = "%{child_agent_id}"
+    location = "us"
+    app      = google_ces_app.my-app.app_id
+    display_name = "child agent"
+
+    instruction = "You are a helpful assistant for this example."
+
+    model_settings {
+        model       = "gemini-3.0-flash-001"
+        temperature = 0.5
+    }
+
+    llm_agent {
+    }
+}
+
+resource "google_ces_example" "my-example" {
+    location     = "us"
+    display_name = "%{my_example}"
+    app          = google_ces_app.my-app.name
+    example_id   = "%{example_id}"
+    description  = "updated description"
+    entry_agent  = "projects/${google_ces_app.my-app.project}/locations/us/apps/${google_ces_app.my-app.app_id}/agents/${google_ces_agent.ces_base_agent.agent_id}"
+    messages {
+        chunks {
+            agent_transfer {
+                target_agent = "projects/${google_ces_app.my-app.project}/locations/us/apps/${google_ces_app.my-app.app_id}/agents/${google_ces_agent.ces_child_agent.agent_id}"
+            }
+        }
+        chunks {
+            blob {
+                mime_type = "text/plain"
+                data = base64encode("This is some updated sample plain text blob data.")
+            }
+        }
+        chunks {
+            image {
+                mime_type = "image/png"
+                data = base64encode("This is some fake image binary data.")
+                alt_text = "updated alt text"
             }
         }
         chunks {
