@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -156,6 +157,102 @@ resource "google_chronicle_watchlist" "example" {
 `, context)
 }
 
+func TestAccChronicleWatchlist_chronicleWatchlistUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"chronicle_id":  envvar.GetTestChronicleInstanceIdFromEnv(t),
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"chronicle_id":  envvar.GetTestChronicleInstanceIdFromEnv(t),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckChronicleWatchlistDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccChronicleWatchlist_chronicleWatchlistUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_chronicle_watchlist.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"instance", "location"},
+			},
+			{
+				ResourceName:       "google_chronicle_watchlist.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccChronicleWatchlist_chronicleWatchlistUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_chronicle_watchlist.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_chronicle_watchlist.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"instance", "location"},
+			},
+			{
+				ResourceName:       "google_chronicle_watchlist.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccChronicleWatchlist_chronicleWatchlistUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_chronicle_watchlist" "example" {
+  location           = "us"
+  instance           = "%{chronicle_id}"
+  watchlist_id       = "tf-test-watchlist-name%{random_suffix}"
+  description        = "tf-test-watchlist-description%{random_suffix}"
+  display_name       = "tf-test-watchlist-name%{random_suffix}"
+  multiplying_factor = 1
+  entity_population_mechanism {
+    manual {
+    }
+  }
+}
+`, context)
+}
+
+func testAccChronicleWatchlist_chronicleWatchlistUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_chronicle_watchlist" "example" {
+  location           = "us"
+  instance           = "%{chronicle_id}"
+  watchlist_id       = "tf-test-watchlist-name%{random_suffix}"
+  description        = "tf-test-watchlist-updated-description%{random_suffix}"
+  display_name       = "tf-test-updated-watchlist%{random_suffix}"
+  multiplying_factor = 2
+  entity_population_mechanism {
+    manual {
+    }
+  }
+  watchlist_user_preferences {
+    pinned = true
+  }
+}
+`, context)
+}
+
 func testAccCheckChronicleWatchlistDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -167,12 +264,19 @@ func testAccCheckChronicleWatchlistDestroyProducer(t *testing.T) func(s *terrafo
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(chronicle.Product, config)+"projects/{{project}}/locations/{{location}}/instances/{{instance}}/watchlists/{{watchlist_id}}")
+			baseUrl := transport_tpg.BaseUrl(chronicle.Product, config)
+			if strings.Contains(baseUrl, "{{location}}") {
+				regionalVal, err := tpgresource.ReplaceVarsForTest(config, rs, "{{location}}")
+				if err != nil {
+					return err
+				}
+				if regionalVal == "" {
+					return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", baseUrl)
+				}
+			}
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, baseUrl+"projects/{{project}}/locations/{{location}}/instances/{{instance}}/watchlists/{{watchlist_id}}")
 			if err != nil {
 				return err
-			}
-			if strings.Contains(url, "{{location}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 			}
 
 			billingProject := ""
