@@ -562,6 +562,7 @@ resource "google_dataplex_datascan" "documentation" {
     catalog_publishing_enabled = true
     sql_dialect                = "GOOGLE_SQL"
     generation_scopes          = ["ALL"]
+    custom_instructions        = "This is a custom instruction."
   }
 
   project = "my-project-name"
@@ -1760,6 +1761,10 @@ The following arguments are supported:
   (Optional)
   Specifies which components of the data documentation to generate. Any component that is required to generate the specified components will also be generated. If no generation scope is specified, all available documentation components will be generated.
   Each value may be one of: `ALL`, `TABLE_AND_COLUMN_DESCRIPTIONS`, `SQL_QUERIES`, `BUSINESS_GLOSSARY_TERM_ASSOCIATIONS`.
+
+* `custom_instructions` -
+  (Optional)
+  Custom instructions for generating data documentation. The maximum length is 2,048 characters.
 
 ## Attributes Reference
 

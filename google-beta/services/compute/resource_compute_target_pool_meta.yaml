@@ -7,6 +7,7 @@ api_version: 'beta'
 api_resource_type_kind: 'TargetPool'
 fields:
   - api_field: 'backupPool'
+  - api_field: 'creationTimestamp'
   - api_field: 'description'
   - api_field: 'failoverRatio'
   - api_field: 'healthChecks'
