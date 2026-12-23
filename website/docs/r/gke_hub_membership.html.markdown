@@ -135,7 +135,7 @@ The following arguments are supported:
 
 * `endpoint` -
   (Optional)
-  If this Membership is a Kubernetes API server hosted on GKE, this is a self link to its GCP resource.
+  Endpoint information to reach this member.
   Structure is [documented below](#nested_endpoint).
 
 * `authority` -
@@ -168,6 +168,35 @@ The following arguments are supported:
   If this Membership is a Kubernetes API server hosted on GKE, this is a self link to its GCP resource.
   Structure is [documented below](#nested_endpoint_gke_cluster).
 
+* `on_prem_cluster` -
+  (Output)
+  Specific information for a GKE On-Prem cluster.
+  Structure is [documented below](#nested_endpoint_on_prem_cluster).
+
+* `multi_cloud_cluster` -
+  (Output)
+  Specific information for a GKE Multi-Cloud cluster.
+  Structure is [documented below](#nested_endpoint_multi_cloud_cluster).
+
+* `edge_cluster` -
+  (Output)
+  Specific information for a Google Edge cluster.
+  Structure is [documented below](#nested_endpoint_edge_cluster).
+
+* `appliance_cluster` -
+  (Output)
+  Specific information for a GDC Edge Appliance cluster.
+  Structure is [documented below](#nested_endpoint_appliance_cluster).
+
+* `kubernetes_metadata` -
+  (Output)
+  Useful Kubernetes-specific metadata.
+  Structure is [documented below](#nested_endpoint_kubernetes_metadata).
+
+* `google_managed` -
+  (Output)
+  Whether the lifecycle of this membership is managed by a google cluster platform service.
+
 
 <a name="nested_endpoint_gke_cluster"></a>The `gke_cluster` block supports:
 
@@ -178,6 +207,86 @@ The following arguments are supported:
   It can be at the most 1000 characters in length. If the cluster is provisioned with Terraform,
   this can be `"//container.googleapis.com/${google_container_cluster.my-cluster.id}"` or
   `google_container_cluster.my-cluster.id`.
+
+* `cluster_missing` -
+  (Output)
+  If cluster_missing is set then it denotes that the GKE cluster no longer exists in the GKE Control Plane.
+
+<a name="nested_endpoint_on_prem_cluster"></a>The `on_prem_cluster` block contains:
+
+* `resource_link` -
+  (Output)
+  Self-link of the Google Cloud resource for the GKE On-Prem cluster. For example:
+  `//gkeonprem.googleapis.com/projects/my-project/locations/us-west1-a/vmwareClusters/my-cluster`
+  `//gkeonprem.googleapis.com/projects/my-project/locations/us-west1-a/bareMetalClusters/my-cluster`
+
+* `cluster_missing` -
+  (Output)
+  If cluster_missing is set then it denotes that API(gkeonprem.googleapis.com) resource for this GKE On-Prem cluster no longer exists.
+
+* `admin_cluster` -
+  (Output)
+  Whether the cluster is an admin cluster.
+
+* `cluster_type` -
+  (Output)
+  The on prem cluster's type, for example `BOOTSTRAP`, `HYBRID`, `STANDALONE` or `USER`.
+
+<a name="nested_endpoint_multi_cloud_cluster"></a>The `multi_cloud_cluster` block contains:
+
+* `resource_link` -
+  (Output)
+  Self-link of the Google Cloud resource for the GKE Multi-Cloud cluster. For example:
+  `//gkemulticloud.googleapis.com/projects/my-project/locations/us-west1-a/awsClusters/my-cluster`
+  `//gkemulticloud.googleapis.com/projects/my-project/locations/us-west1-a/azureClusters/my-cluster`
+  `//gkemulticloud.googleapis.com/projects/my-project/locations/us-west1-a/attachedClusters/my-cluster`
+
+* `cluster_missing` -
+  (Output)
+  If cluster_missing is set then it denotes that API(gkemulticloud.googleapis.com) resource for this GKE Multi-Cloud cluster no longer exists.
+
+<a name="nested_endpoint_edge_cluster"></a>The `edge_cluster` block contains:
+
+* `resource_link` -
+  (Output)
+  Self-link of the Google Cloud resource for the Edge Cluster. For example:
+  `//edgecontainer.googleapis.com/projects/my-project/locations/us-west1-a/clusters/my-cluster`
+
+<a name="nested_endpoint_appliance_cluster"></a>The `appliance_cluster` block contains:
+
+* `resource_link` -
+  (Output)
+  Self-link of the Google Cloud resource for the Appliance Cluster. For example:
+  `//transferappliance.googleapis.com/projects/my-project/locations/us-west1-a/appliances/my-appliance`
+
+<a name="nested_endpoint_kubernetes_metadata"></a>The `kubernetes_metadata` block contains:
+
+* `kubernetes_api_server_version` -
+  (Output)
+  Kubernetes API server version string as reported by `/version`.
+
+* `node_provider_id` -
+  (Output)
+  Node providerID as reported by the first node in the list of nodes on the Kubernetes endpoint.
+  On Kubernetes platforms that support zero-node clusters (like GKE on Google Cloud),
+  the node_count will be zero and the node_provider_id will be empty.
+
+* `node_count` -
+  (Output)
+  Node count as reported by Kubernetes nodes resources.
+
+* `vcpu_count` -
+  (Output)
+  vCPU count as reported by Kubernetes nodes resources.
+
+* `memory_mb` -
+  (Output)
+  The total memory capacity as reported by the sum of all Kubernetes nodes resources, defined in MB.
+
+* `update_time` -
+  (Output)
+  The time at which these details were last updated. This update_time is different from the
+  Membership-level update_time since EndpointDetails are updated internally for API consumers.
 
 <a name="nested_authority"></a>The `authority` block supports:
 
