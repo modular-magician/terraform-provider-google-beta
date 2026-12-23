@@ -93,6 +93,12 @@ In addition to the arguments listed above, the following computed attributes are
   The unique full resource name of the serving config. Values are of the format
   `projects/{project}/locations/{location}/collections/{collection_id}/engines/{engine_id}/servingConfigs/{serving_config_id}`.
 
+* `create_time` -
+  Timestamp the ServingConfig was created at.
+
+* `update_time` -
+  Timestamp the ServingConfig was last updated.
+
 
 ## Timeouts
 
@@ -101,7 +107,7 @@ This resource provides the following
 
 - `create` - Default is 5 minutes.
 - `update` - Default is 5 minutes.
-- `delete` - Default is 0 minutes.
+- `delete` - Default is 5 minutes.
 
 ## Import
 

@@ -1,0 +1,26 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_database_migration_service_mapping_rule
+generation_type: mmv1
+source_file: products/databasemigrationservice/MappingRule.yaml
+api_service_name: datamigration.googleapis.com
+api_version: v1
+api_resource_type_kind: MappingRule
+fields:
+    - field: conversion_workspace_id
+      provider_only: true
+    - api_field: displayName
+    - api_field: filter.entities
+    - field: location
+      provider_only: true
+    - field: mapping_rule_id
+      provider_only: true
+    - api_field: name
+    - api_field: revisionCreateTime
+    - api_field: revisionId
+    - api_field: ruleOrder
+    - api_field: ruleScope
+    - api_field: singleEntityRename.newName
+    - api_field: state
+    - field: deletion_policy
+      provider_only: true

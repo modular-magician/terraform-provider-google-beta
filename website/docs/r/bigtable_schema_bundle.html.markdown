@@ -65,7 +65,7 @@ resource "google_bigtable_schema_bundle" "schema_bundle" {
   table            = google_bigtable_table.table.name
 
   proto_schema {
-    proto_descriptors = filebase64("test-fixtures/proto_schema_bundle.pb")
+    proto_descriptors = filebase64("/path/to/proto_schema_bundle.pb")
   }
 }
 ```

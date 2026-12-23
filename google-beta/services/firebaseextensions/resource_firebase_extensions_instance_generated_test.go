@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -139,6 +140,175 @@ resource "google_firebase_extensions_instance" "resize_image" {
     ]
 
     eventarc_channel = "projects/%{project_id}/locations/%{location}/channels/firebase"
+  }
+}
+`, context)
+}
+
+func TestAccFirebaseExtensionsInstance_firebaseExtensionsInstanceResizeImageUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_id":    envvar.GetTestProjectFromEnv(),
+		"bucket_id":     "tf-test-bucket-id" + randomSuffix,
+		"instance-id":   "tf-test-storage-resize-images" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_id":    envvar.GetTestProjectFromEnv(),
+		"bucket_id":     "tf-test-bucket-id" + randomSuffix,
+		"instance-id":   "tf-test-storage-resize-images" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckFirebaseExtensionsInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccFirebaseExtensionsInstance_firebaseExtensionsInstanceResizeImageUpdateBeforeExample(context),
+			},
+			{
+				ResourceName:            "google_firebase_extensions_instance.resize_image",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"instance_id"},
+			},
+			{
+				ResourceName:       "google_firebase_extensions_instance.resize_image",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccFirebaseExtensionsInstance_firebaseExtensionsInstanceResizeImageUpdateAfterExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_firebase_extensions_instance.resize_image", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_firebase_extensions_instance.resize_image",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"instance_id"},
+			},
+			{
+				ResourceName:       "google_firebase_extensions_instance.resize_image",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccFirebaseExtensionsInstance_firebaseExtensionsInstanceResizeImageUpdateBeforeExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "images" {
+  provider                    = google-beta
+  project                     = "%{project_id}"
+  name                        = "%{bucket_id}"
+  location                    = "US"
+  uniform_bucket_level_access = true
+
+  # Delete all objects when the bucket is deleted
+  force_destroy = true
+}
+
+resource "google_firebase_extensions_instance" "resize_image" {
+  provider = google-beta
+  project  = "%{project_id}"
+  instance_id = "%{instance-id}"
+  config {
+    extension_ref = "firebase/storage-resize-images"
+    extension_version = "0.2.10"
+
+    # The following params apply to the firebase/storage-resize-images extension.
+    # Different extensions may have different params
+    params = {
+      DELETE_ORIGINAL_FILE = false
+      MAKE_PUBLIC          = false
+      IMAGE_TYPE           = "jpeg"
+      IS_ANIMATED          = true
+      FUNCTION_MEMORY      = 1024
+      DO_BACKFILL          = false
+      IMG_SIZES            = "200x200"
+      IMG_BUCKET           = google_storage_bucket.images.name
+      BACKFILL_BATCH_SIZE  = 3
+      CONTENT_FILTER_LEVEL = "OFF"
+      REGENERATE_TOKEN     = "true"
+    }
+
+    system_params = {
+      "firebaseextensions.v1beta.function/location"                   = "us-central1"
+      "firebaseextensions.v1beta.function/maxInstances"               = 3000
+      "firebaseextensions.v1beta.function/minInstances"               = 0
+      "firebaseextensions.v1beta.function/vpcConnectorEgressSettings" = "VPC_CONNECTOR_EGRESS_SETTINGS_UNSPECIFIED"
+    }
+
+    allowed_event_types = [
+      "firebase.extensions.storage-resize-images.v1.onCompletion"
+    ]
+
+    eventarc_channel = "projects/%{project_id}/locations/us-central1/channels/firebase"
+  }
+}
+`, context)
+}
+
+func testAccFirebaseExtensionsInstance_firebaseExtensionsInstanceResizeImageUpdateAfterExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "images" {
+  provider                    = google-beta
+  project                     = "%{project_id}"
+  name                        = "%{bucket_id}"
+  location                    = "US"
+  uniform_bucket_level_access = true
+
+  # Delete all objects when the bucket is deleted
+  force_destroy = true
+}
+
+resource "google_firebase_extensions_instance" "resize_image" {
+  provider = google-beta
+  project  = "%{project_id}"
+  instance_id = "%{instance-id}"
+  config {
+    extension_ref = "firebase/storage-resize-images"
+    extension_version = "0.2.10"
+
+    # The following params apply to the firebase/storage-resize-images extension.
+    # Different extensions may have different params
+    params = {
+      # Changed params
+      DELETE_ORIGINAL_FILE = true
+      MAKE_PUBLIC          = true
+      IMAGE_TYPE           = "jpeg"
+      IS_ANIMATED          = true
+      FUNCTION_MEMORY      = 512
+      DO_BACKFILL          = true
+      IMG_SIZES            = "400x400"
+      IMG_BUCKET           = google_storage_bucket.images.name
+      BACKFILL_BATCH_SIZE  = 3
+      CONTENT_FILTER_LEVEL = "OFF"
+      REGENERATE_TOKEN     = "true"
+    }
+
+    system_params = {
+      "firebaseextensions.v1beta.function/location"                   = "us-central1"
+      # Changed params
+      "firebaseextensions.v1beta.function/maxInstances"               = 100
+      "firebaseextensions.v1beta.function/minInstances"               = 0
+      "firebaseextensions.v1beta.function/vpcConnectorEgressSettings" = "VPC_CONNECTOR_EGRESS_SETTINGS_UNSPECIFIED"
+    }
+
+    # Disable events
   }
 }
 `, context)
