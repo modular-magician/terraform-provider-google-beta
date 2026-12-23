@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -306,6 +307,98 @@ resource "google_compute_region_backend_service" "default" {
   load_balancing_scheme = "INTERNAL_MANAGED"
   protocol              = "HTTP"
   service_lb_policy     = "//networkservices.googleapis.com/${google_network_services_service_lb_policies.default.id}"
+}
+`, context)
+}
+
+func TestAccNetworkServicesServiceLbPolicies_networkServicesServiceLbPoliciesUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"policy_name":   "tf-test-lb-policy-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"policy_name":   "tf-test-lb-policy-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkServicesServiceLbPoliciesDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkServicesServiceLbPolicies_networkServicesServiceLbPoliciesUpdateStartExample(context),
+			},
+			{
+				ResourceName:            "google_network_services_service_lb_policies.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_service_lb_policies.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkServicesServiceLbPolicies_networkServicesServiceLbPoliciesUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_services_service_lb_policies.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_services_service_lb_policies.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_service_lb_policies.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkServicesServiceLbPolicies_networkServicesServiceLbPoliciesUpdateStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_services_service_lb_policies" "foobar" {
+  name        = "%{policy_name}"
+  location    = "global"
+  description = "my description"
+}
+`, context)
+}
+
+func testAccNetworkServicesServiceLbPolicies_networkServicesServiceLbPoliciesUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_services_service_lb_policies" "foobar" {
+  name                     = "%{policy_name}"
+  location                 = "global"
+  description              = "my description"
+  load_balancing_algorithm = "SPRAY_TO_REGION"
+
+  auto_capacity_drain {
+    enable = true
+  }
+
+  failover_config {
+    failover_health_threshold = 70
+  }
+
+  labels = {
+    foo = "bar"
+  }
 }
 `, context)
 }

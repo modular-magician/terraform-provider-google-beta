@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -198,6 +199,230 @@ resource "google_dialogflow_cx_security_settings" "basic_security_settings" {
 `, context)
 }
 
+func TestAccDialogflowCXSecuritySettings_dialogflowcxSecuritySettingsUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project":       envvar.GetTestProjectFromEnv(),
+		"settings_name": "tf-test-dialogflowcx-security-settings" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project":                  envvar.GetTestProjectFromEnv(),
+		"bucket_name":              "tf-test-dialogflowcx-bucket" + randomSuffix,
+		"deidentify_template_name": "tf-test-dialogflowcx-deidentify-template" + randomSuffix,
+		"inspect_template_name":    "tf-test-dialogflowcx-inspect-template" + randomSuffix,
+		"settings_name":            "tf-test-dialogflowcx-security-settings" + randomSuffix,
+		"store_tts_audio":          true,
+		"random_suffix":            randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"project":                  envvar.GetTestProjectFromEnv(),
+		"bucket_name":              "tf-test-dialogflowcx-bucket" + randomSuffix,
+		"deidentify_template_name": "tf-test-dialogflowcx-deidentify-template" + randomSuffix,
+		"inspect_template_name":    "tf-test-dialogflowcx-inspect-template" + randomSuffix,
+		"settings_name":            "tf-test-dialogflowcx-security-settings" + randomSuffix,
+		"store_tts_audio":          false,
+		"random_suffix":            randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDialogflowCXSecuritySettingsDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDialogflowCXSecuritySettings_dialogflowcxSecuritySettingsUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_security_settings.basic_security_settings",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_security_settings.basic_security_settings",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXSecuritySettings_dialogflowcxSecuritySettingsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_security_settings.basic_security_settings", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_security_settings.basic_security_settings",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_security_settings.basic_security_settings",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXSecuritySettings_dialogflowcxSecuritySettingsUpdateDisableTtsAudioExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_security_settings.basic_security_settings", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_security_settings.basic_security_settings",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_security_settings.basic_security_settings",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDialogflowCXSecuritySettings_dialogflowcxSecuritySettingsUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_security_settings" "basic_security_settings" {
+  display_name          = "%{settings_name}"
+  location              = "global"
+  purge_data_types      = []
+  retention_window_days = 7
+}
+`, context)
+}
+
+func testAccDialogflowCXSecuritySettings_dialogflowcxSecuritySettingsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_data_loss_prevention_inspect_template" "inspect" {
+  parent       = "projects/%{project}/locations/global"
+  display_name = "%{inspect_template_name}"
+  inspect_config {
+    info_types {
+      name = "EMAIL_ADDRESS"
+    }
+  }
+}
+
+resource "google_data_loss_prevention_deidentify_template" "deidentify" {
+  parent       = "projects/%{project}/locations/global"
+  display_name = "%{deidentify_template_name}"
+  deidentify_config {
+    info_type_transformations {
+      transformations {
+        primitive_transformation {
+          replace_config {
+            new_value {
+              string_value = "[REDACTED]"
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "US"
+  uniform_bucket_level_access = true
+}
+
+resource "google_dialogflow_cx_security_settings" "basic_security_settings" {
+  display_name        = "%{settings_name}"
+  location            = "global"
+  redaction_strategy  = "REDACT_WITH_SERVICE"
+  redaction_scope     = "REDACT_DISK_STORAGE"
+  inspect_template    = google_data_loss_prevention_inspect_template.inspect.id
+  deidentify_template = google_data_loss_prevention_deidentify_template.deidentify.id
+  purge_data_types    = ["DIALOGFLOW_HISTORY"]
+  audio_export_settings {
+    gcs_bucket             = google_storage_bucket.bucket.id
+    audio_export_pattern   = "export"
+    enable_audio_redaction = true
+    audio_format           = "OGG"
+    store_tts_audio        = %{store_tts_audio}
+  }
+  insights_export_settings {
+    enable_insights_export = true
+  }
+  retention_strategy = "REMOVE_AFTER_CONVERSATION"
+}
+`, context)
+}
+
+func testAccDialogflowCXSecuritySettings_dialogflowcxSecuritySettingsUpdateDisableTtsAudioExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_data_loss_prevention_inspect_template" "inspect" {
+  parent       = "projects/%{project}/locations/global"
+  display_name = "%{inspect_template_name}"
+  inspect_config {
+    info_types {
+      name = "EMAIL_ADDRESS"
+    }
+  }
+}
+
+resource "google_data_loss_prevention_deidentify_template" "deidentify" {
+  parent       = "projects/%{project}/locations/global"
+  display_name = "%{deidentify_template_name}"
+  deidentify_config {
+    info_type_transformations {
+      transformations {
+        primitive_transformation {
+          replace_config {
+            new_value {
+              string_value = "[REDACTED]"
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "US"
+  uniform_bucket_level_access = true
+}
+
+resource "google_dialogflow_cx_security_settings" "basic_security_settings" {
+  display_name        = "%{settings_name}"
+  location            = "global"
+  redaction_strategy  = "REDACT_WITH_SERVICE"
+  redaction_scope     = "REDACT_DISK_STORAGE"
+  inspect_template    = google_data_loss_prevention_inspect_template.inspect.id
+  deidentify_template = google_data_loss_prevention_deidentify_template.deidentify.id
+  purge_data_types    = ["DIALOGFLOW_HISTORY"]
+  audio_export_settings {
+    gcs_bucket             = google_storage_bucket.bucket.id
+    audio_export_pattern   = "export"
+    enable_audio_redaction = true
+    audio_format           = "OGG"
+    store_tts_audio        = %{store_tts_audio}
+  }
+  insights_export_settings {
+    enable_insights_export = true
+  }
+  retention_strategy = "REMOVE_AFTER_CONVERSATION"
+}
+`, context)
+}
+
 func testAccCheckDialogflowCXSecuritySettingsDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -209,12 +434,19 @@ func testAccCheckDialogflowCXSecuritySettingsDestroyProducer(t *testing.T) func(
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(dialogflowcx.Product, config)+"projects/{{project}}/locations/{{location}}/securitySettings/{{name}}")
+			baseUrl := transport_tpg.BaseUrl(dialogflowcx.Product, config)
+			if strings.Contains(baseUrl, "{{location}}") {
+				regionalVal, err := tpgresource.ReplaceVarsForTest(config, rs, "{{location}}")
+				if err != nil {
+					return err
+				}
+				if regionalVal == "" {
+					return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", baseUrl)
+				}
+			}
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, baseUrl+"projects/{{project}}/locations/{{location}}/securitySettings/{{name}}")
 			if err != nil {
 				return err
-			}
-			if strings.Contains(url, "{{location}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 			}
 
 			billingProject := ""

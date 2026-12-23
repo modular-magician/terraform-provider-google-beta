@@ -104,6 +104,9 @@ In addition to the arguments listed above, the following computed attributes are
 * `status` -
   The status of this version.
 
+* `create_time` -
+  The creation time of this version.
+
 
 ## Timeouts
 

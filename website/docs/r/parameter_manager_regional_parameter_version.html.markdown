@@ -147,7 +147,7 @@ resource "google_parameter_manager_regional_parameter" "regional-parameter-basic
 resource "google_parameter_manager_regional_parameter_version" "regional-parameter-version-with-json-format-with-file" {
   parameter = google_parameter_manager_regional_parameter.regional-parameter-basic.id
   parameter_version_id = "regional_parameter_version"
-  parameter_data = file("regional-parameter-json-data.json")
+  parameter_data = file("/path/to/parameter_data_json_format.json")
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
@@ -169,7 +169,7 @@ resource "google_parameter_manager_regional_parameter" "regional-parameter-basic
 resource "google_parameter_manager_regional_parameter_version" "regional-parameter-version-with-yaml-format-with-file" {
   parameter = google_parameter_manager_regional_parameter.regional-parameter-basic.id
   parameter_version_id = "regional_parameter_version"
-  parameter_data = file("regional-parameter-yaml-data.yaml")
+  parameter_data = file("/path/to/parameter_data_yaml_format.yaml")
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">

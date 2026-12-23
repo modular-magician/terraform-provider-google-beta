@@ -7,6 +7,7 @@ api_service_name: dialogflow.googleapis.com
 api_version: v2beta1
 api_resource_type_kind: Version
 fields:
+    - api_field: createTime
     - api_field: description
     - api_field: name
     - field: parent
