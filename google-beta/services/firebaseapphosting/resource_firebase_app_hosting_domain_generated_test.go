@@ -80,7 +80,7 @@ func TestAccFirebaseAppHostingDomain_firebaseAppHostingDomainMinimalExample(t *t
 				ResourceName:            "google_firebase_app_hosting_domain.example",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"backend", "domain_id", "location"},
+				ImportStateVerifyIgnore: []string{"annotations", "backend", "domain_id", "labels", "location", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_firebase_app_hosting_domain.example",
@@ -150,7 +150,7 @@ func TestAccFirebaseAppHostingDomain_firebaseAppHostingDomainFullExample(t *test
 				ResourceName:            "google_firebase_app_hosting_domain.example",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"backend", "custom_domain_status", "domain_id", "location"},
+				ImportStateVerifyIgnore: []string{"annotations", "backend", "custom_domain_status", "domain_id", "labels", "location", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_firebase_app_hosting_domain.example",
@@ -169,6 +169,15 @@ resource "google_firebase_app_hosting_domain" "example" {
   location         = google_firebase_app_hosting_backend.example.location
   backend          = google_firebase_app_hosting_backend.example.backend_id
   domain_id        = "%{domain_id}"
+  display_name     = "My Domain"
+
+  labels = {
+    "key" = "value"
+  }
+
+  annotations = {
+    "key" = "value"
+  }
 
   serve {
     redirect {

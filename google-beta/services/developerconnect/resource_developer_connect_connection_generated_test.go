@@ -27,11 +27,14 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/developerconnect"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/securesourcemanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -536,6 +539,303 @@ resource "google_developer_connect_connection" "my-connection" {
       token_secret_version = "projects/devconnect-terraform-creds/secrets/http-bearer-token/versions/latest"
     }
     
+  }
+}
+`, context)
+}
+
+func TestAccDeveloperConnectConnection_developerConnectConnectionGitProxyConfigExample(t *testing.T) {
+	t.Parallel()
+	resourcemanager.BootstrapIamMembers(t, []resourcemanager.IamMember{
+		{
+			Member: "serviceAccount:service-{project_number}@gcp-sa-devconnect.iam.gserviceaccount.com",
+			Role:   "roles/secretmanager.admin",
+		},
+	})
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"connection_name": "tf-test-my-connection" + randomSuffix,
+		"enabled":         true,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"connection_name": "tf-test-my-connection" + randomSuffix,
+		"enabled":         false,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"connection_name": "tf-test-my-connection" + randomSuffix,
+		"enabled":         true,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"connection_name": "tf-test-my-connection" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDeveloperConnectConnectionDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDeveloperConnectConnection_developerConnectConnectionGitProxyConfigExample(context),
+			},
+			{
+				ResourceName:            "google_developer_connect_connection.my-connection",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "connection_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_developer_connect_connection.my-connection",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDeveloperConnectConnection_developerConnectConnectionGitProxyConfigDisabledExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_developer_connect_connection.my-connection", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_developer_connect_connection.my-connection",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "connection_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_developer_connect_connection.my-connection",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDeveloperConnectConnection_developerConnectConnectionGitProxyConfigReenabledExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_developer_connect_connection.my-connection", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_developer_connect_connection.my-connection",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "connection_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_developer_connect_connection.my-connection",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDeveloperConnectConnection_developerConnectConnectionGitProxyConfigUnsetExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_developer_connect_connection.my-connection", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_developer_connect_connection.my-connection",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "connection_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_developer_connect_connection.my-connection",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDeveloperConnectConnection_developerConnectConnectionGitProxyConfigExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_developer_connect_connection" "my-connection" {
+  location      = "us-central1"
+  connection_id = "%{connection_name}"
+
+  github_config {
+    github_app = "DEVELOPER_CONNECT"
+  }
+
+  git_proxy_config {
+    enabled = %{enabled}
+  }
+}
+`, context)
+}
+
+func testAccDeveloperConnectConnection_developerConnectConnectionGitProxyConfigDisabledExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_developer_connect_connection" "my-connection" {
+  location      = "us-central1"
+  connection_id = "%{connection_name}"
+
+  github_config {
+    github_app = "DEVELOPER_CONNECT"
+  }
+
+  git_proxy_config {
+    enabled = %{enabled}
+  }
+}
+`, context)
+}
+
+func testAccDeveloperConnectConnection_developerConnectConnectionGitProxyConfigReenabledExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_developer_connect_connection" "my-connection" {
+  location      = "us-central1"
+  connection_id = "%{connection_name}"
+
+  github_config {
+    github_app = "DEVELOPER_CONNECT"
+  }
+
+  git_proxy_config {
+    enabled = %{enabled}
+  }
+}
+`, context)
+}
+
+func testAccDeveloperConnectConnection_developerConnectConnectionGitProxyConfigUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_developer_connect_connection" "my-connection" {
+  location      = "us-central1"
+  connection_id = "%{connection_name}"
+
+  github_config {
+    github_app = "DEVELOPER_CONNECT"
+  }
+}
+`, context)
+}
+
+func TestAccDeveloperConnectConnection_developerConnectConnectionGithubEnterpriseOrganizationExample(t *testing.T) {
+	t.Parallel()
+	resourcemanager.BootstrapIamMembers(t, []resourcemanager.IamMember{
+		{
+			Member: "serviceAccount:service-{project_number}@gcp-sa-devconnect.iam.gserviceaccount.com",
+			Role:   "roles/secretmanager.admin",
+		},
+	})
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"connection_name": "tf-test-my-connection" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDeveloperConnectConnectionDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDeveloperConnectConnection_developerConnectConnectionGithubEnterpriseOrganizationExample(context),
+			},
+			{
+				ResourceName:            "google_developer_connect_connection.my-connection",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "connection_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_developer_connect_connection.my-connection",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDeveloperConnectConnection_developerConnectConnectionGithubEnterpriseOrganizationExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_developer_connect_connection" "my-connection" {
+  location      = "us-central1"
+  connection_id = "%{connection_name}"
+
+  github_enterprise_config {
+    host_uri     = "https://ghe.proctor-staging-test.com"
+    organization = "test-org"
+  }
+}
+`, context)
+}
+
+func TestAccDeveloperConnectConnection_developerConnectConnectionSecureSourceManagerInstanceExample(t *testing.T) {
+	t.Parallel()
+	resourcemanager.BootstrapIamMembers(t, []resourcemanager.IamMember{
+		{
+			Member: "serviceAccount:service-{project_number}@gcp-sa-devconnect.iam.gserviceaccount.com",
+			Role:   "roles/securesourcemanager.developerConnectLinker",
+		},
+	})
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"connection_name": "tf-test-my-connection" + randomSuffix,
+		"deletion_policy": "DELETE",
+		"instance_id":     "tf-test-my-instance" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDeveloperConnectConnectionDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDeveloperConnectConnection_developerConnectConnectionSecureSourceManagerInstanceExample(context),
+			},
+			{
+				ResourceName:            "google_developer_connect_connection.my-connection",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "connection_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_developer_connect_connection.my-connection",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDeveloperConnectConnection_developerConnectConnectionSecureSourceManagerInstanceExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secure_source_manager_instance" "instance" {
+  location        = "us-central1"
+  instance_id     = "%{instance_id}"
+  deletion_policy = "%{deletion_policy}"
+}
+
+resource "google_developer_connect_connection" "my-connection" {
+  location      = google_secure_source_manager_instance.instance.location
+  connection_id = "%{connection_name}"
+
+  secure_source_manager_instance_config {
+    instance = google_secure_source_manager_instance.instance.name
   }
 }
 `, context)

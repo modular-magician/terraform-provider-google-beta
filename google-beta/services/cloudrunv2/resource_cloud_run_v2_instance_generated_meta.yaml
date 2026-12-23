@@ -21,6 +21,7 @@ fields:
     - api_field: containerStatuses.name
     - api_field: containers.args
     - api_field: containers.command
+    - api_field: containers.dependsOn
     - api_field: containers.env.name
     - api_field: containers.env.value
     - api_field: containers.env.valueSource.secretKeyRef.secret
@@ -39,7 +40,15 @@ fields:
     - api_field: containers.name
     - api_field: containers.ports.containerPort
     - api_field: containers.ports.name
+    - api_field: containers.readinessProbe.failureThreshold
+    - api_field: containers.readinessProbe.grpc.port
+    - api_field: containers.readinessProbe.grpc.service
+    - api_field: containers.readinessProbe.httpGet.path
+    - api_field: containers.readinessProbe.httpGet.port
+    - api_field: containers.readinessProbe.periodSeconds
+    - api_field: containers.readinessProbe.timeoutSeconds
     - api_field: containers.resources.limits
+    - api_field: containers.resources.startupCpuBoost
     - api_field: containers.sandboxLauncher
     - api_field: containers.startupProbe.failureThreshold
     - api_field: containers.startupProbe.grpc.port
@@ -70,6 +79,7 @@ fields:
     - api_field: etag
     - api_field: expireTime
     - api_field: generation
+    - api_field: iapEnabled
     - api_field: ingress
     - api_field: invokerIamDisabled
     - api_field: labels
@@ -95,6 +105,7 @@ fields:
     - api_field: sandboxes.templates.workingDir
     - api_field: satisfiesPzs
     - api_field: serviceAccount
+    - api_field: sshEnabled
     - api_field: terminalCondition.instanceReason
     - api_field: terminalCondition.lastTransitionTime
     - api_field: terminalCondition.message
@@ -122,5 +133,9 @@ fields:
     - api_field: volumes.secret.items.path
     - api_field: volumes.secret.items.version
     - api_field: volumes.secret.secret
+    - api_field: vpcAccess.egress
+    - api_field: vpcAccess.networkInterfaces.network
+    - api_field: vpcAccess.networkInterfaces.subnetwork
+    - api_field: vpcAccess.networkInterfaces.tags
     - field: deletion_policy
       provider_only: true
