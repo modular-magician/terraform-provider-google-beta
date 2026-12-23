@@ -38,6 +38,10 @@ func init() {
 		ListAndAction:  listAndActionComputeHaVpnGateway,
 		DeleteFunction: testSweepComputeHaVpnGateway,
 	}
+	// Add dependencies
+	s.Dependencies = []string{
+		"google_compute_vpn_tunnel",
+	}
 
 	// Register the sweeper
 	sweeper.AddTestSweepers(s)
@@ -116,7 +120,7 @@ func listAndActionComputeHaVpnGateway(action sweeper.ResourceAction) error {
 		}
 
 		// Prepare list URL
-		listTemplate := "https://compute.googleapis.com/compute/beta/projects/{{project}}/regions/{{region}}/vpnGateways"
+		listTemplate := "https://compute.googleapis.com/compute/v1/projects/{{project}}/regions/{{region}}/vpnGateways"
 		listUrl, err := tpgresource.ReplaceVars(mockConfig, config, listTemplate)
 		if err != nil {
 			log.Printf("[INFO][SWEEPER_LOG] error preparing sweeper list url: %s", err)
@@ -131,11 +135,12 @@ func listAndActionComputeHaVpnGateway(action sweeper.ResourceAction) error {
 		pageUrl := listUrl
 		for {
 			res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   config.Project,
-				RawURL:    pageUrl,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    config.Project,
+				RawURL:     pageUrl,
+				UserAgent:  config.UserAgent,
+				ApiVersion: ComputeHaVpnGatewayApiVersion,
 			})
 			if err != nil {
 				log.Printf("[INFO][SWEEPER_LOG] Error in response from request %s: %s", pageUrl, err)
@@ -211,7 +216,7 @@ func deleteResourceComputeHaVpnGateway(config *transport_tpg.Config, d *tpgresou
 		return nil
 	}
 
-	deleteTemplate := "https://compute.googleapis.com/compute/beta/projects/{{project}}/regions/{{region}}/vpnGateways/{{name}}"
+	deleteTemplate := "https://compute.googleapis.com/compute/v1/projects/{{project}}/regions/{{region}}/vpnGateways/{{name}}"
 
 	url, err := tpgresource.ReplaceVars(d, config, deleteTemplate)
 	if err != nil {
@@ -222,11 +227,12 @@ func deleteResourceComputeHaVpnGateway(config *transport_tpg.Config, d *tpgresou
 
 	// Don't wait on operations as we may have a lot to delete
 	_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "DELETE",
-		Project:   config.Project,
-		RawURL:    url,
-		UserAgent: config.UserAgent,
+		Config:     config,
+		Method:     "DELETE",
+		Project:    config.Project,
+		RawURL:     url,
+		UserAgent:  config.UserAgent,
+		ApiVersion: ComputeHaVpnGatewayApiVersion,
 	})
 	if err != nil {
 		log.Printf("[INFO][SWEEPER_LOG] Error deleting for url %s : %s", url, err)
