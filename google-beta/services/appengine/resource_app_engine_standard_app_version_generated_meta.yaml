@@ -32,6 +32,9 @@ fields:
     - api_field: deployment.zip.sourceUrl
     - api_field: entrypoint.shell
     - api_field: envVariables
+    - api_field: errorHandlers.errorCode
+    - api_field: errorHandlers.mimeType
+    - api_field: errorHandlers.staticFile
     - api_field: handlers.authFailAction
     - api_field: handlers.login
     - api_field: handlers.redirectHttpResponseCode

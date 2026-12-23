@@ -255,6 +255,93 @@ data "google_tags_tag_value" "tag_value" {
 `, context)
 }
 
+func TestAccCertificateManagerDnsAuthorization_certificateManagerDnsAuthorizationUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"dns_auth":      "tf-test-dns-auth" + randomSuffix,
+		"suffix":        randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"dns_auth":      "tf-test-dns-auth" + randomSuffix,
+		"suffix":        randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCertificateManagerDnsAuthorizationDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCertificateManagerDnsAuthorization_certificateManagerDnsAuthorizationUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_certificate_manager_dns_authorization.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_certificate_manager_dns_authorization.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCertificateManagerDnsAuthorization_certificateManagerDnsAuthorizationUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_certificate_manager_dns_authorization.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_certificate_manager_dns_authorization.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_certificate_manager_dns_authorization.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCertificateManagerDnsAuthorization_certificateManagerDnsAuthorizationUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_certificate_manager_dns_authorization" "default" {
+  name        = "%{dns_auth}"
+  description = "The default dnss"
+	labels = {
+		a = "a"
+	}
+  domain      = "%{suffix}.hashicorptest.com"
+}
+`, context)
+}
+
+func testAccCertificateManagerDnsAuthorization_certificateManagerDnsAuthorizationUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_certificate_manager_dns_authorization" "default" {
+  name        = "%{dns_auth}"
+  description = "The default dnss2"
+	labels = {
+		a = "b"
+	}
+  domain      = "%{suffix}.hashicorptest.com"
+}
+`, context)
+}
+
 func testAccCheckCertificateManagerDnsAuthorizationDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {

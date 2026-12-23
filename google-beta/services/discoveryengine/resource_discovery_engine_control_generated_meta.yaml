@@ -13,6 +13,8 @@ fields:
     - api_field: boostAction.interpolationBoostSpec.attributeType
     - api_field: boostAction.interpolationBoostSpec.controlPoint.attributeValue
     - api_field: boostAction.interpolationBoostSpec.controlPoint.boostAmount
+    - api_field: boostAction.interpolationBoostSpec.controlPoints.attributeValue
+    - api_field: boostAction.interpolationBoostSpec.controlPoints.boostAmount
     - api_field: boostAction.interpolationBoostSpec.fieldName
     - api_field: boostAction.interpolationBoostSpec.interpolationType
     - field: collection_id
