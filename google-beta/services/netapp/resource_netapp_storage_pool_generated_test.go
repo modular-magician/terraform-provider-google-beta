@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -106,6 +107,908 @@ resource "google_netapp_storage_pool" "test_pool" {
   service_level = "PREMIUM"
   capacity_gib = "2048"
   network = data.google_compute_network.default.id
+}
+`, context)
+}
+
+func TestAccNetappStoragePool_storagePoolCreateUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"capacity_gib":  2048,
+		"description":   "this is a test description",
+		"network_name":  servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":     "tf-test-pool" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"capacity_gib":  4096,
+		"description":   "this is test",
+		"network_name":  servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":     "tf-test-pool" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetappStoragePoolDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetappStoragePool_storagePoolCreateUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_netapp_storage_pool.test_pool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"enable_hot_tier_auto_resize", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_storage_pool.test_pool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetappStoragePool_storagePoolCreateUpdateUpdatedExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_netapp_storage_pool.test_pool", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_netapp_storage_pool.test_pool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"enable_hot_tier_auto_resize", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_storage_pool.test_pool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetappStoragePool_storagePoolCreateUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+resource "google_netapp_storage_pool" "test_pool" {
+  name             = "%{pool_name}"
+  location         = "us-central1"
+  service_level    = "PREMIUM"
+  capacity_gib     = "%{capacity_gib}"
+  network          = data.google_compute_network.default.id
+  active_directory = ""
+  description      = "%{description}"
+  kms_config       = ""
+  labels = {
+    key   = "test"
+    value = "pool"
+  }
+  ldap_enabled = false
+}
+`, context)
+}
+
+func testAccNetappStoragePool_storagePoolCreateUpdateUpdatedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+resource "google_netapp_storage_pool" "test_pool" {
+  name             = "%{pool_name}"
+  location         = "us-central1"
+  service_level    = "PREMIUM"
+  capacity_gib     = "%{capacity_gib}"
+  network          = data.google_compute_network.default.id
+  active_directory = ""
+  description      = "%{description}"
+  kms_config       = ""
+  labels = {
+    key   = "test"
+    value = "pool"
+  }
+  ldap_enabled = false
+}
+`, context)
+}
+
+func TestAccNetappStoragePool_autoTieredStoragePoolCreateUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"allow_auto_tiering": false,
+		"network_name":       servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":          "tf-test-pool" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"allow_auto_tiering": true,
+		"network_name":       servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":          "tf-test-pool" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetappStoragePoolDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetappStoragePool_autoTieredStoragePoolCreateUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_netapp_storage_pool.test_pool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"enable_hot_tier_auto_resize", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_storage_pool.test_pool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetappStoragePool_autoTieredStoragePoolCreateUpdateUpdatedExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_netapp_storage_pool.test_pool", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_netapp_storage_pool.test_pool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"enable_hot_tier_auto_resize", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_storage_pool.test_pool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetappStoragePool_autoTieredStoragePoolCreateUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+resource "google_netapp_storage_pool" "test_pool" {
+  name             = "%{pool_name}"
+  location         = "us-east4"
+  service_level    = "PREMIUM"
+  capacity_gib     = "2048"
+  network          = data.google_compute_network.default.id
+  active_directory = ""
+  description      = "this is a test description"
+  kms_config       = ""
+  labels = {
+    key   = "test"
+    value = "pool"
+  }
+  ldap_enabled       = false
+  allow_auto_tiering = %{allow_auto_tiering}
+}
+`, context)
+}
+
+func testAccNetappStoragePool_autoTieredStoragePoolCreateUpdateUpdatedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+resource "google_netapp_storage_pool" "test_pool" {
+  name             = "%{pool_name}"
+  location         = "us-east4"
+  service_level    = "PREMIUM"
+  capacity_gib     = "2048"
+  network          = data.google_compute_network.default.id
+  active_directory = ""
+  description      = "this is a test description"
+  kms_config       = ""
+  labels = {
+    key   = "test"
+    value = "pool"
+  }
+  ldap_enabled       = false
+  allow_auto_tiering = %{allow_auto_tiering}
+}
+`, context)
+}
+
+func TestAccNetappStoragePool_flexAutoTierStoragePoolCreateUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"enable_hot_tier_auto_resize": false,
+		"hot_tier_size_gib":           1024,
+		"network_name":                servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-2", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":                   "tf-test-pool" + randomSuffix,
+		"random_suffix":               randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"enable_hot_tier_auto_resize": true,
+		"hot_tier_size_gib":           1500,
+		"network_name":                servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-2", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":                   "tf-test-pool" + randomSuffix,
+		"random_suffix":               randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"enable_hot_tier_auto_resize": nil,
+		"hot_tier_size_gib":           1500,
+		"network_name":                servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-2", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":                   "tf-test-pool" + randomSuffix,
+		"random_suffix":               randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetappStoragePoolDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetappStoragePool_flexAutoTierStoragePoolCreateUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_netapp_storage_pool.test_pool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"enable_hot_tier_auto_resize", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_storage_pool.test_pool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetappStoragePool_flexAutoTierStoragePoolCreateUpdateUpdatedExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_netapp_storage_pool.test_pool", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_netapp_storage_pool.test_pool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"enable_hot_tier_auto_resize", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_storage_pool.test_pool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetappStoragePool_flexAutoTierStoragePoolCreateUpdateUnsetAutoResizeExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_netapp_storage_pool.test_pool", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_netapp_storage_pool.test_pool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"enable_hot_tier_auto_resize", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_storage_pool.test_pool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetappStoragePool_flexAutoTierStoragePoolCreateUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+resource "google_netapp_storage_pool" "test_pool" {
+  name             = "%{pool_name}"
+  location         = "us-south1-a"
+  service_level    = "FLEX"
+  capacity_gib     = "2048"
+  network          = data.google_compute_network.default.id
+  active_directory = ""
+  description      = "this is a test description"
+  kms_config       = ""
+  labels = {
+    key   = "test"
+    value = "pool"
+  }
+  ldap_enabled                = false
+  allow_auto_tiering          = true
+  custom_performance_enabled  = true
+  total_throughput_mibps      = "64"
+  total_iops                  = "1024"
+  hot_tier_size_gib           = "%{hot_tier_size_gib}"
+  enable_hot_tier_auto_resize = %{enable_hot_tier_auto_resize}
+}
+`, context)
+}
+
+func testAccNetappStoragePool_flexAutoTierStoragePoolCreateUpdateUpdatedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+resource "google_netapp_storage_pool" "test_pool" {
+  name             = "%{pool_name}"
+  location         = "us-south1-a"
+  service_level    = "FLEX"
+  capacity_gib     = "2048"
+  network          = data.google_compute_network.default.id
+  active_directory = ""
+  description      = "this is a test description"
+  kms_config       = ""
+  labels = {
+    key   = "test"
+    value = "pool"
+  }
+  ldap_enabled                = false
+  allow_auto_tiering          = true
+  custom_performance_enabled  = true
+  total_throughput_mibps      = "64"
+  total_iops                  = "1024"
+  hot_tier_size_gib           = "%{hot_tier_size_gib}"
+  enable_hot_tier_auto_resize = %{enable_hot_tier_auto_resize}
+}
+`, context)
+}
+
+func testAccNetappStoragePool_flexAutoTierStoragePoolCreateUpdateUnsetAutoResizeExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+resource "google_netapp_storage_pool" "test_pool" {
+  name             = "%{pool_name}"
+  location         = "us-south1-a"
+  service_level    = "FLEX"
+  capacity_gib     = "2048"
+  network          = data.google_compute_network.default.id
+  active_directory = ""
+  description      = "this is a test description"
+  kms_config       = ""
+  labels = {
+    key   = "test"
+    value = "pool"
+  }
+  ldap_enabled                = false
+  allow_auto_tiering          = true
+  custom_performance_enabled  = true
+  total_throughput_mibps      = "64"
+  total_iops                  = "1024"
+  hot_tier_size_gib           = "%{hot_tier_size_gib}"
+  enable_hot_tier_auto_resize = %{enable_hot_tier_auto_resize}
+}
+`, context)
+}
+
+func TestAccNetappStoragePool_flexRegionalStoragePoolNoZoneExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"network_name":  servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":     "tf-test-pool" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		CheckDestroy: testAccCheckNetappStoragePoolDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetappStoragePool_flexRegionalStoragePoolNoZoneExample(context),
+			},
+			{
+				ResourceName:            "google_netapp_storage_pool.test_pool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"enable_hot_tier_auto_resize", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_storage_pool.test_pool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetappStoragePool_flexRegionalStoragePoolNoZoneExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_netapp_storage_pool" "test_pool" {
+  name          = "%{pool_name}"
+  location      = "europe-west3-a"
+  service_level = "FLEX"
+  capacity_gib  = "2048"
+  network       = data.google_compute_network.default.id
+}
+
+resource "time_sleep" "wait_5_minutes" {
+  depends_on       = [google_netapp_storage_pool.test_pool]
+  destroy_duration = "5m"
+}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func TestAccNetappStoragePool_customPerformanceStoragePoolCreateUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"description":            "this is a test description",
+		"network_name":           servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":              "tf-test-pool" + randomSuffix,
+		"total_iops":             1024,
+		"total_throughput_mibps": 64,
+		"random_suffix":          randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"description":            "this is updated test description",
+		"network_name":           servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":              "tf-test-pool" + randomSuffix,
+		"total_iops":             3200,
+		"total_throughput_mibps": 200,
+		"random_suffix":          randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetappStoragePoolDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetappStoragePool_customPerformanceStoragePoolCreateUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_netapp_storage_pool.test_pool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"enable_hot_tier_auto_resize", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_storage_pool.test_pool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetappStoragePool_customPerformanceStoragePoolCreateUpdateUpdatedExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_netapp_storage_pool.test_pool", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_netapp_storage_pool.test_pool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"enable_hot_tier_auto_resize", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_storage_pool.test_pool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetappStoragePool_customPerformanceStoragePoolCreateUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_netapp_storage_pool" "test_pool" {
+  name                       = "%{pool_name}"
+  location                   = "us-east4-b"
+  service_level              = "FLEX"
+  capacity_gib               = "2048"
+  network                    = data.google_compute_network.default.id
+  description                = "%{description}"
+  custom_performance_enabled = true
+  total_throughput_mibps     = "%{total_throughput_mibps}"
+  total_iops                 = "%{total_iops}"
+}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func testAccNetappStoragePool_customPerformanceStoragePoolCreateUpdateUpdatedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_netapp_storage_pool" "test_pool" {
+  name                       = "%{pool_name}"
+  location                   = "us-east4-b"
+  service_level              = "FLEX"
+  capacity_gib               = "2048"
+  network                    = data.google_compute_network.default.id
+  description                = "%{description}"
+  custom_performance_enabled = true
+  total_throughput_mibps     = "%{total_throughput_mibps}"
+  total_iops                 = "%{total_iops}"
+}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func TestAccNetappStoragePool_customPerformanceEnabledStoragePoolCreateUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"description":   "this is a test description",
+		"network_name":  servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-2", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":     "tf-test-pool" + randomSuffix,
+		"total_iops":    nil,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"description":   "this is updated test description",
+		"network_name":  servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-2", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":     "tf-test-pool" + randomSuffix,
+		"total_iops":    3500,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetappStoragePoolDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetappStoragePool_customPerformanceEnabledStoragePoolCreateUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_netapp_storage_pool.test_pool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"enable_hot_tier_auto_resize", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_storage_pool.test_pool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetappStoragePool_customPerformanceEnabledStoragePoolCreateUpdateUpdatedExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_netapp_storage_pool.test_pool", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_netapp_storage_pool.test_pool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"enable_hot_tier_auto_resize", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_storage_pool.test_pool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetappStoragePool_customPerformanceEnabledStoragePoolCreateUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_netapp_storage_pool" "test_pool" {
+  name                       = "%{pool_name}"
+  location                   = "us-east4-c"
+  service_level              = "FLEX"
+  capacity_gib               = "2048"
+  network                    = data.google_compute_network.default.id
+  description                = "%{description}"
+  custom_performance_enabled = true
+  total_throughput_mibps     = "200"
+  total_iops                 = "%{total_iops}"
+}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func testAccNetappStoragePool_customPerformanceEnabledStoragePoolCreateUpdateUpdatedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_netapp_storage_pool" "test_pool" {
+  name                       = "%{pool_name}"
+  location                   = "us-east4-c"
+  service_level              = "FLEX"
+  capacity_gib               = "2048"
+  network                    = data.google_compute_network.default.id
+  description                = "%{description}"
+  custom_performance_enabled = true
+  total_throughput_mibps     = "200"
+  total_iops                 = "%{total_iops}"
+}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func TestAccNetappStoragePool_unifiedStoragePoolCreateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"network_name":           servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":              "tf-test-pool" + randomSuffix,
+		"total_throughput_mibps": nil,
+		"random_suffix":          randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"network_name":           servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":              "tf-test-pool" + randomSuffix,
+		"total_throughput_mibps": 200,
+		"random_suffix":          randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetappStoragePoolDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetappStoragePool_unifiedStoragePoolCreateExample(context),
+			},
+			{
+				ResourceName:            "google_netapp_storage_pool.test_pool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"enable_hot_tier_auto_resize", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_storage_pool.test_pool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetappStoragePool_unifiedStoragePoolCreateUpdatedExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_netapp_storage_pool.test_pool", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_netapp_storage_pool.test_pool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"enable_hot_tier_auto_resize", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_storage_pool.test_pool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetappStoragePool_unifiedStoragePoolCreateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+resource "google_netapp_storage_pool" "test_pool" {
+  name          = "%{pool_name}"
+  location      = "us-central1-a"
+  service_level = "FLEX"
+  type          = "UNIFIED"
+  capacity_gib  = "2048"
+  network       = data.google_compute_network.default.id
+  description   = "this is a test description"
+  labels = {
+    key   = "test"
+    value = "pool"
+  }
+  total_throughput_mibps = "%{total_throughput_mibps}"
+}
+`, context)
+}
+
+func testAccNetappStoragePool_unifiedStoragePoolCreateUpdatedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+resource "google_netapp_storage_pool" "test_pool" {
+  name          = "%{pool_name}"
+  location      = "us-central1-a"
+  service_level = "FLEX"
+  type          = "UNIFIED"
+  capacity_gib  = "2048"
+  network       = data.google_compute_network.default.id
+  description   = "this is a test description"
+  labels = {
+    key   = "test"
+    value = "pool"
+  }
+  total_throughput_mibps = "%{total_throughput_mibps}"
+}
+`, context)
+}
+
+func TestAccNetappStoragePool_storagePoolOntapModeExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"description":            "testing ontap mode",
+		"network_name":           servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":              "tf-test-pool" + randomSuffix,
+		"total_throughput_mibps": nil,
+		"random_suffix":          randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"description":            "updated description",
+		"network_name":           servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":              "tf-test-pool" + randomSuffix,
+		"total_throughput_mibps": 200,
+		"random_suffix":          randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetappStoragePoolDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetappStoragePool_storagePoolOntapModeExample(context),
+			},
+			{
+				ResourceName:            "google_netapp_storage_pool.test_pool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"enable_hot_tier_auto_resize", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_storage_pool.test_pool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetappStoragePool_storagePoolOntapModeUpdatedExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_netapp_storage_pool.test_pool", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_netapp_storage_pool.test_pool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"enable_hot_tier_auto_resize", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_storage_pool.test_pool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetappStoragePool_storagePoolOntapModeExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+resource "google_netapp_storage_pool" "test_pool" {
+  name          = "%{pool_name}"
+  location      = "us-central1-a"
+  service_level = "FLEX"
+  type          = "UNIFIED"
+  mode          = "ONTAP"
+  capacity_gib  = "2048"
+  network       = data.google_compute_network.default.id
+  description   = "%{description}"
+  labels = {
+    key   = "test"
+    value = "pool"
+  }
+  total_throughput_mibps = "%{total_throughput_mibps}"
+}
+`, context)
+}
+
+func testAccNetappStoragePool_storagePoolOntapModeUpdatedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+resource "google_netapp_storage_pool" "test_pool" {
+  name          = "%{pool_name}"
+  location      = "us-central1-a"
+  service_level = "FLEX"
+  type          = "UNIFIED"
+  mode          = "ONTAP"
+  capacity_gib  = "2048"
+  network       = data.google_compute_network.default.id
+  description   = "%{description}"
+  labels = {
+    key   = "test"
+    value = "pool"
+  }
+  total_throughput_mibps = "%{total_throughput_mibps}"
 }
 `, context)
 }
