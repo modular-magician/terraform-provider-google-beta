@@ -63,7 +63,7 @@ func TestAccCloudSecurityComplianceFrameworkDeployment_cloudsecuritycomplianceFr
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"org_id":            envvar.GetTestOrgFromEnv(t),
+		"org_id":            envvar.GetTestOrgTargetFromEnv(t),
 		"cloudcontrol_name": "tf-test-example-cloudcontrol" + randomSuffix,
 		"deployment_name":   "tf-test-example-deployment" + randomSuffix,
 		"framework_name":    "tf-test-example-framework" + randomSuffix,
@@ -71,7 +71,7 @@ func TestAccCloudSecurityComplianceFrameworkDeployment_cloudsecuritycomplianceFr
 	}
 
 	context_1 := map[string]interface{}{
-		"org_id":            envvar.GetTestOrgFromEnv(t),
+		"org_id":            envvar.GetTestOrgTargetFromEnv(t),
 		"cloudcontrol_name": "tf-test-example-cloudcontrol" + randomSuffix,
 		"deployment_name":   "tf-test-example-deployment" + randomSuffix,
 		"framework_name":    "tf-test-example-framework" + randomSuffix,
@@ -1151,7 +1151,7 @@ func TestAccCloudSecurityComplianceFrameworkDeployment_cloudsecuritycomplianceFr
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"org_id":              envvar.GetTestOrgFromEnv(t),
+		"org_id":              envvar.GetTestOrgTargetFromEnv(t),
 		"deployment_name":     "tf-test-example-deployment-folder" + randomSuffix,
 		"folder_display_name": "tf-test-cm-folder" + randomSuffix,
 		"framework_name":      "tf-test-example-framework-folder" + randomSuffix,
@@ -1251,7 +1251,7 @@ func TestAccCloudSecurityComplianceFrameworkDeployment_cloudsecuritycomplianceFr
 
 	context := map[string]interface{}{
 		"billing_account":      envvar.GetTestBillingAccountFromEnv(t),
-		"org_id":               envvar.GetTestOrgFromEnv(t),
+		"org_id":               envvar.GetTestOrgTargetFromEnv(t),
 		"deployment_name":      "tf-test-example-deployment-project" + randomSuffix,
 		"framework_name":       "tf-test-example-framework-project" + randomSuffix,
 		"project_display_name": "tf-test-cm-project" + randomSuffix,
@@ -1351,9 +1351,11 @@ func TestAccCloudSecurityComplianceFrameworkDeployment_cloudsecuritycomplianceFr
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"org_id":          envvar.GetTestOrgFromEnv(t),
+		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":          envvar.GetTestOrgTargetFromEnv(t),
 		"deployment_name": "tf-test-example-deployment" + randomSuffix,
 		"framework_name":  "tf-test-example-framework" + randomSuffix,
+		"project_id":      "tf-test-cm-proj-" + randomSuffix,
 		"random_suffix":   randomSuffix,
 	}
 
@@ -1383,7 +1385,13 @@ func TestAccCloudSecurityComplianceFrameworkDeployment_cloudsecuritycomplianceFr
 
 func testAccCloudSecurityComplianceFrameworkDeployment_cloudsecuritycomplianceFrameworkDeploymentOrgProjectBasicExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
-data "google_project" "project" {}
+resource "google_project" "project" {
+  project_id      = "%{project_id}"
+  name            = "%{project_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
 
 resource "google_cloud_security_compliance_framework" "example" {
   parent       = "organizations/%{org_id}"
@@ -1419,7 +1427,7 @@ resource "google_cloud_security_compliance_framework_deployment" "example" {
   
   target_resource_config {
     # Using project_id ensures the API's response matches Terraform's state
-    existing_target_resource = "projects/${data.google_project.project.project_id}"
+    existing_target_resource = "projects/${google_project.project.project_id}"
   }
   
   cloud_control_metadata {
@@ -1553,7 +1561,7 @@ func TestAccCloudSecurityComplianceFrameworkDeployment_cloudsecuritycomplianceFr
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"org_id":          envvar.GetTestOrgFromEnv(t),
+		"org_id":          envvar.GetTestOrgTargetFromEnv(t),
 		"deployment_name": "tf-test-example-deployment" + randomSuffix,
 		"framework_name":  "tf-test-example-framework" + randomSuffix,
 		"random_suffix":   randomSuffix,

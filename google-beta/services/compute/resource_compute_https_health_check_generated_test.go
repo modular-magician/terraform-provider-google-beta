@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -64,6 +65,8 @@ func TestAccComputeHttpsHealthCheck_httpsHealthCheckBasicExample(t *testing.T) {
 		"random_suffix":           randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/httpsHealthChecks", compute.ComputeHttpsHealthCheckApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -99,6 +102,86 @@ resource "google_compute_https_health_check" "default" {
 `, context)
 }
 
+func TestAccComputeHttpsHealthCheck_httpsHealthCheckUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"health_check_name": "tf-test-" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"health_check_name": "tf-test-" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/httpsHealthChecks", compute.ComputeHttpsHealthCheckApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeHttpsHealthCheckDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeHttpsHealthCheck_httpsHealthCheckUpdateStartExample(context),
+			},
+			{
+				ResourceName:      "google_compute_https_health_check.foobar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_compute_https_health_check.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeHttpsHealthCheck_httpsHealthCheckUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_https_health_check.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_compute_https_health_check.foobar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_compute_https_health_check.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeHttpsHealthCheck_httpsHealthCheckUpdateStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_https_health_check" "foobar" {
+  name         = "%{health_check_name}"
+  description  = "Resource created for Terraform acceptance testing"
+  request_path = "/not_default"
+}
+`, context)
+}
+
+func testAccComputeHttpsHealthCheck_httpsHealthCheckUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_https_health_check" "foobar" {
+  name                = "%{health_check_name}"
+  description         = "Resource updated for Terraform acceptance testing"
+  healthy_threshold   = 10
+  unhealthy_threshold = 10
+}
+`, context)
+}
+
 func testAccCheckComputeHttpsHealthCheckDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -110,7 +193,7 @@ func testAccCheckComputeHttpsHealthCheckDestroyProducer(t *testing.T) func(s *te
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/global/httpsHealthChecks/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/global/httpsHealthChecks/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -122,11 +205,12 @@ func testAccCheckComputeHttpsHealthCheckDestroyProducer(t *testing.T) func(s *te
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeHttpsHealthCheckApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeHttpsHealthCheck still exists at %s", url)

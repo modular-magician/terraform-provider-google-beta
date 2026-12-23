@@ -328,6 +328,1426 @@ resource "google_ces_deployment" "my-deployment" {
 `, context)
 }
 
+func TestAccCESDeployment_cesDeploymentGoogleTelephonyExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"app_display_name":         "tf-test-my-app" + randomSuffix,
+		"app_id":                   "tf-test-app-id" + randomSuffix,
+		"app_version_display_name": "tf-test-my-app-version" + randomSuffix,
+		"app_version_id":           "tf-test-app-version-id" + randomSuffix,
+		"deployment_display_name":  "tf-test-my-deployment" + randomSuffix,
+		"noise_suppression_level":  "low",
+		"random_suffix":            randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"app_display_name":         "tf-test-my-app" + randomSuffix,
+		"app_id":                   "tf-test-app-id" + randomSuffix,
+		"app_version_display_name": "tf-test-my-app-version" + randomSuffix,
+		"app_version_id":           "tf-test-app-version-id" + randomSuffix,
+		"deployment_display_name":  "tf-test-my-deployment" + randomSuffix,
+		"noise_suppression_level":  "high",
+		"random_suffix":            randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCESDeploymentDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCESDeployment_cesDeploymentGoogleTelephonyExample(context),
+			},
+			{
+				ResourceName:            "google_ces_deployment.my-deployment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "app_version", "instagram_credentials", "location", "whatsapp_credentials"},
+			},
+			{
+				ResourceName:       "google_ces_deployment.my-deployment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESDeployment_cesDeploymentGoogleTelephonyUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_deployment.my-deployment", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_deployment.my-deployment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "app_version", "instagram_credentials", "location", "whatsapp_credentials"},
+			},
+			{
+				ResourceName:       "google_ces_deployment.my-deployment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCESDeployment_cesDeploymentGoogleTelephonyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "my-app" {
+    location     = "us"
+    display_name = "%{app_display_name}"
+    app_id       = "%{app_id}"
+    time_zone_settings {
+        time_zone = "America/Los_Angeles"
+    }
+}
+resource "google_ces_app_version" "my-app-version" {
+    location       = "us"
+    display_name   = "%{app_version_display_name}"
+    app            = google_ces_app.my-app.name
+    app_version_id = "%{app_version_id}"
+    description    = "example-app-version"
+}
+resource "google_ces_deployment" "my-deployment" {
+    location     = "us"
+    display_name = "%{deployment_display_name}"
+    app          = google_ces_app.my-app.name
+    app_version  = google_ces_app_version.my-app-version.id
+    channel_profile {
+        channel_type            = "GOOGLE_TELEPHONY_PLATFORM"
+        noise_suppression_level = "%{noise_suppression_level}"
+        google_telephony_config {
+            phone_number_type = "VIRTUAL"
+        }
+    }
+}
+`, context)
+}
+
+func testAccCESDeployment_cesDeploymentGoogleTelephonyUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "my-app" {
+    location     = "us"
+    display_name = "%{app_display_name}"
+    app_id       = "%{app_id}"
+    time_zone_settings {
+        time_zone = "America/Los_Angeles"
+    }
+}
+resource "google_ces_app_version" "my-app-version" {
+    location       = "us"
+    display_name   = "%{app_version_display_name}"
+    app            = google_ces_app.my-app.name
+    app_version_id = "%{app_version_id}"
+    description    = "example-app-version"
+}
+resource "google_ces_deployment" "my-deployment" {
+    location     = "us"
+    display_name = "%{deployment_display_name}"
+    app          = google_ces_app.my-app.name
+    app_version  = google_ces_app_version.my-app-version.id
+    channel_profile {
+        channel_type            = "GOOGLE_TELEPHONY_PLATFORM"
+        noise_suppression_level = "%{noise_suppression_level}"
+        google_telephony_config {
+            phone_number_type = "VIRTUAL"
+        }
+    }
+}
+`, context)
+}
+
+func TestAccCESDeployment_cesDeploymentGoogleTelephonyFullExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"app_display_name":         "tf-test-my-app" + randomSuffix,
+		"app_id":                   "tf-test-app-id" + randomSuffix,
+		"app_version_display_name": "tf-test-my-app-version" + randomSuffix,
+		"app_version_id":           "tf-test-app-version-id" + randomSuffix,
+		"deployment_display_name":  "tf-test-my-deployment" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCESDeploymentDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCESDeployment_cesDeploymentGoogleTelephonyFullExample(context),
+			},
+			{
+				ResourceName:            "google_ces_deployment.my-deployment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "app_version", "instagram_credentials", "location", "whatsapp_credentials"},
+			},
+			{
+				ResourceName:       "google_ces_deployment.my-deployment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCESDeployment_cesDeploymentGoogleTelephonyFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "my-app" {
+    location     = "us"
+    display_name = "%{app_display_name}"
+    app_id       = "%{app_id}"
+    time_zone_settings {
+        time_zone = "America/Los_Angeles"
+    }
+}
+resource "google_ces_app_version" "my-app-version" {
+    location       = "us"
+    display_name   = "%{app_version_display_name}"
+    app            = google_ces_app.my-app.name
+    app_version_id = "%{app_version_id}"
+    description    = "example-app-version"
+}
+resource "google_ces_deployment" "my-deployment" {
+    location     = "us"
+    display_name = "%{deployment_display_name}"
+    app          = google_ces_app.my-app.name
+    app_version  = google_ces_app_version.my-app-version.id
+    channel_profile {
+        channel_type = "GOOGLE_TELEPHONY_PLATFORM"
+        google_telephony_config {
+            phone_number_type = "VIRTUAL"
+            country_code      = 1
+            region            = "us"
+        }
+    }
+}
+`, context)
+}
+
+func TestAccCESDeployment_cesDeploymentInstagramExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"app_display_name":         "tf-test-my-app" + randomSuffix,
+		"app_id":                   "tf-test-app-id" + randomSuffix,
+		"app_version_display_name": "tf-test-my-app-version" + randomSuffix,
+		"app_version_id":           "tf-test-app-version-id" + randomSuffix,
+		"deployment_display_name":  "tf-test-my-deployment" + randomSuffix,
+		"instagram_account_id":     1234567890,
+		"random_suffix":            randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"app_display_name":         "tf-test-my-app" + randomSuffix,
+		"app_id":                   "tf-test-app-id" + randomSuffix,
+		"app_version_display_name": "tf-test-my-app-version" + randomSuffix,
+		"app_version_id":           "tf-test-app-version-id" + randomSuffix,
+		"deployment_display_name":  "tf-test-my-deployment" + randomSuffix,
+		"instagram_account_id":     9876543210,
+		"random_suffix":            randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"app_display_name":         "tf-test-my-app" + randomSuffix,
+		"app_id":                   "tf-test-app-id" + randomSuffix,
+		"app_version_display_name": "tf-test-my-app-version" + randomSuffix,
+		"app_version_id":           "tf-test-app-version-id" + randomSuffix,
+		"deployment_display_name":  "tf-test-my-deployment" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCESDeploymentDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCESDeployment_cesDeploymentInstagramExample(context),
+			},
+			{
+				ResourceName:            "google_ces_deployment.my-deployment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "app_version", "instagram_credentials", "location", "whatsapp_credentials"},
+			},
+			{
+				ResourceName:       "google_ces_deployment.my-deployment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESDeployment_cesDeploymentInstagramExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_deployment.my-deployment", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_deployment.my-deployment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "app_version", "instagram_credentials", "location", "whatsapp_credentials"},
+			},
+			{
+				ResourceName:       "google_ces_deployment.my-deployment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESDeployment_cesDeploymentInstagramUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_deployment.my-deployment", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_deployment.my-deployment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "app_version", "instagram_credentials", "location", "whatsapp_credentials"},
+			},
+			{
+				ResourceName:       "google_ces_deployment.my-deployment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCESDeployment_cesDeploymentInstagramExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "my-app" {
+  location     = "us"
+  display_name = "%{app_display_name}"
+  app_id       = "%{app_id}"
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+
+resource "google_ces_app_version" "my-app-version" {
+  location       = "us"
+  display_name   = "%{app_version_display_name}"
+  app            = google_ces_app.my-app.name
+  app_version_id = "%{app_version_id}"
+  description    = "example-app-version"
+}
+
+resource "google_ces_deployment" "my-deployment" {
+  location     = "us"
+  display_name = "%{deployment_display_name}"
+  app          = google_ces_app.my-app.name
+  app_version  = google_ces_app_version.my-app-version.id
+  channel_profile {
+    channel_type = "API"
+    profile_id   = "temp_profile_id"
+    instagram_config {
+      instagram_account_id = "%{instagram_account_id}"
+    }
+  }
+}
+`, context)
+}
+
+func testAccCESDeployment_cesDeploymentInstagramUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "my-app" {
+  location     = "us"
+  display_name = "%{app_display_name}"
+  app_id       = "%{app_id}"
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+
+resource "google_ces_app_version" "my-app-version" {
+  location       = "us"
+  display_name   = "%{app_version_display_name}"
+  app            = google_ces_app.my-app.name
+  app_version_id = "%{app_version_id}"
+  description    = "example-app-version"
+}
+
+resource "google_ces_deployment" "my-deployment" {
+  location     = "us"
+  display_name = "%{deployment_display_name}"
+  app          = google_ces_app.my-app.name
+  app_version  = google_ces_app_version.my-app-version.id
+  channel_profile {
+    channel_type = "API"
+    profile_id   = "temp_profile_id"
+  }
+}
+`, context)
+}
+
+func TestAccCESDeployment_cesDeploymentExperimentConfigExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"app_display_name":         "tf-test-my-app" + randomSuffix,
+		"app_id":                   "tf-test-app-id" + randomSuffix,
+		"app_version_display_name": "tf-test-my-app-version" + randomSuffix,
+		"app_version_id":           "tf-test-app-version-id" + randomSuffix,
+		"deployment_display_name":  "tf-test-my-deployment" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"app_display_name":         "tf-test-my-app" + randomSuffix,
+		"app_id":                   "tf-test-app-id" + randomSuffix,
+		"app_version_display_name": "tf-test-my-app-version" + randomSuffix,
+		"app_version_id":           "tf-test-app-version-id" + randomSuffix,
+		"deployment_display_name":  "tf-test-my-deployment" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"app_display_name":         "tf-test-my-app" + randomSuffix,
+		"app_id":                   "tf-test-app-id" + randomSuffix,
+		"app_version_display_name": "tf-test-my-app-version" + randomSuffix,
+		"app_version_id":           "tf-test-app-version-id" + randomSuffix,
+		"deployment_display_name":  "tf-test-my-deployment" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"app_display_name":         "tf-test-my-app" + randomSuffix,
+		"app_id":                   "tf-test-app-id" + randomSuffix,
+		"app_version_display_name": "tf-test-my-app-version" + randomSuffix,
+		"app_version_id":           "tf-test-app-version-id" + randomSuffix,
+		"deployment_display_name":  "tf-test-my-deployment" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"app_display_name":         "tf-test-my-app" + randomSuffix,
+		"app_id":                   "tf-test-app-id" + randomSuffix,
+		"app_version_display_name": "tf-test-my-app-version" + randomSuffix,
+		"app_version_id":           "tf-test-app-version-id" + randomSuffix,
+		"deployment_display_name":  "tf-test-my-deployment" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCESDeploymentDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCESDeployment_cesDeploymentExperimentConfigExample(context),
+			},
+			{
+				ResourceName:            "google_ces_deployment.my-deployment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "app_version", "instagram_credentials", "location", "whatsapp_credentials"},
+			},
+			{
+				ResourceName:       "google_ces_deployment.my-deployment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESDeployment_cesDeploymentExperimentConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_deployment.my-deployment", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_deployment.my-deployment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "app_version", "instagram_credentials", "location", "whatsapp_credentials"},
+			},
+			{
+				ResourceName:       "google_ces_deployment.my-deployment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESDeployment_cesDeploymentExperimentConfigUnsetLeavesExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_deployment.my-deployment", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_deployment.my-deployment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "app_version", "instagram_credentials", "location", "whatsapp_credentials"},
+			},
+			{
+				ResourceName:       "google_ces_deployment.my-deployment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESDeployment_cesDeploymentExperimentConfigUnsetAllocationsExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_deployment.my-deployment", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_deployment.my-deployment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "app_version", "instagram_credentials", "location", "whatsapp_credentials"},
+			},
+			{
+				ResourceName:       "google_ces_deployment.my-deployment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESDeployment_cesDeploymentExperimentConfigUnsetExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_deployment.my-deployment", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_deployment.my-deployment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "app_version", "instagram_credentials", "location", "whatsapp_credentials"},
+			},
+			{
+				ResourceName:       "google_ces_deployment.my-deployment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCESDeployment_cesDeploymentExperimentConfigExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "my-app" {
+  location     = "us"
+  display_name = "%{app_display_name}"
+  app_id       = "%{app_id}"
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+
+resource "google_ces_app_version" "my-app-version" {
+  location       = "us"
+  display_name   = "%{app_version_display_name}"
+  app            = google_ces_app.my-app.name
+  app_version_id = "%{app_version_id}"
+  description    = "example-app-version"
+}
+
+resource "google_ces_deployment" "my-deployment" {
+  location     = "us"
+  display_name = "%{deployment_display_name}"
+  app          = google_ces_app.my-app.name
+  app_version  = google_ces_app_version.my-app-version.id
+  channel_profile {
+    channel_type = "API"
+    profile_id   = "temp_profile_id"
+  }
+  experiment_config {
+    version_release {
+      state = "RUNNING"
+      traffic_allocations {
+        id                 = "alloc-1"
+        traffic_percentage = 60
+        app_version        = google_ces_app_version.my-app-version.id
+      }
+      traffic_allocations {
+        id                 = "alloc-2"
+        traffic_percentage = 40
+        app_version        = "${google_ces_app.my-app.id}/versions/-"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccCESDeployment_cesDeploymentExperimentConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "my-app" {
+  location     = "us"
+  display_name = "%{app_display_name}"
+  app_id       = "%{app_id}"
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+
+resource "google_ces_app_version" "my-app-version" {
+  location       = "us"
+  display_name   = "%{app_version_display_name}"
+  app            = google_ces_app.my-app.name
+  app_version_id = "%{app_version_id}"
+  description    = "example-app-version"
+}
+
+resource "google_ces_deployment" "my-deployment" {
+  location     = "us"
+  display_name = "%{deployment_display_name}"
+  app          = google_ces_app.my-app.name
+  app_version  = google_ces_app_version.my-app-version.id
+  channel_profile {
+    channel_type = "API"
+    profile_id   = "temp_profile_id"
+  }
+  experiment_config {
+    version_release {
+      state = "PENDING"
+      traffic_allocations {
+        id                 = "alloc-1-updated"
+        traffic_percentage = 70
+        app_version        = "${google_ces_app.my-app.id}/versions/-"
+      }
+      traffic_allocations {
+        id                 = "alloc-2-updated"
+        traffic_percentage = 30
+        app_version        = google_ces_app_version.my-app-version.id
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccCESDeployment_cesDeploymentExperimentConfigUnsetLeavesExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "my-app" {
+  location     = "us"
+  display_name = "%{app_display_name}"
+  app_id       = "%{app_id}"
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+
+resource "google_ces_app_version" "my-app-version" {
+  location       = "us"
+  display_name   = "%{app_version_display_name}"
+  app            = google_ces_app.my-app.name
+  app_version_id = "%{app_version_id}"
+  description    = "example-app-version"
+}
+
+resource "google_ces_deployment" "my-deployment" {
+  location     = "us"
+  display_name = "%{deployment_display_name}"
+  app          = google_ces_app.my-app.name
+  app_version  = google_ces_app_version.my-app-version.id
+  channel_profile {
+    channel_type = "API"
+    profile_id   = "temp_profile_id"
+  }
+  experiment_config {
+    version_release {
+      traffic_allocations {
+        traffic_percentage = 100
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccCESDeployment_cesDeploymentExperimentConfigUnsetAllocationsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "my-app" {
+  location     = "us"
+  display_name = "%{app_display_name}"
+  app_id       = "%{app_id}"
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+
+resource "google_ces_app_version" "my-app-version" {
+  location       = "us"
+  display_name   = "%{app_version_display_name}"
+  app            = google_ces_app.my-app.name
+  app_version_id = "%{app_version_id}"
+  description    = "example-app-version"
+}
+
+resource "google_ces_deployment" "my-deployment" {
+  location     = "us"
+  display_name = "%{deployment_display_name}"
+  app          = google_ces_app.my-app.name
+  app_version  = google_ces_app_version.my-app-version.id
+  channel_profile {
+    channel_type = "API"
+    profile_id   = "temp_profile_id"
+  }
+  experiment_config {
+    version_release {
+      state = "DONE"
+    }
+  }
+}
+`, context)
+}
+
+func testAccCESDeployment_cesDeploymentExperimentConfigUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "my-app" {
+  location     = "us"
+  display_name = "%{app_display_name}"
+  app_id       = "%{app_id}"
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+
+resource "google_ces_app_version" "my-app-version" {
+  location       = "us"
+  display_name   = "%{app_version_display_name}"
+  app            = google_ces_app.my-app.name
+  app_version_id = "%{app_version_id}"
+  description    = "example-app-version"
+}
+
+resource "google_ces_deployment" "my-deployment" {
+  location     = "us"
+  display_name = "%{deployment_display_name}"
+  app          = google_ces_app.my-app.name
+  app_version  = google_ces_app_version.my-app-version.id
+  channel_profile {
+    channel_type = "API"
+    profile_id   = "temp_profile_id"
+  }
+}
+`, context)
+}
+
+func TestAccCESDeployment_cesDeploymentInstagramCredentialsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"app_id":         "tf-test-app-id" + randomSuffix,
+		"app_version_id": "tf-test-app-version-id" + randomSuffix,
+		"my_app":         "tf-test-my-app" + randomSuffix,
+		"my_app_version": "tf-test-my-app-version" + randomSuffix,
+		"my_deployment":  "tf-test-my-deployment" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCESDeploymentDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCESDeployment_cesDeploymentInstagramCredentialsExample(context),
+			},
+			{
+				ResourceName:            "google_ces_deployment.my-deployment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "app_version", "instagram_credentials", "location", "whatsapp_credentials"},
+			},
+			{
+				ResourceName:       "google_ces_deployment.my-deployment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCESDeployment_cesDeploymentInstagramCredentialsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "my-app" {
+    location     = "us"
+    display_name = "%{my_app}"
+    app_id       = "%{app_id}"
+    time_zone_settings {
+        time_zone = "America/Los_Angeles"
+    }
+}
+resource "google_ces_app_version" "my-app-version" {
+    location       = "us"
+    display_name   = "%{my_app_version}"
+    app            = google_ces_app.my-app.name
+    app_version_id = "%{app_version_id}"
+    description    = "example-app-version"
+}
+resource "google_ces_deployment" "my-deployment" {
+    location     = "us"
+    display_name = "%{my_deployment}"
+    app          = google_ces_app.my-app.name
+    app_version  = google_ces_app_version.my-app-version.id
+    channel_profile {
+        channel_type = "API"
+        disable_barge_in_control = true
+        disable_dtmf = true
+        persona_property {
+            persona = "CHATTY"
+        }
+        profile_id = "temp_profile_id"
+        web_widget_config {
+            modality = "CHAT_AND_VOICE"
+            theme = "DARK"
+            web_widget_title = "temp_webwidget_title"
+        }
+    }
+    instagram_credentials {
+        auth_code = "test-auth-code"
+        conversation_profile_id = "test-conversation-profile-id"
+    }
+}
+`, context)
+}
+
+func TestAccCESDeployment_cesDeploymentInstagramCredentialsWriteOnlyExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"app_id":         "tf-test-app-id" + randomSuffix,
+		"app_version_id": "tf-test-app-version-id" + randomSuffix,
+		"my_app":         "tf-test-my-app" + randomSuffix,
+		"my_app_version": "tf-test-my-app-version" + randomSuffix,
+		"my_deployment":  "tf-test-my-deployment" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCESDeploymentDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCESDeployment_cesDeploymentInstagramCredentialsWriteOnlyExample(context),
+			},
+			{
+				ResourceName:            "google_ces_deployment.my-deployment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "app_version", "instagram_credentials", "location", "whatsapp_credentials"},
+			},
+			{
+				ResourceName:       "google_ces_deployment.my-deployment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCESDeployment_cesDeploymentInstagramCredentialsWriteOnlyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "my-app" {
+    location     = "us"
+    display_name = "%{my_app}"
+    app_id       = "%{app_id}"
+    time_zone_settings {
+        time_zone = "America/Los_Angeles"
+    }
+}
+resource "google_ces_app_version" "my-app-version" {
+    location       = "us"
+    display_name   = "%{my_app_version}"
+    app            = google_ces_app.my-app.name
+    app_version_id = "%{app_version_id}"
+    description    = "example-app-version"
+}
+resource "google_ces_deployment" "my-deployment" {
+    location     = "us"
+    display_name = "%{my_deployment}"
+    app          = google_ces_app.my-app.name
+    app_version  = google_ces_app_version.my-app-version.id
+    channel_profile {
+        channel_type = "API"
+        disable_barge_in_control = true
+        disable_dtmf = true
+        persona_property {
+            persona = "CHATTY"
+        }
+        profile_id = "temp_profile_id"
+        web_widget_config {
+            modality = "CHAT_AND_VOICE"
+            theme = "DARK"
+            web_widget_title = "temp_webwidget_title"
+        }
+    }
+    instagram_credentials {
+        auth_code_wo = "test-auth-code"
+        auth_code_wo_version = "1"
+        conversation_profile_id = "test-conversation-profile-id"
+    }
+}
+`, context)
+}
+
+func TestAccCESDeployment_cesDeploymentUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"app_id":         "tf-test-app-id" + randomSuffix,
+		"app_version_id": "tf-test-app-version-id" + randomSuffix,
+		"my_app":         "tf-test-my-app" + randomSuffix,
+		"my_app_version": "tf-test-my-app-version" + randomSuffix,
+		"my_deployment":  "tf-test-my-deployment" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"app_id":         "tf-test-app-id" + randomSuffix,
+		"app_version_id": "tf-test-app-version-id" + randomSuffix,
+		"my_app":         "tf-test-my-app" + randomSuffix,
+		"my_app_version": "tf-test-my-app-version" + randomSuffix,
+		"my_deployment":  "tf-test-my-deployment" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"app_id":         "tf-test-app-id" + randomSuffix,
+		"app_version_id": "tf-test-app-version-id" + randomSuffix,
+		"my_app":         "tf-test-my-app" + randomSuffix,
+		"my_app_version": "tf-test-my-app-version" + randomSuffix,
+		"my_deployment":  "tf-test-my-deployment" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCESDeploymentDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCESDeployment_cesDeploymentUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_ces_deployment.my-deployment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "app_version", "instagram_credentials", "location", "whatsapp_credentials"},
+			},
+			{
+				ResourceName:       "google_ces_deployment.my-deployment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESDeployment_cesDeploymentUpdateStep2Example(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_deployment.my-deployment", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_deployment.my-deployment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "app_version", "instagram_credentials", "location", "whatsapp_credentials"},
+			},
+			{
+				ResourceName:       "google_ces_deployment.my-deployment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESDeployment_cesDeploymentUpdateExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_deployment.my-deployment", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_deployment.my-deployment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "app_version", "instagram_credentials", "location", "whatsapp_credentials"},
+			},
+			{
+				ResourceName:       "google_ces_deployment.my-deployment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCESDeployment_cesDeploymentUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "my-app" {
+    location     = "us"
+    display_name = "%{my_app}"
+    app_id       = "%{app_id}"
+    time_zone_settings {   
+        time_zone = "America/Los_Angeles"
+    }
+}
+resource "google_ces_app_version" "my-app-version" {
+    location       = "us"
+    display_name   = "%{my_app_version}"
+    app            = google_ces_app.my-app.name
+    app_version_id = "%{app_version_id}"
+    description    = "example-app-version"
+}
+resource "google_ces_deployment" "my-deployment" {
+    location     = "us"
+    display_name = "%{my_deployment}"
+    app          = google_ces_app.my-app.name
+    app_version  = google_ces_app_version.my-app-version.id
+    channel_profile {
+        channel_type = "API"
+        disable_barge_in_control = true
+        disable_dtmf = true
+        persona_property {
+            persona = "CHATTY"
+        }
+        profile_id = "temp_profile_id"
+        web_widget_config {
+            modality = "CHAT_AND_VOICE"
+            theme = "DARK"
+            web_widget_title = "temp_webwidget_title"
+            security_settings {
+                enable_public_access = true
+                enable_origin_check = true
+                allowed_origins = ["https://example.com", "https://test.com"]
+                enable_recaptcha = true
+            }
+        }
+    }
+    modality = "MODALITY_TEXT"
+    model_settings {
+        model          = "gemini-3.0-flash-001"
+        temperature    = 0.5
+        thinking_level = "LOW"
+    }
+}
+`, context)
+}
+
+func testAccCESDeployment_cesDeploymentUpdateStep2Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "my-app" {
+    location     = "us"
+    display_name = "%{my_app}"
+    app_id       = "%{app_id}"
+    time_zone_settings {   
+        time_zone = "America/Los_Angeles"
+    }
+}
+resource "google_ces_app_version" "my-app-version" {
+    location       = "us"
+    display_name   = "%{my_app_version}"
+    app            = google_ces_app.my-app.name
+    app_version_id = "%{app_version_id}"
+    description    = "example-app-version"
+}
+resource "google_ces_deployment" "my-deployment" {
+    location     = "us"
+    display_name = "%{my_deployment}"
+    app          = google_ces_app.my-app.name
+    app_version  = google_ces_app_version.my-app-version.id
+    channel_profile {
+        channel_type = "WEB_UI"
+        disable_barge_in_control = true
+        disable_dtmf = true
+        persona_property {
+            persona = "CONCISE"
+        }
+        profile_id = "temp_profile_id"
+        web_widget_config {
+            modality = "CHAT_ONLY"
+            theme = "LIGHT"
+            web_widget_title = "temp_webwidget_title"
+            security_settings {
+                enable_public_access = false
+                enable_origin_check = false
+                allowed_origins = ["https://updated.com"]
+                enable_recaptcha = false
+            }
+        }
+    }
+    modality = "MODALITY_VOICE"
+    model_settings {
+        model          = "gemini-2.5-flash-001"
+        temperature    = 0.8
+        thinking_level = "HIGH"
+    }
+}
+`, context)
+}
+
+func testAccCESDeployment_cesDeploymentUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "my-app" {
+    location     = "us"
+    display_name = "%{my_app}"
+    app_id       = "%{app_id}"
+    time_zone_settings {   
+        time_zone = "America/Los_Angeles"
+    }
+}
+resource "google_ces_app_version" "my-app-version" {
+    location       = "us"
+    display_name   = "%{my_app_version}"
+    app            = google_ces_app.my-app.name
+    app_version_id = "%{app_version_id}"
+    description    = "example-app-version"
+}
+resource "google_ces_deployment" "my-deployment" {
+    location     = "us"
+    display_name = "%{my_deployment}"
+    app          = google_ces_app.my-app.name
+    app_version  = google_ces_app_version.my-app-version.id
+    channel_profile {
+        channel_type = "WEB_UI"
+        disable_barge_in_control = true
+        disable_dtmf = true
+        persona_property {
+            persona = "CONCISE"
+        }
+        profile_id = "temp_profile_id"
+        web_widget_config {
+            modality = "CHAT_ONLY"
+            theme = "LIGHT"
+            web_widget_title = "temp_webwidget_title"
+            security_settings {
+                enable_public_access = false
+                enable_origin_check = false
+                allowed_origins = ["https://updated.com"]
+                enable_recaptcha = false
+            }
+        }
+    }
+    modality = "MODALITY_VOICE"
+    model_settings {
+        temperature    = 0.8
+        thinking_level = "HIGH"
+    }
+}
+`, context)
+}
+
+func TestAccCESDeployment_cesDeploymentWhatsappConfigExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"app_display_name":         "tf-test-my-app" + randomSuffix,
+		"app_id":                   "tf-test-app-id" + randomSuffix,
+		"app_version_display_name": "tf-test-my-app-version" + randomSuffix,
+		"app_version_id":           "tf-test-app-version-id" + randomSuffix,
+		"deployment_display_name":  "tf-test-my-deployment" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"app_display_name":         "tf-test-my-app" + randomSuffix,
+		"app_id":                   "tf-test-app-id" + randomSuffix,
+		"app_version_display_name": "tf-test-my-app-version" + randomSuffix,
+		"app_version_id":           "tf-test-app-version-id" + randomSuffix,
+		"deployment_display_name":  "tf-test-my-deployment" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCESDeploymentDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCESDeployment_cesDeploymentWhatsappExample(context),
+			},
+			{
+				ResourceName:            "google_ces_deployment.my-deployment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "app_version", "instagram_credentials", "location", "whatsapp_credentials"},
+			},
+			{
+				ResourceName:       "google_ces_deployment.my-deployment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCESDeployment_cesDeploymentWhatsappConfigExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_deployment.my-deployment", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_deployment.my-deployment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "app_version", "instagram_credentials", "location", "whatsapp_credentials"},
+			},
+			{
+				ResourceName:       "google_ces_deployment.my-deployment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCESDeployment_cesDeploymentWhatsappConfigExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "my-app" {
+    location     = "us"
+    display_name = "%{app_display_name}"
+    app_id       = "%{app_id}"
+    time_zone_settings {
+        time_zone = "America/Los_Angeles"
+    }
+}
+resource "google_ces_app_version" "my-app-version" {
+    location       = "us"
+    display_name   = "%{app_version_display_name}"
+    app            = google_ces_app.my-app.name
+    app_version_id = "%{app_version_id}"
+    description    = "example-app-version"
+}
+resource "google_ces_deployment" "my-deployment" {
+    location     = "us"
+    display_name = "%{deployment_display_name}"
+    app          = google_ces_app.my-app.name
+    app_version  = google_ces_app_version.my-app-version.id
+    channel_profile {
+        channel_type = "API"
+        profile_id = "temp_profile_id"
+        whatsapp_config {
+            phone_number = "+15559876543"
+            phone_number_id = "2345678901"
+            waba_id = "8765432109"
+        }
+    }
+}
+`, context)
+}
+
+func TestAccCESDeployment_cesDeploymentWhatsappCredentialsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"app_id":         "tf-test-app-id" + randomSuffix,
+		"app_version_id": "tf-test-app-version-id" + randomSuffix,
+		"my_app":         "tf-test-my-app" + randomSuffix,
+		"my_app_version": "tf-test-my-app-version" + randomSuffix,
+		"my_deployment":  "tf-test-my-deployment" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCESDeploymentDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCESDeployment_cesDeploymentWhatsappCredentialsExample(context),
+			},
+			{
+				ResourceName:            "google_ces_deployment.my-deployment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "app_version", "instagram_credentials", "location", "whatsapp_credentials"},
+			},
+			{
+				ResourceName:       "google_ces_deployment.my-deployment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCESDeployment_cesDeploymentWhatsappCredentialsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "my-app" {
+    location     = "us"
+    display_name = "%{my_app}"
+    app_id       = "%{app_id}"
+    time_zone_settings {
+        time_zone = "America/Los_Angeles"
+    }
+}
+resource "google_ces_app_version" "my-app-version" {
+    location       = "us"
+    display_name   = "%{my_app_version}"
+    app            = google_ces_app.my-app.name
+    app_version_id = "%{app_version_id}"
+    description    = "example-app-version"
+}
+resource "google_ces_deployment" "my-deployment" {
+    location     = "us"
+    display_name = "%{my_deployment}"
+    app          = google_ces_app.my-app.name
+    app_version  = google_ces_app_version.my-app-version.id
+    channel_profile {
+        channel_type = "API"
+        disable_barge_in_control = true
+        disable_dtmf = true
+        persona_property {
+            persona = "CHATTY"
+        }
+        profile_id = "temp_profile_id"
+        web_widget_config {
+            modality = "CHAT_AND_VOICE"
+            theme = "DARK"
+            web_widget_title = "temp_webwidget_title"
+        }
+    }
+    whatsapp_credentials {
+        auth_code = "test-auth-code"
+        business_account_id = "test-business-id"
+        conversation_profile_id = "test-conversation-profile-id"
+        phone_number = "+15551234567"
+        pin = "123456"
+        waba_id = "test-waba-id"
+    }
+}
+`, context)
+}
+
+func TestAccCESDeployment_cesDeploymentWhatsappCredentialsWriteOnlyExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"app_id":         "tf-test-app-id" + randomSuffix,
+		"app_version_id": "tf-test-app-version-id" + randomSuffix,
+		"my_app":         "tf-test-my-app" + randomSuffix,
+		"my_app_version": "tf-test-my-app-version" + randomSuffix,
+		"my_deployment":  "tf-test-my-deployment" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCESDeploymentDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCESDeployment_cesDeploymentWhatsappCredentialsWriteOnlyExample(context),
+			},
+			{
+				ResourceName:            "google_ces_deployment.my-deployment",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "app_version", "instagram_credentials", "location", "whatsapp_credentials"},
+			},
+			{
+				ResourceName:       "google_ces_deployment.my-deployment",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCESDeployment_cesDeploymentWhatsappCredentialsWriteOnlyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "my-app" {
+    location     = "us"
+    display_name = "%{my_app}"
+    app_id       = "%{app_id}"
+    time_zone_settings {
+        time_zone = "America/Los_Angeles"
+    }
+}
+resource "google_ces_app_version" "my-app-version" {
+    location       = "us"
+    display_name   = "%{my_app_version}"
+    app            = google_ces_app.my-app.name
+    app_version_id = "%{app_version_id}"
+    description    = "example-app-version"
+}
+resource "google_ces_deployment" "my-deployment" {
+    location     = "us"
+    display_name = "%{my_deployment}"
+    app          = google_ces_app.my-app.name
+    app_version  = google_ces_app_version.my-app-version.id
+    channel_profile {
+        channel_type = "API"
+        disable_barge_in_control = true
+        disable_dtmf = true
+        persona_property {
+            persona = "CHATTY"
+        }
+        profile_id = "temp_profile_id"
+        web_widget_config {
+            modality = "CHAT_AND_VOICE"
+            theme = "DARK"
+            web_widget_title = "temp_webwidget_title"
+        }
+    }
+    whatsapp_credentials {
+        auth_code_wo = "test-auth-code"
+        auth_code_wo_version = "1"
+        business_account_id = "test-business-id"
+        conversation_profile_id = "test-conversation-profile-id"
+        phone_number = "+15551234567"
+        pin_wo = "123456"
+        pin_wo_version = "1"
+        waba_id = "test-waba-id"
+    }
+}
+`, context)
+}
+
 func testAccCheckCESDeploymentDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {

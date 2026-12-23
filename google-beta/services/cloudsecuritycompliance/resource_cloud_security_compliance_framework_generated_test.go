@@ -61,7 +61,7 @@ func TestAccCloudSecurityComplianceFramework_cloudsecuritycomplianceFrameworkOrg
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"org_id":         envvar.GetTestOrgFromEnv(t),
+		"org_id":         envvar.GetTestOrgTargetFromEnv(t),
 		"framework_name": "tf-test-example-framework" + randomSuffix,
 		"random_suffix":  randomSuffix,
 	}
@@ -261,7 +261,7 @@ func TestAccCloudSecurityComplianceFramework_cloudsecuritycomplianceFrameworkOrg
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"org_id":         envvar.GetTestOrgFromEnv(t),
+		"org_id":         envvar.GetTestOrgTargetFromEnv(t),
 		"framework_name": "tf-test-example-framework" + randomSuffix,
 		"random_suffix":  randomSuffix,
 	}
@@ -351,6 +351,66 @@ resource "google_cloud_security_compliance_framework" "example" {
   }
 
   
+}
+`, context)
+}
+
+func TestAccCloudSecurityComplianceFramework_cloudsecuritycomplianceFrameworkOrgBackwardCompatibilityExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":         envvar.GetTestOrgTargetFromEnv(t),
+		"framework_name": "tf-test-example-framework" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCloudSecurityComplianceFrameworkDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCloudSecurityComplianceFramework_cloudsecuritycomplianceFrameworkOrgBackwardCompatibilityExample(context),
+			},
+			{
+				ResourceName:            "google_cloud_security_compliance_framework.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"framework_id", "location", "organization", "parent"},
+			},
+			{
+				ResourceName:       "google_cloud_security_compliance_framework.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCloudSecurityComplianceFramework_cloudsecuritycomplianceFrameworkOrgBackwardCompatibilityExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_cloud_security_compliance_framework" "example" {
+  organization = "%{org_id}"
+  location     = "global"
+  framework_id = "%{framework_name}"
+  
+  display_name = "Terraform Framework Name Org Compat"
+  description  = "A Terraform description for the framework using organization for backward compatibility"
+  
+  cloud_control_details {
+		name              = "organizations/%{org_id}/locations/global/cloudControls/builtin-assess-resource-availability"
+		major_revision_id = "2"
+    
+    parameters {
+      name = "location"
+      parameter_value {
+        string_value = "us-central1"
+      }
+    }
+  }
 }
 `, context)
 }
