@@ -202,8 +202,8 @@ industry vertical with non-'PUBLIC_WEBSITE' content config.`,
 				Type:         schema.TypeString,
 				Optional:     true,
 				ForceNew:     true,
-				ValidateFunc: verify.ValidateEnum([]string{"NO_CONTENT", "CONTENT_REQUIRED", "PUBLIC_WEBSITE", ""}),
-				Description:  `The content config of the data store. Possible values: ["NO_CONTENT", "CONTENT_REQUIRED", "PUBLIC_WEBSITE"]`,
+				ValidateFunc: verify.ValidateEnum([]string{"NO_CONTENT", "CONTENT_REQUIRED", "PUBLIC_WEBSITE", "GOOGLE_WORKSPACE", ""}),
+				Description:  `The content config of the data store. Possible values: ["NO_CONTENT", "CONTENT_REQUIRED", "PUBLIC_WEBSITE", "GOOGLE_WORKSPACE"]`,
 			},
 			"create_advanced_site_search": {
 				Type:     schema.TypeBool,
@@ -212,6 +212,31 @@ industry vertical with non-'PUBLIC_WEBSITE' content config.`,
 data store is not configured as site search (GENERIC vertical and
 PUBLIC_WEBSITE contentConfig), this flag will be ignored.`,
 				Default: false,
+			},
+			"data_protection_policy": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `Specifies the data protection policy for the data store.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"sensitive_data_protection_policy": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `Specifies the sensitive data protection policy for the data store.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"policy": {
+										Type:        schema.TypeString,
+										Optional:    true,
+										Description: `Specifies the resource name of the Sensitive Data Protection content policy.`,
+									},
+								},
+							},
+						},
+					},
+				},
 			},
 			"document_processing_config": {
 				Type:        schema.TypeList,
@@ -493,6 +518,66 @@ config will be applied to all file types for Document parsing.`,
 					},
 				},
 			},
+			"federated_search_config": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				ForceNew:    true,
+				Description: `Configuration for a federated search data store.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"notebooklm_config": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							ForceNew:    true,
+							Description: `Configuration for connecting to NotebookLM Enterprise.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"search_config": {
+										Type:             schema.TypeString,
+										Required:         true,
+										ForceNew:         true,
+										DiffSuppressFunc: tpgresource.ProjectNumberDiffSuppress,
+										Description: `The full resource name of the search config.
+Format: 'projects/{project}/locations/global/notebooklmSearchConfigs/{notebooklm_search_config_id}'`,
+									},
+									"notebooks": {
+										Type:     schema.TypeList,
+										Optional: true,
+										ForceNew: true,
+										Description: `Restricts this data store to the given notebooks. When empty, the data
+store covers every notebook the querying user can access, which is the
+existing behaviour. Each entry is a full notebook resource name, such as
+'projects/{project}/locations/{location}/notebooks/{notebook_id}'.`,
+										Elem: &schema.Schema{
+											Type: schema.TypeString,
+										},
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+			"identity_mapping_store": {
+				Type:     schema.TypeString,
+				Optional: true,
+				ForceNew: true,
+				Description: `The fully qualified resource name of the associated IdentityMappingStore.
+This field can only be set for 'acl_enabled' DataStores with 'THIRD_PARTY'
+or 'GSUITE' IdP. Format:
+'projects/{project}/locations/{location}/identityMappingStores/{identity_mapping_store}'
+where '{project}' is the project number. Must be in the same project and
+location as the data store, with a matching ACL configuration (and CMEK
+configuration, if set).`,
+			},
+			"is_infobot_faq_data_store": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				ForceNew:    true,
+				Description: `If set, this DataStore is an Infobot FAQ DataStore.`,
+			},
 			"kms_key_name": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -502,6 +587,43 @@ The KMS key to be used to protect this DataStore at creation time. Must be
 set for requests that need to comply with CMEK Org Policy protections.
 If this field is set and processed successfully, the DataStore will be
 protected by the KMS key, as indicated in the cmek_config field.`,
+			},
+			"natural_language_query_understanding_config": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Optional:    true,
+				Description: `Configuration for Natural Language Query Understanding.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"mode": {
+							Type:         schema.TypeString,
+							Optional:     true,
+							ValidateFunc: verify.ValidateEnum([]string{"DISABLED", "ENABLED", ""}),
+							Description: `Mode of Natural Language Query Understanding. If this field is unset,
+the behavior defaults to 'DISABLED'. Depending on project
+configuration and 'content_config', the server may automatically set
+this field to 'ENABLED' at creation time. Possible values: ["DISABLED", "ENABLED"]`,
+						},
+					},
+				},
+			},
+			"serving_config_data_store": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Optional:    true,
+				Description: `Stores serving config at DataStore level.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"disabled_for_serving": {
+							Type:     schema.TypeBool,
+							Optional: true,
+							Description: `If set true, the DataStore will not be available for serving search
+requests.`,
+						},
+					},
+				},
 			},
 			"skip_default_schema_creation": {
 				Type:     schema.TypeBool,
@@ -523,6 +645,86 @@ specified.`,
 				Elem: &schema.Schema{
 					Type:         schema.TypeString,
 					ValidateFunc: verify.ValidateEnum([]string{"SOLUTION_TYPE_RECOMMENDATION", "SOLUTION_TYPE_SEARCH", "SOLUTION_TYPE_CHAT", "SOLUTION_TYPE_GENERATIVE_CHAT"}),
+				},
+			},
+			"starting_schema": {
+				Type:     schema.TypeList,
+				Optional: true,
+				ForceNew: true,
+				Description: `The start schema to use for this DataStore when provisioning it. If unset,
+a default vertical specialized schema will be used. This field is only
+used by CreateDataStore API and is omitted from all API responses. Cannot
+be set when 'skip_default_schema_creation' is 'true'. Exactly one of
+'json_schema' or 'struct_schema' must be provided. To retrieve or update a
+schema after creation, use 'google_discovery_engine_schema'.`,
+				MaxItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"json_schema": {
+							Type:         schema.TypeString,
+							Optional:     true,
+							ForceNew:     true,
+							ValidateFunc: validation.StringIsJSON,
+							StateFunc:    func(v interface{}) string { s, _ := structure.NormalizeJsonString(v); return s },
+							Description:  `The JSON representation of the schema.`,
+							ExactlyOneOf: []string{"starting_schema.0.json_schema", "starting_schema.0.struct_schema"},
+						},
+						"name": {
+							Type:     schema.TypeString,
+							Optional: true,
+							ForceNew: true,
+							Description: `The full resource name of the schema, in the format of
+'projects/{project}/locations/{location}/collections/{collection}/dataStores/{data_store}/schemas/{schema}'.
+This field must be a UTF-8 encoded string with a length limit of 1024
+characters. During data store creation, the server always stores the
+created schema under 'default_schema' regardless of the trailing schema
+ID provided.`,
+						},
+						"struct_schema": {
+							Type:         schema.TypeString,
+							Optional:     true,
+							ForceNew:     true,
+							ValidateFunc: validation.StringIsJSON,
+							StateFunc:    func(v interface{}) string { s, _ := structure.NormalizeJsonString(v); return s },
+							Description:  `The structured representation of the schema.`,
+							ExactlyOneOf: []string{"starting_schema.0.json_schema", "starting_schema.0.struct_schema"},
+						},
+					},
+				},
+			},
+			"workspace_config": {
+				Type:     schema.TypeList,
+				Optional: true,
+				ForceNew: true,
+				Description: `Config to store data store type configuration for workspace data. This
+must be set when 'content_config' is set as 'GOOGLE_WORKSPACE'.`,
+				MaxItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"type": {
+							Type:         schema.TypeString,
+							Required:     true,
+							ForceNew:     true,
+							ValidateFunc: verify.ValidateEnum([]string{"GOOGLE_DRIVE", "GOOGLE_MAIL", "GOOGLE_SITES", "GOOGLE_CALENDAR", "GOOGLE_CHAT", "GOOGLE_GROUPS", "GOOGLE_KEEP", "GOOGLE_PEOPLE", "GOOGLE_WORKSPACE"}),
+							Description:  `The Google Workspace data source. Possible values: ["GOOGLE_DRIVE", "GOOGLE_MAIL", "GOOGLE_SITES", "GOOGLE_CALENDAR", "GOOGLE_CHAT", "GOOGLE_GROUPS", "GOOGLE_KEEP", "GOOGLE_PEOPLE", "GOOGLE_WORKSPACE"]`,
+						},
+						"super_admin_email_address": {
+							Type:     schema.TypeString,
+							Optional: true,
+							ForceNew: true,
+							Description: `The super admin email address for the workspace that will be used for
+access token generation. Currently only used for Native Google Drive
+connector data ingestion.`,
+						},
+						"super_admin_service_account": {
+							Type:     schema.TypeString,
+							Optional: true,
+							ForceNew: true,
+							Description: `The super admin service account for the workspace that will be used for
+access token generation. Currently only used for Native Google Drive
+connector data ingestion.`,
+						},
+					},
 				},
 			},
 			"create_time": {
@@ -622,6 +824,54 @@ func resourceDiscoveryEngineDataStoreCreate(d *schema.ResourceData, meta interfa
 	} else if v, ok := d.GetOkExists("document_processing_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(documentProcessingConfigProp)) && (ok || !reflect.DeepEqual(v, documentProcessingConfigProp)) {
 		obj["documentProcessingConfig"] = documentProcessingConfigProp
 	}
+	federatedSearchConfigProp, err := expandDiscoveryEngineDataStoreFederatedSearchConfig(d.Get("federated_search_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("federated_search_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(federatedSearchConfigProp)) && (ok || !reflect.DeepEqual(v, federatedSearchConfigProp)) {
+		obj["federatedSearchConfig"] = federatedSearchConfigProp
+	}
+	dataProtectionPolicyProp, err := expandDiscoveryEngineDataStoreDataProtectionPolicy(d.Get("data_protection_policy"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("data_protection_policy"); !tpgresource.IsEmptyValue(reflect.ValueOf(dataProtectionPolicyProp)) && (ok || !reflect.DeepEqual(v, dataProtectionPolicyProp)) {
+		obj["dataProtectionPolicy"] = dataProtectionPolicyProp
+	}
+	identityMappingStoreProp, err := expandDiscoveryEngineDataStoreIdentityMappingStore(d.Get("identity_mapping_store"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("identity_mapping_store"); !tpgresource.IsEmptyValue(reflect.ValueOf(identityMappingStoreProp)) && (ok || !reflect.DeepEqual(v, identityMappingStoreProp)) {
+		obj["identityMappingStore"] = identityMappingStoreProp
+	}
+	isInfobotFaqDataStoreProp, err := expandDiscoveryEngineDataStoreIsInfobotFaqDataStore(d.Get("is_infobot_faq_data_store"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("is_infobot_faq_data_store"); !tpgresource.IsEmptyValue(reflect.ValueOf(isInfobotFaqDataStoreProp)) && (ok || !reflect.DeepEqual(v, isInfobotFaqDataStoreProp)) {
+		obj["isInfobotFaqDataStore"] = isInfobotFaqDataStoreProp
+	}
+	naturalLanguageQueryUnderstandingConfigProp, err := expandDiscoveryEngineDataStoreNaturalLanguageQueryUnderstandingConfig(d.Get("natural_language_query_understanding_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("natural_language_query_understanding_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(naturalLanguageQueryUnderstandingConfigProp)) && (ok || !reflect.DeepEqual(v, naturalLanguageQueryUnderstandingConfigProp)) {
+		obj["naturalLanguageQueryUnderstandingConfig"] = naturalLanguageQueryUnderstandingConfigProp
+	}
+	servingConfigDataStoreProp, err := expandDiscoveryEngineDataStoreServingConfigDataStore(d.Get("serving_config_data_store"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("serving_config_data_store"); !tpgresource.IsEmptyValue(reflect.ValueOf(servingConfigDataStoreProp)) && (ok || !reflect.DeepEqual(v, servingConfigDataStoreProp)) {
+		obj["servingConfigDataStore"] = servingConfigDataStoreProp
+	}
+	startingSchemaProp, err := expandDiscoveryEngineDataStoreStartingSchema(d.Get("starting_schema"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("starting_schema"); !tpgresource.IsEmptyValue(reflect.ValueOf(startingSchemaProp)) && (ok || !reflect.DeepEqual(v, startingSchemaProp)) {
+		obj["startingSchema"] = startingSchemaProp
+	}
+	workspaceConfigProp, err := expandDiscoveryEngineDataStoreWorkspaceConfig(d.Get("workspace_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("workspace_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(workspaceConfigProp)) && (ok || !reflect.DeepEqual(v, workspaceConfigProp)) {
+		obj["workspaceConfig"] = workspaceConfigProp
+	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/collections/default_collection/dataStores?dataStoreId={{data_store_id}}&createAdvancedSiteSearch={{create_advanced_site_search}}&skipDefaultSchemaCreation={{skip_default_schema_creation}}")
 	if err != nil {
@@ -646,6 +896,13 @@ func resourceDiscoveryEngineDataStoreCreate(d *schema.ResourceData, meta interfa
 	}
 
 	headers := make(http.Header)
+	// Preserve an explicitly configured empty or all-default block on Create so
+	// default_from_api + allow_empty_object does not drift on read.
+	if v, ok := d.Get("natural_language_query_understanding_config").([]interface{}); ok && len(v) > 0 {
+		if _, exists := obj["naturalLanguageQueryUnderstandingConfig"]; !exists {
+			obj["naturalLanguageQueryUnderstandingConfig"] = make(map[string]interface{})
+		}
+	}
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
 		Config:    config,
 		Method:    "POST",
@@ -858,6 +1115,24 @@ func resourceDiscoveryEngineDataStoreUpdate(d *schema.ResourceData, meta interfa
 	} else if v, ok := d.GetOkExists("kms_key_name"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, kmsKeyNameProp)) {
 		obj["kmsKeyName"] = kmsKeyNameProp
 	}
+	dataProtectionPolicyProp, err := expandDiscoveryEngineDataStoreDataProtectionPolicy(d.Get("data_protection_policy"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("data_protection_policy"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, dataProtectionPolicyProp)) {
+		obj["dataProtectionPolicy"] = dataProtectionPolicyProp
+	}
+	naturalLanguageQueryUnderstandingConfigProp, err := expandDiscoveryEngineDataStoreNaturalLanguageQueryUnderstandingConfig(d.Get("natural_language_query_understanding_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("natural_language_query_understanding_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, naturalLanguageQueryUnderstandingConfigProp)) {
+		obj["naturalLanguageQueryUnderstandingConfig"] = naturalLanguageQueryUnderstandingConfigProp
+	}
+	servingConfigDataStoreProp, err := expandDiscoveryEngineDataStoreServingConfigDataStore(d.Get("serving_config_data_store"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("serving_config_data_store"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, servingConfigDataStoreProp)) {
+		obj["servingConfigDataStore"] = servingConfigDataStoreProp
+	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/collections/default_collection/dataStores/{{data_store_id}}")
 	if err != nil {
@@ -877,6 +1152,18 @@ func resourceDiscoveryEngineDataStoreUpdate(d *schema.ResourceData, meta interfa
 
 	if d.HasChange("kms_key_name") {
 		updateMask = append(updateMask, "kmsKeyName")
+	}
+
+	if d.HasChange("data_protection_policy") {
+		updateMask = append(updateMask, "dataProtectionPolicy")
+	}
+
+	if d.HasChange("natural_language_query_understanding_config") {
+		updateMask = append(updateMask, "naturalLanguageQueryUnderstandingConfig.mode")
+	}
+
+	if d.HasChange("serving_config_data_store") {
+		updateMask = append(updateMask, "servingConfigDataStore.disabledForServing")
 	}
 	// updateMask is a URL parameter but not present in the schema, so ReplaceVars
 	// won't set it
@@ -1317,7 +1604,138 @@ func flattenDiscoveryEngineDataStoreDocumentProcessingConfigParsingConfigOverrid
 	return v
 }
 
+func flattenDiscoveryEngineDataStoreFederatedSearchConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["notebooklm_config"] =
+		flattenDiscoveryEngineDataStoreFederatedSearchConfigNotebooklmConfig(original["notebooklmConfig"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDiscoveryEngineDataStoreFederatedSearchConfigNotebooklmConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["search_config"] =
+		flattenDiscoveryEngineDataStoreFederatedSearchConfigNotebooklmConfigSearchConfig(original["searchConfig"], d, config)
+	transformed["notebooks"] =
+		flattenDiscoveryEngineDataStoreFederatedSearchConfigNotebooklmConfigNotebooks(original["notebooks"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDiscoveryEngineDataStoreFederatedSearchConfigNotebooklmConfigSearchConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDiscoveryEngineDataStoreFederatedSearchConfigNotebooklmConfigNotebooks(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDiscoveryEngineDataStoreDataProtectionPolicy(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["sensitive_data_protection_policy"] =
+		flattenDiscoveryEngineDataStoreDataProtectionPolicySensitiveDataProtectionPolicy(original["sensitiveDataProtectionPolicy"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDiscoveryEngineDataStoreDataProtectionPolicySensitiveDataProtectionPolicy(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["policy"] =
+		flattenDiscoveryEngineDataStoreDataProtectionPolicySensitiveDataProtectionPolicyPolicy(original["policy"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDiscoveryEngineDataStoreDataProtectionPolicySensitiveDataProtectionPolicyPolicy(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenDiscoveryEngineDataStoreCreateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDiscoveryEngineDataStoreIdentityMappingStore(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDiscoveryEngineDataStoreIsInfobotFaqDataStore(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDiscoveryEngineDataStoreNaturalLanguageQueryUnderstandingConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	transformed := make(map[string]interface{})
+	transformed["mode"] =
+		flattenDiscoveryEngineDataStoreNaturalLanguageQueryUnderstandingConfigMode(original["mode"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDiscoveryEngineDataStoreNaturalLanguageQueryUnderstandingConfigMode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDiscoveryEngineDataStoreServingConfigDataStore(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	transformed := make(map[string]interface{})
+	transformed["disabled_for_serving"] =
+		flattenDiscoveryEngineDataStoreServingConfigDataStoreDisabledForServing(original["disabledForServing"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDiscoveryEngineDataStoreServingConfigDataStoreDisabledForServing(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDiscoveryEngineDataStoreWorkspaceConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["type"] =
+		flattenDiscoveryEngineDataStoreWorkspaceConfigType(original["type"], d, config)
+	transformed["super_admin_email_address"] =
+		flattenDiscoveryEngineDataStoreWorkspaceConfigSuperAdminEmailAddress(original["superAdminEmailAddress"], d, config)
+	transformed["super_admin_service_account"] =
+		flattenDiscoveryEngineDataStoreWorkspaceConfigSuperAdminServiceAccount(original["superAdminServiceAccount"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDiscoveryEngineDataStoreWorkspaceConfigType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDiscoveryEngineDataStoreWorkspaceConfigSuperAdminEmailAddress(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDiscoveryEngineDataStoreWorkspaceConfigSuperAdminServiceAccount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1872,6 +2290,287 @@ func expandDiscoveryEngineDataStoreDocumentProcessingConfigParsingConfigOverride
 	return v, nil
 }
 
+func expandDiscoveryEngineDataStoreFederatedSearchConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedNotebooklmConfig, err := expandDiscoveryEngineDataStoreFederatedSearchConfigNotebooklmConfig(original["notebooklm_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedNotebooklmConfig); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["notebooklmConfig"] = transformedNotebooklmConfig
+	}
+
+	return transformed, nil
+}
+
+func expandDiscoveryEngineDataStoreFederatedSearchConfigNotebooklmConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedSearchConfig, err := expandDiscoveryEngineDataStoreFederatedSearchConfigNotebooklmConfigSearchConfig(original["search_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSearchConfig); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["searchConfig"] = transformedSearchConfig
+	}
+
+	transformedNotebooks, err := expandDiscoveryEngineDataStoreFederatedSearchConfigNotebooklmConfigNotebooks(original["notebooks"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedNotebooks); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["notebooks"] = transformedNotebooks
+	}
+
+	return transformed, nil
+}
+
+func expandDiscoveryEngineDataStoreFederatedSearchConfigNotebooklmConfigSearchConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDiscoveryEngineDataStoreFederatedSearchConfigNotebooklmConfigNotebooks(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDiscoveryEngineDataStoreDataProtectionPolicy(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedSensitiveDataProtectionPolicy, err := expandDiscoveryEngineDataStoreDataProtectionPolicySensitiveDataProtectionPolicy(original["sensitive_data_protection_policy"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSensitiveDataProtectionPolicy); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["sensitiveDataProtectionPolicy"] = transformedSensitiveDataProtectionPolicy
+	}
+
+	return transformed, nil
+}
+
+func expandDiscoveryEngineDataStoreDataProtectionPolicySensitiveDataProtectionPolicy(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedPolicy, err := expandDiscoveryEngineDataStoreDataProtectionPolicySensitiveDataProtectionPolicyPolicy(original["policy"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPolicy); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["policy"] = transformedPolicy
+	}
+
+	return transformed, nil
+}
+
+func expandDiscoveryEngineDataStoreDataProtectionPolicySensitiveDataProtectionPolicyPolicy(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDiscoveryEngineDataStoreIdentityMappingStore(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDiscoveryEngineDataStoreIsInfobotFaqDataStore(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDiscoveryEngineDataStoreNaturalLanguageQueryUnderstandingConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedMode, err := expandDiscoveryEngineDataStoreNaturalLanguageQueryUnderstandingConfigMode(original["mode"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMode); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["mode"] = transformedMode
+	}
+
+	return transformed, nil
+}
+
+func expandDiscoveryEngineDataStoreNaturalLanguageQueryUnderstandingConfigMode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDiscoveryEngineDataStoreServingConfigDataStore(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedDisabledForServing, err := expandDiscoveryEngineDataStoreServingConfigDataStoreDisabledForServing(original["disabled_for_serving"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["disabledForServing"] = transformedDisabledForServing
+	}
+
+	return transformed, nil
+}
+
+func expandDiscoveryEngineDataStoreServingConfigDataStoreDisabledForServing(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDiscoveryEngineDataStoreStartingSchema(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedName, err := expandDiscoveryEngineDataStoreStartingSchemaName(original["name"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["name"] = transformedName
+	}
+
+	transformedJsonSchema, err := expandDiscoveryEngineDataStoreStartingSchemaJsonSchema(original["json_schema"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedJsonSchema); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["jsonSchema"] = transformedJsonSchema
+	}
+
+	transformedStructSchema, err := expandDiscoveryEngineDataStoreStartingSchemaStructSchema(original["struct_schema"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedStructSchema); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["structSchema"] = transformedStructSchema
+	}
+
+	return transformed, nil
+}
+
+func expandDiscoveryEngineDataStoreStartingSchemaName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDiscoveryEngineDataStoreStartingSchemaJsonSchema(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDiscoveryEngineDataStoreStartingSchemaStructSchema(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	b := []byte(v.(string))
+	if len(b) == 0 {
+		return nil, nil
+	}
+	var j interface{}
+	if err := json.Unmarshal(b, &j); err != nil {
+		return nil, err
+	}
+	return j, nil
+}
+
+func expandDiscoveryEngineDataStoreWorkspaceConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedType, err := expandDiscoveryEngineDataStoreWorkspaceConfigType(original["type"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["type"] = transformedType
+	}
+
+	transformedSuperAdminEmailAddress, err := expandDiscoveryEngineDataStoreWorkspaceConfigSuperAdminEmailAddress(original["super_admin_email_address"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSuperAdminEmailAddress); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["superAdminEmailAddress"] = transformedSuperAdminEmailAddress
+	}
+
+	transformedSuperAdminServiceAccount, err := expandDiscoveryEngineDataStoreWorkspaceConfigSuperAdminServiceAccount(original["super_admin_service_account"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSuperAdminServiceAccount); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["superAdminServiceAccount"] = transformedSuperAdminServiceAccount
+	}
+
+	return transformed, nil
+}
+
+func expandDiscoveryEngineDataStoreWorkspaceConfigType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDiscoveryEngineDataStoreWorkspaceConfigSuperAdminEmailAddress(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDiscoveryEngineDataStoreWorkspaceConfigSuperAdminServiceAccount(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func ResourceDiscoveryEngineDataStoreFlatten(d *schema.ResourceData, meta interface{}, res map[string]interface{}, config *transport_tpg.Config, project string, userAgent string, billingProject string, url string, headers http.Header) error {
 	var err error
 
@@ -1902,7 +2601,28 @@ func ResourceDiscoveryEngineDataStoreFlatten(d *schema.ResourceData, meta interf
 	if err = d.Set("document_processing_config", flattenDiscoveryEngineDataStoreDocumentProcessingConfig(res["documentProcessingConfig"], d, config)); err != nil {
 		return fmt.Errorf("Error reading DataStore: %s", err)
 	}
+	if err = d.Set("federated_search_config", flattenDiscoveryEngineDataStoreFederatedSearchConfig(res["federatedSearchConfig"], d, config)); err != nil {
+		return fmt.Errorf("Error reading DataStore: %s", err)
+	}
+	if err = d.Set("data_protection_policy", flattenDiscoveryEngineDataStoreDataProtectionPolicy(res["dataProtectionPolicy"], d, config)); err != nil {
+		return fmt.Errorf("Error reading DataStore: %s", err)
+	}
 	if err = d.Set("create_time", flattenDiscoveryEngineDataStoreCreateTime(res["createTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading DataStore: %s", err)
+	}
+	if err = d.Set("identity_mapping_store", flattenDiscoveryEngineDataStoreIdentityMappingStore(res["identityMappingStore"], d, config)); err != nil {
+		return fmt.Errorf("Error reading DataStore: %s", err)
+	}
+	if err = d.Set("is_infobot_faq_data_store", flattenDiscoveryEngineDataStoreIsInfobotFaqDataStore(res["isInfobotFaqDataStore"], d, config)); err != nil {
+		return fmt.Errorf("Error reading DataStore: %s", err)
+	}
+	if err = d.Set("natural_language_query_understanding_config", flattenDiscoveryEngineDataStoreNaturalLanguageQueryUnderstandingConfig(res["naturalLanguageQueryUnderstandingConfig"], d, config)); err != nil {
+		return fmt.Errorf("Error reading DataStore: %s", err)
+	}
+	if err = d.Set("serving_config_data_store", flattenDiscoveryEngineDataStoreServingConfigDataStore(res["servingConfigDataStore"], d, config)); err != nil {
+		return fmt.Errorf("Error reading DataStore: %s", err)
+	}
+	if err = d.Set("workspace_config", flattenDiscoveryEngineDataStoreWorkspaceConfig(res["workspaceConfig"], d, config)); err != nil {
 		return fmt.Errorf("Error reading DataStore: %s", err)
 	}
 

@@ -1160,6 +1160,16 @@ In addition to the arguments listed above, the following computed attributes are
   be ignored.
   Structure is [documented below](#nested_creation_record).
 
+* `mutation_record` -
+  A record of the most recent change to the alerting policy.
+  Structure is [documented below](#nested_mutation_record).
+
+* `validity` -
+  Description of how the alerting policy is invalid. This field is
+  only set when the alerting policy is invalid. An invalid alerting
+  policy will not generate incidents.
+  Structure is [documented below](#nested_validity).
+
 
 <a name="nested_creation_record"></a>The `creation_record` block contains:
 
@@ -1170,6 +1180,30 @@ In addition to the arguments listed above, the following computed attributes are
 * `mutated_by` -
   (Output)
   The email address of the user making the change.
+
+<a name="nested_mutation_record"></a>The `mutation_record` block contains:
+
+* `mutate_time` -
+  (Output)
+  When the change occurred.
+
+* `mutated_by` -
+  (Output)
+  The email address of the user making the change.
+
+<a name="nested_validity"></a>The `validity` block contains:
+
+* `code` -
+  (Output)
+  The status code, which should be an enum value of google.rpc.Code.
+
+* `message` -
+  (Output)
+  A developer-facing error message.
+
+* `details` -
+  (Output)
+  A JSON-encoded list of messages that carry the error details.
 
 ## Timeouts
 

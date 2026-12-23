@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -129,6 +130,176 @@ resource "google_dns_response_policy_rule" "example-response-policy-rule" {
     }
   }
 
+}
+`, context)
+}
+
+func TestAccDNSResponsePolicyRule_dnsResponsePolicyRuleBehaviorUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"network_1_name":            "tf-test-network-1-" + randomSuffix,
+		"response_policy_name":      "tf-test-response-policy-" + randomSuffix,
+		"response_policy_rule_name": "tf-test-response-policy-rule-" + randomSuffix,
+		"random_suffix":             randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"network_1_name":            "tf-test-network-1-" + randomSuffix,
+		"response_policy_name":      "tf-test-response-policy-" + randomSuffix,
+		"response_policy_rule_name": "tf-test-response-policy-rule-" + randomSuffix,
+		"random_suffix":             randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"network_1_name":            "tf-test-network-1-" + randomSuffix,
+		"response_policy_name":      "tf-test-response-policy-" + randomSuffix,
+		"response_policy_rule_name": "tf-test-response-policy-rule-" + randomSuffix,
+		"random_suffix":             randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDNSResponsePolicyRuleDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDNSResponsePolicyRule_dnsResponsePolicyRuleBehaviorBypassExample(context),
+			},
+			{
+				ResourceName:            "google_dns_response_policy_rule.example-response-policy-rule-behavior",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"response_policy"},
+			},
+			{
+				ResourceName:       "google_dns_response_policy_rule.example-response-policy-rule-behavior",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDNSResponsePolicyRule_dnsResponsePolicyRuleBehaviorUnspecifiedExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dns_response_policy_rule.example-response-policy-rule-behavior", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dns_response_policy_rule.example-response-policy-rule-behavior",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"response_policy"},
+			},
+			{
+				ResourceName:       "google_dns_response_policy_rule.example-response-policy-rule-behavior",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDNSResponsePolicyRule_dnsResponsePolicyRuleBehaviorBypassAgainExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dns_response_policy_rule.example-response-policy-rule-behavior", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dns_response_policy_rule.example-response-policy-rule-behavior",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"response_policy"},
+			},
+			{
+				ResourceName:       "google_dns_response_policy_rule.example-response-policy-rule-behavior",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDNSResponsePolicyRule_dnsResponsePolicyRuleBehaviorBypassExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "network-1" {
+  name                    = "%{network_1_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_dns_response_policy" "response-policy" {
+  response_policy_name = "%{response_policy_name}"
+
+  networks {
+    network_url = google_compute_network.network-1.self_link
+  }
+}
+
+resource "google_dns_response_policy_rule" "example-response-policy-rule-behavior" {
+  behavior        = "bypassResponsePolicy"
+  dns_name        = "dns.example.com."
+  rule_name       = "%{response_policy_rule_name}"
+  response_policy = google_dns_response_policy.response-policy.response_policy_name
+}
+`, context)
+}
+
+func testAccDNSResponsePolicyRule_dnsResponsePolicyRuleBehaviorUnspecifiedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "network-1" {
+  name                    = "%{network_1_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_dns_response_policy" "response-policy" {
+  response_policy_name = "%{response_policy_name}"
+
+  networks {
+    network_url = google_compute_network.network-1.self_link
+  }
+}
+
+resource "google_dns_response_policy_rule" "example-response-policy-rule-behavior" {
+  response_policy = google_dns_response_policy.response-policy.response_policy_name
+  rule_name       = "%{response_policy_rule_name}"
+  dns_name        = "dns.example.com."
+
+  local_data {
+    local_datas {
+      name    = "dns.example.com."
+      type    = "A"
+      ttl     = 300
+      rrdatas = ["192.0.2.91"]
+    }
+  }
+}
+`, context)
+}
+
+func testAccDNSResponsePolicyRule_dnsResponsePolicyRuleBehaviorBypassAgainExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "network-1" {
+  name                    = "%{network_1_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_dns_response_policy" "response-policy" {
+  response_policy_name = "%{response_policy_name}"
+
+  networks {
+    network_url = google_compute_network.network-1.self_link
+  }
+}
+
+resource "google_dns_response_policy_rule" "example-response-policy-rule-behavior" {
+  behavior        = "bypassResponsePolicy"
+  dns_name        = "dns.example.com."
+  rule_name       = "%{response_policy_rule_name}"
+  response_policy = google_dns_response_policy.response-policy.response_policy_name
 }
 `, context)
 }
