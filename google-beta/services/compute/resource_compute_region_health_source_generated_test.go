@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -64,6 +65,8 @@ func TestAccComputeRegionHealthSource_computeRegionHealthSourceBasicExample(t *t
 		"name":          "tf-test-test-health-source" + randomSuffix,
 		"random_suffix": randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/healthSources", compute.ComputeRegionHealthSourceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -122,6 +125,154 @@ resource "google_compute_region_health_source" "example_test_health_source" {
 `, context)
 }
 
+func TestAccComputeRegionHealthSource_regionHealthSourceUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bs_name":            "tf-test-bs-" + randomSuffix,
+		"hap_name":           "tf-test-hap-" + randomSuffix,
+		"hc_name":            "tf-test-hc-" + randomSuffix,
+		"health_source_name": "tf-test-health-source-" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"bs2_name":           "tf-test-bs2-" + randomSuffix,
+		"bs_name":            "tf-test-bs-" + randomSuffix,
+		"hap2_name":          "tf-test-hap2-" + randomSuffix,
+		"hap_name":           "tf-test-hap-" + randomSuffix,
+		"hc_name":            "tf-test-hc-" + randomSuffix,
+		"health_source_name": "tf-test-health-source-" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/healthSources", compute.ComputeRegionHealthSourceApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionHealthSourceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionHealthSource_regionHealthSourceUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_compute_region_health_source.example_test_health_source",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"health_aggregation_policy", "region"},
+			},
+			{
+				ResourceName:       "google_compute_region_health_source.example_test_health_source",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeRegionHealthSource_regionHealthSourceUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_health_source.example_test_health_source", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_health_source.example_test_health_source",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"health_aggregation_policy", "region"},
+			},
+			{
+				ResourceName:       "google_compute_region_health_source.example_test_health_source",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeRegionHealthSource_regionHealthSourceUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_health_aggregation_policy" "hap" {
+  name        = "%{hap_name}"
+  description = "health aggregation policy for health source"
+  region      = "us-central1"
+}
+
+resource "google_compute_health_check" "default" {
+  name = "%{hc_name}"
+  http_health_check {
+    port = 80
+  }
+}
+
+resource "google_compute_region_backend_service" "default" {
+  name                  = "%{bs_name}"
+  region                = "us-central1"
+  health_checks         = [google_compute_health_check.default.id]
+  load_balancing_scheme = "INTERNAL"
+}
+
+resource "google_compute_region_health_source" "example_test_health_source" {
+  name                      = "%{health_source_name}"
+  description               = "Example health source basic"
+  region                    = "us-central1"
+  source_type               = "BACKEND_SERVICE"
+  sources                   = [google_compute_region_backend_service.default.id]
+  health_aggregation_policy = google_compute_region_health_aggregation_policy.hap.id
+}
+`, context)
+}
+
+func testAccComputeRegionHealthSource_regionHealthSourceUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_health_aggregation_policy" "hap" {
+  name        = "%{hap_name}"
+  description = "health aggregation policy for health source"
+  region      = "us-central1"
+}
+
+resource "google_compute_health_check" "default" {
+  name = "%{hc_name}"
+  http_health_check {
+    port = 80
+  }
+}
+
+resource "google_compute_region_backend_service" "default" {
+  name                  = "%{bs_name}"
+  region                = "us-central1"
+  health_checks         = [google_compute_health_check.default.id]
+  load_balancing_scheme = "INTERNAL"
+}
+
+resource "google_compute_region_health_aggregation_policy" "hap2" {
+  name        = "%{hap2_name}"
+  description = "health aggregation policy for health source 2"
+  region      = "us-central1"
+}
+
+resource "google_compute_region_backend_service" "default2" {
+  name                  = "%{bs2_name}"
+  region                = "us-central1"
+  health_checks         = [google_compute_health_check.default.id]
+  load_balancing_scheme = "INTERNAL"
+}
+
+resource "google_compute_region_health_source" "example_test_health_source" {
+  name                      = "%{health_source_name}"
+  description               = "Updated description"
+  region                    = "us-central1"
+  source_type               = "BACKEND_SERVICE"
+  sources                   = [google_compute_region_backend_service.default2.id]
+  health_aggregation_policy = google_compute_region_health_aggregation_policy.hap2.id
+}
+`, context)
+}
+
 func testAccCheckComputeRegionHealthSourceDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -133,7 +284,7 @@ func testAccCheckComputeRegionHealthSourceDestroyProducer(t *testing.T) func(s *
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/healthSources/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/healthSources/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -145,11 +296,12 @@ func testAccCheckComputeRegionHealthSourceDestroyProducer(t *testing.T) func(s *
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeRegionHealthSourceApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeRegionHealthSource still exists at %s", url)

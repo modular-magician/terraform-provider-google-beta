@@ -27,14 +27,17 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/certificatemanager"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/networkconnectivity"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/networksecurity"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/networkservices"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/privateca"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -198,8 +201,8 @@ resource "google_certificate_manager_certificate" "default" {
   name        = "%{certificate_name}"
   location    = "us-central1"
   self_managed {
-    pem_certificate = file("test-fixtures/cert.pem")
-    pem_private_key = file("test-fixtures/private-key.pem")
+    pem_certificate = file("../../test-fixtures/cert.pem")
+    pem_private_key = file("../../test-fixtures/private-key.pem")
   }
 }
 
@@ -308,8 +311,8 @@ resource "google_certificate_manager_certificate" "default" {
   name        = "%{certificate_name}"
   location    = "us-south1"
   self_managed {
-    pem_certificate = file("test-fixtures/cert.pem")
-    pem_private_key = file("test-fixtures/private-key.pem")
+    pem_certificate = file("../../test-fixtures/cert.pem")
+    pem_private_key = file("../../test-fixtures/private-key.pem")
   }
 }
 
@@ -380,6 +383,1156 @@ resource "google_network_services_gateway" "gateway2" {
   subnetwork                           = google_compute_subnetwork.default.id
   delete_swg_autogen_router_on_destroy = true
   depends_on                           = [google_compute_subnetwork.proxyonlysubnet]
+}
+`, context)
+}
+
+func TestAccNetworkServicesGateway_networkServicesGatewayUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"gateway_name":  "tf-test-gateway-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"gateway_name":  "tf-test-gateway-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkServicesGatewayDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkServicesGateway_networkServicesGatewayUpdateStartExample(context),
+			},
+			{
+				ResourceName:            "google_network_services_gateway.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_gateway.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkServicesGateway_networkServicesGatewayUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_services_gateway.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_services_gateway.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_gateway.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkServicesGateway_networkServicesGatewayUpdateStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_services_gateway" "foobar" {
+  name        = "%{gateway_name}"
+  scope       = "default-scope-update"
+  type        = "OPEN_MESH"
+  ports       = [443]
+  description = "my description"
+}
+`, context)
+}
+
+func testAccNetworkServicesGateway_networkServicesGatewayUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_services_gateway" "foobar" {
+  name        = "%{gateway_name}"
+  scope       = "default-scope-update"
+  type        = "OPEN_MESH"
+  ports       = [1000]
+  description = "update description"
+  labels = {
+    foo = "bar"
+  }
+}
+`, context)
+}
+
+func TestAccNetworkServicesGateway_networkServicesGatewaySwpWithoutAddressesExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"certificate_name":           "tf-test-my-certificate-" + randomSuffix,
+		"gateway_name":               "tf-test-my-gateway-" + randomSuffix,
+		"network_name":               "tf-test-my-network-" + randomSuffix,
+		"policy_name":                "tf-test-my-policy-name-" + randomSuffix,
+		"policy_rule_name":           "tf-test-my-policyrule-name-" + randomSuffix,
+		"proxy_only_subnetwork_name": "tf-test-my-proxy-only-subnetwork-" + randomSuffix,
+		"scope":                      "tf-test-my-default-scope-" + randomSuffix,
+		"subnetwork_name":            "tf-test-my-subnetwork-name-" + randomSuffix,
+		"random_suffix":              randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkServicesGatewayDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkServicesGateway_networkServicesGatewaySwpWithoutAddressesExample(context),
+			},
+			{
+				ResourceName:            "google_network_services_gateway.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_swg_autogen_router_on_destroy", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_gateway.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkServicesGateway_networkServicesGatewaySwpWithoutAddressesExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_certificate_manager_certificate" "default" {
+  name     = "%{certificate_name}"
+  location = "us-central1"
+  self_managed {
+    pem_certificate = file("../../test-fixtures/cert.pem")
+    pem_private_key = file("../../test-fixtures/private-key.pem")
+  }
+}
+
+resource "google_compute_network" "default" {
+  name                    = "%{network_name}"
+  routing_mode            = "REGIONAL"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "default" {
+  name          = "%{subnetwork_name}"
+  purpose       = "PRIVATE"
+  ip_cidr_range = "10.128.0.0/20"
+  region        = "us-central1"
+  network       = google_compute_network.default.id
+  role          = "ACTIVE"
+}
+
+resource "google_compute_subnetwork" "proxyonlysubnet" {
+  name          = "%{proxy_only_subnetwork_name}"
+  purpose       = "REGIONAL_MANAGED_PROXY"
+  ip_cidr_range = "192.168.0.0/23"
+  region        = "us-central1"
+  network       = google_compute_network.default.id
+  role          = "ACTIVE"
+}
+
+resource "google_network_security_gateway_security_policy" "default" {
+  name     = "%{policy_name}"
+  location = "us-central1"
+}
+
+resource "google_network_security_gateway_security_policy_rule" "default" {
+  name                    = "%{policy_rule_name}"
+  location                = "us-central1"
+  gateway_security_policy = google_network_security_gateway_security_policy.default.name
+  enabled                 = true
+  priority                = 1
+  session_matcher         = "host() == 'example.com'"
+  basic_profile           = "ALLOW"
+}
+
+resource "google_network_services_gateway" "default" {
+  name                                 = "%{gateway_name}"
+  location                             = "us-central1"
+  type                                 = "SECURE_WEB_GATEWAY"
+  ports                                = [443]
+  scope                                = "%{scope}"
+  certificate_urls                     = [google_certificate_manager_certificate.default.id]
+  gateway_security_policy              = google_network_security_gateway_security_policy.default.id
+  network                              = google_compute_network.default.id
+  subnetwork                           = google_compute_subnetwork.default.id
+  delete_swg_autogen_router_on_destroy = true
+  depends_on                           = [google_compute_subnetwork.proxyonlysubnet]
+}
+`, context)
+}
+
+func TestAccNetworkServicesGateway_networkServicesGatewaySwpMultiplePortsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"certificate_name":           "tf-test-my-certificate-" + randomSuffix,
+		"gateway_name":               "tf-test-my-gateway-" + randomSuffix,
+		"network_name":               "tf-test-my-network-" + randomSuffix,
+		"policy_name":                "tf-test-my-policy-name-" + randomSuffix,
+		"policy_rule_name":           "tf-test-my-policyrule-name-" + randomSuffix,
+		"proxy_only_subnetwork_name": "tf-test-my-proxy-only-subnetwork-" + randomSuffix,
+		"scope":                      "tf-test-my-default-scope-" + randomSuffix,
+		"subnetwork_name":            "tf-test-my-subnetwork-name-" + randomSuffix,
+		"random_suffix":              randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkServicesGatewayDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkServicesGateway_networkServicesGatewaySwpMultiplePortsExample(context),
+			},
+			{
+				ResourceName:            "google_network_services_gateway.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_swg_autogen_router_on_destroy", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_gateway.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkServicesGateway_networkServicesGatewaySwpMultiplePortsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_certificate_manager_certificate" "default" {
+  name     = "%{certificate_name}"
+  location = "us-central1"
+  self_managed {
+    pem_certificate = file("../../test-fixtures/cert.pem")
+    pem_private_key = file("../../test-fixtures/private-key.pem")
+  }
+}
+
+resource "google_compute_network" "default" {
+  name                    = "%{network_name}"
+  routing_mode            = "REGIONAL"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "default" {
+  name          = "%{subnetwork_name}"
+  purpose       = "PRIVATE"
+  ip_cidr_range = "10.128.0.0/20"
+  region        = "us-central1"
+  network       = google_compute_network.default.id
+  role          = "ACTIVE"
+}
+
+resource "google_compute_subnetwork" "proxyonlysubnet" {
+  name          = "%{proxy_only_subnetwork_name}"
+  purpose       = "REGIONAL_MANAGED_PROXY"
+  ip_cidr_range = "192.168.0.0/23"
+  region        = "us-central1"
+  network       = google_compute_network.default.id
+  role          = "ACTIVE"
+}
+
+resource "google_network_security_gateway_security_policy" "default" {
+  name     = "%{policy_name}"
+  location = "us-central1"
+}
+
+resource "google_network_security_gateway_security_policy_rule" "default" {
+  name                    = "%{policy_rule_name}"
+  location                = "us-central1"
+  gateway_security_policy = google_network_security_gateway_security_policy.default.name
+  enabled                 = true
+  priority                = 1
+  session_matcher         = "host() == 'example.com'"
+  basic_profile           = "ALLOW"
+}
+
+resource "google_network_services_gateway" "default" {
+  name                                 = "%{gateway_name}"
+  location                             = "us-central1"
+  addresses                            = ["10.128.0.99"]
+  type                                 = "SECURE_WEB_GATEWAY"
+  ports                                = [443, 500, 502]
+  scope                                = "%{scope}"
+  certificate_urls                     = [google_certificate_manager_certificate.default.id]
+  gateway_security_policy              = google_network_security_gateway_security_policy.default.id
+  network                              = google_compute_network.default.id
+  subnetwork                           = google_compute_subnetwork.default.id
+  delete_swg_autogen_router_on_destroy = true
+  depends_on                           = [google_compute_subnetwork.proxyonlysubnet]
+}
+`, context)
+}
+
+func TestAccNetworkServicesGateway_networkServicesGatewayMinimalSwpExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"network_name":                 "tf-test-gateway-swp-net-" + randomSuffix,
+		"swp_2_subnet_name":            "tf-test-gateway-swp-subnet-" + acctest.RandString(t, 10),
+		"swp_3_proxy_only_subnet_name": "tf-test-gateway-swp-proxyonly-" + acctest.RandString(t, 10),
+		"swp_4_policy_name":            "tf-test-gateway-swp-policy-" + acctest.RandString(t, 10),
+		"swp_5_rule_name":              "tf-test-gateway-swp-rule-" + acctest.RandString(t, 10),
+		"swp_6_gateway_name":           "tf-test-gateway-swp-" + acctest.RandString(t, 10),
+		"random_suffix":                randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkServicesGatewayDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkServicesGateway_networkServicesGatewayMinimalSwpExample(context),
+			},
+			{
+				ResourceName:            "google_network_services_gateway.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_swg_autogen_router_on_destroy", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_gateway.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkServicesGateway_networkServicesGatewayMinimalSwpExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "default" {
+  name                    = "%{network_name}"
+  routing_mode            = "REGIONAL"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "proxyonlysubnet" {
+  name          = "%{swp_2_subnet_name}"
+  purpose       = "REGIONAL_MANAGED_PROXY"
+  ip_cidr_range = "192.168.0.0/23"
+  region        = "us-central1"
+  network       = google_compute_network.default.id
+  role          = "ACTIVE"
+}
+
+resource "google_compute_subnetwork" "default" {
+  name          = "%{swp_3_proxy_only_subnet_name}"
+  purpose       = "PRIVATE"
+  ip_cidr_range = "10.128.0.0/20"
+  region        = "us-central1"
+  network       = google_compute_network.default.id
+  role          = "ACTIVE"
+}
+
+resource "google_network_security_gateway_security_policy" "default" {
+  name     = "%{swp_4_policy_name}"
+  location = "us-central1"
+}
+
+resource "google_network_security_gateway_security_policy_rule" "default" {
+  name                    = "%{swp_5_rule_name}"
+  location                = "us-central1"
+  gateway_security_policy = google_network_security_gateway_security_policy.default.name
+  enabled                 = true
+  priority                = 1
+  session_matcher         = "host() == 'example.com'"
+  basic_profile           = "ALLOW"
+}
+
+resource "google_network_services_gateway" "foobar" {
+  name                                 = "%{swp_6_gateway_name}"
+  location                             = "us-central1"
+  addresses                            = ["10.128.0.99"]
+  type                                 = "SECURE_WEB_GATEWAY"
+  routing_mode                         = "EXPLICIT_ROUTING_MODE"
+  ports                                = [443]
+  description                          = "my description"
+  gateway_security_policy              = google_network_security_gateway_security_policy.default.id
+  network                              = google_compute_network.default.id
+  subnetwork                           = google_compute_subnetwork.default.id
+  delete_swg_autogen_router_on_destroy = true
+  depends_on                           = [google_compute_subnetwork.proxyonlysubnet]
+}
+`, context)
+}
+
+func TestAccNetworkServicesGateway_networkServicesGatewaySwpAsNextHopExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"ca_pool_name":               "tf-test-gateway-ca-pool-" + randomSuffix,
+		"certificate_authority_name": "tf-test-gateway-certificate-authority-" + randomSuffix,
+		"certificate_name":           "tf-test-gateway-certificate-" + randomSuffix,
+		"gateway_name":               "tf-test-gateway-swp-" + randomSuffix,
+		"network_name":               "tf-test-gateway-network-" + randomSuffix,
+		"policy_based_route_name":    "tf-test-gateway-policy-based-route-" + randomSuffix,
+		"policy_name":                "tf-test-gateway-sec-policy-" + randomSuffix,
+		"policy_rule_name":           "tf-test-gateway-sec-policy-rule-" + randomSuffix,
+		"proxy_subnet_name":          "tf-test-gateway-proxysubnet-" + randomSuffix,
+		"route_name":                 "tf-test-gateway-route-" + randomSuffix,
+		"subnet_name":                "tf-test-gateway-subnet-" + randomSuffix,
+		"swp_route_name":             "tf-test-gateway-policy-based-swp-route-" + randomSuffix,
+		"tls_inspection_policy_name": "tf-test-gateway-tls-insp-policy-" + randomSuffix,
+		"random_suffix":              randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkServicesGatewayDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkServicesGateway_networkServicesGatewaySwpAsNextHopExample(context),
+			},
+			{
+				ResourceName:            "google_network_services_gateway.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_swg_autogen_router_on_destroy", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_gateway.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkServicesGateway_networkServicesGatewaySwpAsNextHopExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "default" {
+  name                    = "%{network_name}"
+  routing_mode            = "REGIONAL"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "proxyonlysubnet" {
+  name          = "%{proxy_subnet_name}"
+  purpose       = "REGIONAL_MANAGED_PROXY"
+  ip_cidr_range = "192.168.0.0/23"
+  region        = "us-east1"
+  network       = google_compute_network.default.id
+  role          = "ACTIVE"
+}
+
+resource "google_compute_subnetwork" "default" {
+  name          = "%{subnet_name}"
+  purpose       = "PRIVATE"
+  ip_cidr_range = "10.128.0.0/20"
+  region        = "us-east1"
+  network       = google_compute_network.default.id
+  role          = "ACTIVE"
+}
+
+resource "google_privateca_ca_pool" "default" {
+  name     = "%{ca_pool_name}"
+  location = "us-east1"
+  tier     = "DEVOPS"
+
+  publishing_options {
+    publish_ca_cert = false
+    publish_crl     = false
+  }
+
+  issuance_policy {
+    maximum_lifetime = "1209600s"
+    baseline_values {
+      ca_options {
+        is_ca = false
+      }
+      key_usage {
+        base_key_usage {}
+        extended_key_usage {
+          server_auth = true
+        }
+      }
+    }
+  }
+}
+
+resource "google_privateca_certificate_authority" "default" {
+  pool                                   = google_privateca_ca_pool.default.name
+  certificate_authority_id               = "%{certificate_authority_name}"
+  location                               = "us-east1"
+  lifetime                               = "86400s"
+  type                                   = "SELF_SIGNED"
+  deletion_protection                    = false
+  skip_grace_period                      = true
+  ignore_active_certificates_on_deletion = true
+
+  config {
+    subject_config {
+      subject {
+        organization = "Test LLC"
+        common_name  = "private-certificate-authority"
+      }
+    }
+    x509_config {
+      ca_options {
+        is_ca = true
+      }
+      key_usage {
+        base_key_usage {
+          cert_sign = true
+          crl_sign  = true
+        }
+        extended_key_usage {
+          server_auth = false
+        }
+      }
+    }
+  }
+
+  key_spec {
+    algorithm = "RSA_PKCS1_4096_SHA256"
+  }
+}
+
+resource "google_certificate_manager_certificate" "default" {
+  name     = "%{certificate_name}"
+  location = "us-east1"
+
+  self_managed {
+    pem_certificate = file("../../test-fixtures/cert.pem")
+    pem_private_key = file("../../test-fixtures/private-key.pem")
+  }
+}
+
+resource "google_network_security_tls_inspection_policy" "default" {
+  name     = "%{tls_inspection_policy_name}"
+  location = "us-east1"
+  ca_pool  = google_privateca_ca_pool.default.id
+
+  depends_on = [
+    google_privateca_ca_pool.default,
+    google_privateca_certificate_authority.default
+  ]
+}
+
+resource "google_network_security_gateway_security_policy" "default" {
+  name                  = "%{policy_name}"
+  location              = "us-east1"
+  description           = "my description"
+  tls_inspection_policy = google_network_security_tls_inspection_policy.default.id
+
+  depends_on = [
+    google_network_security_tls_inspection_policy.default
+  ]
+}
+
+resource "google_network_security_gateway_security_policy_rule" "default" {
+  name                    = "%{policy_rule_name}"
+  location                = "us-east1"
+  gateway_security_policy = google_network_security_gateway_security_policy.default.name
+  enabled                 = true
+  description             = "my description"
+  priority                = 0
+  session_matcher         = "host() == 'example.com'"
+  application_matcher     = "request.method == 'POST'"
+  tls_inspection_enabled  = true
+  basic_profile           = "ALLOW"
+}
+
+resource "google_network_services_gateway" "default" {
+  name                                 = "%{gateway_name}"
+  location                             = "us-east1"
+  addresses                            = ["10.128.0.99"]
+  type                                 = "SECURE_WEB_GATEWAY"
+  routing_mode                         = "NEXT_HOP_ROUTING_MODE"
+  ports                                = [443]
+  description                          = "my description"
+  scope                                = "%s"
+  certificate_urls                     = [google_certificate_manager_certificate.default.id]
+  gateway_security_policy              = google_network_security_gateway_security_policy.default.id
+  network                              = google_compute_network.default.id
+  subnetwork                           = google_compute_subnetwork.default.id
+  delete_swg_autogen_router_on_destroy = true
+  depends_on                           = [google_compute_subnetwork.proxyonlysubnet]
+}
+
+resource "google_compute_route" "default" {
+  name        = "%{route_name}"
+  dest_range  = "15.0.0.0/24"
+  network     = google_compute_network.default.name
+  next_hop_ip = google_network_services_gateway.default.addresses[0]
+  priority    = 100
+}
+
+resource "google_network_connectivity_policy_based_route" "swproute" {
+  name            = "%{swp_route_name}"
+  description     = "My routing policy"
+  network         = google_compute_network.default.id
+  next_hop_ilb_ip = google_network_services_gateway.default.addresses[0]
+  priority        = 2
+
+  filter {
+    protocol_version = "IPV4"
+    src_range        = "10.0.0.0/24"
+    dest_range       = "15.0.0.0/24"
+  }
+}
+
+resource "google_network_connectivity_policy_based_route" "default" {
+  name                  = "%{policy_based_route_name}"
+  description           = "My routing policy"
+  network               = google_compute_network.default.id
+  next_hop_other_routes = "DEFAULT_ROUTING"
+  priority              = 1
+
+  filter {
+    protocol_version = "IPV4"
+    src_range        = "10.0.0.0/24"
+    dest_range       = "15.0.0.0/24"
+  }
+}
+`, context)
+}
+
+func TestAccNetworkServicesGateway_networkServicesGatewaySwpListenAllPortsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"ca_pool_name":               "tf-test-gateway-ca-pool-" + randomSuffix,
+		"certificate_authority_name": "tf-test-gateway-certificate-authority-" + randomSuffix,
+		"certificate_name":           "tf-test-gateway-certificate-" + randomSuffix,
+		"gateway_name":               "tf-test-gateway-swp-" + randomSuffix,
+		"network_name":               "tf-test-gateway-network-" + randomSuffix,
+		"policy_based_route_name":    "tf-test-gateway-policy-based-route-" + randomSuffix,
+		"policy_name":                "tf-test-gateway-sec-policy-" + randomSuffix,
+		"policy_rule_name":           "tf-test-gateway-sec-policy-rule-" + randomSuffix,
+		"proxy_subnet_name":          "tf-test-gateway-proxysubnet-" + randomSuffix,
+		"route_name":                 "tf-test-gateway-route-" + randomSuffix,
+		"scope":                      "tf-test-gateway-swp-scope-" + randomSuffix,
+		"subnet_name":                "tf-test-gateway-subnet-" + randomSuffix,
+		"swp_route_name":             "tf-test-gateway-policy-based-swp-route-" + randomSuffix,
+		"tls_inspection_policy_name": "tf-test-gateway-tls-insp-policy-" + randomSuffix,
+		"random_suffix":              randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"ca_pool_name":               "tf-test-gateway-ca-pool-" + randomSuffix,
+		"certificate_authority_name": "tf-test-gateway-certificate-authority-" + randomSuffix,
+		"certificate_name":           "tf-test-gateway-certificate-" + randomSuffix,
+		"gateway_name":               "tf-test-gateway-swp-" + randomSuffix,
+		"network_name":               "tf-test-gateway-network-" + randomSuffix,
+		"new_certificate_name":       "tf-test-gateway-certificate-new-" + randomSuffix,
+		"new_policy_name":            "tf-test-gateway-sec-policy-new-" + randomSuffix,
+		"new_policy_rule_name":       "tf-test-gateway-sec-policy-rule-new-" + randomSuffix,
+		"policy_based_route_name":    "tf-test-gateway-policy-based-route-" + randomSuffix,
+		"policy_name":                "tf-test-gateway-sec-policy-" + randomSuffix,
+		"policy_rule_name":           "tf-test-gateway-sec-policy-rule-" + randomSuffix,
+		"proxy_subnet_name":          "tf-test-gateway-proxysubnet-" + randomSuffix,
+		"route_name":                 "tf-test-gateway-route-" + randomSuffix,
+		"scope":                      "tf-test-gateway-swp-scope-" + randomSuffix,
+		"subnet_name":                "tf-test-gateway-subnet-" + randomSuffix,
+		"swp_route_name":             "tf-test-gateway-policy-based-swp-route-" + randomSuffix,
+		"tls_inspection_policy_name": "tf-test-gateway-tls-insp-policy-" + randomSuffix,
+		"random_suffix":              randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkServicesGatewayDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkServicesGateway_networkServicesGatewaySwpListenAllPortsStartExample(context),
+			},
+			{
+				ResourceName:            "google_network_services_gateway.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_swg_autogen_router_on_destroy", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_gateway.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkServicesGateway_networkServicesGatewaySwpListenAllPortsExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_services_gateway.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_services_gateway.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_swg_autogen_router_on_destroy", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_gateway.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkServicesGateway_networkServicesGatewaySwpListenAllPortsStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "default" {
+  name                    = "%{network_name}"
+  routing_mode            = "REGIONAL"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "proxyonlysubnet" {
+  name          = "%{proxy_subnet_name}"
+  purpose       = "REGIONAL_MANAGED_PROXY"
+  ip_cidr_range = "192.168.0.0/23"
+  region        = "us-east4"
+  network       = google_compute_network.default.id
+  role          = "ACTIVE"
+}
+
+resource "google_compute_subnetwork" "default" {
+  name          = "%{subnet_name}"
+  purpose       = "PRIVATE"
+  ip_cidr_range = "10.128.0.0/20"
+  region        = "us-east4"
+  network       = google_compute_network.default.id
+  role          = "ACTIVE"
+}
+
+resource "google_compute_address" "swp_ip" {
+  name         = "%{gateway_name}"
+  subnetwork   = google_compute_subnetwork.default.id
+  address_type = "INTERNAL"
+  region       = "us-east4"
+}
+
+resource "google_privateca_ca_pool" "default" {
+  name     = "%{ca_pool_name}"
+  location = "us-east4"
+  tier     = "DEVOPS"
+
+  publishing_options {
+    publish_ca_cert = false
+    publish_crl     = false
+  }
+
+  issuance_policy {
+    maximum_lifetime = "1209600s"
+    baseline_values {
+      ca_options {
+        is_ca = false
+      }
+      key_usage {
+        base_key_usage {}
+        extended_key_usage {
+          server_auth = true
+        }
+      }
+    }
+  }
+}
+
+resource "google_privateca_certificate_authority" "default" {
+  pool                                   = google_privateca_ca_pool.default.name
+  certificate_authority_id               = "%{certificate_authority_name}"
+  location                               = "us-east4"
+  lifetime                               = "86400s"
+  type                                   = "SELF_SIGNED"
+  deletion_protection                    = false
+  skip_grace_period                      = true
+  ignore_active_certificates_on_deletion = true
+
+  config {
+    subject_config {
+      subject {
+        organization = "Test LLC"
+        common_name  = "private-certificate-authority"
+      }
+    }
+    x509_config {
+      ca_options {
+        is_ca = true
+      }
+      key_usage {
+        base_key_usage {
+          cert_sign = true
+          crl_sign  = true
+        }
+        extended_key_usage {
+          server_auth = false
+        }
+      }
+    }
+  }
+
+  key_spec {
+    algorithm = "RSA_PKCS1_4096_SHA256"
+  }
+}
+
+resource "google_certificate_manager_certificate" "default" {
+  name     = "%{certificate_name}"
+  location = "us-east4"
+
+  self_managed {
+    pem_certificate = file("../../test-fixtures/cert.pem")
+    pem_private_key = file("../../test-fixtures/private-key.pem")
+  }
+}
+
+resource "google_network_security_tls_inspection_policy" "default" {
+  name     = "%{tls_inspection_policy_name}"
+  location = "us-east4"
+  ca_pool  = google_privateca_ca_pool.default.id
+
+  depends_on = [
+    google_privateca_ca_pool.default,
+    google_privateca_certificate_authority.default
+  ]
+}
+
+resource "google_network_security_gateway_security_policy" "default" {
+  name                  = "%{policy_name}"
+  location              = "us-east4"
+  description           = "my description"
+  tls_inspection_policy = google_network_security_tls_inspection_policy.default.id
+
+  depends_on = [
+    google_network_security_tls_inspection_policy.default
+  ]
+}
+
+resource "google_network_security_gateway_security_policy_rule" "default" {
+  name                    = "%{policy_rule_name}"
+  location                = "us-east4"
+  gateway_security_policy = google_network_security_gateway_security_policy.default.name
+  enabled                 = true
+  description             = "my description"
+  priority                = 0
+  session_matcher         = "host() == 'example.com'"
+  application_matcher     = "request.method == 'POST'"
+  tls_inspection_enabled  = true
+  basic_profile           = "ALLOW"
+}
+
+resource "google_network_services_gateway" "default" {
+  name                                 = "%{gateway_name}"
+  location                             = "us-east4"
+  addresses                            = [google_compute_address.swp_ip.address]
+  type                                 = "SECURE_WEB_GATEWAY"
+  routing_mode                         = "NEXT_HOP_ROUTING_MODE"
+  all_ports                            = true
+  description                          = "my description"
+  scope                                = "%{scope}"
+  certificate_urls                     = [google_certificate_manager_certificate.default.id]
+  gateway_security_policy              = google_network_security_gateway_security_policy.default.id
+  network                              = google_compute_network.default.id
+  subnetwork                           = google_compute_subnetwork.default.id
+  delete_swg_autogen_router_on_destroy = true
+  depends_on                           = [google_compute_subnetwork.proxyonlysubnet]
+}
+
+resource "google_compute_route" "default" {
+  name        = "%{route_name}"
+  dest_range  = "15.0.0.0/24"
+  network     = google_compute_network.default.name
+  next_hop_ip = google_network_services_gateway.default.addresses[0]
+  priority    = 100
+}
+
+resource "google_network_connectivity_policy_based_route" "swproute" {
+  name            = "%{swp_route_name}"
+  description     = "My routing policy"
+  network         = google_compute_network.default.id
+  next_hop_ilb_ip = google_network_services_gateway.default.addresses[0]
+  priority        = 2
+
+  filter {
+    protocol_version = "IPV4"
+    src_range        = "10.0.0.0/24"
+    dest_range       = "15.0.0.0/24"
+  }
+}
+
+resource "google_network_connectivity_policy_based_route" "default" {
+  name                  = "%{policy_based_route_name}"
+  description           = "My routing policy"
+  network               = google_compute_network.default.id
+  next_hop_other_routes = "DEFAULT_ROUTING"
+  priority              = 1
+
+  filter {
+    protocol_version = "IPV4"
+    src_range        = "10.0.0.0/24"
+    dest_range       = "15.0.0.0/24"
+  }
+}
+`, context)
+}
+
+func testAccNetworkServicesGateway_networkServicesGatewaySwpListenAllPortsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "default" {
+  name                    = "%{network_name}"
+  routing_mode            = "REGIONAL"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "proxyonlysubnet" {
+  name          = "%{proxy_subnet_name}"
+  purpose       = "REGIONAL_MANAGED_PROXY"
+  ip_cidr_range = "192.168.0.0/23"
+  region        = "us-east4"
+  network       = google_compute_network.default.id
+  role          = "ACTIVE"
+}
+
+resource "google_compute_subnetwork" "default" {
+  name          = "%{subnet_name}"
+  purpose       = "PRIVATE"
+  ip_cidr_range = "10.128.0.0/20"
+  region        = "us-east4"
+  network       = google_compute_network.default.id
+  role          = "ACTIVE"
+}
+
+resource "google_compute_address" "swp_ip" {
+  name         = "%{gateway_name}"
+  subnetwork   = google_compute_subnetwork.default.id
+  address_type = "INTERNAL"
+  region       = "us-east4"
+}
+
+resource "google_privateca_ca_pool" "default" {
+  name     = "%{ca_pool_name}"
+  location = "us-east4"
+  tier     = "DEVOPS"
+
+  publishing_options {
+    publish_ca_cert = false
+    publish_crl     = false
+  }
+
+  issuance_policy {
+    maximum_lifetime = "1209600s"
+    baseline_values {
+      ca_options {
+        is_ca = false
+      }
+      key_usage {
+        base_key_usage {}
+        extended_key_usage {
+          server_auth = true
+        }
+      }
+    }
+  }
+}
+
+resource "google_privateca_certificate_authority" "default" {
+  pool                                   = google_privateca_ca_pool.default.name
+  certificate_authority_id               = "%{certificate_authority_name}"
+  location                               = "us-east4"
+  lifetime                               = "86400s"
+  type                                   = "SELF_SIGNED"
+  deletion_protection                    = false
+  skip_grace_period                      = true
+  ignore_active_certificates_on_deletion = true
+
+  config {
+    subject_config {
+      subject {
+        organization = "Test LLC"
+        common_name  = "private-certificate-authority"
+      }
+    }
+    x509_config {
+      ca_options {
+        is_ca = true
+      }
+      key_usage {
+        base_key_usage {
+          cert_sign = true
+          crl_sign  = true
+        }
+        extended_key_usage {
+          server_auth = false
+        }
+      }
+    }
+  }
+
+  key_spec {
+    algorithm = "RSA_PKCS1_4096_SHA256"
+  }
+}
+
+resource "google_certificate_manager_certificate" "default" {
+  name     = "%{certificate_name}"
+  location = "us-east4"
+
+  self_managed {
+    pem_certificate = file("../../test-fixtures/cert.pem")
+    pem_private_key = file("../../test-fixtures/private-key.pem")
+  }
+}
+
+resource "google_certificate_manager_certificate" "newcm" {
+  name     = "%{new_certificate_name}"
+  location = "us-east4"
+
+  self_managed {
+    pem_certificate = file("../../test-fixtures/cert.pem")
+    pem_private_key = file("../../test-fixtures/private-key.pem")
+  }
+}
+
+resource "google_network_security_tls_inspection_policy" "default" {
+  name     = "%{tls_inspection_policy_name}"
+  location = "us-east4"
+  ca_pool  = google_privateca_ca_pool.default.id
+
+  depends_on = [
+    google_privateca_ca_pool.default,
+    google_privateca_certificate_authority.default
+  ]
+}
+
+resource "google_network_security_gateway_security_policy" "default" {
+  name                  = "%{policy_name}"
+  location              = "us-east4"
+  description           = "my description"
+  tls_inspection_policy = google_network_security_tls_inspection_policy.default.id
+
+  depends_on = [
+    google_network_security_tls_inspection_policy.default
+  ]
+}
+
+resource "google_network_security_gateway_security_policy_rule" "default" {
+  name                    = "%{policy_rule_name}"
+  location                = "us-east4"
+  gateway_security_policy = google_network_security_gateway_security_policy.default.name
+  enabled                 = true
+  description             = "my description"
+  priority                = 0
+  session_matcher         = "host() == 'example.com'"
+  application_matcher     = "request.method == 'POST'"
+  tls_inspection_enabled  = true
+  basic_profile           = "ALLOW"
+}
+
+resource "google_network_security_gateway_security_policy" "newpolicy" {
+  name                  = "%{new_policy_name}"
+  location              = "us-east4"
+  description           = "my description"
+  tls_inspection_policy = google_network_security_tls_inspection_policy.default.id
+
+  depends_on = [
+    google_network_security_tls_inspection_policy.default
+  ]
+}
+
+resource "google_network_security_gateway_security_policy_rule" "newrule" {
+  name                    = "%{new_policy_rule_name}"
+  location                = "us-east4"
+  gateway_security_policy = google_network_security_gateway_security_policy.newpolicy.name
+  enabled                 = true
+  description             = "my description"
+  priority                = 0
+  session_matcher         = "host() == 'example.com'"
+  application_matcher     = "request.method == 'POST'"
+  tls_inspection_enabled  = true
+  basic_profile           = "ALLOW"
+}
+
+resource "google_network_services_gateway" "default" {
+  name                                 = "%{gateway_name}"
+  location                             = "us-east4"
+  addresses                            = [google_compute_address.swp_ip.address]
+  type                                 = "SECURE_WEB_GATEWAY"
+  routing_mode                         = "NEXT_HOP_ROUTING_MODE"
+  all_ports                            = true
+  description                          = "my updated description"
+  scope                                = "%{scope}"
+  certificate_urls                     = [google_certificate_manager_certificate.newcm.id]
+  gateway_security_policy              = google_network_security_gateway_security_policy.newpolicy.id
+  network                              = google_compute_network.default.id
+  subnetwork                           = google_compute_subnetwork.default.id
+  delete_swg_autogen_router_on_destroy = true
+  depends_on                           = [google_compute_subnetwork.proxyonlysubnet]
+}
+
+resource "google_compute_route" "default" {
+  name        = "%{route_name}"
+  dest_range  = "15.0.0.0/24"
+  network     = google_compute_network.default.name
+  next_hop_ip = google_network_services_gateway.default.addresses[0]
+  priority    = 100
+}
+
+resource "google_network_connectivity_policy_based_route" "swproute" {
+  name            = "%{swp_route_name}"
+  description     = "My routing policy"
+  network         = google_compute_network.default.id
+  next_hop_ilb_ip = google_network_services_gateway.default.addresses[0]
+  priority        = 2
+
+  filter {
+    protocol_version = "IPV4"
+    src_range        = "10.0.0.0/24"
+    dest_range       = "15.0.0.0/24"
+  }
+}
+
+resource "google_network_connectivity_policy_based_route" "default" {
+  name                  = "%{policy_based_route_name}"
+  description           = "My routing policy"
+  network               = google_compute_network.default.id
+  next_hop_other_routes = "DEFAULT_ROUTING"
+  priority              = 1
+
+  filter {
+    protocol_version = "IPV4"
+    src_range        = "10.0.0.0/24"
+    dest_range       = "15.0.0.0/24"
+  }
 }
 `, context)
 }
