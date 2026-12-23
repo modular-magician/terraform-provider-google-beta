@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -111,6 +112,107 @@ resource "google_project" "project-2" {
     name             = "tf-test%{random_suffix}"
     org_id           = "%{org_id}"
     deletion_policy  = "DELETE"
+}
+`, context)
+}
+
+func TestAccObservabilityTraceScope_observabilityTraceScopeUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"trace_scope_id": "tf-test-test-scope" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":         envvar.GetTestOrgFromEnv(t),
+		"trace_scope_id": "tf-test-test-scope" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckObservabilityTraceScopeDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccObservabilityTraceScope_observabilityTraceScopeUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_observability_trace_scope.observability_trace_scope",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "trace_scope_id"},
+			},
+			{
+				ResourceName:       "google_observability_trace_scope.observability_trace_scope",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccObservabilityTraceScope_observabilityTraceScopeUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_observability_trace_scope.observability_trace_scope", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_observability_trace_scope.observability_trace_scope",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "trace_scope_id"},
+			},
+			{
+				ResourceName:       "google_observability_trace_scope.observability_trace_scope",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccObservabilityTraceScope_observabilityTraceScopeUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_observability_trace_scope" "observability_trace_scope" {
+  trace_scope_id   = "%{trace_scope_id}"
+  location         = "global"
+  resource_names   = [
+    "projects/${data.google_project.project.project_id}",
+  ]
+  description      = "A trace scope configured with Terraform"
+}
+
+data "google_project" "project" {
+}
+`, context)
+}
+
+func testAccObservabilityTraceScope_observabilityTraceScopeUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_observability_trace_scope" "observability_trace_scope" {
+  depends_on       = [google_project.project-2]
+  trace_scope_id   = "%{trace_scope_id}"
+  location         = "global"
+  resource_names   = [
+    "projects/${data.google_project.project.project_id}",
+    "projects/${google_project.project-2.project_id}",
+  ]
+  description      = "A new description"
+}
+
+data "google_project" "project" {
+}
+
+resource "google_project" "project-2" {
+  project_id       = "tf-test%{random_suffix}"
+  name             = "tf-test%{random_suffix}"
+  org_id           = "%{org_id}"
+  deletion_policy  = "DELETE"
 }
 `, context)
 }

@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -110,6 +111,560 @@ resource "google_netapp_volume" "test_volume" {
   storage_pool = google_netapp_storage_pool.default.name
   protocols = ["NFSV3"]
   deletion_policy = "DEFAULT"
+}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func TestAccNetappVolume_netappVolumeBlockUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"host_group_name": "tf-test-test-host-group" + randomSuffix,
+		"network_name":    servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":       "tf-test-test-pool" + randomSuffix,
+		"volume_name":     "tf_test_test_volume" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"host_group2_name": "tf-test-test-host2-group" + randomSuffix,
+		"host_group_name":  "tf-test-test-host-group" + randomSuffix,
+		"network_name":     servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":        "tf-test-test-pool" + randomSuffix,
+		"volume_name":      "tf_test_test_volume" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetappVolumeDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetappVolume_netappVolumeBlockUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_netapp_volume.test_volume",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cache_parameters.0.peer_ip_addresses", "labels", "location", "name", "restore_parameters", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_volume.test_volume",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetappVolume_netappVolumeBlockUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_netapp_volume.test_volume", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_netapp_volume.test_volume",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cache_parameters.0.peer_ip_addresses", "labels", "location", "name", "restore_parameters", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_volume.test_volume",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetappVolume_netappVolumeBlockUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_netapp_storage_pool" "default" {
+  name = "%{pool_name}"
+  location = "us-central1-a"
+  service_level = "FLEX"
+  capacity_gib = "2048"
+  type = "UNIFIED"
+  network = data.google_compute_network.default.id
+}
+
+resource "google_netapp_host_group" "test_host_group" {
+  name = "%{host_group_name}"
+  location = "us-central1"
+  os_type = "LINUX"
+  type = "ISCSI_INITIATOR"
+  hosts = ["iqn.1994-05.com.redhat:8518f79d5366"]
+}
+
+resource "google_netapp_volume" "test_volume" {
+  location = "us-central1-a"
+  name = "%{volume_name}"
+  capacity_gib = "100"
+  storage_pool = google_netapp_storage_pool.default.name
+  protocols = ["ISCSI"]
+  block_devices {
+    host_groups = [google_netapp_host_group.test_host_group.id]
+    os_type = "LINUX"
+  }
+}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func testAccNetappVolume_netappVolumeBlockUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_netapp_storage_pool" "default" {
+  name = "%{pool_name}"
+  location = "us-central1-a"
+  service_level = "FLEX"
+  capacity_gib = "2048"
+  type = "UNIFIED"
+  network = data.google_compute_network.default.id
+}
+
+resource "google_netapp_host_group" "test_host_group" {
+  name = "%{host_group_name}"
+  location = "us-central1"
+  os_type = "LINUX"
+  type = "ISCSI_INITIATOR"
+  hosts = ["iqn.1994-05.com.redhat:8518f79d5366"]
+}
+
+resource "google_netapp_host_group" "test_host_group2" {
+  name = "%{host_group2_name}"
+  location = "us-central1"
+  os_type = "LINUX"
+  type = "ISCSI_INITIATOR"
+  hosts = ["iqn.1994-05.com.debian:8518f79d5366"]
+}
+
+resource "google_netapp_volume" "test_volume" {
+  location = "us-central1-a"
+  name = "%{volume_name}"
+  capacity_gib = "100"
+  storage_pool = google_netapp_storage_pool.default.name
+  protocols = ["ISCSI"]
+  block_devices {
+    host_groups = [google_netapp_host_group.test_host_group.id, google_netapp_host_group.test_host_group2.id]
+    os_type = "LINUX"
+  }
+}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func TestAccNetappVolume_netappVolumeLargeCapacityScaleTypeExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"capacity_gib":  13312,
+		"network_name":  servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":     "tf-test-test-pool" + randomSuffix,
+		"share_name":    "tf-test-volume-" + randomSuffix,
+		"volume_name":   "tf_test_test_volume" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"capacity_gib":  13311,
+		"network_name":  servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":     "tf-test-test-pool" + randomSuffix,
+		"share_name":    "tf-test-volume-" + randomSuffix,
+		"volume_name":   "tf_test_test_volume" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetappVolumeDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetappVolume_netappVolumeLargeCapacityScaleTypeExample(context),
+			},
+			{
+				ResourceName:            "google_netapp_volume.test_volume",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cache_parameters.0.peer_ip_addresses", "labels", "location", "name", "restore_parameters", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_volume.test_volume",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetappVolume_netappVolumeLargeCapacityScaleTypeExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_netapp_volume.test_volume", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_netapp_volume.test_volume",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cache_parameters.0.peer_ip_addresses", "labels", "location", "name", "restore_parameters", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_volume.test_volume",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetappVolume_netappVolumeLargeCapacityScaleTypeExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_netapp_storage_pool" "default" {
+  name = "%{pool_name}"
+  location = "us-east4-a"
+  service_level = "FLEX"
+  capacity_gib = "13312"
+  type = "UNIFIED"
+  scale_type = "SCALE_TYPE_SCALEOUT"
+  network = data.google_compute_network.default.id
+}
+
+resource "google_netapp_volume" "test_volume" {
+  location = "us-east4-a"
+  name = "%{volume_name}"
+  capacity_gib = "%{capacity_gib}"
+  storage_pool = google_netapp_storage_pool.default.name
+  protocols = ["NFSV3"]
+  description = "This is a test description"
+  share_name = "%{share_name}"
+  security_style = "UNIX"
+  large_capacity_config {
+    constituent_count = 6
+  }
+}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func TestAccNetappVolume_netappVolumeNfsv4UpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"has_root_access": true,
+		"network_name":    servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":       "tf-test-test-pool" + randomSuffix,
+		"snap_reserve":    10,
+		"volume_name":     "tf-test-test-volume" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"has_root_access": false,
+		"network_name":    servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":       "tf-test-test-pool" + randomSuffix,
+		"snap_reserve":    20,
+		"volume_name":     "tf-test-test-volume" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetappVolumeDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetappVolume_netappVolumeNfsv4UpdateExample(context),
+			},
+			{
+				ResourceName:            "google_netapp_volume.test_volume",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cache_parameters.0.peer_ip_addresses", "labels", "location", "name", "restore_parameters", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_volume.test_volume",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetappVolume_netappVolumeNfsv4UpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_netapp_volume.test_volume", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_netapp_volume.test_volume",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cache_parameters.0.peer_ip_addresses", "labels", "location", "name", "restore_parameters", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_volume.test_volume",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetappVolume_netappVolumeNfsv4UpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_netapp_storage_pool" "default" {
+  name = "%{pool_name}"
+  location = "us-west4"
+  service_level = "PREMIUM"
+  capacity_gib = "2048"
+  network = data.google_compute_network.default.id
+}
+
+resource "google_netapp_volume" "test_volume" {
+  location = "us-west4"
+  name = "%{volume_name}"
+  capacity_gib = "100"
+  share_name = "%{volume_name}"
+  storage_pool = google_netapp_storage_pool.default.name
+  protocols = ["NFSV4"]
+  snap_reserve = %{snap_reserve}
+  export_policy {
+    rules {
+      access_type     = "READ_WRITE"
+      allowed_clients = "10.0.0.0/24"
+      has_root_access = %{has_root_access}
+      nfsv4           = true
+    }
+  }
+}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func TestAccNetappVolume_netappVolumeAutoTieredUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cooling_threshold_days": 31,
+		"network_name":           servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":              "tf-test-pool" + randomSuffix,
+		"volume_name":            "tf-test-volume" + randomSuffix,
+		"random_suffix":          randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"cooling_threshold_days": 20,
+		"network_name":           servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":              "tf-test-pool" + randomSuffix,
+		"volume_name":            "tf-test-volume" + randomSuffix,
+		"random_suffix":          randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		CheckDestroy: testAccCheckNetappVolumeDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetappVolume_netappVolumeAutoTieredUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_netapp_volume.test_volume",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cache_parameters.0.peer_ip_addresses", "labels", "location", "name", "restore_parameters", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_volume.test_volume",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetappVolume_netappVolumeAutoTieredUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_netapp_volume.test_volume", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_netapp_volume.test_volume",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cache_parameters.0.peer_ip_addresses", "labels", "location", "name", "restore_parameters", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_volume.test_volume",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetappVolume_netappVolumeAutoTieredUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_netapp_storage_pool" "default" {
+  name = "%{pool_name}"
+  location = "us-west4"
+  service_level = "PREMIUM"
+  capacity_gib = "2048"
+  network = data.google_compute_network.default.id
+  allow_auto_tiering = true
+}
+
+resource "time_sleep" "wait_3_minutes" {
+  depends_on = [google_netapp_storage_pool.default]
+  create_duration = "3m"
+}
+
+resource "google_netapp_volume" "test_volume" {
+  location = "us-west4"
+  name = "%{volume_name}"
+  capacity_gib = "100"
+  share_name = "%{volume_name}"
+  storage_pool = google_netapp_storage_pool.default.name
+  protocols = ["NFSV3"]
+  tiering_policy {
+    cooling_threshold_days = %{cooling_threshold_days}
+    tier_action = "ENABLED"
+  }
+}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func TestAccNetappVolume_netappVolumeFlexAutoTierUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cooling_threshold_days":       31,
+		"hot_tier_bypass_mode_enabled": false,
+		"network_name":                 servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":                    "tf-test-pool" + randomSuffix,
+		"volume_name":                  "tf-test-volume" + randomSuffix,
+		"random_suffix":                randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"cooling_threshold_days":       20,
+		"hot_tier_bypass_mode_enabled": true,
+		"network_name":                 servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":                    "tf-test-pool" + randomSuffix,
+		"volume_name":                  "tf-test-volume" + randomSuffix,
+		"random_suffix":                randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetappVolumeDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetappVolume_netappVolumeFlexAutoTierUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_netapp_volume.test_volume",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cache_parameters.0.peer_ip_addresses", "labels", "location", "name", "restore_parameters", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_volume.test_volume",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetappVolume_netappVolumeFlexAutoTierUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_netapp_volume.test_volume", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_netapp_volume.test_volume",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cache_parameters.0.peer_ip_addresses", "labels", "location", "name", "restore_parameters", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_volume.test_volume",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetappVolume_netappVolumeFlexAutoTierUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_netapp_storage_pool" "default" {
+  name = "%{pool_name}"
+  location = "us-east4-c"
+  service_level = "FLEX"
+  capacity_gib = "2048"
+  network = data.google_compute_network.default.id
+  allow_auto_tiering = true
+  custom_performance_enabled = true
+  total_throughput_mibps = "64"
+  total_iops = "1024"
+  hot_tier_size_gib = "1024"
+  enable_hot_tier_auto_resize = true
+}
+
+resource "google_netapp_volume" "test_volume" {
+  location = "us-east4-c"
+  name = "%{volume_name}"
+  capacity_gib = "100"
+  share_name = "%{volume_name}"
+  storage_pool = google_netapp_storage_pool.default.name
+  protocols = ["NFSV3"]
+  tiering_policy {
+    cooling_threshold_days = %{cooling_threshold_days}
+    tier_action = "ENABLED"
+    hot_tier_bypass_mode_enabled = %{hot_tier_bypass_mode_enabled}
+  }
 }
 
 data "google_compute_network" "default" {

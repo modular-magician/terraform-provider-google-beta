@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -203,6 +204,154 @@ resource "google_discovery_engine_chat_engine" "primary" {
 `, context)
 }
 
+func TestAccDiscoveryEngineChatEngine_discoveryengineChatengineUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"chat_engine_id":   "tf-test-chat-engine-id" + randomSuffix,
+		"chat_engine_name": "tf-test-chat-engine-name" + randomSuffix,
+		"data_store_id":    "tf-test-data-store-id" + randomSuffix,
+		"data_store_id_2":  "tf-test-data-store-id-2" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"chat_engine_id":     "tf-test-chat-engine-id" + randomSuffix,
+		"chat_engine_name_2": "tf-test-chat-engine-name-2" + randomSuffix,
+		"data_store_id":      "tf-test-data-store-id" + randomSuffix,
+		"data_store_id_2":    "tf-test-data-store-id-2" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDiscoveryEngineChatEngineDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDiscoveryEngineChatEngine_discoveryengineChatengineUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_discovery_engine_chat_engine.primary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"chat_engine_config", "collection_id", "data_store_ids", "engine_id", "location"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_chat_engine.primary",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDiscoveryEngineChatEngine_discoveryengineChatengineUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_discovery_engine_chat_engine.primary", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_discovery_engine_chat_engine.primary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"chat_engine_config", "collection_id", "data_store_ids", "engine_id", "location"},
+			},
+			{
+				ResourceName:       "google_discovery_engine_chat_engine.primary",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDiscoveryEngineChatEngine_discoveryengineChatengineUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+	resource "google_discovery_engine_data_store" "test_data_store" {
+		location                    = "eu"
+		data_store_id               = "%{data_store_id}"
+		display_name                = "tf-test-structured-datastore"
+		industry_vertical           = "GENERIC"
+		content_config              = "NO_CONTENT"
+		solution_types              = ["SOLUTION_TYPE_CHAT"]
+	}
+
+	resource "google_discovery_engine_data_store" "test_data_store_2" {
+		location                    = "eu"
+		data_store_id               = "%{data_store_id_2}"
+		display_name                = "tf-test-structured-datastore-2"
+		industry_vertical           = "GENERIC"
+		content_config              = "NO_CONTENT"
+		solution_types              = ["SOLUTION_TYPE_CHAT"]
+	}
+
+	resource "google_discovery_engine_chat_engine" "primary" {
+		engine_id = "%{chat_engine_id}"
+		collection_id = "default_collection"
+		location = google_discovery_engine_data_store.test_data_store.location
+		display_name = "%{chat_engine_name}"
+		industry_vertical = "GENERIC"
+		data_store_ids = [google_discovery_engine_data_store.test_data_store.data_store_id, google_discovery_engine_data_store.test_data_store_2.data_store_id]
+		common_config {
+		  company_name = "test-company"
+		}
+		chat_engine_config {
+		  agent_creation_config {
+			business = "test business name"
+			default_language_code = "en"
+			time_zone = "America/Los_Angeles"
+		  }
+		}
+	}
+`, context)
+}
+
+func testAccDiscoveryEngineChatEngine_discoveryengineChatengineUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+	resource "google_discovery_engine_data_store" "test_data_store" {
+		location                    = "eu"
+		data_store_id               = "%{data_store_id}"
+		display_name                = "tf-test-structured-datastore"
+		industry_vertical           = "GENERIC"
+		content_config              = "NO_CONTENT"
+		solution_types              = ["SOLUTION_TYPE_CHAT"]
+	}
+
+	resource "google_discovery_engine_data_store" "test_data_store_2" {
+		location                    = "eu"
+		data_store_id               = "%{data_store_id_2}"
+		display_name                = "tf-test-structured-datastore-2"
+		industry_vertical           = "GENERIC"
+		content_config              = "NO_CONTENT"
+		solution_types              = ["SOLUTION_TYPE_CHAT"]
+	}
+
+	resource "google_discovery_engine_chat_engine" "primary" {
+		engine_id = "%{chat_engine_id}"
+		collection_id = "default_collection"
+		location = google_discovery_engine_data_store.test_data_store.location
+		display_name = "%{chat_engine_name_2}"
+		industry_vertical = "GENERIC"
+		data_store_ids = [google_discovery_engine_data_store.test_data_store_2.data_store_id, google_discovery_engine_data_store.test_data_store.data_store_id]
+
+		common_config {
+		  company_name = "test-company"
+		}
+		chat_engine_config {
+		  agent_creation_config {
+			business = "test business name"
+			default_language_code = "en"
+			time_zone = "America/Los_Angeles"
+		  }
+		}
+	}
+`, context)
+}
+
 func testAccCheckDiscoveryEngineChatEngineDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -214,12 +363,19 @@ func testAccCheckDiscoveryEngineChatEngineDestroyProducer(t *testing.T) func(s *
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(discoveryengine.Product, config)+"projects/{{project}}/locations/{{location}}/collections/{{collection_id}}/engines/{{engine_id}}")
+			baseUrl := transport_tpg.BaseUrl(discoveryengine.Product, config)
+			if strings.Contains(baseUrl, "{{location}}") {
+				regionalVal, err := tpgresource.ReplaceVarsForTest(config, rs, "{{location}}")
+				if err != nil {
+					return err
+				}
+				if regionalVal == "" {
+					return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", baseUrl)
+				}
+			}
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, baseUrl+"projects/{{project}}/locations/{{location}}/collections/{{collection_id}}/engines/{{engine_id}}")
 			if err != nil {
 				return err
-			}
-			if strings.Contains(url, "{{location}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 			}
 
 			billingProject := ""

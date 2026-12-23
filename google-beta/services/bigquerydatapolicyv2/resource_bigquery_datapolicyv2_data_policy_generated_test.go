@@ -27,12 +27,14 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/bigquery"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/bigquerydatapolicyv2"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/tags"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -257,6 +259,161 @@ resource "google_bigquery_datapolicyv2_data_policy" "data_policy_with_grantees" 
     "principalSet://goog/group/bigquery-datamasking-swe@google.com"
   ]
   data_policy_id   = "%{data_policy_id}"
+}
+`, context)
+}
+
+func TestAccBigqueryDatapolicyv2DataPolicy_bigqueryDatapolicyv2DatapolicyUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"data_policy_id": "tf_test_basic_data_policy_update" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"data_policy_id": "tf_test_basic_data_policy_update" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigqueryDatapolicyv2DataPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigqueryDatapolicyv2DataPolicy_bigqueryDatapolicyv2DatapolicyUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_datapolicyv2_data_policy.basic_data_policy_update",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_bigquery_datapolicyv2_data_policy.basic_data_policy_update",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBigqueryDatapolicyv2DataPolicy_bigqueryDatapolicyv2DatapolicyUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_datapolicyv2_data_policy.basic_data_policy_update", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_bigquery_datapolicyv2_data_policy.basic_data_policy_update",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_bigquery_datapolicyv2_data_policy.basic_data_policy_update",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBigqueryDatapolicyv2DataPolicy_bigqueryDatapolicyv2DatapolicyUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_datapolicyv2_data_policy" "basic_data_policy_update" {
+  location         = "us-central1"
+  data_policy_type = "DATA_MASKING_POLICY"
+  data_masking_policy {
+    predefined_expression = "SHA256"
+  }
+  grantees       = []
+  data_policy_id = "%{data_policy_id}"
+}
+`, context)
+}
+
+func testAccBigqueryDatapolicyv2DataPolicy_bigqueryDatapolicyv2DatapolicyUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_datapolicyv2_data_policy" "basic_data_policy_update" {
+  location         = "us-central1"
+  data_policy_type = "DATA_MASKING_POLICY"
+  data_masking_policy {
+    predefined_expression = "ALWAYS_NULL"
+  }
+  grantees = [
+    "principalSet://goog/group/bigquery-datamasking-swe@google.com"
+  ]
+  data_policy_id = "%{data_policy_id}"
+}
+`, context)
+}
+
+func TestAccBigqueryDatapolicyv2DataPolicy_bigqueryDatapolicyv2DatapolicyDataGovernanceTagExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project":        envvar.GetTestProjectFromEnv(),
+		"data_policy_id": "tf_test_dg_tag_" + randomSuffix,
+		"tag_key":        "tag_key_" + acctest.RandString(t, 5),
+		"tag_value":      "tag_val_" + acctest.RandString(t, 5),
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigqueryDatapolicyv2DataPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigqueryDatapolicyv2DataPolicy_bigqueryDatapolicyv2DatapolicyDataGovernanceTagExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_datapolicyv2_data_policy.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_bigquery_datapolicyv2_data_policy.policy",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBigqueryDatapolicyv2DataPolicy_bigqueryDatapolicyv2DatapolicyDataGovernanceTagExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_tags_tag_key" "key" {
+  parent     = "projects/%{project}"
+  short_name = "%{tag_key}"
+  purpose    = "DATA_GOVERNANCE"
+}
+
+resource "google_tags_tag_value" "value" {
+  parent     = "tagKeys/${google_tags_tag_key.key.name}"
+  short_name = "%{tag_value}"
+}
+
+resource "google_bigquery_datapolicyv2_data_policy" "policy" {
+  location         = "us-central1"
+  data_policy_type = "DATA_MASKING_POLICY"
+  data_masking_policy {
+    predefined_expression = "SHA256"
+  }
+  grantees       = []
+  data_policy_id = "%{data_policy_id}"
+  data_governance_tag {
+    key   = google_tags_tag_key.key.namespaced_name
+    value = google_tags_tag_value.value.short_name
+  }
 }
 `, context)
 }

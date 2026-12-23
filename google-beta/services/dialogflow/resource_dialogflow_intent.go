@@ -153,6 +153,12 @@ Note: The action name must not contain whitespaces.`,
 					ValidateFunc: verify.ValidateEnum([]string{"FACEBOOK", "SLACK", "TELEGRAM", "KIK", "SKYPE", "LINE", "VIBER", "ACTIONS_ON_GOOGLE", "GOOGLE_HANGOUTS"}),
 				},
 			},
+			"end_interaction": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				Description: `Indicates that this intent ends an interaction. Some integrations (e.g., Actions on Google or Dialogflow phone
+gateway) use this information to close interaction with an end user. Default is false.`,
+			},
 			"events": {
 				Type:     schema.TypeList,
 				Optional: true,
@@ -178,6 +184,12 @@ Format: projects/<Project ID>/agent/sessions/-/contexts/<Context ID>.`,
 				Optional:    true,
 				Description: `Indicates whether this is a fallback intent.`,
 			},
+			"live_agent_handoff": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				Description: `Indicates that a live agent should be brought in to handle the interaction with the user. In most cases, when
+you set this flag to true, you would also want to set end_interaction to true as well. Default is false.`,
+			},
 			"ml_disabled": {
 				Type:     schema.TypeBool,
 				Computed: true,
@@ -185,6 +197,95 @@ Format: projects/<Project ID>/agent/sessions/-/contexts/<Context ID>.`,
 				Description: `Indicates whether Machine Learning is disabled for the intent.
 Note: If mlDisabled setting is set to true, then this intent is not taken into account during inference in ML
 ONLY match mode. Also, auto-markup in the UI is turned off.`,
+			},
+			"output_contexts": {
+				Type:     schema.TypeList,
+				Optional: true,
+				Description: `The collection of contexts that are activated when the intent is matched. Context messages in this collection
+should not set the parameters field. Setting the lifespan_count to 0 will reset the context when the intent is
+matched.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"name": {
+							Type:     schema.TypeString,
+							Required: true,
+							Description: `The unique identifier of the context.
+Format: projects/<Project ID>/agent/sessions/-/contexts/<Context ID>.`,
+						},
+						"lifespan_count": {
+							Type:     schema.TypeInt,
+							Optional: true,
+							Description: `The number of conversational query requests after which the context expires. The default is 0. If set to
+0, the context expires immediately. Contexts expire automatically after 20 minutes if there are no
+matching queries.`,
+						},
+						"parameters": {
+							Type:         schema.TypeString,
+							Optional:     true,
+							ValidateFunc: validation.StringIsJSON,
+							StateFunc:    func(v interface{}) string { s, _ := structure.NormalizeJsonString(v); return s },
+							Description:  `The collection of parameters associated with this context as a JSON-encoded object string.`,
+						},
+					},
+				},
+			},
+			"parameters": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `The collection of parameters associated with the intent.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"display_name": {
+							Type:        schema.TypeString,
+							Required:    true,
+							Description: `The name of the parameter.`,
+						},
+						"default_value": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Description: `The default value to use when the 'value' yields an empty result.
+Default values can be extracted from contexts by using the following syntax: '#context_name.parameter_name'.`,
+						},
+						"entity_type_display_name": {
+							Type:        schema.TypeString,
+							Optional:    true,
+							Description: `The name of the entity type, prefixed with '@', that describes values of the parameter. If the parameter is required, this must be provided.`,
+						},
+						"is_list": {
+							Type:        schema.TypeBool,
+							Optional:    true,
+							Description: `Indicates whether the parameter represents a list of values.`,
+						},
+						"mandatory": {
+							Type:        schema.TypeBool,
+							Optional:    true,
+							Description: `Indicates whether the parameter is required. That is, whether the intent cannot be completed without collecting the parameter value.`,
+						},
+						"name": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Optional:    true,
+							Description: `The unique identifier of this parameter. Must be a valid UUID if provided; if omitted, the system automatically assigns a new UUID.`,
+						},
+						"prompts": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `The collection of prompts that the agent can present to the user in order to collect a value for the parameter.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
+						"value": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Description: `The definition of the parameter value. It can be:
+* a constant string,
+* a parameter value defined as '$parameter_name',
+* an original parameter value defined as '$parameter_name.original',
+* a parameter value from some context defined as '#context_name.parameter_name'.`,
+						},
+					},
+				},
 			},
 			"parent_followup_intent_name": {
 				Type:     schema.TypeString,
@@ -208,6 +309,68 @@ Format: projects/<Project ID>/agent/intents/<Intent ID>.`,
 				Computed:    true,
 				Optional:    true,
 				Description: `Indicates whether to delete all contexts in the current session when this intent is matched.`,
+			},
+			"training_phrases": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `The collection of examples that the agent is trained on.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"parts": {
+							Type:     schema.TypeList,
+							Required: true,
+							Description: `The ordered list of training phrase parts. The parts are concatenated in order to form the training phrase.
+Note: The API does not automatically annotate training phrases like the Dialogflow Console does.
+Note: Do not forget to include whitespace at part boundaries, so the training phrase is well formatted when the parts are concatenated.
+If the training phrase does not need to be annotated with parameters, you just need a single part with only the 'text' field set.
+If you want to annotate the training phrase, you must create multiple parts, where the fields of each part are populated in one of two ways:
+* 'text' is set to a part of the phrase that has no parameters.
+* 'text' is set to a part of the phrase that you want to annotate, and the 'entity_type', 'alias', and 'user_defined' fields are all set.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"text": {
+										Type:        schema.TypeString,
+										Required:    true,
+										Description: `The text for this part.`,
+									},
+									"alias": {
+										Type:        schema.TypeString,
+										Optional:    true,
+										Description: `The parameter name for the value extracted from the annotated part of the example. This field is required for annotated parts of the training phrase.`,
+									},
+									"entity_type": {
+										Type:        schema.TypeString,
+										Optional:    true,
+										Description: `The entity type name prefixed with '@'. This field is required for annotated parts of the training phrase.`,
+									},
+									"user_defined": {
+										Type:        schema.TypeBool,
+										Optional:    true,
+										Description: `Indicates whether the text was manually annotated. This field is set to true when the Dialogflow Console is used to manually annotate the part. When creating an annotated part with the API, you must set this to true.`,
+									},
+								},
+							},
+						},
+						"type": {
+							Type:         schema.TypeString,
+							Required:     true,
+							ValidateFunc: verify.ValidateEnum([]string{"EXAMPLE", "TEMPLATE"}),
+							Description: `The type of the training phrase.
+* EXAMPLE: Examples do not contain @-prefixed entity type names, but example parts can be annotated with entity types.
+* TEMPLATE: Templates are not annotated with entity types, but they can contain @-prefixed entity type names as substrings. Template mode has been deprecated. Example mode is the only supported way to create new training phrases. Possible values: ["EXAMPLE", "TEMPLATE"]`,
+						},
+						"times_added_count": {
+							Type:        schema.TypeInt,
+							Optional:    true,
+							Description: `Indicates how many times this example was added to the intent. Each time a developer adds an existing sample by editing an intent or training, this counter is increased.`,
+						},
+						"name": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The unique identifier of this training phrase.`,
+						},
+					},
+				},
 			},
 			"webhook_state": {
 				Type:         schema.TypeString,
@@ -315,6 +478,18 @@ func resourceDialogflowIntentCreate(d *schema.ResourceData, meta interface{}) er
 	} else if v, ok := d.GetOkExists("ml_disabled"); !tpgresource.IsEmptyValue(reflect.ValueOf(mlDisabledProp)) && (ok || !reflect.DeepEqual(v, mlDisabledProp)) {
 		obj["mlDisabled"] = mlDisabledProp
 	}
+	liveAgentHandoffProp, err := expandDialogflowIntentLiveAgentHandoff(d.Get("live_agent_handoff"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("live_agent_handoff"); !tpgresource.IsEmptyValue(reflect.ValueOf(liveAgentHandoffProp)) && (ok || !reflect.DeepEqual(v, liveAgentHandoffProp)) {
+		obj["liveAgentHandoff"] = liveAgentHandoffProp
+	}
+	endInteractionProp, err := expandDialogflowIntentEndInteraction(d.Get("end_interaction"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("end_interaction"); !tpgresource.IsEmptyValue(reflect.ValueOf(endInteractionProp)) && (ok || !reflect.DeepEqual(v, endInteractionProp)) {
+		obj["endInteraction"] = endInteractionProp
+	}
 	inputContextNamesProp, err := expandDialogflowIntentInputContextNames(d.Get("input_context_names"), d, config)
 	if err != nil {
 		return err
@@ -333,6 +508,12 @@ func resourceDialogflowIntentCreate(d *schema.ResourceData, meta interface{}) er
 	} else if v, ok := d.GetOkExists("action"); !tpgresource.IsEmptyValue(reflect.ValueOf(actionProp)) && (ok || !reflect.DeepEqual(v, actionProp)) {
 		obj["action"] = actionProp
 	}
+	outputContextsProp, err := expandDialogflowIntentOutputContexts(d.Get("output_contexts"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("output_contexts"); !tpgresource.IsEmptyValue(reflect.ValueOf(outputContextsProp)) && (ok || !reflect.DeepEqual(v, outputContextsProp)) {
+		obj["outputContexts"] = outputContextsProp
+	}
 	resetContextsProp, err := expandDialogflowIntentResetContexts(d.Get("reset_contexts"), d, config)
 	if err != nil {
 		return err
@@ -350,6 +531,18 @@ func resourceDialogflowIntentCreate(d *schema.ResourceData, meta interface{}) er
 		return err
 	} else if v, ok := d.GetOkExists("parent_followup_intent_name"); !tpgresource.IsEmptyValue(reflect.ValueOf(parentFollowupIntentNameProp)) && (ok || !reflect.DeepEqual(v, parentFollowupIntentNameProp)) {
 		obj["parentFollowupIntentName"] = parentFollowupIntentNameProp
+	}
+	trainingPhrasesProp, err := expandDialogflowIntentTrainingPhrases(d.Get("training_phrases"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("training_phrases"); !tpgresource.IsEmptyValue(reflect.ValueOf(trainingPhrasesProp)) && (ok || !reflect.DeepEqual(v, trainingPhrasesProp)) {
+		obj["trainingPhrases"] = trainingPhrasesProp
+	}
+	parametersProp, err := expandDialogflowIntentParameters(d.Get("parameters"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("parameters"); !tpgresource.IsEmptyValue(reflect.ValueOf(parametersProp)) && (ok || !reflect.DeepEqual(v, parametersProp)) {
+		obj["parameters"] = parametersProp
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/agent/intents/")
@@ -422,7 +615,7 @@ func resourceDialogflowIntentRead(d *schema.ResourceData, meta interface{}) erro
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"{{name}}?intentView=INTENT_VIEW_FULL")
 	if err != nil {
 		return err
 	}
@@ -561,6 +754,18 @@ func resourceDialogflowIntentUpdate(d *schema.ResourceData, meta interface{}) er
 	} else if v, ok := d.GetOkExists("ml_disabled"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, mlDisabledProp)) {
 		obj["mlDisabled"] = mlDisabledProp
 	}
+	liveAgentHandoffProp, err := expandDialogflowIntentLiveAgentHandoff(d.Get("live_agent_handoff"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("live_agent_handoff"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, liveAgentHandoffProp)) {
+		obj["liveAgentHandoff"] = liveAgentHandoffProp
+	}
+	endInteractionProp, err := expandDialogflowIntentEndInteraction(d.Get("end_interaction"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("end_interaction"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, endInteractionProp)) {
+		obj["endInteraction"] = endInteractionProp
+	}
 	inputContextNamesProp, err := expandDialogflowIntentInputContextNames(d.Get("input_context_names"), d, config)
 	if err != nil {
 		return err
@@ -579,6 +784,12 @@ func resourceDialogflowIntentUpdate(d *schema.ResourceData, meta interface{}) er
 	} else if v, ok := d.GetOkExists("action"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, actionProp)) {
 		obj["action"] = actionProp
 	}
+	outputContextsProp, err := expandDialogflowIntentOutputContexts(d.Get("output_contexts"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("output_contexts"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, outputContextsProp)) {
+		obj["outputContexts"] = outputContextsProp
+	}
 	resetContextsProp, err := expandDialogflowIntentResetContexts(d.Get("reset_contexts"), d, config)
 	if err != nil {
 		return err
@@ -590,6 +801,18 @@ func resourceDialogflowIntentUpdate(d *schema.ResourceData, meta interface{}) er
 		return err
 	} else if v, ok := d.GetOkExists("default_response_platforms"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, defaultResponsePlatformsProp)) {
 		obj["defaultResponsePlatforms"] = defaultResponsePlatformsProp
+	}
+	trainingPhrasesProp, err := expandDialogflowIntentTrainingPhrases(d.Get("training_phrases"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("training_phrases"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, trainingPhrasesProp)) {
+		obj["trainingPhrases"] = trainingPhrasesProp
+	}
+	parametersProp, err := expandDialogflowIntentParameters(d.Get("parameters"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("parameters"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, parametersProp)) {
+		obj["parameters"] = parametersProp
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"{{name}}")
@@ -739,6 +962,14 @@ func flattenDialogflowIntentMlDisabled(v interface{}, d *schema.ResourceData, co
 	return v
 }
 
+func flattenDialogflowIntentLiveAgentHandoff(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowIntentEndInteraction(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenDialogflowIntentInputContextNames(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -749,6 +980,59 @@ func flattenDialogflowIntentEvents(v interface{}, d *schema.ResourceData, config
 
 func flattenDialogflowIntentAction(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
+}
+
+func flattenDialogflowIntentOutputContexts(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"name":           flattenDialogflowIntentOutputContextsName(original["name"], d, config),
+			"lifespan_count": flattenDialogflowIntentOutputContextsLifespanCount(original["lifespanCount"], d, config),
+			"parameters":     flattenDialogflowIntentOutputContextsParameters(original["parameters"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenDialogflowIntentOutputContextsName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowIntentOutputContextsLifespanCount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenDialogflowIntentOutputContextsParameters(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		log.Printf("[ERROR] failed to marshal schema to JSON: %v", err)
+	}
+	return string(b)
 }
 
 func flattenDialogflowIntentResetContexts(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -795,6 +1079,149 @@ func flattenDialogflowIntentFollowupIntentInfoParentFollowupIntentName(v interfa
 	return v
 }
 
+func flattenDialogflowIntentTrainingPhrases(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"name":              flattenDialogflowIntentTrainingPhrasesName(original["name"], d, config),
+			"type":              flattenDialogflowIntentTrainingPhrasesType(original["type"], d, config),
+			"parts":             flattenDialogflowIntentTrainingPhrasesParts(original["parts"], d, config),
+			"times_added_count": flattenDialogflowIntentTrainingPhrasesTimesAddedCount(original["timesAddedCount"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenDialogflowIntentTrainingPhrasesName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowIntentTrainingPhrasesType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowIntentTrainingPhrasesParts(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"text":         flattenDialogflowIntentTrainingPhrasesPartsText(original["text"], d, config),
+			"entity_type":  flattenDialogflowIntentTrainingPhrasesPartsEntityType(original["entityType"], d, config),
+			"alias":        flattenDialogflowIntentTrainingPhrasesPartsAlias(original["alias"], d, config),
+			"user_defined": flattenDialogflowIntentTrainingPhrasesPartsUserDefined(original["userDefined"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenDialogflowIntentTrainingPhrasesPartsText(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowIntentTrainingPhrasesPartsEntityType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowIntentTrainingPhrasesPartsAlias(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowIntentTrainingPhrasesPartsUserDefined(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowIntentTrainingPhrasesTimesAddedCount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenDialogflowIntentParameters(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"name":                     flattenDialogflowIntentParametersName(original["name"], d, config),
+			"display_name":             flattenDialogflowIntentParametersDisplayName(original["displayName"], d, config),
+			"value":                    flattenDialogflowIntentParametersValue(original["value"], d, config),
+			"default_value":            flattenDialogflowIntentParametersDefaultValue(original["defaultValue"], d, config),
+			"entity_type_display_name": flattenDialogflowIntentParametersEntityTypeDisplayName(original["entityTypeDisplayName"], d, config),
+			"mandatory":                flattenDialogflowIntentParametersMandatory(original["mandatory"], d, config),
+			"prompts":                  flattenDialogflowIntentParametersPrompts(original["prompts"], d, config),
+			"is_list":                  flattenDialogflowIntentParametersIsList(original["isList"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenDialogflowIntentParametersName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowIntentParametersDisplayName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowIntentParametersValue(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowIntentParametersDefaultValue(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowIntentParametersEntityTypeDisplayName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowIntentParametersMandatory(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowIntentParametersPrompts(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowIntentParametersIsList(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandDialogflowIntentDisplayName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -815,6 +1242,14 @@ func expandDialogflowIntentMlDisabled(v interface{}, d tpgresource.TerraformReso
 	return v, nil
 }
 
+func expandDialogflowIntentLiveAgentHandoff(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowIntentEndInteraction(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandDialogflowIntentInputContextNames(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -827,6 +1262,65 @@ func expandDialogflowIntentAction(v interface{}, d tpgresource.TerraformResource
 	return v, nil
 }
 
+func expandDialogflowIntentOutputContexts(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedName, err := expandDialogflowIntentOutputContextsName(original["name"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["name"] = transformedName
+		}
+
+		transformedLifespanCount, err := expandDialogflowIntentOutputContextsLifespanCount(original["lifespan_count"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedLifespanCount); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["lifespanCount"] = transformedLifespanCount
+		}
+
+		transformedParameters, err := expandDialogflowIntentOutputContextsParameters(original["parameters"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedParameters); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["parameters"] = transformedParameters
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandDialogflowIntentOutputContextsName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowIntentOutputContextsLifespanCount(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowIntentOutputContextsParameters(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	b := []byte(v.(string))
+	if len(b) == 0 {
+		return nil, nil
+	}
+	var j interface{}
+	if err := json.Unmarshal(b, &j); err != nil {
+		return nil, err
+	}
+	return j, nil
+}
+
 func expandDialogflowIntentResetContexts(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -836,6 +1330,232 @@ func expandDialogflowIntentDefaultResponsePlatforms(v interface{}, d tpgresource
 }
 
 func expandDialogflowIntentParentFollowupIntentName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowIntentTrainingPhrases(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedName, err := expandDialogflowIntentTrainingPhrasesName(original["name"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["name"] = transformedName
+		}
+
+		transformedType, err := expandDialogflowIntentTrainingPhrasesType(original["type"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["type"] = transformedType
+		}
+
+		transformedParts, err := expandDialogflowIntentTrainingPhrasesParts(original["parts"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedParts); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["parts"] = transformedParts
+		}
+
+		transformedTimesAddedCount, err := expandDialogflowIntentTrainingPhrasesTimesAddedCount(original["times_added_count"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedTimesAddedCount); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["timesAddedCount"] = transformedTimesAddedCount
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandDialogflowIntentTrainingPhrasesName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowIntentTrainingPhrasesType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowIntentTrainingPhrasesParts(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedText, err := expandDialogflowIntentTrainingPhrasesPartsText(original["text"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedText); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["text"] = transformedText
+		}
+
+		transformedEntityType, err := expandDialogflowIntentTrainingPhrasesPartsEntityType(original["entity_type"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedEntityType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["entityType"] = transformedEntityType
+		}
+
+		transformedAlias, err := expandDialogflowIntentTrainingPhrasesPartsAlias(original["alias"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedAlias); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["alias"] = transformedAlias
+		}
+
+		transformedUserDefined, err := expandDialogflowIntentTrainingPhrasesPartsUserDefined(original["user_defined"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedUserDefined); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["userDefined"] = transformedUserDefined
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandDialogflowIntentTrainingPhrasesPartsText(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowIntentTrainingPhrasesPartsEntityType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowIntentTrainingPhrasesPartsAlias(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowIntentTrainingPhrasesPartsUserDefined(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowIntentTrainingPhrasesTimesAddedCount(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowIntentParameters(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedName, err := expandDialogflowIntentParametersName(original["name"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["name"] = transformedName
+		}
+
+		transformedDisplayName, err := expandDialogflowIntentParametersDisplayName(original["display_name"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedDisplayName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["displayName"] = transformedDisplayName
+		}
+
+		transformedValue, err := expandDialogflowIntentParametersValue(original["value"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedValue); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["value"] = transformedValue
+		}
+
+		transformedDefaultValue, err := expandDialogflowIntentParametersDefaultValue(original["default_value"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedDefaultValue); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["defaultValue"] = transformedDefaultValue
+		}
+
+		transformedEntityTypeDisplayName, err := expandDialogflowIntentParametersEntityTypeDisplayName(original["entity_type_display_name"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedEntityTypeDisplayName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["entityTypeDisplayName"] = transformedEntityTypeDisplayName
+		}
+
+		transformedMandatory, err := expandDialogflowIntentParametersMandatory(original["mandatory"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedMandatory); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["mandatory"] = transformedMandatory
+		}
+
+		transformedPrompts, err := expandDialogflowIntentParametersPrompts(original["prompts"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedPrompts); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["prompts"] = transformedPrompts
+		}
+
+		transformedIsList, err := expandDialogflowIntentParametersIsList(original["is_list"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedIsList); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["isList"] = transformedIsList
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandDialogflowIntentParametersName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowIntentParametersDisplayName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowIntentParametersValue(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowIntentParametersDefaultValue(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowIntentParametersEntityTypeDisplayName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowIntentParametersMandatory(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowIntentParametersPrompts(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowIntentParametersIsList(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -868,6 +1588,12 @@ func ResourceDialogflowIntentFlatten(d *schema.ResourceData, meta interface{}, r
 	if err = d.Set("ml_disabled", flattenDialogflowIntentMlDisabled(res["mlDisabled"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Intent: %s", err)
 	}
+	if err = d.Set("live_agent_handoff", flattenDialogflowIntentLiveAgentHandoff(res["liveAgentHandoff"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Intent: %s", err)
+	}
+	if err = d.Set("end_interaction", flattenDialogflowIntentEndInteraction(res["endInteraction"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Intent: %s", err)
+	}
 	if err = d.Set("input_context_names", flattenDialogflowIntentInputContextNames(res["inputContextNames"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Intent: %s", err)
 	}
@@ -875,6 +1601,9 @@ func ResourceDialogflowIntentFlatten(d *schema.ResourceData, meta interface{}, r
 		return fmt.Errorf("Error reading Intent: %s", err)
 	}
 	if err = d.Set("action", flattenDialogflowIntentAction(res["action"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Intent: %s", err)
+	}
+	if err = d.Set("output_contexts", flattenDialogflowIntentOutputContexts(res["outputContexts"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Intent: %s", err)
 	}
 	if err = d.Set("reset_contexts", flattenDialogflowIntentResetContexts(res["resetContexts"], d, config)); err != nil {
@@ -890,6 +1619,12 @@ func ResourceDialogflowIntentFlatten(d *schema.ResourceData, meta interface{}, r
 		return fmt.Errorf("Error reading Intent: %s", err)
 	}
 	if err = d.Set("followup_intent_info", flattenDialogflowIntentFollowupIntentInfo(res["followupIntentInfo"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Intent: %s", err)
+	}
+	if err = d.Set("training_phrases", flattenDialogflowIntentTrainingPhrases(res["trainingPhrases"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Intent: %s", err)
+	}
+	if err = d.Set("parameters", flattenDialogflowIntentParameters(res["parameters"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Intent: %s", err)
 	}
 
