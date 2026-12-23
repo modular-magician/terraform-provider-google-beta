@@ -27,15 +27,18 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/dataproc"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/dataprocmetastore"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/kms"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/storage"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/tags"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -338,6 +341,274 @@ resource "google_dataproc_session_template" "example_session_templates_spark_con
         network_tags   = ["tag1"]
       }
     }
+}
+`, context)
+}
+
+func TestAccDataprocSessionTemplate_dataprocSessionTemplatesSparkConnectFullExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_name":  envvar.GetTestProjectFromEnv(),
+		"name":          "tf-test-sc-session-template-full" + randomSuffix,
+		"network1_name": "tf-test-dp-st-net1" + randomSuffix,
+		"tag_key":       "tf-test-dpstkey" + randomSuffix,
+		"tag_value1":    "tf-test-dpstval1" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_name":  envvar.GetTestProjectFromEnv(),
+		"name":          "tf-test-sc-session-template-full" + randomSuffix,
+		"network1_name": "tf-test-dp-st-net1" + randomSuffix,
+		"network2_name": "tf-test-dp-st-net2" + randomSuffix,
+		"tag_key":       "tf-test-dpstkey" + randomSuffix,
+		"tag_value1":    "tf-test-dpstval1" + randomSuffix,
+		"tag_value2":    "tf-test-dpstval2" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"project_name":  envvar.GetTestProjectFromEnv(),
+		"name":          "tf-test-sc-session-template-full" + randomSuffix,
+		"network1_name": "tf-test-dp-st-net1" + randomSuffix,
+		"network2_name": "tf-test-dp-st-net2" + randomSuffix,
+		"tag_key":       "tf-test-dpstkey" + randomSuffix,
+		"tag_value1":    "tf-test-dpstval1" + randomSuffix,
+		"tag_value2":    "tf-test-dpstval2" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataprocSessionTemplateDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataprocSessionTemplate_dataprocSessionTemplatesSparkConnectFullExample(context),
+			},
+			{
+				ResourceName:            "google_dataproc_session_template.example_session_templates_spark_connect_full",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataproc_session_template.example_session_templates_spark_connect_full",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataprocSessionTemplate_dataprocSessionTemplatesSparkConnectFullUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataproc_session_template.example_session_templates_spark_connect_full", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataproc_session_template.example_session_templates_spark_connect_full",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataproc_session_template.example_session_templates_spark_connect_full",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataprocSessionTemplate_dataprocSessionTemplatesSparkConnectFullUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataproc_session_template.example_session_templates_spark_connect_full", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataproc_session_template.example_session_templates_spark_connect_full",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataproc_session_template.example_session_templates_spark_connect_full",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataprocSessionTemplate_dataprocSessionTemplatesSparkConnectFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+}
+
+resource "google_compute_network" "network1" {
+  name                    = "%{network1_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_tags_tag_key" "tag_key" {
+  parent     = "projects/${data.google_project.project.number}"
+  short_name = "%{tag_key}"
+}
+
+resource "google_tags_tag_value" "tag_value1" {
+  parent     = google_tags_tag_key.tag_key.id
+  short_name = "%{tag_value1}"
+}
+
+resource "google_dataproc_session_template" "example_session_templates_spark_connect_full" {
+  name        = "projects/%{project_name}/locations/us-east1/sessionTemplates/%{name}"
+  location    = "us-east1"
+  description = "A Dataproc Spark Connect session template"
+
+  runtime_config {
+    version = "2.2"
+    cohort  = "tf-dataproc-session-template-cohort-1"
+    autotuning_config {
+      scenarios = ["AUTO", "SCALING"]
+    }
+    repository_config {
+      pypi_repository_config {
+        pypi_repository = "https://us-east1-python.pkg.dev/%{project_name}/my-repo-1/simple/"
+      }
+    }
+  }
+
+  environment_config {
+    execution_config {
+      ttl         = "3600s"
+      network_uri = google_compute_network.network1.id
+      resource_manager_tags = {
+        (google_tags_tag_key.tag_key.id) = google_tags_tag_value.tag_value1.id
+      }
+    }
+  }
+
+  spark_connect_session {
+  }
+}
+`, context)
+}
+
+func testAccDataprocSessionTemplate_dataprocSessionTemplatesSparkConnectFullUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+}
+
+resource "google_compute_network" "network1" {
+  name                    = "%{network1_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_network" "network2" {
+  name                    = "%{network2_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_tags_tag_key" "tag_key" {
+  parent     = "projects/${data.google_project.project.number}"
+  short_name = "%{tag_key}"
+}
+
+resource "google_tags_tag_value" "tag_value1" {
+  parent     = google_tags_tag_key.tag_key.id
+  short_name = "%{tag_value1}"
+}
+
+resource "google_tags_tag_value" "tag_value2" {
+  parent     = google_tags_tag_key.tag_key.id
+  short_name = "%{tag_value2}"
+}
+
+resource "google_dataproc_session_template" "example_session_templates_spark_connect_full" {
+  name        = "projects/%{project_name}/locations/us-east1/sessionTemplates/%{name}"
+  location    = "us-east1"
+  description = "An updated Dataproc Spark Connect session template"
+
+  runtime_config {
+    version = "2.2"
+    cohort  = "tf-dataproc-session-template-cohort-2"
+    autotuning_config {
+      scenarios = ["MEMORY", "BROADCAST_HASH_JOIN"]
+    }
+    repository_config {
+      pypi_repository_config {
+        pypi_repository = "https://us-east1-python.pkg.dev/%{project_name}/my-repo-2/simple/"
+      }
+    }
+  }
+
+  environment_config {
+    execution_config {
+      ttl         = "3600s"
+      network_uri = google_compute_network.network2.id
+      resource_manager_tags = {
+        (google_tags_tag_key.tag_key.id) = google_tags_tag_value.tag_value2.id
+      }
+    }
+  }
+
+  spark_connect_session {
+  }
+}
+`, context)
+}
+
+func testAccDataprocSessionTemplate_dataprocSessionTemplatesSparkConnectFullUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+}
+
+resource "google_compute_network" "network1" {
+  name                    = "%{network1_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_network" "network2" {
+  name                    = "%{network2_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_tags_tag_key" "tag_key" {
+  parent     = "projects/${data.google_project.project.number}"
+  short_name = "%{tag_key}"
+}
+
+resource "google_tags_tag_value" "tag_value1" {
+  parent     = google_tags_tag_key.tag_key.id
+  short_name = "%{tag_value1}"
+}
+
+resource "google_tags_tag_value" "tag_value2" {
+  parent     = google_tags_tag_key.tag_key.id
+  short_name = "%{tag_value2}"
+}
+
+resource "google_dataproc_session_template" "example_session_templates_spark_connect_full" {
+  name     = "projects/%{project_name}/locations/us-east1/sessionTemplates/%{name}"
+  location = "us-east1"
+
+  runtime_config {
+    version = "2.2"
+  }
+
+  environment_config {
+    execution_config {
+      ttl = "3600s"
+    }
+  }
+
+  spark_connect_session {
+  }
 }
 `, context)
 }

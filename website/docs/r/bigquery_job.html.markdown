@@ -260,7 +260,7 @@ resource "google_storage_bucket" "test" {
 
 resource "google_storage_bucket_object" "test" {
   name   =  "job_load_bucket_object"
-  source = "./test-fixtures/test.parquet.gzip"
+  source = "/path/to/test.parquet.gzip"
   bucket = google_storage_bucket.test.name
 }
 
@@ -679,6 +679,12 @@ The following arguments are supported:
   correspond to properties in the connection string.
   Structure is [documented below](#nested_query_connection_properties).
 
+* `table_definitions` -
+  (Optional)
+  External table definitions that operate as ephemeral tables that can be queried.
+  Each entry maps a table identifier (`table_id`) to its external data configuration.
+  Structure is [documented below](#nested_query_table_definitions).
+
 
 <a name="nested_query_destination_table"></a>The `destination_table` block supports:
 
@@ -758,6 +764,177 @@ The following arguments are supported:
 * `value` -
   (Required)
   The value of the property to set.
+
+<a name="nested_query_table_definitions"></a>The `table_definitions` block supports:
+
+* `table_id` - (Required) The identifier for this object. Format specified above.
+
+* `source_uris` -
+  (Required)
+  The fully-qualified URIs that point to your data in Google Cloud.
+  For Google Cloud Storage URIs, each URI can contain one `*` wildcard character and it must come after the bucket name.
+
+* `source_format` -
+  (Required)
+  The data format. Supported values include `CSV`, `GOOGLE_SHEETS`, `NEWLINE_DELIMITED_JSON`, `AVRO`, `DATASTORE_BACKUP`, `ICEBERG`, `ORC`, `PARQUET`, and `BIGTABLE`.
+
+* `schema` -
+  (Optional)
+  The JSON-encoded `TableSchema` for the external data.
+  Schema is required for CSV and JSON formats if autodetect is not enabled.
+  Schema is disallowed for Google Cloud Bigtable, Cloud Datastore backups, Avro, ORC, and Parquet formats.
+
+* `avro_options` -
+  (Optional)
+  Additional properties to set if `source_format` is set to `AVRO`.
+  Structure is [documented below](#nested_query_table_definitions_avro_options).
+
+* `csv_options` -
+  (Optional)
+  Additional properties to set if `source_format` is set to `CSV`.
+  Structure is [documented below](#nested_query_table_definitions_csv_options).
+
+* `google_sheets_options` -
+  (Optional)
+  Additional options if `source_format` is set to `GOOGLE_SHEETS`.
+  Structure is [documented below](#nested_query_table_definitions_google_sheets_options).
+
+* `hive_partitioning_options` -
+  (Optional)
+  Configures hive partitioning support. Not all storage formats support hive partitioning; currently supported formats are JSON, CSV, ORC, Avro, and Parquet.
+  Structure is [documented below](#nested_query_table_definitions_hive_partitioning_options).
+
+* `json_options` -
+  (Optional)
+  Additional properties to set if `source_format` is set to `NEWLINE_DELIMITED_JSON`.
+  Structure is [documented below](#nested_query_table_definitions_json_options).
+
+* `parquet_options` -
+  (Optional)
+  Additional properties to set if `source_format` is set to `PARQUET`.
+  Structure is [documented below](#nested_query_table_definitions_parquet_options).
+
+
+<a name="nested_query_table_definitions_avro_options"></a>The `avro_options` block supports:
+
+* `use_avro_logical_types` -
+  (Optional)
+  If `source_format` is set to `AVRO`, indicates whether to interpret logical types as the corresponding BigQuery data type (for example, `TIMESTAMP`), instead of using the raw type (for example, `INTEGER`).
+
+<a name="nested_query_table_definitions_csv_options"></a>The `csv_options` block supports:
+
+* `allow_jagged_rows` -
+  (Optional)
+  Indicates if BigQuery should accept rows that are missing trailing optional columns.
+  If `true`, BigQuery treats missing trailing columns as null values.
+  If `false`, records with missing trailing columns are treated as bad records, and if there are too many bad records, an invalid error is returned in the job result.
+  The default value is `false`.
+
+* `allow_quoted_newlines` -
+  (Optional)
+  Indicates if BigQuery should allow quoted data sections that contain newline characters in a CSV file.
+  The default value is `false`.
+
+* `encoding` -
+  (Optional)
+  The character encoding of the data.
+  The supported values are `UTF-8`, `ISO-8859-1`, `UTF-16BE`, `UTF-16LE`, `UTF-32BE`, and `UTF-32LE`.
+  The default value is `UTF-8`.
+  BigQuery decodes the data after the raw, binary data has been split using the values of the `quote` and `field_delimiter` properties.
+
+* `field_delimiter` -
+  (Optional)
+  The separator character for fields in a CSV file. The separator is interpreted as a single byte.
+  BigQuery also supports the escape sequence `\t` to specify a tab separator.
+  The default value is comma (`,`).
+
+* `null_marker` -
+  (Optional)
+  Specifies a string that represents a null value in a CSV file. For example, if you specify `\N`, BigQuery interprets `\N` as a null value when querying a CSV file.
+  The default value is the empty string. Cannot be set at the same time as `null_markers`.
+
+* `null_markers` -
+  (Optional)
+  A list of strings represented as SQL NULL values in a CSV file.
+  Cannot be set at the same time as `null_marker`.
+  Any strings listed in `null_markers`, including the empty string, are interpreted as SQL NULL across all column types.
+
+* `preserve_ascii_control_characters` -
+  (Optional)
+  Indicates if the embedded ASCII control characters (the first 32 characters in the ASCII-table, from `\x00` to `\x1F`) are preserved.
+
+* `quote` -
+  (Optional)
+  The value that is used to quote data sections in a CSV file.
+  BigQuery converts the string to ISO-8859-1 encoding, and then uses the first byte of the encoded string to split the data in its raw, binary state.
+  The default value is a double-quote (`"`).
+  If your data contains quoted newline characters, you must also set `allow_quoted_newlines` to `true`.
+
+* `skip_leading_rows` -
+  (Optional)
+  The number of rows at the top of a CSV file that BigQuery will skip when reading the data.
+  The default value is `0`. This property is useful if you have header rows in the file that should be skipped.
+
+* `source_column_match` -
+  (Optional)
+  Controls the strategy used to match loaded columns to the schema.
+  If not set, columns are matched by name when autodetect is enabled, and by position otherwise.
+  `POSITION` matches by position, assuming columns are ordered the same way as the schema.
+  `NAME` matches by name, reading the header row as column names and reordering columns to match the field names in the schema.
+  Possible values are: `POSITION`, `NAME`.
+
+<a name="nested_query_table_definitions_google_sheets_options"></a>The `google_sheets_options` block supports:
+
+* `range` -
+  (Optional)
+  Range of a sheet to query from. Only used when non-empty.
+  Typical format: `sheet_name!top_left_cell_id:bottom_right_cell_id` (for example, `sheet1!A1:B20`).
+
+* `skip_leading_rows` -
+  (Optional)
+  The number of rows at the top of a sheet that BigQuery will skip when reading the data.
+  The default value is `0`. This property is useful if you have header rows that should be skipped.
+
+<a name="nested_query_table_definitions_hive_partitioning_options"></a>The `hive_partitioning_options` block supports:
+
+* `mode` -
+  (Optional)
+  When set, what mode of hive partitioning to use when reading data.
+  Supported values include `AUTO`, `STRINGS`, and `CUSTOM`.
+
+* `require_partition_filter` -
+  (Optional)
+  If set to `true`, queries over this table require a partition filter that can be used for partition elimination to be specified.
+  The default value is `false`.
+
+* `source_uri_prefix` -
+  (Optional)
+  When hive partition detection is requested, a common prefix for all source URIs must be provided.
+  The prefix must end immediately before the partition key encoding begins (for `CUSTOM` mode, include the partitioning schema immediately after the common prefix).
+
+<a name="nested_query_table_definitions_json_options"></a>The `json_options` block supports:
+
+* `encoding` -
+  (Optional)
+  The character encoding of the data.
+  The supported values are `UTF-8`, `UTF-16BE`, `UTF-16LE`, `UTF-32BE`, and `UTF-32LE`.
+  The default value is `UTF-8`.
+
+<a name="nested_query_table_definitions_parquet_options"></a>The `parquet_options` block supports:
+
+* `enable_list_inference` -
+  (Optional)
+  Indicates whether to use schema inference specifically for Parquet LIST logical type.
+
+* `enum_as_string` -
+  (Optional)
+  Indicates whether to infer Parquet ENUM logical type as `STRING` instead of `BYTES` by default.
+
+* `map_target_type` -
+  (Optional)
+  Indicates how to represent a Parquet map if present.
+  When set to `ARRAY_OF_STRUCT`, the map uses `repeated struct map_field_name { key value }`.
+  Possible values are: `ARRAY_OF_STRUCT`.
 
 <a name="nested_load"></a>The `load` block supports:
 

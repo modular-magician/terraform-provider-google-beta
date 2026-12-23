@@ -935,6 +935,266 @@ used to populate the schema and query results of the script job. Possible values
 								},
 							},
 						},
+						"table_definitions": {
+							Type:     schema.TypeSet,
+							Optional: true,
+							ForceNew: true,
+							Description: `External table definitions that operate as ephemeral tables that can be queried.
+Each entry maps a table identifier ('table_id') to its external data configuration.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"table_id": {
+										Type:     schema.TypeString,
+										Required: true,
+										ForceNew: true,
+									},
+									"source_format": {
+										Type:        schema.TypeString,
+										Required:    true,
+										ForceNew:    true,
+										Description: `The data format. Supported values include 'CSV', 'GOOGLE_SHEETS', 'NEWLINE_DELIMITED_JSON', 'AVRO', 'DATASTORE_BACKUP', 'ICEBERG', 'ORC', 'PARQUET', and 'BIGTABLE'.`,
+									},
+									"source_uris": {
+										Type:     schema.TypeList,
+										Required: true,
+										ForceNew: true,
+										Description: `The fully-qualified URIs that point to your data in Google Cloud.
+For Google Cloud Storage URIs, each URI can contain one '*' wildcard character and it must come after the bucket name.`,
+										Elem: &schema.Schema{
+											Type: schema.TypeString,
+										},
+									},
+									"avro_options": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										ForceNew:    true,
+										Description: `Additional properties to set if 'source_format' is set to 'AVRO'.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"use_avro_logical_types": {
+													Type:        schema.TypeBool,
+													Optional:    true,
+													ForceNew:    true,
+													Description: `If 'source_format' is set to 'AVRO', indicates whether to interpret logical types as the corresponding BigQuery data type (for example, 'TIMESTAMP'), instead of using the raw type (for example, 'INTEGER').`,
+												},
+											},
+										},
+									},
+									"csv_options": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										ForceNew:    true,
+										Description: `Additional properties to set if 'source_format' is set to 'CSV'.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"allow_jagged_rows": {
+													Type:     schema.TypeBool,
+													Optional: true,
+													ForceNew: true,
+													Description: `Indicates if BigQuery should accept rows that are missing trailing optional columns.
+If 'true', BigQuery treats missing trailing columns as null values.
+If 'false', records with missing trailing columns are treated as bad records, and if there are too many bad records, an invalid error is returned in the job result.
+The default value is 'false'.`,
+												},
+												"allow_quoted_newlines": {
+													Type:     schema.TypeBool,
+													Optional: true,
+													ForceNew: true,
+													Description: `Indicates if BigQuery should allow quoted data sections that contain newline characters in a CSV file.
+The default value is 'false'.`,
+												},
+												"encoding": {
+													Type:     schema.TypeString,
+													Optional: true,
+													ForceNew: true,
+													Description: `The character encoding of the data.
+The supported values are 'UTF-8', 'ISO-8859-1', 'UTF-16BE', 'UTF-16LE', 'UTF-32BE', and 'UTF-32LE'.
+The default value is 'UTF-8'.
+BigQuery decodes the data after the raw, binary data has been split using the values of the 'quote' and 'field_delimiter' properties.`,
+												},
+												"field_delimiter": {
+													Type:     schema.TypeString,
+													Optional: true,
+													ForceNew: true,
+													Description: `The separator character for fields in a CSV file. The separator is interpreted as a single byte.
+BigQuery also supports the escape sequence '\t' to specify a tab separator.
+The default value is comma (',').`,
+												},
+												"null_marker": {
+													Type:     schema.TypeString,
+													Optional: true,
+													ForceNew: true,
+													Description: `Specifies a string that represents a null value in a CSV file. For example, if you specify '\N', BigQuery interprets '\N' as a null value when querying a CSV file.
+The default value is the empty string. Cannot be set at the same time as 'null_markers'.`,
+												},
+												"null_markers": {
+													Type:     schema.TypeList,
+													Optional: true,
+													ForceNew: true,
+													Description: `A list of strings represented as SQL NULL values in a CSV file.
+Cannot be set at the same time as 'null_marker'.
+Any strings listed in 'null_markers', including the empty string, are interpreted as SQL NULL across all column types.`,
+													Elem: &schema.Schema{
+														Type: schema.TypeString,
+													},
+												},
+												"preserve_ascii_control_characters": {
+													Type:        schema.TypeBool,
+													Optional:    true,
+													ForceNew:    true,
+													Description: `Indicates if the embedded ASCII control characters (the first 32 characters in the ASCII-table, from '\x00' to '\x1F') are preserved.`,
+												},
+												"quote": {
+													Type:     schema.TypeString,
+													Optional: true,
+													ForceNew: true,
+													Description: `The value that is used to quote data sections in a CSV file.
+BigQuery converts the string to ISO-8859-1 encoding, and then uses the first byte of the encoded string to split the data in its raw, binary state.
+The default value is a double-quote ('"').
+If your data contains quoted newline characters, you must also set 'allow_quoted_newlines' to 'true'.`,
+												},
+												"skip_leading_rows": {
+													Type:     schema.TypeInt,
+													Optional: true,
+													ForceNew: true,
+													Description: `The number of rows at the top of a CSV file that BigQuery will skip when reading the data.
+The default value is '0'. This property is useful if you have header rows in the file that should be skipped.`,
+												},
+												"source_column_match": {
+													Type:         schema.TypeString,
+													Optional:     true,
+													ForceNew:     true,
+													ValidateFunc: verify.ValidateEnum([]string{"POSITION", "NAME", ""}),
+													Description: `Controls the strategy used to match loaded columns to the schema.
+If not set, columns are matched by name when autodetect is enabled, and by position otherwise.
+'POSITION' matches by position, assuming columns are ordered the same way as the schema.
+'NAME' matches by name, reading the header row as column names and reordering columns to match the field names in the schema. Possible values: ["POSITION", "NAME"]`,
+												},
+											},
+										},
+									},
+									"google_sheets_options": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										ForceNew:    true,
+										Description: `Additional options if 'source_format' is set to 'GOOGLE_SHEETS'.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"range": {
+													Type:     schema.TypeString,
+													Optional: true,
+													ForceNew: true,
+													Description: `Range of a sheet to query from. Only used when non-empty.
+Typical format: 'sheet_name!top_left_cell_id:bottom_right_cell_id' (for example, 'sheet1!A1:B20').`,
+												},
+												"skip_leading_rows": {
+													Type:     schema.TypeInt,
+													Optional: true,
+													ForceNew: true,
+													Description: `The number of rows at the top of a sheet that BigQuery will skip when reading the data.
+The default value is '0'. This property is useful if you have header rows that should be skipped.`,
+												},
+											},
+										},
+									},
+									"hive_partitioning_options": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										ForceNew:    true,
+										Description: `Configures hive partitioning support. Not all storage formats support hive partitioning; currently supported formats are JSON, CSV, ORC, Avro, and Parquet.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"mode": {
+													Type:     schema.TypeString,
+													Optional: true,
+													ForceNew: true,
+													Description: `When set, what mode of hive partitioning to use when reading data.
+Supported values include 'AUTO', 'STRINGS', and 'CUSTOM'.`,
+												},
+												"require_partition_filter": {
+													Type:     schema.TypeBool,
+													Optional: true,
+													ForceNew: true,
+													Description: `If set to 'true', queries over this table require a partition filter that can be used for partition elimination to be specified.
+The default value is 'false'.`,
+												},
+												"source_uri_prefix": {
+													Type:     schema.TypeString,
+													Optional: true,
+													ForceNew: true,
+													Description: `When hive partition detection is requested, a common prefix for all source URIs must be provided.
+The prefix must end immediately before the partition key encoding begins (for 'CUSTOM' mode, include the partitioning schema immediately after the common prefix).`,
+												},
+											},
+										},
+									},
+									"json_options": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										ForceNew:    true,
+										Description: `Additional properties to set if 'source_format' is set to 'NEWLINE_DELIMITED_JSON'.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"encoding": {
+													Type:     schema.TypeString,
+													Optional: true,
+													ForceNew: true,
+													Description: `The character encoding of the data.
+The supported values are 'UTF-8', 'UTF-16BE', 'UTF-16LE', 'UTF-32BE', and 'UTF-32LE'.
+The default value is 'UTF-8'.`,
+												},
+											},
+										},
+									},
+									"parquet_options": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										ForceNew:    true,
+										Description: `Additional properties to set if 'source_format' is set to 'PARQUET'.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"enable_list_inference": {
+													Type:        schema.TypeBool,
+													Optional:    true,
+													ForceNew:    true,
+													Description: `Indicates whether to use schema inference specifically for Parquet LIST logical type.`,
+												},
+												"enum_as_string": {
+													Type:        schema.TypeBool,
+													Optional:    true,
+													ForceNew:    true,
+													Description: `Indicates whether to infer Parquet ENUM logical type as 'STRING' instead of 'BYTES' by default.`,
+												},
+												"map_target_type": {
+													Type:         schema.TypeString,
+													Optional:     true,
+													ForceNew:     true,
+													ValidateFunc: verify.ValidateEnum([]string{"ARRAY_OF_STRUCT", ""}),
+													Description: `Indicates how to represent a Parquet map if present.
+When set to 'ARRAY_OF_STRUCT', the map uses 'repeated struct map_field_name { key value }'. Possible values: ["ARRAY_OF_STRUCT"]`,
+												},
+											},
+										},
+									},
+									"schema": {
+										Type:         schema.TypeString,
+										Optional:     true,
+										ForceNew:     true,
+										ValidateFunc: validation.StringIsJSON,
+										StateFunc:    func(v interface{}) string { s, _ := structure.NormalizeJsonString(v); return s },
+										Description: `The JSON-encoded 'TableSchema' for the external data.
+Schema is required for CSV and JSON formats if autodetect is not enabled.
+Schema is disallowed for Google Cloud Bigtable, Cloud Datastore backups, Avro, ORC, and Parquet formats.`,
+									},
+								},
+							},
+						},
 						"use_legacy_sql": {
 							Type:     schema.TypeBool,
 							Optional: true,
@@ -1424,6 +1684,8 @@ func flattenBigQueryJobConfigurationQuery(v interface{}, d *schema.ResourceData,
 		flattenBigQueryJobConfigurationQueryContinuous(original["continuous"], d, config)
 	transformed["connection_properties"] =
 		flattenBigQueryJobConfigurationQueryConnectionProperties(original["connectionProperties"], d, config)
+	transformed["table_definitions"] =
+		flattenBigQueryJobConfigurationQueryTableDefinitions(original["tableDefinitions"], d, config)
 	return []interface{}{transformed}
 }
 func flattenBigQueryJobConfigurationQueryQuery(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1637,6 +1899,260 @@ func flattenBigQueryJobConfigurationQueryConnectionPropertiesKey(v interface{}, 
 }
 
 func flattenBigQueryJobConfigurationQueryConnectionPropertiesValue(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryJobConfigurationQueryTableDefinitions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.(map[string]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for k, raw := range l {
+		original := raw.(map[string]interface{})
+		transformed = append(transformed, map[string]interface{}{
+			"table_id":                  k,
+			"source_uris":               flattenBigQueryJobConfigurationQueryTableDefinitionsSourceUris(original["sourceUris"], d, config),
+			"source_format":             flattenBigQueryJobConfigurationQueryTableDefinitionsSourceFormat(original["sourceFormat"], d, config),
+			"schema":                    flattenBigQueryJobConfigurationQueryTableDefinitionsSchema(original["schema"], d, config),
+			"avro_options":              flattenBigQueryJobConfigurationQueryTableDefinitionsAvroOptions(original["avroOptions"], d, config),
+			"csv_options":               flattenBigQueryJobConfigurationQueryTableDefinitionsCsvOptions(original["csvOptions"], d, config),
+			"google_sheets_options":     flattenBigQueryJobConfigurationQueryTableDefinitionsGoogleSheetsOptions(original["googleSheetsOptions"], d, config),
+			"hive_partitioning_options": flattenBigQueryJobConfigurationQueryTableDefinitionsHivePartitioningOptions(original["hivePartitioningOptions"], d, config),
+			"json_options":              flattenBigQueryJobConfigurationQueryTableDefinitionsJsonOptions(original["jsonOptions"], d, config),
+			"parquet_options":           flattenBigQueryJobConfigurationQueryTableDefinitionsParquetOptions(original["parquetOptions"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenBigQueryJobConfigurationQueryTableDefinitionsSourceUris(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryJobConfigurationQueryTableDefinitionsSourceFormat(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryJobConfigurationQueryTableDefinitionsSchema(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		log.Printf("[ERROR] failed to marshal schema to JSON: %v", err)
+	}
+	return string(b)
+}
+
+func flattenBigQueryJobConfigurationQueryTableDefinitionsAvroOptions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["use_avro_logical_types"] =
+		flattenBigQueryJobConfigurationQueryTableDefinitionsAvroOptionsUseAvroLogicalTypes(original["useAvroLogicalTypes"], d, config)
+	return []interface{}{transformed}
+}
+func flattenBigQueryJobConfigurationQueryTableDefinitionsAvroOptionsUseAvroLogicalTypes(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryJobConfigurationQueryTableDefinitionsCsvOptions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["allow_jagged_rows"] =
+		flattenBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsAllowJaggedRows(original["allowJaggedRows"], d, config)
+	transformed["allow_quoted_newlines"] =
+		flattenBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsAllowQuotedNewlines(original["allowQuotedNewlines"], d, config)
+	transformed["encoding"] =
+		flattenBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsEncoding(original["encoding"], d, config)
+	transformed["field_delimiter"] =
+		flattenBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsFieldDelimiter(original["fieldDelimiter"], d, config)
+	transformed["null_marker"] =
+		flattenBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsNullMarker(original["nullMarker"], d, config)
+	transformed["null_markers"] =
+		flattenBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsNullMarkers(original["nullMarkers"], d, config)
+	transformed["preserve_ascii_control_characters"] =
+		flattenBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsPreserveAsciiControlCharacters(original["preserveAsciiControlCharacters"], d, config)
+	transformed["quote"] =
+		flattenBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsQuote(original["quote"], d, config)
+	transformed["skip_leading_rows"] =
+		flattenBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsSkipLeadingRows(original["skipLeadingRows"], d, config)
+	transformed["source_column_match"] =
+		flattenBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsSourceColumnMatch(original["sourceColumnMatch"], d, config)
+	return []interface{}{transformed}
+}
+func flattenBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsAllowJaggedRows(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsAllowQuotedNewlines(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsEncoding(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsFieldDelimiter(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsNullMarker(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsNullMarkers(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsPreserveAsciiControlCharacters(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsQuote(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsSkipLeadingRows(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsSourceColumnMatch(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryJobConfigurationQueryTableDefinitionsGoogleSheetsOptions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["range"] =
+		flattenBigQueryJobConfigurationQueryTableDefinitionsGoogleSheetsOptionsRange(original["range"], d, config)
+	transformed["skip_leading_rows"] =
+		flattenBigQueryJobConfigurationQueryTableDefinitionsGoogleSheetsOptionsSkipLeadingRows(original["skipLeadingRows"], d, config)
+	return []interface{}{transformed}
+}
+func flattenBigQueryJobConfigurationQueryTableDefinitionsGoogleSheetsOptionsRange(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryJobConfigurationQueryTableDefinitionsGoogleSheetsOptionsSkipLeadingRows(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenBigQueryJobConfigurationQueryTableDefinitionsHivePartitioningOptions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["mode"] =
+		flattenBigQueryJobConfigurationQueryTableDefinitionsHivePartitioningOptionsMode(original["mode"], d, config)
+	transformed["require_partition_filter"] =
+		flattenBigQueryJobConfigurationQueryTableDefinitionsHivePartitioningOptionsRequirePartitionFilter(original["requirePartitionFilter"], d, config)
+	transformed["source_uri_prefix"] =
+		flattenBigQueryJobConfigurationQueryTableDefinitionsHivePartitioningOptionsSourceUriPrefix(original["sourceUriPrefix"], d, config)
+	return []interface{}{transformed}
+}
+func flattenBigQueryJobConfigurationQueryTableDefinitionsHivePartitioningOptionsMode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryJobConfigurationQueryTableDefinitionsHivePartitioningOptionsRequirePartitionFilter(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryJobConfigurationQueryTableDefinitionsHivePartitioningOptionsSourceUriPrefix(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryJobConfigurationQueryTableDefinitionsJsonOptions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["encoding"] =
+		flattenBigQueryJobConfigurationQueryTableDefinitionsJsonOptionsEncoding(original["encoding"], d, config)
+	return []interface{}{transformed}
+}
+func flattenBigQueryJobConfigurationQueryTableDefinitionsJsonOptionsEncoding(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryJobConfigurationQueryTableDefinitionsParquetOptions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["enable_list_inference"] =
+		flattenBigQueryJobConfigurationQueryTableDefinitionsParquetOptionsEnableListInference(original["enableListInference"], d, config)
+	transformed["enum_as_string"] =
+		flattenBigQueryJobConfigurationQueryTableDefinitionsParquetOptionsEnumAsString(original["enumAsString"], d, config)
+	transformed["map_target_type"] =
+		flattenBigQueryJobConfigurationQueryTableDefinitionsParquetOptionsMapTargetType(original["mapTargetType"], d, config)
+	return []interface{}{transformed}
+}
+func flattenBigQueryJobConfigurationQueryTableDefinitionsParquetOptionsEnableListInference(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryJobConfigurationQueryTableDefinitionsParquetOptionsEnumAsString(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryJobConfigurationQueryTableDefinitionsParquetOptionsMapTargetType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2429,6 +2945,13 @@ func expandBigQueryJobConfigurationQuery(v interface{}, d tpgresource.TerraformR
 		transformed["connectionProperties"] = transformedConnectionProperties
 	}
 
+	transformedTableDefinitions, err := expandBigQueryJobConfigurationQueryTableDefinitions(original["table_definitions"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTableDefinitions); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["tableDefinitions"] = transformedTableDefinitions
+	}
+
 	return transformed, nil
 }
 
@@ -2720,6 +3243,417 @@ func expandBigQueryJobConfigurationQueryConnectionPropertiesKey(v interface{}, d
 }
 
 func expandBigQueryJobConfigurationQueryConnectionPropertiesValue(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitions(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]interface{}, error) {
+	if v == nil {
+		return map[string]interface{}{}, nil
+	}
+	m := make(map[string]interface{})
+	for _, raw := range v.(*schema.Set).List() {
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedSourceUris, err := expandBigQueryJobConfigurationQueryTableDefinitionsSourceUris(original["source_uris"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedSourceUris); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["sourceUris"] = transformedSourceUris
+		}
+
+		transformedSourceFormat, err := expandBigQueryJobConfigurationQueryTableDefinitionsSourceFormat(original["source_format"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedSourceFormat); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["sourceFormat"] = transformedSourceFormat
+		}
+
+		transformedSchema, err := expandBigQueryJobConfigurationQueryTableDefinitionsSchema(original["schema"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedSchema); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["schema"] = transformedSchema
+		}
+
+		transformedAvroOptions, err := expandBigQueryJobConfigurationQueryTableDefinitionsAvroOptions(original["avro_options"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedAvroOptions); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["avroOptions"] = transformedAvroOptions
+		}
+
+		transformedCsvOptions, err := expandBigQueryJobConfigurationQueryTableDefinitionsCsvOptions(original["csv_options"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedCsvOptions); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["csvOptions"] = transformedCsvOptions
+		}
+
+		transformedGoogleSheetsOptions, err := expandBigQueryJobConfigurationQueryTableDefinitionsGoogleSheetsOptions(original["google_sheets_options"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedGoogleSheetsOptions); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["googleSheetsOptions"] = transformedGoogleSheetsOptions
+		}
+
+		transformedHivePartitioningOptions, err := expandBigQueryJobConfigurationQueryTableDefinitionsHivePartitioningOptions(original["hive_partitioning_options"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedHivePartitioningOptions); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["hivePartitioningOptions"] = transformedHivePartitioningOptions
+		}
+
+		transformedJsonOptions, err := expandBigQueryJobConfigurationQueryTableDefinitionsJsonOptions(original["json_options"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedJsonOptions); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["jsonOptions"] = transformedJsonOptions
+		}
+
+		transformedParquetOptions, err := expandBigQueryJobConfigurationQueryTableDefinitionsParquetOptions(original["parquet_options"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedParquetOptions); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["parquetOptions"] = transformedParquetOptions
+		}
+
+		transformedTableId, err := tpgresource.ExpandString(original["table_id"], d, config)
+		if err != nil {
+			return nil, err
+		}
+		m[transformedTableId] = transformed
+	}
+	return m, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsSourceUris(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsSourceFormat(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsSchema(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	b := []byte(v.(string))
+	if len(b) == 0 {
+		return nil, nil
+	}
+	var j interface{}
+	if err := json.Unmarshal(b, &j); err != nil {
+		return nil, err
+	}
+	return j, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsAvroOptions(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedUseAvroLogicalTypes, err := expandBigQueryJobConfigurationQueryTableDefinitionsAvroOptionsUseAvroLogicalTypes(original["use_avro_logical_types"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["useAvroLogicalTypes"] = transformedUseAvroLogicalTypes
+	}
+
+	return transformed, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsAvroOptionsUseAvroLogicalTypes(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsCsvOptions(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedAllowJaggedRows, err := expandBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsAllowJaggedRows(original["allow_jagged_rows"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["allowJaggedRows"] = transformedAllowJaggedRows
+	}
+
+	transformedAllowQuotedNewlines, err := expandBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsAllowQuotedNewlines(original["allow_quoted_newlines"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["allowQuotedNewlines"] = transformedAllowQuotedNewlines
+	}
+
+	transformedEncoding, err := expandBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsEncoding(original["encoding"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEncoding); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["encoding"] = transformedEncoding
+	}
+
+	transformedFieldDelimiter, err := expandBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsFieldDelimiter(original["field_delimiter"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedFieldDelimiter); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["fieldDelimiter"] = transformedFieldDelimiter
+	}
+
+	transformedNullMarker, err := expandBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsNullMarker(original["null_marker"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedNullMarker); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["nullMarker"] = transformedNullMarker
+	}
+
+	transformedNullMarkers, err := expandBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsNullMarkers(original["null_markers"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedNullMarkers); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["nullMarkers"] = transformedNullMarkers
+	}
+
+	transformedPreserveAsciiControlCharacters, err := expandBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsPreserveAsciiControlCharacters(original["preserve_ascii_control_characters"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["preserveAsciiControlCharacters"] = transformedPreserveAsciiControlCharacters
+	}
+
+	transformedQuote, err := expandBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsQuote(original["quote"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedQuote); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["quote"] = transformedQuote
+	}
+
+	transformedSkipLeadingRows, err := expandBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsSkipLeadingRows(original["skip_leading_rows"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSkipLeadingRows); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["skipLeadingRows"] = transformedSkipLeadingRows
+	}
+
+	transformedSourceColumnMatch, err := expandBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsSourceColumnMatch(original["source_column_match"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSourceColumnMatch); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["sourceColumnMatch"] = transformedSourceColumnMatch
+	}
+
+	return transformed, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsAllowJaggedRows(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsAllowQuotedNewlines(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsEncoding(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsFieldDelimiter(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsNullMarker(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsNullMarkers(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsPreserveAsciiControlCharacters(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsQuote(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsSkipLeadingRows(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsCsvOptionsSourceColumnMatch(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsGoogleSheetsOptions(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedRange, err := expandBigQueryJobConfigurationQueryTableDefinitionsGoogleSheetsOptionsRange(original["range"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRange); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["range"] = transformedRange
+	}
+
+	transformedSkipLeadingRows, err := expandBigQueryJobConfigurationQueryTableDefinitionsGoogleSheetsOptionsSkipLeadingRows(original["skip_leading_rows"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSkipLeadingRows); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["skipLeadingRows"] = transformedSkipLeadingRows
+	}
+
+	return transformed, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsGoogleSheetsOptionsRange(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsGoogleSheetsOptionsSkipLeadingRows(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsHivePartitioningOptions(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedMode, err := expandBigQueryJobConfigurationQueryTableDefinitionsHivePartitioningOptionsMode(original["mode"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMode); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["mode"] = transformedMode
+	}
+
+	transformedRequirePartitionFilter, err := expandBigQueryJobConfigurationQueryTableDefinitionsHivePartitioningOptionsRequirePartitionFilter(original["require_partition_filter"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRequirePartitionFilter); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["requirePartitionFilter"] = transformedRequirePartitionFilter
+	}
+
+	transformedSourceUriPrefix, err := expandBigQueryJobConfigurationQueryTableDefinitionsHivePartitioningOptionsSourceUriPrefix(original["source_uri_prefix"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSourceUriPrefix); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["sourceUriPrefix"] = transformedSourceUriPrefix
+	}
+
+	return transformed, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsHivePartitioningOptionsMode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsHivePartitioningOptionsRequirePartitionFilter(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsHivePartitioningOptionsSourceUriPrefix(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsJsonOptions(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedEncoding, err := expandBigQueryJobConfigurationQueryTableDefinitionsJsonOptionsEncoding(original["encoding"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEncoding); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["encoding"] = transformedEncoding
+	}
+
+	return transformed, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsJsonOptionsEncoding(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsParquetOptions(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedEnableListInference, err := expandBigQueryJobConfigurationQueryTableDefinitionsParquetOptionsEnableListInference(original["enable_list_inference"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["enableListInference"] = transformedEnableListInference
+	}
+
+	transformedEnumAsString, err := expandBigQueryJobConfigurationQueryTableDefinitionsParquetOptionsEnumAsString(original["enum_as_string"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["enumAsString"] = transformedEnumAsString
+	}
+
+	transformedMapTargetType, err := expandBigQueryJobConfigurationQueryTableDefinitionsParquetOptionsMapTargetType(original["map_target_type"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMapTargetType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["mapTargetType"] = transformedMapTargetType
+	}
+
+	return transformed, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsParquetOptionsEnableListInference(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsParquetOptionsEnumAsString(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigQueryJobConfigurationQueryTableDefinitionsParquetOptionsMapTargetType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 

@@ -1080,3 +1080,497 @@ resource "google_bigquery_job" "job" {
 }
 `, context)
 }
+
+func TestAccBigQueryJob_bigqueryJobQueryTableDefinitionsFormatsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":   "tf-test-bq-td-fmt" + randomSuffix,
+		"job_id":        "tf_test_job_query_td_formats" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigQueryJob_bigqueryJobQueryTableDefinitionsFormatsExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_job.job",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"etag", "labels", "status.0.state", "terraform_labels"},
+			},
+		},
+	})
+}
+
+func testAccBigQueryJob_bigqueryJobQueryTableDefinitionsFormatsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "US"
+  uniform_bucket_level_access = true
+  force_destroy               = true
+}
+
+resource "google_storage_bucket_object" "csv" {
+  name    = "data.csv"
+  bucket  = google_storage_bucket.bucket.name
+  content = "name,value\nalice,1\nbob,2\n"
+}
+
+resource "google_storage_bucket_object" "json" {
+  name    = "data.json"
+  bucket  = google_storage_bucket.bucket.name
+  content = "{\"name\":\"alice\",\"value\":1}\n"
+}
+
+resource "google_storage_bucket_object" "avro" {
+  name   = "data.avro"
+  bucket = google_storage_bucket.bucket.name
+  source = "./test-fixtures/avro-generated.avro"
+}
+
+resource "google_storage_bucket_object" "parquet" {
+  name   = "data.parquet"
+  bucket = google_storage_bucket.bucket.name
+  source = "./test-fixtures/test.parquet.gzip"
+}
+
+resource "google_storage_bucket_object" "hive" {
+  name   = "hive/dt=2024-01-01/data.parquet"
+  bucket = google_storage_bucket.bucket.name
+  source = "./test-fixtures/test.parquet.gzip"
+}
+
+resource "google_bigquery_job" "job" {
+  job_id = "%{job_id}"
+
+  query {
+    query             = "SELECT COUNT(*) FROM ext_csv"
+    use_legacy_sql    = false
+    write_disposition = "WRITE_TRUNCATE"
+
+    table_definitions {
+      table_id      = "ext_csv"
+      source_format = "CSV"
+      source_uris   = ["gs://${google_storage_bucket.bucket.name}/${google_storage_bucket_object.csv.name}"]
+      schema = jsonencode({
+        fields = [
+          { name = "name", type = "STRING" },
+          { name = "value", type = "INTEGER" },
+        ]
+      })
+
+      csv_options {
+        allow_jagged_rows                 = true
+        allow_quoted_newlines             = true
+        encoding                          = "UTF-8"
+        field_delimiter                   = ","
+        null_marker                       = "\\N"
+        preserve_ascii_control_characters = true
+        quote                             = "\""
+        skip_leading_rows                 = 1
+        source_column_match               = "NAME"
+      }
+    }
+
+    table_definitions {
+      table_id      = "ext_json"
+      source_format = "NEWLINE_DELIMITED_JSON"
+      source_uris   = ["gs://${google_storage_bucket.bucket.name}/${google_storage_bucket_object.json.name}"]
+      schema = jsonencode({
+        fields = [
+          { name = "name", type = "STRING" },
+          { name = "value", type = "INTEGER" },
+        ]
+      })
+
+      json_options {
+        encoding = "UTF-8"
+      }
+    }
+
+    table_definitions {
+      table_id      = "ext_avro"
+      source_format = "AVRO"
+      source_uris   = ["gs://${google_storage_bucket.bucket.name}/${google_storage_bucket_object.avro.name}"]
+
+      avro_options {
+        use_avro_logical_types = true
+      }
+    }
+
+    table_definitions {
+      table_id      = "ext_parquet"
+      source_format = "PARQUET"
+      source_uris   = ["gs://${google_storage_bucket.bucket.name}/${google_storage_bucket_object.parquet.name}"]
+
+      parquet_options {
+        enable_list_inference = true
+        enum_as_string        = true
+        map_target_type       = "ARRAY_OF_STRUCT"
+      }
+    }
+
+    table_definitions {
+      table_id      = "ext_hive"
+      source_format = "PARQUET"
+      source_uris   = ["gs://${google_storage_bucket.bucket.name}/hive/*"]
+
+      hive_partitioning_options {
+        mode              = "AUTO"
+        source_uri_prefix = "gs://${google_storage_bucket.bucket.name}/hive/"
+      }
+    }
+
+    table_definitions {
+      table_id      = "ext_sheets"
+      source_format = "GOOGLE_SHEETS"
+      source_uris   = ["https://docs.google.com/spreadsheets/d/1234567890abcdef"]
+      schema = jsonencode({
+        fields = [
+          { name = "name", type = "STRING" },
+        ]
+      })
+
+      google_sheets_options {
+        range             = "sheet1!A1:B20"
+        skip_leading_rows = 1
+      }
+    }
+  }
+
+  depends_on = [google_storage_bucket_object.hive]
+}
+`, context)
+}
+
+func TestAccBigQueryJob_bigqueryJobQueryTableDefinitionsFormatsUnsetExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":   "tf-test-bq-td-fmt-u" + randomSuffix,
+		"job_id":        "tf_test_job_query_td_formats_unset" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigQueryJob_bigqueryJobQueryTableDefinitionsFormatsUnsetExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_job.job",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"etag", "labels", "status.0.state", "terraform_labels"},
+			},
+		},
+	})
+}
+
+func testAccBigQueryJob_bigqueryJobQueryTableDefinitionsFormatsUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "US"
+  uniform_bucket_level_access = true
+  force_destroy               = true
+}
+
+resource "google_storage_bucket_object" "csv" {
+  name    = "data.csv"
+  bucket  = google_storage_bucket.bucket.name
+  content = "name,value\nalice,1\nbob,2\n"
+}
+
+resource "google_storage_bucket_object" "avro" {
+  name   = "data.avro"
+  bucket = google_storage_bucket.bucket.name
+  source = "./test-fixtures/avro-generated.avro"
+}
+
+resource "google_storage_bucket_object" "parquet" {
+  name   = "data.parquet"
+  bucket = google_storage_bucket.bucket.name
+  source = "./test-fixtures/test.parquet.gzip"
+}
+
+resource "google_storage_bucket_object" "hive" {
+  name   = "hive/dt=2024-01-01/data.parquet"
+  bucket = google_storage_bucket.bucket.name
+  source = "./test-fixtures/test.parquet.gzip"
+}
+
+resource "google_bigquery_job" "job" {
+  job_id = "%{job_id}"
+
+  query {
+    query             = "SELECT 1"
+    use_legacy_sql    = false
+    write_disposition = "WRITE_TRUNCATE"
+
+    table_definitions {
+      table_id      = "ext_csv_false"
+      source_format = "CSV"
+      source_uris   = ["gs://${google_storage_bucket.bucket.name}/${google_storage_bucket_object.csv.name}"]
+      schema = jsonencode({
+        fields = [
+          { name = "name", type = "STRING" },
+          { name = "value", type = "INTEGER" },
+        ]
+      })
+
+      csv_options {
+        allow_jagged_rows                 = false
+        allow_quoted_newlines             = false
+        null_markers                      = ["NULL", "N/A"]
+        preserve_ascii_control_characters = false
+        source_column_match               = "POSITION"
+      }
+    }
+
+    table_definitions {
+      table_id      = "ext_avro_false"
+      source_format = "AVRO"
+      source_uris   = ["gs://${google_storage_bucket.bucket.name}/${google_storage_bucket_object.avro.name}"]
+
+      avro_options {
+        use_avro_logical_types = false
+      }
+    }
+
+    table_definitions {
+      table_id      = "ext_parquet_false"
+      source_format = "PARQUET"
+      source_uris   = ["gs://${google_storage_bucket.bucket.name}/${google_storage_bucket_object.parquet.name}"]
+
+      parquet_options {
+        enable_list_inference = false
+        enum_as_string        = false
+      }
+    }
+
+    table_definitions {
+      table_id      = "ext_hive_false"
+      source_format = "PARQUET"
+      source_uris   = ["gs://${google_storage_bucket.bucket.name}/hive/*"]
+
+      hive_partitioning_options {
+        mode                     = "CUSTOM"
+        source_uri_prefix        = "gs://${google_storage_bucket.bucket.name}/hive/{dt:STRING}"
+        require_partition_filter = false
+      }
+    }
+
+    table_definitions {
+      table_id      = "ext_sheets_range"
+      source_format = "GOOGLE_SHEETS"
+      source_uris   = ["https://docs.google.com/spreadsheets/d/1234567890abcdef"]
+      schema = jsonencode({
+        fields = [
+          { name = "name", type = "STRING" },
+        ]
+      })
+
+      google_sheets_options {
+        range = "sheet1!A1:B20"
+      }
+    }
+  }
+
+  depends_on = [google_storage_bucket_object.hive]
+}
+`, context)
+}
+
+func TestAccBigQueryJob_bigqueryJobQueryTableDefinitionsMinimalExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":   "tf-test-bq-td-min" + randomSuffix,
+		"job_id":        "tf_test_job_query_td_minimal" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigQueryJob_bigqueryJobQueryTableDefinitionsMinimalExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_job.job",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"etag", "labels", "status.0.state", "terraform_labels"},
+			},
+		},
+	})
+}
+
+func testAccBigQueryJob_bigqueryJobQueryTableDefinitionsMinimalExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "US"
+  uniform_bucket_level_access = true
+  force_destroy               = true
+}
+
+resource "google_storage_bucket_object" "parquet" {
+  name   = "data.parquet"
+  bucket = google_storage_bucket.bucket.name
+  source = "./test-fixtures/test.parquet.gzip"
+}
+
+resource "google_bigquery_job" "job" {
+  job_id = "%{job_id}"
+
+  query {
+    query             = "SELECT 1"
+    use_legacy_sql    = false
+    write_disposition = "WRITE_TRUNCATE"
+
+    table_definitions {
+      table_id      = "ext_parquet"
+      source_format = "PARQUET"
+      source_uris   = ["gs://${google_storage_bucket.bucket.name}/${google_storage_bucket_object.parquet.name}"]
+    }
+  }
+}
+`, context)
+}
+
+func TestAccBigQueryJob_bigqueryJobQueryTableDefinitionsFormatsUnsetAltExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":   "tf-test-bq-td-fmt-ua" + randomSuffix,
+		"job_id":        "tf_test_job_query_td_formats_unset_alt" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigQueryJob_bigqueryJobQueryTableDefinitionsFormatsUnsetAltExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_job.job",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"etag", "labels", "status.0.state", "terraform_labels"},
+			},
+		},
+	})
+}
+
+func testAccBigQueryJob_bigqueryJobQueryTableDefinitionsFormatsUnsetAltExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "US"
+  uniform_bucket_level_access = true
+  force_destroy               = true
+}
+
+resource "google_storage_bucket_object" "csv" {
+  name    = "data.csv"
+  bucket  = google_storage_bucket.bucket.name
+  content = "name,value\nalice,1\nbob,2\n"
+}
+
+resource "google_storage_bucket_object" "parquet" {
+  name   = "data.parquet"
+  bucket = google_storage_bucket.bucket.name
+  source = "./test-fixtures/test.parquet.gzip"
+}
+
+resource "google_storage_bucket_object" "hive" {
+  name   = "hive/dt=2024-01-01/data.parquet"
+  bucket = google_storage_bucket.bucket.name
+  source = "./test-fixtures/test.parquet.gzip"
+}
+
+resource "google_bigquery_job" "job" {
+  job_id = "%{job_id}"
+
+  query {
+    query             = "SELECT 1"
+    use_legacy_sql    = false
+    write_disposition = "WRITE_TRUNCATE"
+
+    table_definitions {
+      table_id      = "ext_csv_minimal"
+      source_format = "CSV"
+      source_uris   = ["gs://${google_storage_bucket.bucket.name}/${google_storage_bucket_object.csv.name}"]
+      schema = jsonencode({
+        fields = [
+          { name = "name", type = "STRING" },
+          { name = "value", type = "INTEGER" },
+        ]
+      })
+
+      csv_options {
+        encoding = "ISO-8859-1"
+      }
+    }
+
+    table_definitions {
+      table_id      = "ext_parquet_map"
+      source_format = "PARQUET"
+      source_uris   = ["gs://${google_storage_bucket.bucket.name}/${google_storage_bucket_object.parquet.name}"]
+
+      parquet_options {
+        map_target_type = "ARRAY_OF_STRUCT"
+      }
+    }
+
+    table_definitions {
+      table_id      = "ext_hive_rpf_only"
+      source_format = "PARQUET"
+      source_uris   = ["gs://${google_storage_bucket.bucket.name}/hive/*"]
+
+      hive_partitioning_options {
+        require_partition_filter = true
+      }
+    }
+
+    table_definitions {
+      table_id      = "ext_sheets_skip"
+      source_format = "GOOGLE_SHEETS"
+      source_uris   = ["https://docs.google.com/spreadsheets/d/1234567890abcdef"]
+      schema = jsonencode({
+        fields = [
+          { name = "name", type = "STRING" },
+        ]
+      })
+
+      google_sheets_options {
+        skip_leading_rows = 1
+      }
+    }
+  }
+
+  depends_on = [google_storage_bucket_object.hive]
+}
+`, context)
+}

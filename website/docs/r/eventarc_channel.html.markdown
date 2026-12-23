@@ -106,6 +106,9 @@ In addition to the arguments listed above, the following computed attributes are
 * `activation_token` -
   The activation token for the channel. The token must be used by the provider to register the channel for publishing.
 
+* `satisfies_pzs` -
+  Whether the channel meets the requirements for physical zone separation.
+
 * `terraform_labels` -
   The combination of labels configured directly on the resource
    and default labels configured on the provider.
