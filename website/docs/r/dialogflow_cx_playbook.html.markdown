@@ -96,11 +96,12 @@ resource "google_dialogflow_cx_playbook" "my-playbook" {
 
 ```hcl
 resource "google_dialogflow_cx_agent" "agent" {
-  display_name          = "dialogflowcx-agent"
-  location              = "global"
-  default_language_code = "en"
-  time_zone             = "America/New_York"
-  description           = "Example description."
+  display_name             = "dialogflowcx-agent"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["fr", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Example description."
 }
 
 resource "google_storage_bucket" "bucket" {
@@ -124,14 +125,14 @@ resource "google_dialogflow_cx_tool" "my_tool" {
 }
 
 resource "google_dialogflow_cx_generator" "my_generator" {
-  parent = google_dialogflow_cx_agent.agent.id
+  parent       = google_dialogflow_cx_agent.agent.id
   display_name = "TF Prompt generator"
   llm_model_settings {
-    model = "gemini-2.5-flash"
+    model       = "gemini-2.5-flash"
     prompt_text = "Return me some great results"
   }
   prompt_text {
-    text = "Send me great results in french"
+    text = "Send me great results in french for $city"
   }
   model_parameter {
     temperature = 0.55
@@ -175,11 +176,52 @@ resource "google_dialogflow_cx_playbook" "my-playbook" {
   }
 
   llm_model_settings {
-    model = "gemini-2.5-flash"
+    model       = "gemini-2.5-flash"
     prompt_text = "Return me some great results"
   }
 
   referenced_tools = [google_dialogflow_cx_tool.my_tool.id]
+
+  handlers {
+    event_handler {
+      event     = "sys.no-match-default"
+      condition = "$session.params.retry_count < 3"
+      fulfillment {
+        webhook                    = google_dialogflow_cx_webhook.my_webhook.id
+        return_partial_responses   = true
+        tag                        = "initial-tag"
+        enable_generative_fallback = true
+        set_parameter_actions {
+          parameter = "param1"
+          value     = jsonencode("value1")
+        }
+        generators {
+          generator = google_dialogflow_cx_generator.my_generator.id
+          input_parameters = {
+            city = "origin"
+          }
+          output_parameter = "out_1"
+        }
+        advanced_settings {
+          speech_settings {
+            endpointer_sensitivity        = 30
+            no_speech_timeout             = "3.500s"
+            use_timeout_based_endpointing = true
+            models = {
+              en = "latest_long"
+            }
+          }
+          dtmf_settings {
+            enabled                      = true
+            max_digits                   = 4
+            finish_digit                 = "#"
+            interdigit_timeout_duration  = "3.500s"
+            endpointing_timeout_duration = "5s"
+          }
+        }
+      }
+    }
+  }
 }
 ```
 
@@ -215,6 +257,11 @@ The following arguments are supported:
   (Optional)
   Type of the playbook.
   Possible values are: `PLAYBOOK_TYPE_UNSPECIFIED`, `TASK`, `ROUTINE`.
+
+* `handlers` -
+  (Optional)
+  A list of handlers for the playbook.
+  Structure is [documented below](#nested_handlers).
 
 * `parent` -
   (Optional)
@@ -261,6 +308,163 @@ The following arguments are supported:
 * `prompt_text` -
   (Optional)
   The custom prompt to use.
+
+<a name="nested_handlers"></a>The `handlers` block supports:
+
+* `event_handler` -
+  (Optional)
+  A handler triggered by an event.
+  Structure is [documented below](#nested_handlers_event_handler).
+
+
+<a name="nested_handlers_event_handler"></a>The `event_handler` block supports:
+
+* `event` -
+  (Required)
+  The name of the event to handle.
+
+* `condition` -
+  (Optional)
+  The condition that must be satisfied to trigger this handler. If empty, the handler is always triggered when the event occurs.
+
+* `fulfillment` -
+  (Required)
+  The fulfillment to call when the event occurs.
+  Structure is [documented below](#nested_handlers_event_handler_fulfillment).
+
+
+<a name="nested_handlers_event_handler_fulfillment"></a>The `fulfillment` block supports:
+
+* `webhook` -
+  (Optional)
+  The webhook to call. Format: projects/<Project ID>/locations/<Location ID>/agents/<Agent ID>/webhooks/<Webhook ID>.
+
+* `return_partial_responses` -
+  (Optional)
+  Whether Dialogflow should return currently queued fulfillment response messages in streaming APIs. If a webhook is specified, it happens before Dialogflow invokes webhook. Warning: 1) This flag only affects streaming API. Responses are still queued and returned once in non-streaming API. 2) The flag can be enabled in any fulfillment but only the first 3 partial responses will be returned. You may only want to apply it to fulfillments that have slow webhooks.
+
+* `tag` -
+  (Optional)
+  The tag used by the webhook to identify which fulfillment is being called. Only effective when `webhook` is specified; ignored otherwise.
+
+* `code_block_function` -
+  (Output)
+  The name of the code block function to execute, if this is a code block fulfillment. The code block itself is implied by the fulfillment's parent, e.g. a playbook.
+  Populated by the server from the playbook's code block; cannot be set directly and is mutually exclusive with `webhook`.
+
+* `set_parameter_actions` -
+  (Optional)
+  Set parameter values before executing the webhook.
+  Structure is [documented below](#nested_handlers_event_handler_fulfillment_set_parameter_actions).
+
+* `advanced_settings` -
+  (Optional)
+  Hierarchical advanced settings for agent/flow/page/fulfillment/parameter. Settings exposed at lower level overrides the settings exposed at higher level. Overriding occurs at the sub-setting level. For example, the playbackInterruptionSettings at fulfillment level only overrides the playbackInterruptionSettings at the agent level, leaving other settings at the agent level unchanged.
+  DTMF settings does not override each other. DTMF settings set at different levels define DTMF detections running in parallel.
+  Hierarchy: Agent->Flow->Page->Fulfillment/Parameter.
+  Structure is [documented below](#nested_handlers_event_handler_fulfillment_advanced_settings).
+
+* `enable_generative_fallback` -
+  (Optional)
+  If the flag is true, the agent will utilize LLM to generate a text response. If LLM generation fails, the defined responses in the fulfillment will be respected. This flag is only useful for fulfillments associated with no-match event handlers.
+
+* `generators` -
+  (Optional)
+  A list of Generators to be called during this fulfillment.
+  Structure is [documented below](#nested_handlers_event_handler_fulfillment_generators).
+
+
+<a name="nested_handlers_event_handler_fulfillment_set_parameter_actions"></a>The `set_parameter_actions` block supports:
+
+* `parameter` -
+  (Required)
+  Display name of the parameter.
+
+* `value` -
+  (Optional)
+  The new JSON-encoded value of the parameter. A null value clears the parameter.
+
+<a name="nested_handlers_event_handler_fulfillment_advanced_settings"></a>The `advanced_settings` block supports:
+
+* `speech_settings` -
+  (Optional)
+  Settings for speech to text detection. Exposed at the following levels:
+  * Agent level
+  * Flow level
+  * Page level
+  * Parameter level
+  Structure is [documented below](#nested_handlers_event_handler_fulfillment_advanced_settings_speech_settings).
+
+* `dtmf_settings` -
+  (Optional)
+  Define behaviors for DTMF (dual tone multi frequency). DTMF settings does not override each other. DTMF settings set at different levels define DTMF detections running in parallel. Exposed at the following levels:
+  * Agent level
+  * Flow level
+  * Page level
+  * Parameter level
+  Structure is [documented below](#nested_handlers_event_handler_fulfillment_advanced_settings_dtmf_settings).
+
+
+<a name="nested_handlers_event_handler_fulfillment_advanced_settings_speech_settings"></a>The `speech_settings` block supports:
+
+* `endpointer_sensitivity` -
+  (Optional)
+  Sensitivity of the speech model that detects the end of speech. Scale from 0 to 100.
+
+* `no_speech_timeout` -
+  (Optional)
+  Timeout before detecting no speech.
+  A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.500s".
+
+* `use_timeout_based_endpointing` -
+  (Optional)
+  Use timeout based endpointing, interpreting endpointer sensitivity as seconds of timeout value.
+
+* `models` -
+  (Optional)
+  Mapping from language to Speech-to-Text model. The mapped Speech-to-Text model will be selected for requests from its corresponding language. For more information, see [Speech models](https://cloud.google.com/dialogflow/cx/docs/concept/speech-models).
+  An object containing a list of **"key": value** pairs. Example: **{ "name": "wrench", "mass": "1.3kg", "count": "3" }**.
+
+<a name="nested_handlers_event_handler_fulfillment_advanced_settings_dtmf_settings"></a>The `dtmf_settings` block supports:
+
+* `enabled` -
+  (Optional)
+  If true, incoming audio is processed for DTMF (dual tone multi frequency) events. For example, if the caller presses a button on their telephone keypad and DTMF processing is enabled, Dialogflow will detect the event (e.g. a "3" was pressed) in the incoming audio and pass the event to the bot to drive business logic (e.g. when 3 is pressed, return the account balance).
+
+* `max_digits` -
+  (Optional)
+  Max length of DTMF digits.
+
+* `finish_digit` -
+  (Optional)
+  The digit that terminates a DTMF digit sequence.
+
+* `interdigit_timeout_duration` -
+  (Optional)
+  Interdigit timeout setting for matching dtmf input to regex.
+  A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.500s".
+
+* `endpointing_timeout_duration` -
+  (Optional)
+  Endpoint timeout setting for matching dtmf input to regex.
+  A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.500s".
+
+<a name="nested_handlers_event_handler_fulfillment_generators"></a>The `generators` block supports:
+
+* `generator` -
+  (Required)
+  The generator to call.
+  Format: projects/<Project ID>/locations/<Location ID>/agents/<Agent ID>/generators/<Generator ID>.
+
+* `input_parameters` -
+  (Optional)
+  Map from placeholder parameter in the Generator to corresponding session parameters. By default, Dialogflow uses the session parameter with the same name to fill in the generator template. e.g. If there is a placeholder parameter `city` in the Generator, Dialogflow defaults to filling in the `$city` with `$session.params.city`. However, you may choose to fill `$city` with `$session.params.destination-city`.
+  * Map key: parameter ID
+  * Map value: session parameter name
+
+* `output_parameter` -
+  (Required)
+  Output parameter which should contain the generator response.
 
 ## Attributes Reference
 

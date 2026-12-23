@@ -345,6 +345,34 @@ A duration in seconds with up to nine fractional digits, terminated by 's'. Exam
 				Description: `Environment variables available to the application.`,
 				Elem:        &schema.Schema{Type: schema.TypeString},
 			},
+			"error_handlers": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `Custom static error pages. Limited to 10KB per page.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"static_file": {
+							Type:     schema.TypeString,
+							Required: true,
+							Description: `Static file content to be served for this error, specified as the path of a file
+included in 'deployment' (for example, the 'name' of one of its 'files').`,
+						},
+						"error_code": {
+							Type:         schema.TypeString,
+							Optional:     true,
+							ValidateFunc: verify.ValidateEnum([]string{"ERROR_CODE_DEFAULT", "ERROR_CODE_OVER_QUOTA", "ERROR_CODE_DOS_API_DENIAL", "ERROR_CODE_TIMEOUT", ""}),
+							Description:  `Error condition this handler applies to. Default value: "ERROR_CODE_DEFAULT" Possible values: ["ERROR_CODE_DEFAULT", "ERROR_CODE_OVER_QUOTA", "ERROR_CODE_DOS_API_DENIAL", "ERROR_CODE_TIMEOUT"]`,
+							Default:      "ERROR_CODE_DEFAULT",
+						},
+						"mime_type": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Description: `MIME type of file. Defaults to 'text/html'.
+As this field is not returned by the API, Terraform will not detect changes made outside of Terraform.`,
+						},
+					},
+				},
+			},
 			"handlers": {
 				Type:     schema.TypeList,
 				Computed: true,
@@ -703,6 +731,12 @@ func resourceAppEngineStandardAppVersionCreate(d *schema.ResourceData, meta inte
 	} else if v, ok := d.GetOkExists("handlers"); !tpgresource.IsEmptyValue(reflect.ValueOf(handlersProp)) && (ok || !reflect.DeepEqual(v, handlersProp)) {
 		obj["handlers"] = handlersProp
 	}
+	errorHandlersProp, err := expandAppEngineStandardAppVersionErrorHandlers(d.Get("error_handlers"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("error_handlers"); !tpgresource.IsEmptyValue(reflect.ValueOf(errorHandlersProp)) && (ok || !reflect.DeepEqual(v, errorHandlersProp)) {
+		obj["errorHandlers"] = errorHandlersProp
+	}
 	librariesProp, err := expandAppEngineStandardAppVersionLibraries(d.Get("libraries"), d, config)
 	if err != nil {
 		return err
@@ -1051,6 +1085,12 @@ func resourceAppEngineStandardAppVersionUpdate(d *schema.ResourceData, meta inte
 		return err
 	} else if v, ok := d.GetOkExists("handlers"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, handlersProp)) {
 		obj["handlers"] = handlersProp
+	}
+	errorHandlersProp, err := expandAppEngineStandardAppVersionErrorHandlers(d.Get("error_handlers"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("error_handlers"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, errorHandlersProp)) {
+		obj["errorHandlers"] = errorHandlersProp
 	}
 	librariesProp, err := expandAppEngineStandardAppVersionLibraries(d.Get("libraries"), d, config)
 	if err != nil {
@@ -1432,6 +1472,87 @@ func flattenAppEngineStandardAppVersionHandlersStaticFilesRequireMatchingFile(v 
 
 func flattenAppEngineStandardAppVersionHandlersStaticFilesApplicationReadable(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
+}
+
+func flattenAppEngineStandardAppVersionErrorHandlers(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l, ok := v.([]interface{})
+	if !ok {
+		return v
+	}
+
+	// The API does not return mimeType in GET responses and may return entries in
+	// deployment file map order rather than configuration order. Preserve
+	// configured mime_type and entry ordering keyed by static_file (which the API
+	// requires to be unique across errorHandlers).
+	priorMimeByStaticFile := make(map[string]string)
+	priorOrder := make([]string, 0)
+	if d != nil {
+		if existing, ok := d.Get("error_handlers").([]interface{}); ok {
+			for _, rawExisting := range existing {
+				existingMap, ok := rawExisting.(map[string]interface{})
+				if !ok {
+					continue
+				}
+				staticFile, _ := existingMap["static_file"].(string)
+				if staticFile == "" {
+					continue
+				}
+				priorOrder = append(priorOrder, staticFile)
+				if mimeType, ok := existingMap["mime_type"].(string); ok {
+					priorMimeByStaticFile[staticFile] = mimeType
+				}
+			}
+		}
+	}
+
+	byStaticFile := make(map[string]map[string]interface{}, len(l))
+	apiOrder := make([]string, 0, len(l))
+	for _, raw := range l {
+		original, ok := raw.(map[string]interface{})
+		if !ok || len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		staticFile, _ := original["staticFile"].(string)
+		errorCode, _ := original["errorCode"].(string)
+		if errorCode == "" {
+			errorCode = "ERROR_CODE_DEFAULT"
+		}
+		mimeType, _ := original["mimeType"].(string)
+		if mimeType == "" {
+			if priorMime, exists := priorMimeByStaticFile[staticFile]; exists {
+				mimeType = priorMime
+			}
+		}
+		entry := map[string]interface{}{
+			"error_code":  errorCode,
+			"mime_type":   mimeType,
+			"static_file": staticFile,
+		}
+		if _, seen := byStaticFile[staticFile]; !seen {
+			apiOrder = append(apiOrder, staticFile)
+		}
+		byStaticFile[staticFile] = entry
+	}
+
+	transformed := make([]interface{}, 0, len(byStaticFile))
+	emitted := make(map[string]bool, len(byStaticFile))
+	for _, staticFile := range priorOrder {
+		if entry, exists := byStaticFile[staticFile]; exists && !emitted[staticFile] {
+			transformed = append(transformed, entry)
+			emitted[staticFile] = true
+		}
+	}
+	for _, staticFile := range apiOrder {
+		if !emitted[staticFile] {
+			transformed = append(transformed, byStaticFile[staticFile])
+			emitted[staticFile] = true
+		}
+	}
+	return transformed
 }
 
 func flattenAppEngineStandardAppVersionLibraries(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2028,6 +2149,57 @@ func expandAppEngineStandardAppVersionHandlersStaticFilesApplicationReadable(v i
 	return v, nil
 }
 
+func expandAppEngineStandardAppVersionErrorHandlers(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedErrorCode, err := expandAppEngineStandardAppVersionErrorHandlersErrorCode(original["error_code"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedErrorCode); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["errorCode"] = transformedErrorCode
+		}
+
+		transformedMimeType, err := expandAppEngineStandardAppVersionErrorHandlersMimeType(original["mime_type"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedMimeType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["mimeType"] = transformedMimeType
+		}
+
+		transformedStaticFile, err := expandAppEngineStandardAppVersionErrorHandlersStaticFile(original["static_file"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedStaticFile); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["staticFile"] = transformedStaticFile
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandAppEngineStandardAppVersionErrorHandlersErrorCode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandAppEngineStandardAppVersionErrorHandlersMimeType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandAppEngineStandardAppVersionErrorHandlersStaticFile(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandAppEngineStandardAppVersionLibraries(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	if v == nil {
 		return nil, nil
@@ -2591,6 +2763,9 @@ func ResourceAppEngineStandardAppVersionFlatten(d *schema.ResourceData, meta int
 		return fmt.Errorf("Error reading StandardAppVersion: %s", err)
 	}
 	if err = d.Set("handlers", flattenAppEngineStandardAppVersionHandlers(res["handlers"], d, config)); err != nil {
+		return fmt.Errorf("Error reading StandardAppVersion: %s", err)
+	}
+	if err = d.Set("error_handlers", flattenAppEngineStandardAppVersionErrorHandlers(res["errorHandlers"], d, config)); err != nil {
 		return fmt.Errorf("Error reading StandardAppVersion: %s", err)
 	}
 	if err = d.Set("libraries", flattenAppEngineStandardAppVersionLibraries(res["libraries"], d, config)); err != nil {

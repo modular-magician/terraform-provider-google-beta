@@ -160,6 +160,111 @@ resource "google_os_config_v2_policy_orchestrator_for_organization" "policy_orch
 `, context)
 }
 
+func TestAccOSConfigV2PolicyOrchestratorForOrganization_osconfigv2PolicyOrchestratorForOrganizationOrchestrationScopeExample(t *testing.T) {
+	t.Parallel()
+	resourcemanager.BootstrapIamMembers(t, []resourcemanager.IamMember{
+		{
+			Member: "serviceAccount:service-org-{organization_id}@gcp-sa-osconfig.iam.gserviceaccount.com",
+			Role:   "roles/osconfig.serviceAgent",
+		},
+		{
+			Member: "serviceAccount:service-org-{organization_id}@gcp-sa-osconfig-rollout.iam.gserviceaccount.com",
+			Role:   "roles/osconfig.rolloutServiceAgent",
+		},
+		{
+			Member: "serviceAccount:service-org-{organization_id}@gcp-sa-progrollout.iam.gserviceaccount.com",
+			Role:   "roles/progressiverollout.serviceAgent",
+		},
+	})
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":                   envvar.GetTestOrgTargetFromEnv(t),
+		"zone":                     envvar.GetTestZoneFromEnv(),
+		"orchestrated_resource_id": "tf-test-test-orchestrated-resource-org" + randomSuffix,
+		"os_policy_id":             "tf-test-test-os-policy-org" + randomSuffix,
+		"policy_orchestrator_id":   "tf-test-test-po-org" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckOSConfigV2PolicyOrchestratorForOrganizationDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccOSConfigV2PolicyOrchestratorForOrganization_osconfigv2PolicyOrchestratorForOrganizationOrchestrationScopeExample(context),
+			},
+			{
+				ResourceName:            "google_os_config_v2_policy_orchestrator_for_organization.policy_orchestrator_for_organization",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "orchestration_state", "organization_id", "policy_orchestrator_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_os_config_v2_policy_orchestrator_for_organization.policy_orchestrator_for_organization",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccOSConfigV2PolicyOrchestratorForOrganization_osconfigv2PolicyOrchestratorForOrganizationOrchestrationScopeExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_os_config_v2_policy_orchestrator_for_organization" "policy_orchestrator_for_organization" {
+    policy_orchestrator_id = "%{policy_orchestrator_id}"
+    organization_id = "%{org_id}"
+    
+    state = "ACTIVE"
+    action = "UPSERT"
+    
+    orchestrated_resource {
+        id = "%{orchestrated_resource_id}"
+        os_policy_assignment_v1_payload {
+            os_policies {
+                id = "%{os_policy_id}"
+                mode = "VALIDATION"
+                resource_groups {
+                    resources {
+                        id = "resource-tf"
+                        file {
+                            content = "file-content-tf"
+                            path = "file-path-tf-1"
+                            state = "PRESENT"
+                        }
+                    }
+                }
+            }
+            instance_filter {
+                inventories {
+                    os_short_name = "windows-10"
+                }
+            }
+            rollout {
+                disruption_budget {
+                    percent = 100
+                }
+                min_wait_duration = "60s"
+            }
+        }
+    }
+    labels = {
+        state = "active"
+    }
+    orchestration_scope {
+        selectors {
+            location_selector {
+                included_locations = ["%{zone}"]
+            }
+        }
+    }
+}
+`, context)
+}
+
 func testAccCheckOSConfigV2PolicyOrchestratorForOrganizationDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
