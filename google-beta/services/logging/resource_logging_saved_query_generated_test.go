@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -327,6 +328,106 @@ LIMIT 100
 EOT
   }
   visibility = "SHARED"
+}
+`, context)
+}
+
+func TestAccLoggingSavedQuery_loggingSavedQueryUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project":                  envvar.GetTestProjectFromEnv(),
+		"logging_saved_query_name": "tf-test-my-saved-query" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project":                  envvar.GetTestProjectFromEnv(),
+		"logging_saved_query_name": "tf-test-my-saved-query" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckLoggingSavedQueryDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccLoggingSavedQuery_loggingSavedQueryUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_logging_saved_query.saved_query",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "name", "parent"},
+			},
+			{
+				ResourceName:       "google_logging_saved_query.saved_query",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccLoggingSavedQuery_loggingSavedQueryUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_logging_saved_query.saved_query", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_logging_saved_query.saved_query",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "name", "parent"},
+			},
+			{
+				ResourceName:       "google_logging_saved_query.saved_query",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccLoggingSavedQuery_loggingSavedQueryUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_logging_saved_query" "saved_query" {
+  name         = "%{logging_saved_query_name}"
+  display_name = "My Saved Query"
+  parent       = "projects/%{project}"
+  location     = "global"
+  description  = "A saved query"
+  logging_query {
+    filter = "resource.type=gce_instance"
+  }
+  visibility = "SHARED"
+}
+`, context)
+}
+
+func testAccLoggingSavedQuery_loggingSavedQueryUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_logging_saved_query" "saved_query" {
+  name         = "%{logging_saved_query_name}"
+  display_name = "My Saved Query but now modified"
+  parent       = "projects/%{project}"
+  location     = "global"
+  description  = "A saved query but now modified"
+  logging_query {
+    filter = "resource.type=gce_instance jsonPayload.message=\"but now modified\""
+    summary_fields {
+      field = "jsonPayload.message"
+    }
+    summary_fields {
+      field = "logName"
+    }
+    summary_field_start = 100 # truncates after the first 100 characters
+  }
+  visibility = "PRIVATE"
 }
 `, context)
 }

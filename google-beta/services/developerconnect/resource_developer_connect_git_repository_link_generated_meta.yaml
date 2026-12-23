@@ -18,6 +18,7 @@ fields:
     - field: effective_labels
       provider_only: true
     - api_field: etag
+    - api_field: gitProxyUri
     - field: git_repository_link_id
       provider_only: true
     - api_field: labels
@@ -31,5 +32,6 @@ fields:
       provider_only: true
     - api_field: uid
     - api_field: updateTime
+    - api_field: webhookId
     - field: deletion_policy
       provider_only: true

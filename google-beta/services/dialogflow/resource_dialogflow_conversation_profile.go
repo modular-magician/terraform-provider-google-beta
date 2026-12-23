@@ -228,6 +228,12 @@ Expects the format "projects/<Project ID>/locations/<Location ID>/agent/environm
 													Description: `Disable the logging of search queries sent by human agents. It can prevent those queries from being stored at answer records.
 This feature is only supported for types: KNOWLEDGE_SEARCH.`,
 												},
+												"disable_query_search_context": {
+													Type:     schema.TypeBool,
+													Optional: true,
+													Description: `If true, disable appending available search context to the search query.
+Supported features: KNOWLEDGE_ASSIST.`,
+												},
 												"enable_conversation_augmented_query": {
 													Type:     schema.TypeBool,
 													Optional: true,
@@ -251,6 +257,13 @@ This feature is only supported for types: KNOWLEDGE_ASSIST`,
 													Optional: true,
 													Description: `Enable query suggestion even if we can't find its answer. By default, queries are suggested only if we find its answer.
 This feature is only supported for types: KNOWLEDGE_ASSIST.`,
+												},
+												"enable_response_debug_info": {
+													Type:     schema.TypeBool,
+													Optional: true,
+													Description: `Enable returning detailed reasons for suggestion results.
+For example, with this field disabled, Knowledge Search feature returns NotFound error when no answer is found for the input query. Enabling this field will change the behavior to return an OK response with detailed information indicating the lack of results.
+Supported features: KNOWLEDGE_SEARCH, KNOWLEDGE_ASSIST.`,
 												},
 												"query_config": {
 													Type:        schema.TypeList,
@@ -289,6 +302,12 @@ This feature is only supported for types: ARTICLE_SUGGESTION, FAQ, SMART_REPLY, 
 																		},
 																	},
 																},
+															},
+															"context_size": {
+																Type:     schema.TypeInt,
+																Optional: true,
+																Description: `The number of recent messages to include in the context.
+Supported features: KNOWLEDGE_ASSIST.`,
 															},
 															"dialogflow_query_source": {
 																Type:     schema.TypeList,
@@ -388,6 +407,38 @@ If not provided the default selection will be "{SITUATION, ACTION, RESULT}". Pos
 														},
 													},
 												},
+												"rai_settings": {
+													Type:     schema.TypeList,
+													Optional: true,
+													Description: `Settings for Responsible AI checks.
+Supported features: KNOWLEDGE_ASSIST.`,
+													MaxItems: 1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"rai_category_configs": {
+																Type:        schema.TypeList,
+																Optional:    true,
+																Description: `Configuration for a set of RAI categories.`,
+																Elem: &schema.Resource{
+																	Schema: map[string]*schema.Schema{
+																		"category": {
+																			Type:         schema.TypeString,
+																			Optional:     true,
+																			ValidateFunc: verify.ValidateEnum([]string{"DANGEROUS_CONTENT", "SEXUALLY_EXPLICIT", "HARASSMENT", "HATE_SPEECH", ""}),
+																			Description:  `The RAI category. Possible values: ["DANGEROUS_CONTENT", "SEXUALLY_EXPLICIT", "HARASSMENT", "HATE_SPEECH"]`,
+																		},
+																		"sensitivity_level": {
+																			Type:         schema.TypeString,
+																			Optional:     true,
+																			ValidateFunc: verify.ValidateEnum([]string{"BLOCK_MOST", "BLOCK_SOME", "BLOCK_FEW", "BLOCK_NONE", ""}),
+																			Description:  `The sensitivity level for this category. Possible values: ["BLOCK_MOST", "BLOCK_SOME", "BLOCK_FEW", "BLOCK_NONE"]`,
+																		},
+																	},
+																},
+															},
+														},
+													},
+												},
 												"suggestion_feature": {
 													Type:        schema.TypeList,
 													Optional:    true,
@@ -402,6 +453,14 @@ If not provided the default selection will be "{SITUATION, ACTION, RESULT}". Pos
 															},
 														},
 													},
+												},
+												"suggestion_trigger_event": {
+													Type:         schema.TypeString,
+													Optional:     true,
+													ValidateFunc: verify.ValidateEnum([]string{"END_OF_UTTERANCE", "MANUAL_CALL", "CUSTOMER_MESSAGE", "AGENT_MESSAGE", ""}),
+													Description: `The trigger event for suggestion.
+If unspecified, it will be 'CUSTOMER_MESSAGE'.
+Supported features: KNOWLEDGE_ASSIST. Possible values: ["END_OF_UTTERANCE", "MANUAL_CALL", "CUSTOMER_MESSAGE", "AGENT_MESSAGE"]`,
 												},
 												"suggestion_trigger_settings": {
 													Type:     schema.TypeList,
@@ -442,6 +501,17 @@ This feature is only supported for types: ARTICLE_SUGGESTION, FAQ.`,
 
 If groupSuggestionResponses set to true. All the suggestions to the same participant based on the same context will be grouped into a single Pub/Sub event or StreamingAnalyzeContentResponse.`,
 									},
+									"skip_empty_event_based_suggestion": {
+										Type:     schema.TypeBool,
+										Optional: true,
+										Description: `Enable skipping event based suggestion if the suggestion is empty.
+For example, with this field disabled, Knowledge Assist feature sends a Pub/Sub message when there are no suggestions. Enabling this field will change the behavior to skip the Pub/Sub message in this situation.`,
+									},
+									"use_unredacted_conversation_data": {
+										Type:        schema.TypeBool,
+										Optional:    true,
+										Description: `If true, use unredacted transcript data (Supported features: AI_COACH) and use unredacted ingested context (Supported features: All Agent Assist features).`,
+									},
 								},
 							},
 						},
@@ -452,6 +522,12 @@ If groupSuggestionResponses set to true. All the suggestions to the same partici
 							MaxItems:    1,
 							Elem: &schema.Resource{
 								Schema: map[string]*schema.Schema{
+									"companion_agent": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Description: `The resource name of the companion agent to link.
+Format: 'projects/{project}/locations/{location}/companionAgents/{companion_agent}'`,
+									},
 									"disable_high_latency_features_sync_delivery": {
 										Type:        schema.TypeBool,
 										Optional:    true,
@@ -504,6 +580,12 @@ If groupSuggestionResponses set to true. All the suggestions to the same partici
 													Description: `Disable the logging of search queries sent by human agents. It can prevent those queries from being stored at answer records.
 This feature is only supported for types: KNOWLEDGE_SEARCH.`,
 												},
+												"disable_query_search_context": {
+													Type:     schema.TypeBool,
+													Optional: true,
+													Description: `If true, disable appending available search context to the search query.
+Supported features: KNOWLEDGE_ASSIST.`,
+												},
 												"enable_conversation_augmented_query": {
 													Type:     schema.TypeBool,
 													Optional: true,
@@ -527,6 +609,13 @@ This feature is only supported for types: KNOWLEDGE_ASSIST`,
 													Optional: true,
 													Description: `Enable query suggestion even if we can't find its answer. By default, queries are suggested only if we find its answer.
 This feature is only supported for types: KNOWLEDGE_ASSIST.`,
+												},
+												"enable_response_debug_info": {
+													Type:     schema.TypeBool,
+													Optional: true,
+													Description: `Enable returning detailed reasons for suggestion results.
+For example, with this field disabled, Knowledge Search feature returns NotFound error when no answer is found for the input query. Enabling this field will change the behavior to return an OK response with detailed information indicating the lack of results.
+Supported features: KNOWLEDGE_SEARCH, KNOWLEDGE_ASSIST.`,
 												},
 												"query_config": {
 													Type:        schema.TypeList,
@@ -566,6 +655,12 @@ This feature is only supported for types: ARTICLE_SUGGESTION, FAQ, SMART_REPLY, 
 																	},
 																},
 															},
+															"context_size": {
+																Type:     schema.TypeInt,
+																Optional: true,
+																Description: `The number of recent messages to include in the context.
+Supported features: KNOWLEDGE_ASSIST.`,
+															},
 															"dialogflow_query_source": {
 																Type:     schema.TypeList,
 																Optional: true,
@@ -592,6 +687,44 @@ This feature is supported for types: DIALOGFLOW_ASSIST.`,
 																						Description: `The name of a dialogflow virtual agent used for intent detection and suggestion triggered by human agent. Format: projects/<Project ID>/locations/<Location ID>/agent.`,
 																					},
 																				},
+																			},
+																		},
+																	},
+																},
+															},
+															"document_query_source": {
+																Type:     schema.TypeList,
+																Optional: true,
+																Description: `Query from knowledge base document.
+This feature is supported for types: SMART_REPLY, SMART_COMPOSE.`,
+																MaxItems: 1,
+																Elem: &schema.Resource{
+																	Schema: map[string]*schema.Schema{
+																		"documents": {
+																			Type:        schema.TypeList,
+																			Required:    true,
+																			Description: `Knowledge documents to query from. Format: 'projects/<Project ID>/locations/<Location ID>/knowledgeBases/<KnowledgeBase ID>/documents/<Document ID>'.`,
+																			Elem: &schema.Schema{
+																				Type: schema.TypeString,
+																			},
+																		},
+																	},
+																},
+															},
+															"knowledge_base_query_source": {
+																Type:     schema.TypeList,
+																Optional: true,
+																Description: `Query from knowledgebase.
+This feature is only supported for types: ARTICLE_SUGGESTION, FAQ.`,
+																MaxItems: 1,
+																Elem: &schema.Resource{
+																	Schema: map[string]*schema.Schema{
+																		"knowledge_bases": {
+																			Type:        schema.TypeList,
+																			Required:    true,
+																			Description: `Knowledge bases to query. Format: 'projects/<Project ID>/locations/<Location ID>/knowledgeBases/<Knowledge Base ID>'.`,
+																			Elem: &schema.Schema{
+																				Type: schema.TypeString,
 																			},
 																		},
 																	},
@@ -626,6 +759,38 @@ If not provided the default selection will be "{SITUATION, ACTION, RESULT}". Pos
 														},
 													},
 												},
+												"rai_settings": {
+													Type:     schema.TypeList,
+													Optional: true,
+													Description: `Settings for Responsible AI checks.
+Supported features: KNOWLEDGE_ASSIST.`,
+													MaxItems: 1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"rai_category_configs": {
+																Type:        schema.TypeList,
+																Optional:    true,
+																Description: `Configuration for a set of RAI categories.`,
+																Elem: &schema.Resource{
+																	Schema: map[string]*schema.Schema{
+																		"category": {
+																			Type:         schema.TypeString,
+																			Optional:     true,
+																			ValidateFunc: verify.ValidateEnum([]string{"DANGEROUS_CONTENT", "SEXUALLY_EXPLICIT", "HARASSMENT", "HATE_SPEECH", ""}),
+																			Description:  `The RAI category. Possible values: ["DANGEROUS_CONTENT", "SEXUALLY_EXPLICIT", "HARASSMENT", "HATE_SPEECH"]`,
+																		},
+																		"sensitivity_level": {
+																			Type:         schema.TypeString,
+																			Optional:     true,
+																			ValidateFunc: verify.ValidateEnum([]string{"BLOCK_MOST", "BLOCK_SOME", "BLOCK_FEW", "BLOCK_NONE", ""}),
+																			Description:  `The sensitivity level for this category. Possible values: ["BLOCK_MOST", "BLOCK_SOME", "BLOCK_FEW", "BLOCK_NONE"]`,
+																		},
+																	},
+																},
+															},
+														},
+													},
+												},
 												"suggestion_feature": {
 													Type:        schema.TypeList,
 													Optional:    true,
@@ -640,6 +805,14 @@ If not provided the default selection will be "{SITUATION, ACTION, RESULT}". Pos
 															},
 														},
 													},
+												},
+												"suggestion_trigger_event": {
+													Type:         schema.TypeString,
+													Optional:     true,
+													ValidateFunc: verify.ValidateEnum([]string{"END_OF_UTTERANCE", "MANUAL_CALL", "CUSTOMER_MESSAGE", "AGENT_MESSAGE", ""}),
+													Description: `The trigger event for suggestion.
+If unspecified, it will be 'CUSTOMER_MESSAGE'.
+Supported features: KNOWLEDGE_ASSIST. Possible values: ["END_OF_UTTERANCE", "MANUAL_CALL", "CUSTOMER_MESSAGE", "AGENT_MESSAGE"]`,
 												},
 												"suggestion_trigger_settings": {
 													Type:     schema.TypeList,
@@ -680,6 +853,17 @@ This feature is only supported for types: ARTICLE_SUGGESTION, FAQ.`,
 
 If groupSuggestionResponses set to true. All the suggestions to the same participant based on the same context will be grouped into a single Pub/Sub event or StreamingAnalyzeContentResponse.`,
 									},
+									"skip_empty_event_based_suggestion": {
+										Type:     schema.TypeBool,
+										Optional: true,
+										Description: `Enable skipping event based suggestion if the suggestion is empty.
+For example, with this field disabled, Knowledge Assist feature sends a Pub/Sub message when there are no suggestions. Enabling this field will change the behavior to skip the Pub/Sub message in this situation.`,
+									},
+									"use_unredacted_conversation_data": {
+										Type:        schema.TypeBool,
+										Optional:    true,
+										Description: `If true, use unredacted transcript data (Supported features: AI_COACH) and use unredacted ingested context (Supported features: All Agent Assist features).`,
+									},
 								},
 							},
 						},
@@ -701,6 +885,11 @@ If groupSuggestionResponses set to true. All the suggestions to the same partici
 										Optional:    true,
 										Description: `Enable sentiment analysis in conversation messages on agent assist stage. Sentiment analysis inspects user input and identifies the prevailing subjective opinion, especially to determine a user's attitude as positive, negative, or neutral.`,
 										Default:     false,
+									},
+									"enable_sentiment_analysis_v3": {
+										Type:        schema.TypeBool,
+										Optional:    true,
+										Description: `Enables sentiment analysis for audio input and conversation messages. If unspecified, defaults to false. If this flag is set to true, other enable_sentiment_analysis fields will be ignored.`,
 									},
 								},
 							},
@@ -740,7 +929,7 @@ Expects the format "projects/<Project ID>/locations/<Location ID>/topics/<Topic 
 						"live_person_config": {
 							Type:        schema.TypeList,
 							Optional:    true,
-							Description: `Config for using LivePerson.`,
+							Description: `Config for using LivePerson. Mutually exclusive with 'salesforce_live_agent_config'.`,
 							MaxItems:    1,
 							Elem: &schema.Resource{
 								Schema: map[string]*schema.Schema{
@@ -751,6 +940,41 @@ Expects the format "projects/<Project ID>/locations/<Location ID>/topics/<Topic 
 									},
 								},
 							},
+							ConflictsWith: []string{"human_agent_handoff_config.0.salesforce_live_agent_config"},
+						},
+						"salesforce_live_agent_config": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `Config for using Salesforce Live Agent. Mutually exclusive with 'live_person_config'.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"button_id": {
+										Type:        schema.TypeString,
+										Required:    true,
+										Description: `Live Agent chat button ID.`,
+									},
+									"deployment_id": {
+										Type:        schema.TypeString,
+										Required:    true,
+										Description: `Live Agent deployment ID.`,
+									},
+									"endpoint_domain": {
+										Type:     schema.TypeString,
+										Required: true,
+										Description: `Domain of the Live Agent endpoint for this agent. You can find
+the endpoint URL in the 'Live Agent settings' page. For example if the URL
+has the form 'https://d.la4-c2-phx.salesforceliveagent.com/...',
+you should fill in 'd.la4-c2-phx.salesforceliveagent.com'.`,
+									},
+									"organization_id": {
+										Type:        schema.TypeString,
+										Required:    true,
+										Description: `The organization ID of the Salesforce account.`,
+									},
+								},
+							},
+							ConflictsWith: []string{"human_agent_handoff_config.0.live_person_config"},
 						},
 					},
 				},
@@ -1823,6 +2047,12 @@ func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSugg
 		flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigGenerators(original["generators"], d, config)
 	transformed["disable_high_latency_features_sync_delivery"] =
 		flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigDisableHighLatencyFeaturesSyncDelivery(original["disableHighLatencyFeaturesSyncDelivery"], d, config)
+	transformed["skip_empty_event_based_suggestion"] =
+		flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigSkipEmptyEventBasedSuggestion(original["skipEmptyEventBasedSuggestion"], d, config)
+	transformed["use_unredacted_conversation_data"] =
+		flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigUseUnredactedConversationData(original["useUnredactedConversationData"], d, config)
+	transformed["companion_agent"] =
+		flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigCompanionAgent(original["companionAgent"], d, config)
 	return []interface{}{transformed}
 }
 func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1845,6 +2075,10 @@ func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSugg
 			"enable_query_suggestion_when_no_answer": flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsEnableQuerySuggestionWhenNoAnswer(original["enableQuerySuggestionWhenNoAnswer"], d, config),
 			"enable_conversation_augmented_query":    flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsEnableConversationAugmentedQuery(original["enableConversationAugmentedQuery"], d, config),
 			"enable_query_suggestion_only":           flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsEnableQuerySuggestionOnly(original["enableQuerySuggestionOnly"], d, config),
+			"enable_response_debug_info":             flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsEnableResponseDebugInfo(original["enableResponseDebugInfo"], d, config),
+			"rai_settings":                           flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsRaiSettings(original["raiSettings"], d, config),
+			"suggestion_trigger_event":               flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsSuggestionTriggerEvent(original["suggestionTriggerEvent"], d, config),
+			"disable_query_search_context":           flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsDisableQuerySearchContext(original["disableQuerySearchContext"], d, config),
 			"suggestion_trigger_settings":            flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsSuggestionTriggerSettings(original["suggestionTriggerSettings"], d, config),
 			"query_config":                           flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfig(original["queryConfig"], d, config),
 			"conversation_model_config":              flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsConversationModelConfig(original["conversationModelConfig"], d, config),
@@ -1890,6 +2124,59 @@ func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSugg
 	return v
 }
 
+func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsEnableResponseDebugInfo(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsRaiSettings(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["rai_category_configs"] =
+		flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsRaiSettingsRaiCategoryConfigs(original["raiCategoryConfigs"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsRaiSettingsRaiCategoryConfigs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"category":          flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsRaiSettingsRaiCategoryConfigsCategory(original["category"], d, config),
+			"sensitivity_level": flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsRaiSettingsRaiCategoryConfigsSensitivityLevel(original["sensitivityLevel"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsRaiSettingsRaiCategoryConfigsCategory(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsRaiSettingsRaiCategoryConfigsSensitivityLevel(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsSuggestionTriggerEvent(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsDisableQuerySearchContext(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsSuggestionTriggerSettings(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	transformed := make(map[string]interface{})
 	if v == nil {
@@ -1920,8 +2207,14 @@ func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSugg
 		flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigContextFilterSettings(original["contextFilterSettings"], d, config)
 	transformed["sections"] =
 		flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigSections(original["sections"], d, config)
+	transformed["knowledge_base_query_source"] =
+		flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigKnowledgeBaseQuerySource(original["knowledgeBaseQuerySource"], d, config)
+	transformed["document_query_source"] =
+		flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigDocumentQuerySource(original["documentQuerySource"], d, config)
 	transformed["dialogflow_query_source"] =
 		flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigDialogflowQuerySource(original["dialogflowQuerySource"], d, config)
+	transformed["context_size"] =
+		flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigContextSize(original["contextSize"], d, config)
 	return []interface{}{transformed}
 }
 func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigMaxResults(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1977,6 +2270,40 @@ func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSugg
 	return v
 }
 
+func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigKnowledgeBaseQuerySource(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["knowledge_bases"] =
+		flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigKnowledgeBaseQuerySourceKnowledgeBases(original["knowledgeBases"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigKnowledgeBaseQuerySourceKnowledgeBases(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigDocumentQuerySource(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["documents"] =
+		flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigDocumentQuerySourceDocuments(original["documents"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigDocumentQuerySourceDocuments(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigDialogflowQuerySource(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -2011,6 +2338,23 @@ func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSugg
 }
 func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigDialogflowQuerySourceHumanAgentSideConfigAgent(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
+}
+
+func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigContextSize(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
 }
 
 func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsConversationModelConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2078,6 +2422,18 @@ func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSugg
 	return v
 }
 
+func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigSkipEmptyEventBasedSuggestion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigUseUnredactedConversationData(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigCompanionAgent(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -2095,6 +2451,10 @@ func flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggest
 		flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigGenerators(original["generators"], d, config)
 	transformed["disable_high_latency_features_sync_delivery"] =
 		flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigDisableHighLatencyFeaturesSyncDelivery(original["disableHighLatencyFeaturesSyncDelivery"], d, config)
+	transformed["skip_empty_event_based_suggestion"] =
+		flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigSkipEmptyEventBasedSuggestion(original["skipEmptyEventBasedSuggestion"], d, config)
+	transformed["use_unredacted_conversation_data"] =
+		flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigUseUnredactedConversationData(original["useUnredactedConversationData"], d, config)
 	return []interface{}{transformed}
 }
 func flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2117,6 +2477,10 @@ func flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggest
 			"enable_query_suggestion_when_no_answer": flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsEnableQuerySuggestionWhenNoAnswer(original["enableQuerySuggestionWhenNoAnswer"], d, config),
 			"enable_conversation_augmented_query":    flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsEnableConversationAugmentedQuery(original["enableConversationAugmentedQuery"], d, config),
 			"enable_query_suggestion_only":           flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsEnableQuerySuggestionOnly(original["enableQuerySuggestionOnly"], d, config),
+			"enable_response_debug_info":             flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsEnableResponseDebugInfo(original["enableResponseDebugInfo"], d, config),
+			"rai_settings":                           flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsRaiSettings(original["raiSettings"], d, config),
+			"suggestion_trigger_event":               flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsSuggestionTriggerEvent(original["suggestionTriggerEvent"], d, config),
+			"disable_query_search_context":           flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsDisableQuerySearchContext(original["disableQuerySearchContext"], d, config),
 			"suggestion_trigger_settings":            flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsSuggestionTriggerSettings(original["suggestionTriggerSettings"], d, config),
 			"query_config":                           flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsQueryConfig(original["queryConfig"], d, config),
 			"conversation_model_config":              flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsConversationModelConfig(original["conversationModelConfig"], d, config),
@@ -2162,6 +2526,59 @@ func flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggest
 	return v
 }
 
+func flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsEnableResponseDebugInfo(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsRaiSettings(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["rai_category_configs"] =
+		flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsRaiSettingsRaiCategoryConfigs(original["raiCategoryConfigs"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsRaiSettingsRaiCategoryConfigs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"category":          flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsRaiSettingsRaiCategoryConfigsCategory(original["category"], d, config),
+			"sensitivity_level": flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsRaiSettingsRaiCategoryConfigsSensitivityLevel(original["sensitivityLevel"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsRaiSettingsRaiCategoryConfigsCategory(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsRaiSettingsRaiCategoryConfigsSensitivityLevel(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsSuggestionTriggerEvent(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsDisableQuerySearchContext(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsSuggestionTriggerSettings(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	transformed := make(map[string]interface{})
 	if v == nil {
@@ -2198,6 +2615,8 @@ func flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggest
 		flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsQueryConfigDocumentQuerySource(original["documentQuerySource"], d, config)
 	transformed["dialogflow_query_source"] =
 		flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsQueryConfigDialogflowQuerySource(original["dialogflowQuerySource"], d, config)
+	transformed["context_size"] =
+		flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsQueryConfigContextSize(original["contextSize"], d, config)
 	return []interface{}{transformed}
 }
 func flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsQueryConfigMaxResults(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2323,6 +2742,23 @@ func flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggest
 	return v
 }
 
+func flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsQueryConfigContextSize(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
 func flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsConversationModelConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -2388,6 +2824,14 @@ func flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggest
 	return v
 }
 
+func flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigSkipEmptyEventBasedSuggestion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigUseUnredactedConversationData(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenDialogflowConversationProfileHumanAgentAssistantConfigMessageAnalysisConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -2401,6 +2845,8 @@ func flattenDialogflowConversationProfileHumanAgentAssistantConfigMessageAnalysi
 		flattenDialogflowConversationProfileHumanAgentAssistantConfigMessageAnalysisConfigEnableEntityExtraction(original["enableEntityExtraction"], d, config)
 	transformed["enable_sentiment_analysis"] =
 		flattenDialogflowConversationProfileHumanAgentAssistantConfigMessageAnalysisConfigEnableSentimentAnalysis(original["enableSentimentAnalysis"], d, config)
+	transformed["enable_sentiment_analysis_v3"] =
+		flattenDialogflowConversationProfileHumanAgentAssistantConfigMessageAnalysisConfigEnableSentimentAnalysisV3(original["enableSentimentAnalysisV3"], d, config)
 	return []interface{}{transformed}
 }
 func flattenDialogflowConversationProfileHumanAgentAssistantConfigMessageAnalysisConfigEnableEntityExtraction(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2408,6 +2854,10 @@ func flattenDialogflowConversationProfileHumanAgentAssistantConfigMessageAnalysi
 }
 
 func flattenDialogflowConversationProfileHumanAgentAssistantConfigMessageAnalysisConfigEnableSentimentAnalysis(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowConversationProfileHumanAgentAssistantConfigMessageAnalysisConfigEnableSentimentAnalysisV3(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2422,6 +2872,8 @@ func flattenDialogflowConversationProfileHumanAgentHandoffConfig(v interface{}, 
 	transformed := make(map[string]interface{})
 	transformed["live_person_config"] =
 		flattenDialogflowConversationProfileHumanAgentHandoffConfigLivePersonConfig(original["livePersonConfig"], d, config)
+	transformed["salesforce_live_agent_config"] =
+		flattenDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfig(original["salesforceLiveAgentConfig"], d, config)
 	return []interface{}{transformed}
 }
 func flattenDialogflowConversationProfileHumanAgentHandoffConfigLivePersonConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2438,6 +2890,41 @@ func flattenDialogflowConversationProfileHumanAgentHandoffConfigLivePersonConfig
 	return []interface{}{transformed}
 }
 func flattenDialogflowConversationProfileHumanAgentHandoffConfigLivePersonConfigAccountNumber(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["organization_id"] =
+		flattenDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigOrganizationId(original["organizationId"], d, config)
+	transformed["deployment_id"] =
+		flattenDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigDeploymentId(original["deploymentId"], d, config)
+	transformed["button_id"] =
+		flattenDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigButtonId(original["buttonId"], d, config)
+	transformed["endpoint_domain"] =
+		flattenDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigEndpointDomain(original["endpointDomain"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigOrganizationId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigDeploymentId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigButtonId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigEndpointDomain(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2953,6 +3440,27 @@ func expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSugge
 		transformed["disableHighLatencyFeaturesSyncDelivery"] = transformedDisableHighLatencyFeaturesSyncDelivery
 	}
 
+	transformedSkipEmptyEventBasedSuggestion, err := expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigSkipEmptyEventBasedSuggestion(original["skip_empty_event_based_suggestion"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSkipEmptyEventBasedSuggestion); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["skipEmptyEventBasedSuggestion"] = transformedSkipEmptyEventBasedSuggestion
+	}
+
+	transformedUseUnredactedConversationData, err := expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigUseUnredactedConversationData(original["use_unredacted_conversation_data"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedUseUnredactedConversationData); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["useUnredactedConversationData"] = transformedUseUnredactedConversationData
+	}
+
+	transformedCompanionAgent, err := expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigCompanionAgent(original["companion_agent"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCompanionAgent); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["companionAgent"] = transformedCompanionAgent
+	}
+
 	return transformed, nil
 }
 
@@ -3009,6 +3517,34 @@ func expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSugge
 			return nil, err
 		} else if val := reflect.ValueOf(transformedEnableQuerySuggestionOnly); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 			transformed["enableQuerySuggestionOnly"] = transformedEnableQuerySuggestionOnly
+		}
+
+		transformedEnableResponseDebugInfo, err := expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsEnableResponseDebugInfo(original["enable_response_debug_info"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedEnableResponseDebugInfo); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["enableResponseDebugInfo"] = transformedEnableResponseDebugInfo
+		}
+
+		transformedRaiSettings, err := expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsRaiSettings(original["rai_settings"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedRaiSettings); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["raiSettings"] = transformedRaiSettings
+		}
+
+		transformedSuggestionTriggerEvent, err := expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsSuggestionTriggerEvent(original["suggestion_trigger_event"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedSuggestionTriggerEvent); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["suggestionTriggerEvent"] = transformedSuggestionTriggerEvent
+		}
+
+		transformedDisableQuerySearchContext, err := expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsDisableQuerySearchContext(original["disable_query_search_context"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedDisableQuerySearchContext); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["disableQuerySearchContext"] = transformedDisableQuerySearchContext
 		}
 
 		transformedSuggestionTriggerSettings, err := expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsSuggestionTriggerSettings(original["suggestion_trigger_settings"], d, config)
@@ -3090,6 +3626,80 @@ func expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSugge
 	return v, nil
 }
 
+func expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsEnableResponseDebugInfo(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsRaiSettings(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedRaiCategoryConfigs, err := expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsRaiSettingsRaiCategoryConfigs(original["rai_category_configs"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRaiCategoryConfigs); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["raiCategoryConfigs"] = transformedRaiCategoryConfigs
+	}
+
+	return transformed, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsRaiSettingsRaiCategoryConfigs(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedCategory, err := expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsRaiSettingsRaiCategoryConfigsCategory(original["category"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedCategory); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["category"] = transformedCategory
+		}
+
+		transformedSensitivityLevel, err := expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsRaiSettingsRaiCategoryConfigsSensitivityLevel(original["sensitivity_level"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedSensitivityLevel); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["sensitivityLevel"] = transformedSensitivityLevel
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsRaiSettingsRaiCategoryConfigsCategory(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsRaiSettingsRaiCategoryConfigsSensitivityLevel(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsSuggestionTriggerEvent(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsDisableQuerySearchContext(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsSuggestionTriggerSettings(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	if v == nil {
 		return nil, nil
@@ -3167,11 +3777,32 @@ func expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSugge
 		transformed["sections"] = transformedSections
 	}
 
+	transformedKnowledgeBaseQuerySource, err := expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigKnowledgeBaseQuerySource(original["knowledge_base_query_source"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedKnowledgeBaseQuerySource); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["knowledgeBaseQuerySource"] = transformedKnowledgeBaseQuerySource
+	}
+
+	transformedDocumentQuerySource, err := expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigDocumentQuerySource(original["document_query_source"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDocumentQuerySource); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["documentQuerySource"] = transformedDocumentQuerySource
+	}
+
 	transformedDialogflowQuerySource, err := expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigDialogflowQuerySource(original["dialogflow_query_source"], d, config)
 	if err != nil {
 		return nil, err
 	} else if val := reflect.ValueOf(transformedDialogflowQuerySource); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 		transformed["dialogflowQuerySource"] = transformedDialogflowQuerySource
+	}
+
+	transformedContextSize, err := expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigContextSize(original["context_size"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedContextSize); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["contextSize"] = transformedContextSize
 	}
 
 	return transformed, nil
@@ -3259,6 +3890,58 @@ func expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSugge
 	return v, nil
 }
 
+func expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigKnowledgeBaseQuerySource(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedKnowledgeBases, err := expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigKnowledgeBaseQuerySourceKnowledgeBases(original["knowledge_bases"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedKnowledgeBases); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["knowledgeBases"] = transformedKnowledgeBases
+	}
+
+	return transformed, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigKnowledgeBaseQuerySourceKnowledgeBases(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigDocumentQuerySource(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedDocuments, err := expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigDocumentQuerySourceDocuments(original["documents"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDocuments); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["documents"] = transformedDocuments
+	}
+
+	return transformed, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigDocumentQuerySourceDocuments(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigDialogflowQuerySource(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	if v == nil {
 		return nil, nil
@@ -3315,6 +3998,10 @@ func expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSugge
 }
 
 func expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigDialogflowQuerySourceHumanAgentSideConfigAgent(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigFeatureConfigsQueryConfigContextSize(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -3393,6 +4080,18 @@ func expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSugge
 	return v, nil
 }
 
+func expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigSkipEmptyEventBasedSuggestion(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigUseUnredactedConversationData(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentAssistantConfigHumanAgentSuggestionConfigCompanionAgent(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	if v == nil {
 		return nil, nil
@@ -3431,6 +4130,20 @@ func expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggesti
 		return nil, err
 	} else if val := reflect.ValueOf(transformedDisableHighLatencyFeaturesSyncDelivery); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 		transformed["disableHighLatencyFeaturesSyncDelivery"] = transformedDisableHighLatencyFeaturesSyncDelivery
+	}
+
+	transformedSkipEmptyEventBasedSuggestion, err := expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigSkipEmptyEventBasedSuggestion(original["skip_empty_event_based_suggestion"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSkipEmptyEventBasedSuggestion); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["skipEmptyEventBasedSuggestion"] = transformedSkipEmptyEventBasedSuggestion
+	}
+
+	transformedUseUnredactedConversationData, err := expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigUseUnredactedConversationData(original["use_unredacted_conversation_data"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedUseUnredactedConversationData); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["useUnredactedConversationData"] = transformedUseUnredactedConversationData
 	}
 
 	return transformed, nil
@@ -3489,6 +4202,34 @@ func expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggesti
 			return nil, err
 		} else if val := reflect.ValueOf(transformedEnableQuerySuggestionOnly); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 			transformed["enableQuerySuggestionOnly"] = transformedEnableQuerySuggestionOnly
+		}
+
+		transformedEnableResponseDebugInfo, err := expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsEnableResponseDebugInfo(original["enable_response_debug_info"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedEnableResponseDebugInfo); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["enableResponseDebugInfo"] = transformedEnableResponseDebugInfo
+		}
+
+		transformedRaiSettings, err := expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsRaiSettings(original["rai_settings"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedRaiSettings); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["raiSettings"] = transformedRaiSettings
+		}
+
+		transformedSuggestionTriggerEvent, err := expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsSuggestionTriggerEvent(original["suggestion_trigger_event"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedSuggestionTriggerEvent); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["suggestionTriggerEvent"] = transformedSuggestionTriggerEvent
+		}
+
+		transformedDisableQuerySearchContext, err := expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsDisableQuerySearchContext(original["disable_query_search_context"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedDisableQuerySearchContext); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["disableQuerySearchContext"] = transformedDisableQuerySearchContext
 		}
 
 		transformedSuggestionTriggerSettings, err := expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsSuggestionTriggerSettings(original["suggestion_trigger_settings"], d, config)
@@ -3567,6 +4308,80 @@ func expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggesti
 }
 
 func expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsEnableQuerySuggestionOnly(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsEnableResponseDebugInfo(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsRaiSettings(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedRaiCategoryConfigs, err := expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsRaiSettingsRaiCategoryConfigs(original["rai_category_configs"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRaiCategoryConfigs); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["raiCategoryConfigs"] = transformedRaiCategoryConfigs
+	}
+
+	return transformed, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsRaiSettingsRaiCategoryConfigs(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedCategory, err := expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsRaiSettingsRaiCategoryConfigsCategory(original["category"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedCategory); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["category"] = transformedCategory
+		}
+
+		transformedSensitivityLevel, err := expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsRaiSettingsRaiCategoryConfigsSensitivityLevel(original["sensitivity_level"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedSensitivityLevel); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["sensitivityLevel"] = transformedSensitivityLevel
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsRaiSettingsRaiCategoryConfigsCategory(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsRaiSettingsRaiCategoryConfigsSensitivityLevel(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsSuggestionTriggerEvent(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsDisableQuerySearchContext(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -3666,6 +4481,13 @@ func expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggesti
 		return nil, err
 	} else if val := reflect.ValueOf(transformedDialogflowQuerySource); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 		transformed["dialogflowQuerySource"] = transformedDialogflowQuerySource
+	}
+
+	transformedContextSize, err := expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsQueryConfigContextSize(original["context_size"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedContextSize); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["contextSize"] = transformedContextSize
 	}
 
 	return transformed, nil
@@ -3864,6 +4686,10 @@ func expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggesti
 	return v, nil
 }
 
+func expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsQueryConfigContextSize(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigFeatureConfigsConversationModelConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	if v == nil {
 		return nil, nil
@@ -3939,6 +4765,14 @@ func expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggesti
 	return v, nil
 }
 
+func expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigSkipEmptyEventBasedSuggestion(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentAssistantConfigEndUserSuggestionConfigUseUnredactedConversationData(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandDialogflowConversationProfileHumanAgentAssistantConfigMessageAnalysisConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	if v == nil {
 		return nil, nil
@@ -3965,6 +4799,13 @@ func expandDialogflowConversationProfileHumanAgentAssistantConfigMessageAnalysis
 		transformed["enableSentimentAnalysis"] = transformedEnableSentimentAnalysis
 	}
 
+	transformedEnableSentimentAnalysisV3, err := expandDialogflowConversationProfileHumanAgentAssistantConfigMessageAnalysisConfigEnableSentimentAnalysisV3(original["enable_sentiment_analysis_v3"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEnableSentimentAnalysisV3); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["enableSentimentAnalysisV3"] = transformedEnableSentimentAnalysisV3
+	}
+
 	return transformed, nil
 }
 
@@ -3973,6 +4814,10 @@ func expandDialogflowConversationProfileHumanAgentAssistantConfigMessageAnalysis
 }
 
 func expandDialogflowConversationProfileHumanAgentAssistantConfigMessageAnalysisConfigEnableSentimentAnalysis(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentAssistantConfigMessageAnalysisConfigEnableSentimentAnalysisV3(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -3993,6 +4838,13 @@ func expandDialogflowConversationProfileHumanAgentHandoffConfig(v interface{}, d
 		return nil, err
 	} else if val := reflect.ValueOf(transformedLivePersonConfig); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 		transformed["livePersonConfig"] = transformedLivePersonConfig
+	}
+
+	transformedSalesforceLiveAgentConfig, err := expandDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfig(original["salesforce_live_agent_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSalesforceLiveAgentConfig); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["salesforceLiveAgentConfig"] = transformedSalesforceLiveAgentConfig
 	}
 
 	return transformed, nil
@@ -4021,6 +4873,65 @@ func expandDialogflowConversationProfileHumanAgentHandoffConfigLivePersonConfig(
 }
 
 func expandDialogflowConversationProfileHumanAgentHandoffConfigLivePersonConfigAccountNumber(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedOrganizationId, err := expandDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigOrganizationId(original["organization_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedOrganizationId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["organizationId"] = transformedOrganizationId
+	}
+
+	transformedDeploymentId, err := expandDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigDeploymentId(original["deployment_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDeploymentId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["deploymentId"] = transformedDeploymentId
+	}
+
+	transformedButtonId, err := expandDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigButtonId(original["button_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedButtonId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["buttonId"] = transformedButtonId
+	}
+
+	transformedEndpointDomain, err := expandDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigEndpointDomain(original["endpoint_domain"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEndpointDomain); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["endpointDomain"] = transformedEndpointDomain
+	}
+
+	return transformed, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigOrganizationId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigDeploymentId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigButtonId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowConversationProfileHumanAgentHandoffConfigSalesforceLiveAgentConfigEndpointDomain(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 

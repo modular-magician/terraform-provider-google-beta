@@ -111,6 +111,7 @@ func ResourceDataprocAutoscalingPolicy() *schema.Resource {
 		},
 
 		CustomizeDiff: customdiff.All(
+			tpgresource.SetLabelsDiff,
 			tpgresource.DefaultProviderProject,
 			tpgresource.DefaultProviderDeletionPolicy("DELETE"),
 		),
@@ -154,9 +155,87 @@ and hyphens (-). Cannot begin or end with underscore or hyphen. Must consist of 
 				MaxItems:    1,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
+						"cooldown_period": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Description: `Duration between scaling events. A scaling period starts after the
+update operation from the previous event has completed.
+
+Bounds: [2m, 1d]. Default: 2m.`,
+							Default: "120s",
+						},
+						"spark_standalone_config": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `Spark Standalone autoscaling configuration.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"graceful_decommission_timeout": {
+										Type:     schema.TypeString,
+										Required: true,
+										Description: `Timeout for Spark graceful decommissioning of spark workers. Specifies the
+duration to wait for spark worker to complete spark decommissioning tasks
+before forcefully removing workers. Only applicable to downscaling operations.
+
+Bounds: [0s, 1d].`,
+									},
+									"scale_down_factor": {
+										Type:     schema.TypeFloat,
+										Required: true,
+										Description: `Fraction of required executors to remove from Spark Standalone clusters.
+A scale-down factor of 1.0 will result in scaling down so that there are no
+more executors for the Spark Job (more aggressive scaling).
+A scale-down factor closer to 0 will result in a smaller magnitude of scaling down
+(less aggressive scaling).
+
+Bounds: [0.0, 1.0].`,
+									},
+									"scale_up_factor": {
+										Type:     schema.TypeFloat,
+										Required: true,
+										Description: `Fraction of required workers to add to Spark Standalone clusters.
+A scale-up factor of 1.0 will result in scaling up so that there are no
+more required workers for the Spark Job (more aggressive scaling).
+A scale-up factor closer to 0 will result in a smaller magnitude of scaling up
+(less aggressive scaling).
+
+Bounds: [0.0, 1.0].`,
+									},
+									"remove_only_idle_workers": {
+										Type:        schema.TypeBool,
+										Optional:    true,
+										Description: `Remove only idle workers when scaling down cluster.`,
+									},
+									"scale_down_min_worker_fraction": {
+										Type:     schema.TypeFloat,
+										Optional: true,
+										Description: `Minimum scale-down threshold as a fraction of total cluster size before scaling occurs.
+For example, in a 20-worker cluster, a threshold of 0.1 means the autoscaler must
+recommend at least a 2 worker scale-down for the cluster to scale. A threshold of 0
+means the autoscaler will scale down on any recommended change.
+
+Bounds: [0.0, 1.0]. Default: 0.0.`,
+										Default: 0.0,
+									},
+									"scale_up_min_worker_fraction": {
+										Type:     schema.TypeFloat,
+										Optional: true,
+										Description: `Minimum scale-up threshold as a fraction of total cluster size before scaling
+occurs. For example, in a 20-worker cluster, a threshold of 0.1 means the autoscaler
+must recommend at least a 2-worker scale-up for the cluster to scale. A threshold of
+0 means the autoscaler will scale up on any recommended change.
+
+Bounds: [0.0, 1.0]. Default: 0.0.`,
+										Default: 0.0,
+									},
+								},
+							},
+							ExactlyOneOf: []string{"basic_algorithm.0.spark_standalone_config", "basic_algorithm.0.yarn_config"},
+						},
 						"yarn_config": {
 							Type:        schema.TypeList,
-							Required:    true,
+							Optional:    true,
 							Description: `YARN autoscaling configuration.`,
 							MaxItems:    1,
 							Elem: &schema.Resource{
@@ -216,18 +295,32 @@ Bounds: [0.0, 1.0]. Default: 0.0.`,
 									},
 								},
 							},
-						},
-						"cooldown_period": {
-							Type:     schema.TypeString,
-							Optional: true,
-							Description: `Duration between scaling events. A scaling period starts after the
-update operation from the previous event has completed.
-
-Bounds: [2m, 1d]. Default: 2m.`,
-							Default: "120s",
+							ExactlyOneOf: []string{"basic_algorithm.0.spark_standalone_config", "basic_algorithm.0.yarn_config"},
 						},
 					},
 				},
+			},
+			"cluster_type": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ForceNew:     true,
+				ValidateFunc: verify.ValidateEnum([]string{"STANDARD", "ZERO_SCALE", ""}),
+				Description:  `The type of the clusters for which this autoscaling policy is to be configured. Possible values: ["STANDARD", "ZERO_SCALE"]`,
+			},
+			"labels": {
+				Type:     schema.TypeMap,
+				Optional: true,
+				Description: `The labels to associate with this autoscaling policy.
+Label **keys** must contain 1 to 63 characters, and must conform to
+[RFC 1035](https://www.ietf.org/rfc/rfc1035.txt).
+Label **values** may be empty, but, if present, must contain 1 to 63
+characters, and must conform to [RFC 1035](https://www.ietf.org/rfc/rfc1035.txt).
+No more than 32 labels can be associated with an autoscaling policy.
+
+
+**Note**: This field is non-authoritative, and will only manage the labels present in your configuration.
+Please refer to the field 'effective_labels' for all of the labels present on the resource.`,
+				Elem: &schema.Schema{Type: schema.TypeString},
 			},
 			"location": {
 				Type:     schema.TypeString,
@@ -323,10 +416,23 @@ only on primary workers, the cluster will use primary workers only and no second
 					},
 				},
 			},
+			"effective_labels": {
+				Type:        schema.TypeMap,
+				Computed:    true,
+				Description: `All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.`,
+				Elem:        &schema.Schema{Type: schema.TypeString},
+			},
 			"name": {
 				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `The "resource name" of the autoscaling policy.`,
+			},
+			"terraform_labels": {
+				Type:     schema.TypeMap,
+				Computed: true,
+				Description: `The combination of labels configured directly on the resource
+ and default labels configured on the provider.`,
+				Elem: &schema.Schema{Type: schema.TypeString},
 			},
 			"project": {
 				Type:     schema.TypeString,
@@ -382,6 +488,18 @@ func resourceDataprocAutoscalingPolicyCreate(d *schema.ResourceData, meta interf
 		return err
 	} else if v, ok := d.GetOkExists("basic_algorithm"); !tpgresource.IsEmptyValue(reflect.ValueOf(basicAlgorithmProp)) && (ok || !reflect.DeepEqual(v, basicAlgorithmProp)) {
 		obj["basicAlgorithm"] = basicAlgorithmProp
+	}
+	clusterTypeProp, err := expandDataprocAutoscalingPolicyClusterType(d.Get("cluster_type"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("cluster_type"); !tpgresource.IsEmptyValue(reflect.ValueOf(clusterTypeProp)) && (ok || !reflect.DeepEqual(v, clusterTypeProp)) {
+		obj["clusterType"] = clusterTypeProp
+	}
+	effectiveLabelsProp, err := expandDataprocAutoscalingPolicyEffectiveLabels(d.Get("effective_labels"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("effective_labels"); !tpgresource.IsEmptyValue(reflect.ValueOf(effectiveLabelsProp)) && (ok || !reflect.DeepEqual(v, effectiveLabelsProp)) {
+		obj["labels"] = effectiveLabelsProp
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/autoscalingPolicies")
@@ -612,6 +730,18 @@ func resourceDataprocAutoscalingPolicyUpdate(d *schema.ResourceData, meta interf
 		return err
 	} else if v, ok := d.GetOkExists("basic_algorithm"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, basicAlgorithmProp)) {
 		obj["basicAlgorithm"] = basicAlgorithmProp
+	}
+	clusterTypeProp, err := expandDataprocAutoscalingPolicyClusterType(d.Get("cluster_type"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("cluster_type"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, clusterTypeProp)) {
+		obj["clusterType"] = clusterTypeProp
+	}
+	effectiveLabelsProp, err := expandDataprocAutoscalingPolicyEffectiveLabels(d.Get("effective_labels"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("effective_labels"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, effectiveLabelsProp)) {
+		obj["labels"] = effectiveLabelsProp
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/autoscalingPolicies/{{policy_id}}")
@@ -878,6 +1008,8 @@ func flattenDataprocAutoscalingPolicyBasicAlgorithm(v interface{}, d *schema.Res
 		flattenDataprocAutoscalingPolicyBasicAlgorithmCooldownPeriod(original["cooldownPeriod"], d, config)
 	transformed["yarn_config"] =
 		flattenDataprocAutoscalingPolicyBasicAlgorithmYarnConfig(original["yarnConfig"], d, config)
+	transformed["spark_standalone_config"] =
+		flattenDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfig(original["sparkStandaloneConfig"], d, config)
 	return []interface{}{transformed}
 }
 func flattenDataprocAutoscalingPolicyBasicAlgorithmCooldownPeriod(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -922,6 +1054,91 @@ func flattenDataprocAutoscalingPolicyBasicAlgorithmYarnConfigScaleUpMinWorkerFra
 }
 
 func flattenDataprocAutoscalingPolicyBasicAlgorithmYarnConfigScaleDownMinWorkerFraction(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["graceful_decommission_timeout"] =
+		flattenDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfigGracefulDecommissionTimeout(original["gracefulDecommissionTimeout"], d, config)
+	transformed["scale_up_factor"] =
+		flattenDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfigScaleUpFactor(original["scaleUpFactor"], d, config)
+	transformed["scale_down_factor"] =
+		flattenDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfigScaleDownFactor(original["scaleDownFactor"], d, config)
+	transformed["scale_up_min_worker_fraction"] =
+		flattenDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfigScaleUpMinWorkerFraction(original["scaleUpMinWorkerFraction"], d, config)
+	transformed["scale_down_min_worker_fraction"] =
+		flattenDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfigScaleDownMinWorkerFraction(original["scaleDownMinWorkerFraction"], d, config)
+	transformed["remove_only_idle_workers"] =
+		flattenDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfigRemoveOnlyIdleWorkers(original["removeOnlyIdleWorkers"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfigGracefulDecommissionTimeout(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfigScaleUpFactor(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfigScaleDownFactor(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfigScaleUpMinWorkerFraction(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfigScaleDownMinWorkerFraction(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfigRemoveOnlyIdleWorkers(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataprocAutoscalingPolicyLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+
+	transformed := make(map[string]interface{})
+	if l, ok := d.GetOkExists("labels"); ok {
+		for k := range l.(map[string]interface{}) {
+			transformed[k] = v.(map[string]interface{})[k]
+		}
+	}
+
+	return transformed
+}
+
+func flattenDataprocAutoscalingPolicyClusterType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataprocAutoscalingPolicyTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+
+	transformed := make(map[string]interface{})
+	if l, ok := d.GetOkExists("terraform_labels"); ok {
+		for k := range l.(map[string]interface{}) {
+			transformed[k] = v.(map[string]interface{})[k]
+		}
+	}
+
+	return transformed
+}
+
+func flattenDataprocAutoscalingPolicyEffectiveLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1051,6 +1268,13 @@ func expandDataprocAutoscalingPolicyBasicAlgorithm(v interface{}, d tpgresource.
 		transformed["yarnConfig"] = transformedYarnConfig
 	}
 
+	transformedSparkStandaloneConfig, err := expandDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfig(original["spark_standalone_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSparkStandaloneConfig); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["sparkStandaloneConfig"] = transformedSparkStandaloneConfig
+	}
+
 	return transformed, nil
 }
 
@@ -1128,6 +1352,102 @@ func expandDataprocAutoscalingPolicyBasicAlgorithmYarnConfigScaleDownMinWorkerFr
 	return v, nil
 }
 
+func expandDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedGracefulDecommissionTimeout, err := expandDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfigGracefulDecommissionTimeout(original["graceful_decommission_timeout"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGracefulDecommissionTimeout); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["gracefulDecommissionTimeout"] = transformedGracefulDecommissionTimeout
+	}
+
+	transformedScaleUpFactor, err := expandDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfigScaleUpFactor(original["scale_up_factor"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedScaleUpFactor); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["scaleUpFactor"] = transformedScaleUpFactor
+	}
+
+	transformedScaleDownFactor, err := expandDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfigScaleDownFactor(original["scale_down_factor"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedScaleDownFactor); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["scaleDownFactor"] = transformedScaleDownFactor
+	}
+
+	transformedScaleUpMinWorkerFraction, err := expandDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfigScaleUpMinWorkerFraction(original["scale_up_min_worker_fraction"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedScaleUpMinWorkerFraction); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["scaleUpMinWorkerFraction"] = transformedScaleUpMinWorkerFraction
+	}
+
+	transformedScaleDownMinWorkerFraction, err := expandDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfigScaleDownMinWorkerFraction(original["scale_down_min_worker_fraction"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedScaleDownMinWorkerFraction); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["scaleDownMinWorkerFraction"] = transformedScaleDownMinWorkerFraction
+	}
+
+	transformedRemoveOnlyIdleWorkers, err := expandDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfigRemoveOnlyIdleWorkers(original["remove_only_idle_workers"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRemoveOnlyIdleWorkers); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["removeOnlyIdleWorkers"] = transformedRemoveOnlyIdleWorkers
+	}
+
+	return transformed, nil
+}
+
+func expandDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfigGracefulDecommissionTimeout(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfigScaleUpFactor(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfigScaleDownFactor(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfigScaleUpMinWorkerFraction(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfigScaleDownMinWorkerFraction(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDataprocAutoscalingPolicyBasicAlgorithmSparkStandaloneConfigRemoveOnlyIdleWorkers(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDataprocAutoscalingPolicyClusterType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDataprocAutoscalingPolicyEffectiveLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
 func ResourceDataprocAutoscalingPolicyFlatten(d *schema.ResourceData, meta interface{}, res map[string]interface{}, config *transport_tpg.Config, project string, userAgent string, billingProject string, url string, headers http.Header) error {
 	var err error
 
@@ -1144,6 +1464,18 @@ func ResourceDataprocAutoscalingPolicyFlatten(d *schema.ResourceData, meta inter
 		return fmt.Errorf("Error reading AutoscalingPolicy: %s", err)
 	}
 	if err = d.Set("basic_algorithm", flattenDataprocAutoscalingPolicyBasicAlgorithm(res["basicAlgorithm"], d, config)); err != nil {
+		return fmt.Errorf("Error reading AutoscalingPolicy: %s", err)
+	}
+	if err = d.Set("labels", flattenDataprocAutoscalingPolicyLabels(res["labels"], d, config)); err != nil {
+		return fmt.Errorf("Error reading AutoscalingPolicy: %s", err)
+	}
+	if err = d.Set("cluster_type", flattenDataprocAutoscalingPolicyClusterType(res["clusterType"], d, config)); err != nil {
+		return fmt.Errorf("Error reading AutoscalingPolicy: %s", err)
+	}
+	if err = d.Set("terraform_labels", flattenDataprocAutoscalingPolicyTerraformLabels(res["labels"], d, config)); err != nil {
+		return fmt.Errorf("Error reading AutoscalingPolicy: %s", err)
+	}
+	if err = d.Set("effective_labels", flattenDataprocAutoscalingPolicyEffectiveLabels(res["labels"], d, config)); err != nil {
 		return fmt.Errorf("Error reading AutoscalingPolicy: %s", err)
 	}
 

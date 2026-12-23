@@ -7,12 +7,16 @@ api_service_name: monitoring.googleapis.com
 api_version: v3
 api_resource_type_kind: NotificationChannel
 fields:
+    - api_field: creationRecord.mutateTime
+    - api_field: creationRecord.mutatedBy
     - api_field: description
     - api_field: displayName
     - api_field: enabled
     - field: force_delete
       provider_only: true
     - api_field: labels
+    - api_field: mutationRecords.mutateTime
+    - api_field: mutationRecords.mutatedBy
     - api_field: name
     - api_field: sensitiveLabels.auth_token
     - api_field: sensitiveLabels.auth_token
