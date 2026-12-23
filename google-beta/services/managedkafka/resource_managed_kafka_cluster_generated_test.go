@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -329,6 +330,240 @@ resource "google_managed_kafka_cluster" "example" {
   }
   rebalance_config {
     mode = "AUTO_REBALANCE_ON_SCALE_UP"
+  }
+}
+
+data "google_project" "project" {
+}
+`, context)
+}
+
+func TestAccManagedKafkaCluster_managedkafkaClusterUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cluster_id":    "tf-test-my-cluster" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"allow_broker_downscale": true,
+		"ca_pool_id":             "tf-test-pool-" + randomSuffix,
+		"cluster_id":             "tf-test-my-cluster" + randomSuffix,
+		"random_suffix":          randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"allow_broker_downscale": false,
+		"ca_pool_id":             "tf-test-pool-" + randomSuffix,
+		"cluster_id":             "tf-test-my-cluster" + randomSuffix,
+		"random_suffix":          randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"cluster_id":    "tf-test-my-cluster" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckManagedKafkaClusterDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccManagedKafkaCluster_managedkafkaClusterUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_managed_kafka_cluster.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cluster_id", "labels", "location", "terraform_labels", "update_options"},
+			},
+			{
+				ResourceName:       "google_managed_kafka_cluster.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccManagedKafkaCluster_managedkafkaClusterUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_managed_kafka_cluster.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_managed_kafka_cluster.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cluster_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_managed_kafka_cluster.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccManagedKafkaCluster_managedkafkaClusterUpdateExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_managed_kafka_cluster.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_managed_kafka_cluster.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cluster_id", "labels", "location", "terraform_labels", "update_options"},
+			},
+			{
+				ResourceName:       "google_managed_kafka_cluster.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccManagedKafkaCluster_managedkafkaClusterUpdateTlsEmptyExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_managed_kafka_cluster.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_managed_kafka_cluster.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cluster_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_managed_kafka_cluster.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccManagedKafkaCluster_managedkafkaClusterUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_managed_kafka_cluster" "example" {
+  cluster_id = "%{cluster_id}"
+  location = "us-central1"
+  capacity_config {
+    vcpu_count = 3
+    memory_bytes = 3221225472
+  }
+  gcp_config {
+    access_config {
+      network_configs {
+        subnet = "projects/${data.google_project.project.number}/regions/us-central1/subnetworks/default"
+      }
+    }
+  }
+  rebalance_config {
+    mode = "NO_REBALANCE"
+  }
+  update_options {
+    allow_broker_downscale_on_cluster_upscale = false
+  }
+  labels = {
+    key = "value"
+  }
+}
+
+data "google_project" "project" {
+}
+`, context)
+}
+
+func testAccManagedKafkaCluster_managedkafkaClusterUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_managed_kafka_cluster" "example" {
+  cluster_id = "%{cluster_id}"
+  location = "us-central1"
+  capacity_config {
+    vcpu_count = 4
+    memory_bytes = 4512135122
+  }
+  broker_capacity_config {
+    disk_size_gib = 1500
+  }
+  gcp_config {
+    access_config {
+      network_configs {
+        subnet = "projects/${data.google_project.project.number}/regions/us-central1/subnetworks/default"
+      }
+    }
+  }
+  rebalance_config {
+    mode = "AUTO_REBALANCE_ON_SCALE_UP"
+  }
+  tls_config {
+    trust_config {
+      cas_configs {
+        ca_pool = google_privateca_ca_pool.ca_pool.id
+      }
+    }
+    ssl_principal_mapping_rules = "RULE:pattern/replacement/L,DEFAULT"
+  }
+  update_options {
+    allow_broker_downscale_on_cluster_upscale = %{allow_broker_downscale}
+  }
+  labels = {
+    key = "new-value"
+  }
+}
+
+resource "google_privateca_ca_pool" "ca_pool" {
+  name = "%{ca_pool_id}"
+  location = "us-central1"
+  tier = "ENTERPRISE"
+  publishing_options {
+    publish_ca_cert = true
+    publish_crl = true
+  }
+}
+
+data "google_project" "project" {
+}
+`, context)
+}
+
+func testAccManagedKafkaCluster_managedkafkaClusterUpdateTlsEmptyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_managed_kafka_cluster" "example" {
+  cluster_id = "%{cluster_id}"
+  location = "us-central1"
+  capacity_config {
+    vcpu_count = 4
+    memory_bytes = 4512135122
+  }
+  broker_capacity_config {
+    disk_size_gib = 1500
+  }
+  gcp_config {
+    access_config {
+      network_configs {
+        subnet = "projects/${data.google_project.project.number}/regions/us-central1/subnetworks/default"
+      }
+    }
+  }
+  rebalance_config {
+    mode = "AUTO_REBALANCE_ON_SCALE_UP"
+  }
+  tls_config {
+    trust_config {
+    }
+  }
+  labels = {
+    key = "new-value"
   }
 }
 

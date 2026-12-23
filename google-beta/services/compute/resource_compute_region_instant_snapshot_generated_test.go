@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -64,6 +65,8 @@ func TestAccComputeRegionInstantSnapshot_regionInstantSnapshotBasicExample(t *te
 		"instance_name": "tf-test-instant-snapshot" + randomSuffix,
 		"random_suffix": randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/instantSnapshots", compute.ComputeRegionInstantSnapshotApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -107,6 +110,183 @@ resource "google_compute_region_instant_snapshot" "default" {
 `, context)
 }
 
+func TestAccComputeRegionInstantSnapshot_regionInstantSnapshotBasicFeaturesExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"disk_name":     "tf-test-disk-" + randomSuffix,
+		"snapshot_name": "tf-test-instant-snapshot-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/instantSnapshots", compute.ComputeRegionInstantSnapshotApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionInstantSnapshotDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionInstantSnapshot_regionInstantSnapshotBasicFeaturesExample(context),
+			},
+			{
+				ResourceName:            "google_compute_region_instant_snapshot.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "params", "region", "source_disk", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_region_instant_snapshot.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeRegionInstantSnapshot_regionInstantSnapshotBasicFeaturesExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_disk" "disk" {
+  name          = "%{disk_name}"
+  type          = "pd-ssd"
+  region        = "us-central1"
+  size          = 10
+  replica_zones = ["us-central1-a", "us-central1-f"]
+}
+
+resource "google_compute_region_instant_snapshot" "foobar" {
+  name        = "%{snapshot_name}"
+  source_disk = google_compute_region_disk.disk.self_link
+  region      = google_compute_region_disk.disk.region
+
+  description = "A test snapshot"
+  labels = {
+    foo = "bar"
+  }
+}
+`, context)
+}
+
+func TestAccComputeRegionInstantSnapshot_regionInstantSnapshotLabelsUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"disk_name":     "tf-test-disk-" + randomSuffix,
+		"label_key":     "test-1",
+		"label_value":   "test-1",
+		"snapshot_name": "tf-test-instant-snapshot-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"disk_name":     "tf-test-disk-" + randomSuffix,
+		"label_key":     "test-1",
+		"label_value":   "test-2",
+		"snapshot_name": "tf-test-instant-snapshot-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"disk_name":     "tf-test-disk-" + randomSuffix,
+		"label_key":     "test-2",
+		"label_value":   "test-2",
+		"snapshot_name": "tf-test-instant-snapshot-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/instantSnapshots", compute.ComputeRegionInstantSnapshotApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionInstantSnapshotDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionInstantSnapshot_regionInstantSnapshotLabelsUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_compute_region_instant_snapshot.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "params", "region", "source_disk", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_region_instant_snapshot.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeRegionInstantSnapshot_regionInstantSnapshotLabelsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_instant_snapshot.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_instant_snapshot.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "params", "region", "source_disk", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_region_instant_snapshot.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeRegionInstantSnapshot_regionInstantSnapshotLabelsUpdateExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_instant_snapshot.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_instant_snapshot.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "params", "region", "source_disk", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_region_instant_snapshot.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeRegionInstantSnapshot_regionInstantSnapshotLabelsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_disk" "disk" {
+  name          = "%{disk_name}"
+  type          = "pd-ssd"
+  region        = "us-central1"
+  size          = 10
+  replica_zones = ["us-central1-a", "us-central1-f"]
+}
+
+resource "google_compute_region_instant_snapshot" "foobar" {
+  name        = "%{snapshot_name}"
+  source_disk = google_compute_region_disk.disk.self_link
+  region      = google_compute_region_disk.disk.region
+
+  labels = {
+    %{label_key} = "%{label_value}"
+  }
+}
+`, context)
+}
+
 func testAccCheckComputeRegionInstantSnapshotDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -118,7 +298,7 @@ func testAccCheckComputeRegionInstantSnapshotDestroyProducer(t *testing.T) func(
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/instantSnapshots/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/instantSnapshots/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -130,11 +310,12 @@ func testAccCheckComputeRegionInstantSnapshotDestroyProducer(t *testing.T) func(
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeRegionInstantSnapshotApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeRegionInstantSnapshot still exists at %s", url)

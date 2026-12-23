@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -102,6 +103,103 @@ resource "google_gke_hub_scope_rbac_role_binding" "scope_rbac_role_binding" {
   }
   labels = {
       key = "value" 
+  }
+}
+`, context)
+}
+
+func TestAccGKEHub2ScopeRBACRoleBinding_gkehubScopeRbacRoleBindingUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckGKEHub2ScopeRBACRoleBindingDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccGKEHub2ScopeRBACRoleBinding_gkehubScopeRbacRoleBindingUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_gke_hub_scope_rbac_role_binding.scoperbacrolebinding",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "scope_id", "scope_rbac_role_binding_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gke_hub_scope_rbac_role_binding.scoperbacrolebinding",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGKEHub2ScopeRBACRoleBinding_gkehubScopeRbacRoleBindingUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gke_hub_scope_rbac_role_binding.scoperbacrolebinding", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_gke_hub_scope_rbac_role_binding.scoperbacrolebinding",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "scope_id", "scope_rbac_role_binding_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gke_hub_scope_rbac_role_binding.scoperbacrolebinding",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccGKEHub2ScopeRBACRoleBinding_gkehubScopeRbacRoleBindingUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gke_hub_scope" "scoperbacrolebinding" {
+  scope_id = "tf-test-scope%{random_suffix}"
+}
+
+resource "google_gke_hub_scope_rbac_role_binding" "scoperbacrolebinding" {
+  scope_rbac_role_binding_id = "tf-test-scope-rbac-role-binding%{random_suffix}"
+  scope_id                   = google_gke_hub_scope.scoperbacrolebinding.scope_id
+  user                       = "test-email@gmail.com"
+  role {
+    predefined_role = "ADMIN"
+  }
+  labels = {
+    key = "value"
+  }
+}
+`, context)
+}
+
+func testAccGKEHub2ScopeRBACRoleBinding_gkehubScopeRbacRoleBindingUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gke_hub_scope" "scoperbacrolebinding" {
+  scope_id = "tf-test-scope%{random_suffix}"
+}
+
+resource "google_gke_hub_scope_rbac_role_binding" "scoperbacrolebinding" {
+  scope_rbac_role_binding_id = "tf-test-scope-rbac-role-binding%{random_suffix}"
+  scope_id                   = google_gke_hub_scope.scoperbacrolebinding.scope_id
+  group                      = "test-email2@gmail.com"
+  role {
+    predefined_role = "VIEW"
+  }
+  labels = {
+    key = "updated_value"
   }
 }
 `, context)

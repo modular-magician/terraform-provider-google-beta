@@ -106,7 +106,7 @@ func ResourceVertexAITrainingPipeline() *schema.Resource {
 
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(30 * time.Minute),
-			Update: schema.DefaultTimeout(0 * time.Minute),
+			Update: schema.DefaultTimeout(30 * time.Minute),
 			Delete: schema.DefaultTimeout(30 * time.Minute),
 		},
 
@@ -539,11 +539,153 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 														},
 													},
 												},
+												"failure_threshold": {
+													Type:     schema.TypeInt,
+													Optional: true,
+													ForceNew: true,
+													Description: `Number of consecutive failures before the probe is considered failed.
+Defaults to 3. Minimum value is 1.
+
+Maps to Kubernetes probe argument 'failureThreshold'.`,
+												},
+												"grpc": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													ForceNew:    true,
+													Description: `GrpcAction checks the health of a container using a gRPC service.`,
+													MaxItems:    1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"port": {
+																Type:        schema.TypeInt,
+																Optional:    true,
+																ForceNew:    true,
+																Description: `Port number of the gRPC service. Number must be in the range 1 to 65535.`,
+															},
+															"service": {
+																Type:     schema.TypeString,
+																Optional: true,
+																ForceNew: true,
+																Description: `Service is the name of the service to place in the gRPC
+HealthCheckRequest (see
+https://github.com/grpc/grpc/blob/master/doc/health-checking.md).
+
+If this is not specified, the default behavior is defined by gRPC.`,
+															},
+														},
+													},
+												},
+												"http_get": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													ForceNew:    true,
+													Description: `HttpGetAction describes an action based on HTTP Get requests.`,
+													MaxItems:    1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"host": {
+																Type:     schema.TypeString,
+																Optional: true,
+																ForceNew: true,
+																Description: `Host name to connect to, defaults to the model serving container's IP.
+You probably want to set "Host" in 'http_headers' instead.`,
+															},
+															"http_headers": {
+																Type:        schema.TypeList,
+																Optional:    true,
+																ForceNew:    true,
+																Description: `Custom headers to set in the request. HTTP allows repeated headers.`,
+																Elem: &schema.Resource{
+																	Schema: map[string]*schema.Schema{
+																		"name": {
+																			Type:     schema.TypeString,
+																			Optional: true,
+																			ForceNew: true,
+																			Description: `The header field name.
+This will be canonicalized upon output, so case-variant names will be
+understood as the same header.`,
+																		},
+																		"value": {
+																			Type:        schema.TypeString,
+																			Optional:    true,
+																			ForceNew:    true,
+																			Description: `The header field value.`,
+																		},
+																	},
+																},
+															},
+															"path": {
+																Type:        schema.TypeString,
+																Optional:    true,
+																ForceNew:    true,
+																Description: `Path to access on the HTTP server.`,
+															},
+															"port": {
+																Type:     schema.TypeInt,
+																Optional: true,
+																ForceNew: true,
+																Description: `Number of the port to access on the container.
+Number must be in the range 1 to 65535.`,
+															},
+															"scheme": {
+																Type:     schema.TypeString,
+																Optional: true,
+																ForceNew: true,
+																Description: `Scheme to use for connecting to the host.
+Defaults to HTTP. Acceptable values are "HTTP" or "HTTPS".`,
+															},
+														},
+													},
+												},
+												"initial_delay_seconds": {
+													Type:     schema.TypeInt,
+													Optional: true,
+													ForceNew: true,
+													Description: `Number of seconds to wait before starting the probe. Defaults to 0.
+Minimum value is 0.
+
+Maps to Kubernetes probe argument 'initialDelaySeconds'.`,
+												},
 												"period_seconds": {
 													Type:        schema.TypeInt,
 													Optional:    true,
 													ForceNew:    true,
 													Description: `How often (in seconds) to perform the probe.`,
+												},
+												"success_threshold": {
+													Type:     schema.TypeInt,
+													Optional: true,
+													ForceNew: true,
+													Description: `Number of consecutive successes before the probe is considered successful.
+Defaults to 1. Minimum value is 1.
+
+Maps to Kubernetes probe argument 'successThreshold'.`,
+												},
+												"tcp_socket": {
+													Type:     schema.TypeList,
+													Optional: true,
+													ForceNew: true,
+													Description: `TcpSocketAction probes the health of a container by opening a TCP socket
+connection.`,
+													MaxItems: 1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"host": {
+																Type:     schema.TypeString,
+																Optional: true,
+																ForceNew: true,
+																Description: `Host name to connect to, defaults to the model serving
+container's IP.`,
+															},
+															"port": {
+																Type:     schema.TypeInt,
+																Optional: true,
+																ForceNew: true,
+																Description: `Number of the port to access on the container.
+Number must be in the range 1 to 65535.`,
+															},
+														},
+													},
 												},
 												"timeout_seconds": {
 													Type:        schema.TypeInt,
@@ -559,6 +701,184 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 										Optional:    true,
 										ForceNew:    true,
 										Description: `HTTP path on the container to send health checks to.`,
+									},
+									"invoke_route_prefix": {
+										Type:     schema.TypeString,
+										Optional: true,
+										ForceNew: true,
+										Description: `Invoke route prefix for the custom container. "/*" is the only supported value right now. By setting this field, any non-root route on this model will be accessible with invoke http call eg: "/invoke/foo/bar", however the PredictionService.Invoke RPC is not supported yet.
+Only one of 'predict_route' or 'invoke_route_prefix' can be set, and we default to using 'predict_route' if this field is not set. If this field is set, the Model can only be deployed to dedicated endpoint.`,
+									},
+									"liveness_probe": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										ForceNew:    true,
+										Description: `Specification for Kubernetes liveness probe.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"exec": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													ForceNew:    true,
+													Description: `ExecAction specifies a command to execute.`,
+													MaxItems:    1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"command": {
+																Type:     schema.TypeList,
+																Optional: true,
+																ForceNew: true,
+																Description: `Command is the command line to execute inside the container, the working directory for the command is root ('/') in the container's filesystem.
+The command is simply exec'd, it is not run inside a shell, so traditional shell instructions ('|', etc) won't work. To use a shell, you need to explicitly call out to that shell. Exit status of 0 is treated as live/healthy and non-zero is unhealthy.`,
+																Elem: &schema.Schema{
+																	Type: schema.TypeString,
+																},
+															},
+														},
+													},
+												},
+												"failure_threshold": {
+													Type:     schema.TypeInt,
+													Optional: true,
+													ForceNew: true,
+													Description: `Number of consecutive failures before the probe is considered failed. Defaults to 3. Minimum value is 1.
+Maps to Kubernetes probe argument 'failureThreshold'.`,
+												},
+												"grpc": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													ForceNew:    true,
+													Description: `GrpcAction checks the health of a container using a gRPC service.`,
+													MaxItems:    1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"port": {
+																Type:        schema.TypeInt,
+																Required:    true,
+																ForceNew:    true,
+																Description: `Port number of the gRPC service. Number must be in the range 1 to 65535.`,
+															},
+															"service": {
+																Type:     schema.TypeString,
+																Optional: true,
+																ForceNew: true,
+																Description: `Service is the name of the service to place in the gRPC HealthCheckRequest (see https://github.com/grpc/grpc/blob/master/doc/health-checking.md).
+If this is not specified, the default behavior is defined by gRPC.`,
+															},
+														},
+													},
+												},
+												"http_get": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													ForceNew:    true,
+													Description: `HttpGetAction describes an action based on HTTP Get requests.`,
+													MaxItems:    1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"port": {
+																Type:        schema.TypeInt,
+																Required:    true,
+																ForceNew:    true,
+																Description: `Number of the port to access on the container. Number must be in the range 1 to 65535.`,
+															},
+															"host": {
+																Type:        schema.TypeString,
+																Optional:    true,
+																ForceNew:    true,
+																Description: `Host name to connect to, defaults to the model serving container's IP. You probably want to set "Host" in 'http_headers' instead.`,
+															},
+															"http_headers": {
+																Type:        schema.TypeList,
+																Optional:    true,
+																ForceNew:    true,
+																Description: `Custom headers to set in the request. HTTP allows repeated headers.`,
+																Elem: &schema.Resource{
+																	Schema: map[string]*schema.Schema{
+																		"name": {
+																			Type:        schema.TypeString,
+																			Required:    true,
+																			ForceNew:    true,
+																			Description: `The header field name. This will be canonicalized upon output, so case-variant names will be understood as the same header.`,
+																		},
+																		"value": {
+																			Type:        schema.TypeString,
+																			Optional:    true,
+																			ForceNew:    true,
+																			Description: `The header field value.`,
+																		},
+																	},
+																},
+															},
+															"path": {
+																Type:        schema.TypeString,
+																Optional:    true,
+																ForceNew:    true,
+																Description: `Path to access on the HTTP server.`,
+															},
+															"scheme": {
+																Type:        schema.TypeString,
+																Optional:    true,
+																ForceNew:    true,
+																Description: `Scheme to use for connecting to the host. Defaults to HTTP. Acceptable values are "HTTP" or "HTTPS".`,
+															},
+														},
+													},
+												},
+												"initial_delay_seconds": {
+													Type:     schema.TypeInt,
+													Optional: true,
+													ForceNew: true,
+													Description: `Number of seconds to wait before starting the probe. Defaults to 0. Minimum value is 0.
+Maps to Kubernetes probe argument 'initialDelaySeconds'.`,
+												},
+												"period_seconds": {
+													Type:     schema.TypeInt,
+													Optional: true,
+													ForceNew: true,
+													Description: `How often (in seconds) to perform the probe. Defaults to 10 seconds. Minimum value is 1.
+Maps to Kubernetes probe argument 'periodSeconds'.`,
+												},
+												"success_threshold": {
+													Type:     schema.TypeInt,
+													Optional: true,
+													ForceNew: true,
+													Description: `Number of consecutive successes before the probe is considered successful. Defaults to 1. Minimum value is 1.
+Maps to Kubernetes probe argument 'successThreshold'.`,
+												},
+												"tcp_socket": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													ForceNew:    true,
+													Description: `TcpSocketAction probes the health of a container by opening a TCP socket connection.`,
+													MaxItems:    1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"port": {
+																Type:        schema.TypeInt,
+																Required:    true,
+																ForceNew:    true,
+																Description: `Number of the port to access on the container. Number must be in the range 1 to 65535.`,
+															},
+															"host": {
+																Type:        schema.TypeString,
+																Optional:    true,
+																ForceNew:    true,
+																Description: `Host name to connect to, defaults to the model serving container's IP.`,
+															},
+														},
+													},
+												},
+												"timeout_seconds": {
+													Type:     schema.TypeInt,
+													Optional: true,
+													ForceNew: true,
+													Description: `Number of seconds after which the probe times out. Defaults to 1 second. Minimum value is 1.
+Maps to Kubernetes probe argument 'timeoutSeconds'.`,
+												},
+											},
+										},
 									},
 									"ports": {
 										Type:        schema.TypeList,
@@ -1536,6 +1856,8 @@ func flattenVertexAITrainingPipelineModelToUploadContainerSpec(v interface{}, d 
 		flattenVertexAITrainingPipelineModelToUploadContainerSpecPredictRoute(original["predictRoute"], d, config)
 	transformed["health_route"] =
 		flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthRoute(original["healthRoute"], d, config)
+	transformed["invoke_route_prefix"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecInvokeRoutePrefix(original["invokeRoutePrefix"], d, config)
 	transformed["env"] =
 		flattenVertexAITrainingPipelineModelToUploadContainerSpecEnv(original["env"], d, config)
 	transformed["ports"] =
@@ -1550,6 +1872,8 @@ func flattenVertexAITrainingPipelineModelToUploadContainerSpec(v interface{}, d 
 		flattenVertexAITrainingPipelineModelToUploadContainerSpecStartupProbe(original["startupProbe"], d, config)
 	transformed["health_probe"] =
 		flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbe(original["healthProbe"], d, config)
+	transformed["liveness_probe"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbe(original["livenessProbe"], d, config)
 	return []interface{}{transformed}
 }
 func flattenVertexAITrainingPipelineModelToUploadContainerSpecImageUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1569,6 +1893,10 @@ func flattenVertexAITrainingPipelineModelToUploadContainerSpecPredictRoute(v int
 }
 
 func flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthRoute(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecInvokeRoutePrefix(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1759,10 +2087,22 @@ func flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbe(v inte
 	transformed := make(map[string]interface{})
 	transformed["exec"] =
 		flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeExec(original["exec"], d, config)
+	transformed["http_get"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGet(original["httpGet"], d, config)
+	transformed["grpc"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeGrpc(original["grpc"], d, config)
+	transformed["tcp_socket"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeTcpSocket(original["tcpSocket"], d, config)
 	transformed["period_seconds"] =
 		flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbePeriodSeconds(original["periodSeconds"], d, config)
 	transformed["timeout_seconds"] =
 		flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeTimeoutSeconds(original["timeoutSeconds"], d, config)
+	transformed["failure_threshold"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeFailureThreshold(original["failureThreshold"], d, config)
+	transformed["success_threshold"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeSuccessThreshold(original["successThreshold"], d, config)
+	transformed["initial_delay_seconds"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeInitialDelaySeconds(original["initialDelaySeconds"], d, config)
 	return []interface{}{transformed}
 }
 func flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeExec(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1779,6 +2119,156 @@ func flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeExec(v 
 	return []interface{}{transformed}
 }
 func flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeExecCommand(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGet(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["path"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetPath(original["path"], d, config)
+	transformed["port"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetPort(original["port"], d, config)
+	transformed["host"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetHost(original["host"], d, config)
+	transformed["scheme"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetScheme(original["scheme"], d, config)
+	transformed["http_headers"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetHttpHeaders(original["httpHeaders"], d, config)
+	return []interface{}{transformed}
+}
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetPath(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetPort(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetHost(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetScheme(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetHttpHeaders(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"name":  flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetHttpHeadersName(original["name"], d, config),
+			"value": flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetHttpHeadersValue(original["value"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetHttpHeadersName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetHttpHeadersValue(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeGrpc(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["port"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeGrpcPort(original["port"], d, config)
+	transformed["service"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeGrpcService(original["service"], d, config)
+	return []interface{}{transformed}
+}
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeGrpcPort(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeGrpcService(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeTcpSocket(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["port"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeTcpSocketPort(original["port"], d, config)
+	transformed["host"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeTcpSocketHost(original["host"], d, config)
+	return []interface{}{transformed}
+}
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeTcpSocketPort(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeTcpSocketHost(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1800,6 +2290,338 @@ func flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbePeriodS
 }
 
 func flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeTimeoutSeconds(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeFailureThreshold(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeSuccessThreshold(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeInitialDelaySeconds(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbe(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["exec"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeExec(original["exec"], d, config)
+	transformed["http_get"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGet(original["httpGet"], d, config)
+	transformed["grpc"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeGrpc(original["grpc"], d, config)
+	transformed["tcp_socket"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeTcpSocket(original["tcpSocket"], d, config)
+	transformed["period_seconds"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbePeriodSeconds(original["periodSeconds"], d, config)
+	transformed["timeout_seconds"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeTimeoutSeconds(original["timeoutSeconds"], d, config)
+	transformed["failure_threshold"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeFailureThreshold(original["failureThreshold"], d, config)
+	transformed["success_threshold"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeSuccessThreshold(original["successThreshold"], d, config)
+	transformed["initial_delay_seconds"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeInitialDelaySeconds(original["initialDelaySeconds"], d, config)
+	return []interface{}{transformed}
+}
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeExec(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["command"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeExecCommand(original["command"], d, config)
+	return []interface{}{transformed}
+}
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeExecCommand(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGet(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["path"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetPath(original["path"], d, config)
+	transformed["port"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetPort(original["port"], d, config)
+	transformed["host"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetHost(original["host"], d, config)
+	transformed["scheme"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetScheme(original["scheme"], d, config)
+	transformed["http_headers"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetHttpHeaders(original["httpHeaders"], d, config)
+	return []interface{}{transformed}
+}
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetPath(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetPort(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetHost(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetScheme(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetHttpHeaders(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"name":  flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetHttpHeadersName(original["name"], d, config),
+			"value": flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetHttpHeadersValue(original["value"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetHttpHeadersName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetHttpHeadersValue(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeGrpc(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["port"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeGrpcPort(original["port"], d, config)
+	transformed["service"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeGrpcService(original["service"], d, config)
+	return []interface{}{transformed}
+}
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeGrpcPort(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeGrpcService(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeTcpSocket(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["port"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeTcpSocketPort(original["port"], d, config)
+	transformed["host"] =
+		flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeTcpSocketHost(original["host"], d, config)
+	return []interface{}{transformed}
+}
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeTcpSocketPort(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeTcpSocketHost(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbePeriodSeconds(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeTimeoutSeconds(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeFailureThreshold(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeSuccessThreshold(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeInitialDelaySeconds(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	// Handles the string fixed64 format
 	if strVal, ok := v.(string); ok {
 		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
@@ -2567,6 +3389,13 @@ func expandVertexAITrainingPipelineModelToUploadContainerSpec(v interface{}, d t
 		transformed["healthRoute"] = transformedHealthRoute
 	}
 
+	transformedInvokeRoutePrefix, err := expandVertexAITrainingPipelineModelToUploadContainerSpecInvokeRoutePrefix(original["invoke_route_prefix"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedInvokeRoutePrefix); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["invokeRoutePrefix"] = transformedInvokeRoutePrefix
+	}
+
 	transformedEnv, err := expandVertexAITrainingPipelineModelToUploadContainerSpecEnv(original["env"], d, config)
 	if err != nil {
 		return nil, err
@@ -2616,6 +3445,13 @@ func expandVertexAITrainingPipelineModelToUploadContainerSpec(v interface{}, d t
 		transformed["healthProbe"] = transformedHealthProbe
 	}
 
+	transformedLivenessProbe, err := expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbe(original["liveness_probe"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedLivenessProbe); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["livenessProbe"] = transformedLivenessProbe
+	}
+
 	return transformed, nil
 }
 
@@ -2636,6 +3472,10 @@ func expandVertexAITrainingPipelineModelToUploadContainerSpecPredictRoute(v inte
 }
 
 func expandVertexAITrainingPipelineModelToUploadContainerSpecHealthRoute(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecInvokeRoutePrefix(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -2834,6 +3674,27 @@ func expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbe(v inter
 		transformed["exec"] = transformedExec
 	}
 
+	transformedHttpGet, err := expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGet(original["http_get"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedHttpGet); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["httpGet"] = transformedHttpGet
+	}
+
+	transformedGrpc, err := expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeGrpc(original["grpc"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGrpc); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["grpc"] = transformedGrpc
+	}
+
+	transformedTcpSocket, err := expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeTcpSocket(original["tcp_socket"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTcpSocket); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["tcpSocket"] = transformedTcpSocket
+	}
+
 	transformedPeriodSeconds, err := expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbePeriodSeconds(original["period_seconds"], d, config)
 	if err != nil {
 		return nil, err
@@ -2846,6 +3707,27 @@ func expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbe(v inter
 		return nil, err
 	} else if val := reflect.ValueOf(transformedTimeoutSeconds); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 		transformed["timeoutSeconds"] = transformedTimeoutSeconds
+	}
+
+	transformedFailureThreshold, err := expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeFailureThreshold(original["failure_threshold"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedFailureThreshold); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["failureThreshold"] = transformedFailureThreshold
+	}
+
+	transformedSuccessThreshold, err := expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeSuccessThreshold(original["success_threshold"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSuccessThreshold); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["successThreshold"] = transformedSuccessThreshold
+	}
+
+	transformedInitialDelaySeconds, err := expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeInitialDelaySeconds(original["initial_delay_seconds"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedInitialDelaySeconds); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["initialDelaySeconds"] = transformedInitialDelaySeconds
 	}
 
 	return transformed, nil
@@ -2877,11 +3759,507 @@ func expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeExecComm
 	return v, nil
 }
 
+func expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGet(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedPath, err := expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetPath(original["path"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPath); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["path"] = transformedPath
+	}
+
+	transformedPort, err := expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetPort(original["port"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPort); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["port"] = transformedPort
+	}
+
+	transformedHost, err := expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetHost(original["host"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedHost); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["host"] = transformedHost
+	}
+
+	transformedScheme, err := expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetScheme(original["scheme"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedScheme); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["scheme"] = transformedScheme
+	}
+
+	transformedHttpHeaders, err := expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetHttpHeaders(original["http_headers"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedHttpHeaders); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["httpHeaders"] = transformedHttpHeaders
+	}
+
+	return transformed, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetPath(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetPort(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetHost(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetScheme(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetHttpHeaders(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedName, err := expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetHttpHeadersName(original["name"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["name"] = transformedName
+		}
+
+		transformedValue, err := expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetHttpHeadersValue(original["value"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedValue); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["value"] = transformedValue
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetHttpHeadersName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeHttpGetHttpHeadersValue(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeGrpc(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedPort, err := expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeGrpcPort(original["port"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPort); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["port"] = transformedPort
+	}
+
+	transformedService, err := expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeGrpcService(original["service"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedService); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["service"] = transformedService
+	}
+
+	return transformed, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeGrpcPort(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeGrpcService(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeTcpSocket(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedPort, err := expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeTcpSocketPort(original["port"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPort); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["port"] = transformedPort
+	}
+
+	transformedHost, err := expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeTcpSocketHost(original["host"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedHost); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["host"] = transformedHost
+	}
+
+	return transformed, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeTcpSocketPort(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeTcpSocketHost(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbePeriodSeconds(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
 func expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeTimeoutSeconds(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeFailureThreshold(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeSuccessThreshold(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecHealthProbeInitialDelaySeconds(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbe(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedExec, err := expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeExec(original["exec"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedExec); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["exec"] = transformedExec
+	}
+
+	transformedHttpGet, err := expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGet(original["http_get"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedHttpGet); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["httpGet"] = transformedHttpGet
+	}
+
+	transformedGrpc, err := expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeGrpc(original["grpc"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGrpc); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["grpc"] = transformedGrpc
+	}
+
+	transformedTcpSocket, err := expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeTcpSocket(original["tcp_socket"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTcpSocket); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["tcpSocket"] = transformedTcpSocket
+	}
+
+	transformedPeriodSeconds, err := expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbePeriodSeconds(original["period_seconds"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPeriodSeconds); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["periodSeconds"] = transformedPeriodSeconds
+	}
+
+	transformedTimeoutSeconds, err := expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeTimeoutSeconds(original["timeout_seconds"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTimeoutSeconds); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["timeoutSeconds"] = transformedTimeoutSeconds
+	}
+
+	transformedFailureThreshold, err := expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeFailureThreshold(original["failure_threshold"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedFailureThreshold); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["failureThreshold"] = transformedFailureThreshold
+	}
+
+	transformedSuccessThreshold, err := expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeSuccessThreshold(original["success_threshold"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSuccessThreshold); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["successThreshold"] = transformedSuccessThreshold
+	}
+
+	transformedInitialDelaySeconds, err := expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeInitialDelaySeconds(original["initial_delay_seconds"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedInitialDelaySeconds); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["initialDelaySeconds"] = transformedInitialDelaySeconds
+	}
+
+	return transformed, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeExec(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedCommand, err := expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeExecCommand(original["command"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCommand); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["command"] = transformedCommand
+	}
+
+	return transformed, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeExecCommand(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGet(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedPath, err := expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetPath(original["path"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPath); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["path"] = transformedPath
+	}
+
+	transformedPort, err := expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetPort(original["port"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPort); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["port"] = transformedPort
+	}
+
+	transformedHost, err := expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetHost(original["host"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedHost); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["host"] = transformedHost
+	}
+
+	transformedScheme, err := expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetScheme(original["scheme"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedScheme); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["scheme"] = transformedScheme
+	}
+
+	transformedHttpHeaders, err := expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetHttpHeaders(original["http_headers"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedHttpHeaders); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["httpHeaders"] = transformedHttpHeaders
+	}
+
+	return transformed, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetPath(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetPort(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetHost(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetScheme(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetHttpHeaders(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedName, err := expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetHttpHeadersName(original["name"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["name"] = transformedName
+		}
+
+		transformedValue, err := expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetHttpHeadersValue(original["value"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedValue); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["value"] = transformedValue
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetHttpHeadersName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeHttpGetHttpHeadersValue(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeGrpc(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedPort, err := expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeGrpcPort(original["port"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPort); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["port"] = transformedPort
+	}
+
+	transformedService, err := expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeGrpcService(original["service"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedService); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["service"] = transformedService
+	}
+
+	return transformed, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeGrpcPort(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeGrpcService(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeTcpSocket(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedPort, err := expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeTcpSocketPort(original["port"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPort); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["port"] = transformedPort
+	}
+
+	transformedHost, err := expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeTcpSocketHost(original["host"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedHost); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["host"] = transformedHost
+	}
+
+	return transformed, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeTcpSocketPort(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeTcpSocketHost(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbePeriodSeconds(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeTimeoutSeconds(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeFailureThreshold(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeSuccessThreshold(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAITrainingPipelineModelToUploadContainerSpecLivenessProbeInitialDelaySeconds(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
