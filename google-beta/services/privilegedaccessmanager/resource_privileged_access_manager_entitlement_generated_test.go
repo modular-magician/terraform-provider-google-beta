@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -134,6 +135,214 @@ resource "google_privileged_access_manager_entitlement" "tfentitlement" {
           principals = [
             "group:test@google.com"
           ]
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccPrivilegedAccessManagerEntitlement_privilegedAccessManagerEntitlementNoApprovalWorkflowExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_name":   envvar.GetTestProjectFromEnv(),
+		"entitlement_id": "tf-test-example-entitlement" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckPrivilegedAccessManagerEntitlementDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccPrivilegedAccessManagerEntitlement_privilegedAccessManagerEntitlementNoApprovalWorkflowExample(context),
+			},
+			{
+				ResourceName:            "google_privileged_access_manager_entitlement.tfentitlement",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"entitlement_id", "location", "parent"},
+			},
+			{
+				ResourceName:       "google_privileged_access_manager_entitlement.tfentitlement",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccPrivilegedAccessManagerEntitlement_privilegedAccessManagerEntitlementNoApprovalWorkflowExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_privileged_access_manager_entitlement" "tfentitlement" {
+  entitlement_id       = "%{entitlement_id}"
+  location             = "global"
+  max_request_duration = "43200s"
+  parent               = "projects/%{project_name}"
+  requester_justification_config {
+    unstructured {}
+  }
+  eligible_users {
+    principals = ["group:test@google.com"]
+  }
+  privileged_access {
+    gcp_iam_access {
+      role_bindings {
+        role = "roles/storage.admin"
+      }
+      resource      = "//cloudresourcemanager.googleapis.com/projects/%{project_name}"
+      resource_type = "cloudresourcemanager.googleapis.com/Project"
+    }
+  }
+}
+`, context)
+}
+
+func TestAccPrivilegedAccessManagerEntitlement_privilegedAccessManagerEntitlementProjectUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_name":   envvar.GetTestProjectFromEnv(),
+		"entitlement_id": "tf-test-example-entitlement" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_name":   envvar.GetTestProjectFromEnv(),
+		"entitlement_id": "tf-test-example-entitlement" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckPrivilegedAccessManagerEntitlementDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccPrivilegedAccessManagerEntitlement_privilegedAccessManagerEntitlementProjectUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_privileged_access_manager_entitlement.tfentitlement",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"entitlement_id", "location", "parent"},
+			},
+			{
+				ResourceName:       "google_privileged_access_manager_entitlement.tfentitlement",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccPrivilegedAccessManagerEntitlement_privilegedAccessManagerEntitlementProjectUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_privileged_access_manager_entitlement.tfentitlement", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_privileged_access_manager_entitlement.tfentitlement",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"entitlement_id", "location", "parent"},
+			},
+			{
+				ResourceName:       "google_privileged_access_manager_entitlement.tfentitlement",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccPrivilegedAccessManagerEntitlement_privilegedAccessManagerEntitlementProjectUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_privileged_access_manager_entitlement" "tfentitlement" {
+  entitlement_id       = "%{entitlement_id}"
+  location             = "global"
+  max_request_duration = "43200s"
+  parent               = "projects/%{project_name}"
+  requester_justification_config {
+    unstructured {}
+  }
+  eligible_users {
+    principals = ["group:test@google.com"]
+  }
+  privileged_access {
+    gcp_iam_access {
+      role_bindings {
+        role                 = "roles/storage.admin"
+        condition_expression = "request.time < timestamp(\"2024-04-23T18:30:00.000Z\")"
+      }
+      resource      = "//cloudresourcemanager.googleapis.com/projects/%{project_name}"
+      resource_type = "cloudresourcemanager.googleapis.com/Project"
+    }
+  }
+  additional_notification_targets {
+    admin_email_recipients     = ["user@example.com"]
+    requester_email_recipients = ["user@example.com"]
+  }
+  approval_workflow {
+    manual_approvals {
+      require_approver_justification = true
+      steps {
+        approvals_needed          = 1
+        approver_email_recipients = ["user@example.com"]
+        approvers {
+          principals = ["group:test@google.com"]
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccPrivilegedAccessManagerEntitlement_privilegedAccessManagerEntitlementProjectUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_privileged_access_manager_entitlement" "tfentitlement" {
+  entitlement_id       = "%{entitlement_id}"
+  location             = "global"
+  max_request_duration = "4300s"
+  parent               = "projects/%{project_name}"
+  requester_justification_config {
+    not_mandatory {}
+  }
+  eligible_users {
+    principals = ["group:test@google.com"]
+  }
+  privileged_access {
+    gcp_iam_access {
+      role_bindings {
+        role                 = "roles/storage.admin"
+        condition_expression = "request.time < timestamp(\"2024-04-23T18:30:00.000Z\")"
+      }
+      resource      = "//cloudresourcemanager.googleapis.com/projects/%{project_name}"
+      resource_type = "cloudresourcemanager.googleapis.com/Project"
+    }
+  }
+  additional_notification_targets {
+    admin_email_recipients     = ["user1@example.com"]
+    requester_email_recipients = ["user2@example.com"]
+  }
+  approval_workflow {
+    manual_approvals {
+      require_approver_justification = false
+      steps {
+        approvals_needed          = 1
+        approver_email_recipients = ["user3@example.com"]
+        approvers {
+          principals = ["group:test@google.com"]
         }
       }
     }

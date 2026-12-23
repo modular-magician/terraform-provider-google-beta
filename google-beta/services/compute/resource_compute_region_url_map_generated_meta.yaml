@@ -6,6 +6,8 @@ source_file: products/compute/RegionUrlMap.yaml
 api_service_name: compute.googleapis.com
 api_version: beta
 api_resource_type_kind: UrlMap
+api_variant_patterns:
+    - projects/{project}/regions/{region}/urlMaps/{urlMap}
 fields:
     - api_field: creationTimestamp
     - api_field: defaultRouteAction.corsPolicy.allowCredentials
@@ -404,6 +406,14 @@ fields:
     - api_field: region
     - api_field: tests.description
       field: test.description
+    - api_field: tests.expectedOutputUrl
+      field: test.expected_output_url
+    - api_field: tests.expectedRedirectResponseCode
+      field: test.expected_redirect_response_code
+    - api_field: tests.headers.name
+      field: test.headers.name
+    - api_field: tests.headers.value
+      field: test.headers.value
     - api_field: tests.host
       field: test.host
     - api_field: tests.path
