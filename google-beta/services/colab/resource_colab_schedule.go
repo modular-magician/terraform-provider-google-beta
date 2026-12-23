@@ -331,6 +331,35 @@ func ResourceColabSchedule() *schema.Resource {
 														},
 													},
 												},
+												"shielded_instance_config": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													ForceNew:    true,
+													Description: `Shielded VM configuration (for example, Secure Boot) for the execution VM.`,
+													MaxItems:    1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"enable_integrity_monitoring": {
+																Type:        schema.TypeBool,
+																Optional:    true,
+																ForceNew:    true,
+																Description: `Whether the VM instance has integrity monitoring enabled.`,
+															},
+															"enable_secure_boot": {
+																Type:        schema.TypeBool,
+																Optional:    true,
+																ForceNew:    true,
+																Description: `Whether the VM instance has Secure Boot enabled. Disabled by default.`,
+															},
+															"enable_vtpm": {
+																Type:        schema.TypeBool,
+																Optional:    true,
+																ForceNew:    true,
+																Description: `Whether the VM instance has vTPM enabled.`,
+															},
+														},
+													},
+												},
 											},
 										},
 										ExactlyOneOf: []string{"create_notebook_execution_job_request.0.notebook_execution_job.0.custom_environment_spec", "create_notebook_execution_job_request.0.notebook_execution_job.0.notebook_runtime_template_resource_name"},
@@ -433,7 +462,64 @@ func ResourceColabSchedule() *schema.Resource {
 										Description: `Configuration for a Workbench Instances-based environment.`,
 										MaxItems:    1,
 										Elem: &schema.Resource{
-											Schema: map[string]*schema.Schema{},
+											Schema: map[string]*schema.Schema{
+												"custom_container_image": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													ForceNew:    true,
+													Description: `A user-provided container image. The notebook executes inside this container on a managed container-host (COS) VM.`,
+													MaxItems:    1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"repository": {
+																Type:        schema.TypeString,
+																Required:    true,
+																ForceNew:    true,
+																Description: `The path to the container image repository. For example: 'gcr.io/{project_id}/{image_name}'.`,
+															},
+															"tag": {
+																Type:        schema.TypeString,
+																Optional:    true,
+																ForceNew:    true,
+																Description: `The tag of the container image. If unset, defaults to 'latest'.`,
+															},
+														},
+													},
+													ConflictsWith: []string{"create_notebook_execution_job_request.0.notebook_execution_job.0.workbench_runtime.0.vm_image"},
+												},
+												"vm_image": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													ForceNew:    true,
+													Description: `A specific Compute Engine VM image to run the notebook on.`,
+													MaxItems:    1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"project": {
+																Type:        schema.TypeString,
+																Required:    true,
+																ForceNew:    true,
+																Description: `The name of the Google Cloud project that this VM image belongs to. Format: '{project_id}'.`,
+															},
+															"family": {
+																Type:         schema.TypeString,
+																Optional:     true,
+																ForceNew:     true,
+																Description:  `Use this VM image family to find the image; the newest image in this family is used.`,
+																ExactlyOneOf: []string{"create_notebook_execution_job_request.0.notebook_execution_job.0.workbench_runtime.0.vm_image.0.family", "create_notebook_execution_job_request.0.notebook_execution_job.0.workbench_runtime.0.vm_image.0.name"},
+															},
+															"name": {
+																Type:         schema.TypeString,
+																Optional:     true,
+																ForceNew:     true,
+																Description:  `Use this VM image name to find the image.`,
+																ExactlyOneOf: []string{"create_notebook_execution_job_request.0.notebook_execution_job.0.workbench_runtime.0.vm_image.0.family", "create_notebook_execution_job_request.0.notebook_execution_job.0.workbench_runtime.0.vm_image.0.name"},
+															},
+														},
+													},
+													ConflictsWith: []string{"create_notebook_execution_job_request.0.notebook_execution_job.0.workbench_runtime.0.custom_container_image"},
+												},
+											},
 										},
 									},
 									"create_time": {
@@ -455,6 +541,33 @@ func ResourceColabSchedule() *schema.Resource {
 										Type:        schema.TypeString,
 										Computed:    true,
 										Description: `The Schedule resource name if this job is triggered by one. Format: 'projects/{project_id}/locations/{location}/schedules/{schedule_id}'`,
+									},
+									"status": {
+										Type:        schema.TypeList,
+										Computed:    true,
+										Description: `Populated when the NotebookExecutionJob is completed. When there is an error during notebook execution, the error details are populated.`,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"code": {
+													Type:        schema.TypeInt,
+													Computed:    true,
+													Description: `The status code, which should be an enum value of google.rpc.Code.`,
+												},
+												"details": {
+													Type:        schema.TypeList,
+													Computed:    true,
+													Description: `A list of messages that carry the error details, each encoded as a JSON string. There is a common set of message types for APIs to use.`,
+													Elem: &schema.Schema{
+														Type: schema.TypeString,
+													},
+												},
+												"message": {
+													Type:        schema.TypeString,
+													Computed:    true,
+													Description: `A developer-facing error message, which should be in English. Any user-facing error message should be localized and sent in the google.rpc.Status.details field, or localized by the client.`,
+												},
+											},
+										},
 									},
 									"update_time": {
 										Type:        schema.TypeString,
@@ -1462,6 +1575,8 @@ func flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJob(v
 		flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobName(original["name"], d, config)
 	transformed["schedule_resource_name"] =
 		flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobScheduleResourceName(original["scheduleResourceName"], d, config)
+	transformed["status"] =
+		flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobStatus(original["status"], d, config)
 	transformed["update_time"] =
 		flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobUpdateTime(original["updateTime"], d, config)
 	transformed["workbench_runtime"] =
@@ -1557,6 +1672,8 @@ func flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobCu
 		flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobCustomEnvironmentSpecNetworkSpec(original["networkSpec"], d, config)
 	transformed["persistent_disk_spec"] =
 		flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobCustomEnvironmentSpecPersistentDiskSpec(original["persistentDiskSpec"], d, config)
+	transformed["shielded_instance_config"] =
+		flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobCustomEnvironmentSpecShieldedInstanceConfig(original["shieldedInstanceConfig"], d, config)
 	return []interface{}{transformed}
 }
 func flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobCustomEnvironmentSpecMachineSpec(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1702,6 +1819,32 @@ func flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobCu
 	return v
 }
 
+func flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobCustomEnvironmentSpecShieldedInstanceConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	transformed := make(map[string]interface{})
+	transformed["enable_integrity_monitoring"] =
+		flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobCustomEnvironmentSpecShieldedInstanceConfigEnableIntegrityMonitoring(original["enableIntegrityMonitoring"], d, config)
+	transformed["enable_secure_boot"] =
+		flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobCustomEnvironmentSpecShieldedInstanceConfigEnableSecureBoot(original["enableSecureBoot"], d, config)
+	transformed["enable_vtpm"] =
+		flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobCustomEnvironmentSpecShieldedInstanceConfigEnableVtpm(original["enableVtpm"], d, config)
+	return []interface{}{transformed}
+}
+func flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobCustomEnvironmentSpecShieldedInstanceConfigEnableIntegrityMonitoring(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobCustomEnvironmentSpecShieldedInstanceConfigEnableSecureBoot(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobCustomEnvironmentSpecShieldedInstanceConfigEnableVtpm(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobEncryptionSpec(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -1739,6 +1882,63 @@ func flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobSc
 	return v
 }
 
+func flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobStatus(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["code"] =
+		flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobStatusCode(original["code"], d, config)
+	transformed["details"] =
+		flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobStatusDetails(original["details"], d, config)
+	transformed["message"] =
+		flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobStatusMessage(original["message"], d, config)
+	return []interface{}{transformed}
+}
+func flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobStatusCode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobStatusDetails(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		b, err := json.Marshal(raw)
+		if err != nil {
+			log.Printf("[ERROR] failed to marshal schema to JSON: %v", err)
+		}
+		transformed = append(transformed, string(b))
+	}
+	return transformed
+}
+
+func flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobStatusMessage(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobUpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -1747,8 +1947,64 @@ func flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWo
 	if v == nil {
 		return nil
 	}
+	original := v.(map[string]interface{})
 	transformed := make(map[string]interface{})
+	transformed["custom_container_image"] =
+		flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeCustomContainerImage(original["customContainerImage"], d, config)
+	transformed["vm_image"] =
+		flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeVmImage(original["vmImage"], d, config)
 	return []interface{}{transformed}
+}
+func flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeCustomContainerImage(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["repository"] =
+		flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeCustomContainerImageRepository(original["repository"], d, config)
+	transformed["tag"] =
+		flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeCustomContainerImageTag(original["tag"], d, config)
+	return []interface{}{transformed}
+}
+func flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeCustomContainerImageRepository(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeCustomContainerImageTag(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeVmImage(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["family"] =
+		flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeVmImageFamily(original["family"], d, config)
+	transformed["name"] =
+		flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeVmImageName(original["name"], d, config)
+	transformed["project"] =
+		flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeVmImageProject(original["project"], d, config)
+	return []interface{}{transformed}
+}
+func flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeVmImageFamily(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeVmImageName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeVmImageProject(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
 }
 
 func flattenColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2258,6 +2514,13 @@ func expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJob(v 
 		transformed["scheduleResourceName"] = transformedScheduleResourceName
 	}
 
+	transformedStatus, err := expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobStatus(original["status"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedStatus); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["status"] = transformedStatus
+	}
+
 	transformedUpdateTime, err := expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobUpdateTime(original["update_time"], d, config)
 	if err != nil {
 		return nil, err
@@ -2408,6 +2671,13 @@ func expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobCus
 		return nil, err
 	} else if val := reflect.ValueOf(transformedPersistentDiskSpec); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 		transformed["persistentDiskSpec"] = transformedPersistentDiskSpec
+	}
+
+	transformedShieldedInstanceConfig, err := expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobCustomEnvironmentSpecShieldedInstanceConfig(original["shielded_instance_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedShieldedInstanceConfig); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["shieldedInstanceConfig"] = transformedShieldedInstanceConfig
 	}
 
 	return transformed, nil
@@ -2634,6 +2904,59 @@ func expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobCus
 	return v, nil
 }
 
+func expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobCustomEnvironmentSpecShieldedInstanceConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedEnableIntegrityMonitoring, err := expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobCustomEnvironmentSpecShieldedInstanceConfigEnableIntegrityMonitoring(original["enable_integrity_monitoring"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["enableIntegrityMonitoring"] = transformedEnableIntegrityMonitoring
+	}
+
+	transformedEnableSecureBoot, err := expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobCustomEnvironmentSpecShieldedInstanceConfigEnableSecureBoot(original["enable_secure_boot"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["enableSecureBoot"] = transformedEnableSecureBoot
+	}
+
+	transformedEnableVtpm, err := expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobCustomEnvironmentSpecShieldedInstanceConfigEnableVtpm(original["enable_vtpm"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["enableVtpm"] = transformedEnableVtpm
+	}
+
+	return transformed, nil
+}
+
+func expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobCustomEnvironmentSpecShieldedInstanceConfigEnableIntegrityMonitoring(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobCustomEnvironmentSpecShieldedInstanceConfigEnableSecureBoot(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobCustomEnvironmentSpecShieldedInstanceConfigEnableVtpm(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobEncryptionSpec(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	if v == nil {
 		return nil, nil
@@ -2687,6 +3010,70 @@ func expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobSch
 	return v, nil
 }
 
+func expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobStatus(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedCode, err := expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobStatusCode(original["code"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCode); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["code"] = transformedCode
+	}
+
+	transformedDetails, err := expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobStatusDetails(original["details"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDetails); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["details"] = transformedDetails
+	}
+
+	transformedMessage, err := expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobStatusMessage(original["message"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMessage); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["message"] = transformedMessage
+	}
+
+	return transformed, nil
+}
+
+func expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobStatusCode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobStatusDetails(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			return nil, fmt.Errorf("Invalid value for details: nil")
+		}
+		b := []byte(raw.(string))
+		if len(b) == 0 {
+			continue
+		}
+		var j interface{}
+		if err := json.Unmarshal(b, &j); err != nil {
+			return nil, err
+		}
+		req = append(req, j)
+	}
+	return req, nil
+}
+
+func expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobStatusMessage(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobUpdateTime(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -2704,9 +3091,110 @@ func expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWor
 		transformed := make(map[string]interface{})
 		return transformed, nil
 	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
 	transformed := make(map[string]interface{})
 
+	transformedCustomContainerImage, err := expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeCustomContainerImage(original["custom_container_image"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCustomContainerImage); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["customContainerImage"] = transformedCustomContainerImage
+	}
+
+	transformedVmImage, err := expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeVmImage(original["vm_image"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedVmImage); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["vmImage"] = transformedVmImage
+	}
+
 	return transformed, nil
+}
+
+func expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeCustomContainerImage(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedRepository, err := expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeCustomContainerImageRepository(original["repository"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRepository); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["repository"] = transformedRepository
+	}
+
+	transformedTag, err := expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeCustomContainerImageTag(original["tag"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTag); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["tag"] = transformedTag
+	}
+
+	return transformed, nil
+}
+
+func expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeCustomContainerImageRepository(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeCustomContainerImageTag(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeVmImage(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedFamily, err := expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeVmImageFamily(original["family"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedFamily); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["family"] = transformedFamily
+	}
+
+	transformedName, err := expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeVmImageName(original["name"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["name"] = transformedName
+	}
+
+	transformedProject, err := expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeVmImageProject(original["project"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProject); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["project"] = transformedProject
+	}
+
+	return transformed, nil
+}
+
+func expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeVmImageFamily(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeVmImageName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobWorkbenchRuntimeVmImageProject(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
 }
 
 func expandColabScheduleCreateNotebookExecutionJobRequestNotebookExecutionJobId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
