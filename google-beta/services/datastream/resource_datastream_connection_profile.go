@@ -176,7 +176,7 @@ func ResourceDatastreamConnectionProfile() *schema.Resource {
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{},
 				},
-				ExactlyOneOf: []string{"bigquery_profile", "gcs_profile", "mongodb_profile", "mysql_profile", "oracle_profile", "postgresql_profile", "salesforce_profile", "spanner_profile", "sql_server_profile"},
+				ExactlyOneOf: []string{"bigquery_profile", "dataverse_profile", "gcs_profile", "mongodb_profile", "mysql_profile", "oracle_profile", "postgresql_profile", "salesforce_profile", "spanner_profile", "sql_server_profile", "workday_profile"},
 			},
 			"create_without_validation": {
 				Type:             schema.TypeBool,
@@ -185,6 +185,70 @@ func ResourceDatastreamConnectionProfile() *schema.Resource {
 				DiffSuppressFunc: resourceDataStreamStreamCreateWithoutValidationDiffSuppress,
 				Description:      `Create the connection profile without validating it.`,
 				Default:          false,
+			},
+			"dataverse_profile": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				ForceNew:    true,
+				Description: `Profile for connecting to a Dataverse source.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"environment_url": {
+							Type:     schema.TypeString,
+							Required: true,
+							Description: `Environment URL of the Microsoft Dataverse instance.
+Example: '<subdomain>.crm.dynamics.com'`,
+						},
+						"oauth_client_credentials": {
+							Type:        schema.TypeList,
+							Required:    true,
+							Description: `Credentials for authenticating with the Dataverse API.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"client_id": {
+										Type:        schema.TypeString,
+										Required:    true,
+										Description: `Client ID for OAuth Client Credentials.`,
+									},
+									"client_secret": {
+										Type:        schema.TypeList,
+										Required:    true,
+										Description: `Client secret for OAuth Client Credentials.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"raw_value": {
+													Type:         schema.TypeString,
+													Optional:     true,
+													Description:  `The actual raw value of the secret as plain text.`,
+													Sensitive:    true,
+													ExactlyOneOf: []string{"dataverse_profile.0.oauth_client_credentials.0.client_secret.0.raw_value", "dataverse_profile.0.oauth_client_credentials.0.client_secret.0.secret_version"},
+												},
+												"secret_version": {
+													Type:     schema.TypeString,
+													Optional: true,
+													Description: `A Secret Manager resource name storing the actual value of the secret.
+Supported formats:
+* 'projects/{project}/locations/{location}/secrets/{secret}/versions/{version}'
+* 'projects/{project}/secrets/{secret}/versions/{version}'`,
+													ExactlyOneOf: []string{"dataverse_profile.0.oauth_client_credentials.0.client_secret.0.raw_value", "dataverse_profile.0.oauth_client_credentials.0.client_secret.0.secret_version"},
+												},
+											},
+										},
+									},
+								},
+							},
+						},
+						"tenant_id": {
+							Type:        schema.TypeString,
+							Required:    true,
+							Description: `Tenant id of the Microsoft Dataverse instance.`,
+						},
+					},
+				},
+				ExactlyOneOf: []string{"bigquery_profile", "dataverse_profile", "gcs_profile", "mongodb_profile", "mysql_profile", "oracle_profile", "postgresql_profile", "salesforce_profile", "spanner_profile", "sql_server_profile", "workday_profile"},
 			},
 			"forward_ssh_connectivity": {
 				Type:        schema.TypeList,
@@ -247,7 +311,7 @@ func ResourceDatastreamConnectionProfile() *schema.Resource {
 						},
 					},
 				},
-				ExactlyOneOf: []string{"bigquery_profile", "gcs_profile", "mongodb_profile", "mysql_profile", "oracle_profile", "postgresql_profile", "salesforce_profile", "spanner_profile", "sql_server_profile"},
+				ExactlyOneOf: []string{"bigquery_profile", "dataverse_profile", "gcs_profile", "mongodb_profile", "mysql_profile", "oracle_profile", "postgresql_profile", "salesforce_profile", "spanner_profile", "sql_server_profile", "workday_profile"},
 			},
 			"labels": {
 				Type:     schema.TypeMap,
@@ -407,7 +471,7 @@ host[:port] in the connection URI.`,
 						},
 					},
 				},
-				ExactlyOneOf: []string{"bigquery_profile", "gcs_profile", "mongodb_profile", "mysql_profile", "oracle_profile", "postgresql_profile", "salesforce_profile", "spanner_profile", "sql_server_profile"},
+				ExactlyOneOf: []string{"bigquery_profile", "dataverse_profile", "gcs_profile", "mongodb_profile", "mysql_profile", "oracle_profile", "postgresql_profile", "salesforce_profile", "spanner_profile", "sql_server_profile", "workday_profile"},
 			},
 			"mysql_profile": {
 				Type:        schema.TypeList,
@@ -497,7 +561,7 @@ If this field is used then the 'client_certificate' and the
 						},
 					},
 				},
-				ExactlyOneOf: []string{"bigquery_profile", "gcs_profile", "mongodb_profile", "mysql_profile", "oracle_profile", "postgresql_profile", "salesforce_profile", "spanner_profile", "sql_server_profile"},
+				ExactlyOneOf: []string{"bigquery_profile", "dataverse_profile", "gcs_profile", "mongodb_profile", "mysql_profile", "oracle_profile", "postgresql_profile", "salesforce_profile", "spanner_profile", "sql_server_profile", "workday_profile"},
 			},
 			"oracle_profile": {
 				Type:        schema.TypeList,
@@ -527,6 +591,117 @@ If this field is used then the 'client_certificate' and the
 							Description: `Connection string attributes`,
 							Elem:        &schema.Schema{Type: schema.TypeString},
 						},
+						"oracle_asm_config": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `Configuration for Oracle Automatic Storage Management (ASM) connection.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"asm_service": {
+										Type:        schema.TypeString,
+										Required:    true,
+										Description: `ASM service name for the Oracle ASM connection.`,
+									},
+									"hostname": {
+										Type:        schema.TypeString,
+										Required:    true,
+										Description: `Hostname for the Oracle ASM connection.`,
+									},
+									"port": {
+										Type:        schema.TypeInt,
+										Required:    true,
+										Description: `Port for the Oracle ASM connection.`,
+									},
+									"username": {
+										Type:        schema.TypeString,
+										Required:    true,
+										Description: `Username for the Oracle ASM connection.`,
+									},
+									"connection_attributes": {
+										Type:        schema.TypeMap,
+										Optional:    true,
+										Description: `Connection string attributes.`,
+										Elem:        &schema.Schema{Type: schema.TypeString},
+									},
+									"oracle_ssl_config": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `SSL configuration for the Oracle ASM connection.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"ca_certificate": {
+													Type:     schema.TypeString,
+													Optional: true,
+													Description: `PEM-encoded certificate of the CA that signed the source database
+server's certificate.`,
+													Sensitive: true,
+												},
+												"server_certificate_distinguished_name": {
+													Type:     schema.TypeString,
+													Optional: true,
+													Description: `The distinguished name (DN) mentioned in the server certificate.
+This corresponds to SSL_SERVER_CERT_DN sqlnet parameter.
+If this field is not provided, the DN matching is not enforced.`,
+												},
+												"ca_certificate_set": {
+													Type:     schema.TypeBool,
+													Computed: true,
+													Description: `Indicates whether the ca_certificate field has been set for
+this Connection-Profile.`,
+												},
+											},
+										},
+									},
+									"password": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Description: `Password for the Oracle ASM connection. Mutually exclusive with the
+'secret_manager_stored_password' field.`,
+										Sensitive:     true,
+										ConflictsWith: []string{"oracle_profile.0.oracle_asm_config.0.secret_manager_stored_password"},
+									},
+									"secret_manager_stored_password": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Description: `A reference to a Secret Manager resource name storing the Oracle ASM
+connection password. Mutually exclusive with the 'password' field.`,
+										ConflictsWith: []string{"oracle_profile.0.oracle_asm_config.0.password"},
+									},
+								},
+							},
+						},
+						"oracle_ssl_config": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `SSL configuration for the Oracle connection.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"ca_certificate": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Description: `PEM-encoded certificate of the CA that signed the source database
+server's certificate.`,
+										Sensitive: true,
+									},
+									"server_certificate_distinguished_name": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Description: `The distinguished name (DN) mentioned in the server certificate.
+This corresponds to SSL_SERVER_CERT_DN sqlnet parameter.
+If this field is not provided, the DN matching is not enforced.`,
+									},
+									"ca_certificate_set": {
+										Type:     schema.TypeBool,
+										Computed: true,
+										Description: `Indicates whether the ca_certificate field has been set for
+this Connection-Profile.`,
+									},
+								},
+							},
+						},
 						"password": {
 							Type:        schema.TypeString,
 							Optional:    true,
@@ -546,7 +721,7 @@ If this field is used then the 'client_certificate' and the
 						},
 					},
 				},
-				ExactlyOneOf: []string{"bigquery_profile", "gcs_profile", "mongodb_profile", "mysql_profile", "oracle_profile", "postgresql_profile", "salesforce_profile", "spanner_profile", "sql_server_profile"},
+				ExactlyOneOf: []string{"bigquery_profile", "dataverse_profile", "gcs_profile", "mongodb_profile", "mysql_profile", "oracle_profile", "postgresql_profile", "salesforce_profile", "spanner_profile", "sql_server_profile", "workday_profile"},
 			},
 			"postgresql_profile": {
 				Type:        schema.TypeList,
@@ -630,6 +805,12 @@ the PostgreSQL server to authenticate the client's identity,
 i.e. identity of the stream.`,
 													Sensitive: true,
 												},
+												"server_certificate_hostname": {
+													Type:     schema.TypeString,
+													Optional: true,
+													Description: `The hostname mentioned in the Subject or SAN extension of the server certificate.
+If this field is not provided, the hostname in the server certificate is not validated.`,
+												},
 											},
 										},
 									},
@@ -648,6 +829,12 @@ and the server identity will be authenticated.`,
 													Description: `PEM-encoded server root CA certificate.`,
 													Sensitive:   true,
 												},
+												"server_certificate_hostname": {
+													Type:     schema.TypeString,
+													Optional: true,
+													Description: `The hostname mentioned in the Subject or SAN extension of the server certificate.
+If this field is not provided, the hostname in the server certificate is not validated.`,
+												},
 											},
 										},
 									},
@@ -656,7 +843,7 @@ and the server identity will be authenticated.`,
 						},
 					},
 				},
-				ExactlyOneOf: []string{"bigquery_profile", "gcs_profile", "mongodb_profile", "mysql_profile", "oracle_profile", "postgresql_profile", "salesforce_profile", "spanner_profile", "sql_server_profile"},
+				ExactlyOneOf: []string{"bigquery_profile", "dataverse_profile", "gcs_profile", "mongodb_profile", "mysql_profile", "oracle_profile", "postgresql_profile", "salesforce_profile", "spanner_profile", "sql_server_profile", "workday_profile"},
 			},
 			"private_connectivity": {
 				Type:        schema.TypeList,
@@ -748,7 +935,7 @@ and the server identity will be authenticated.`,
 						},
 					},
 				},
-				ExactlyOneOf: []string{"bigquery_profile", "gcs_profile", "mongodb_profile", "mysql_profile", "oracle_profile", "postgresql_profile", "salesforce_profile", "spanner_profile", "sql_server_profile"},
+				ExactlyOneOf: []string{"bigquery_profile", "dataverse_profile", "gcs_profile", "mongodb_profile", "mysql_profile", "oracle_profile", "postgresql_profile", "salesforce_profile", "spanner_profile", "sql_server_profile", "workday_profile"},
 			},
 			"spanner_profile": {
 				Type:        schema.TypeList,
@@ -771,7 +958,7 @@ https://spanner.{region}.rep.googleapis.com.`,
 						},
 					},
 				},
-				ExactlyOneOf: []string{"bigquery_profile", "gcs_profile", "mongodb_profile", "mysql_profile", "oracle_profile", "postgresql_profile", "salesforce_profile", "spanner_profile", "sql_server_profile"},
+				ExactlyOneOf: []string{"bigquery_profile", "dataverse_profile", "gcs_profile", "mongodb_profile", "mysql_profile", "oracle_profile", "postgresql_profile", "salesforce_profile", "spanner_profile", "sql_server_profile", "workday_profile"},
 			},
 			"sql_server_profile": {
 				Type:        schema.TypeList,
@@ -814,7 +1001,134 @@ https://spanner.{region}.rep.googleapis.com.`,
 						},
 					},
 				},
-				ExactlyOneOf: []string{"bigquery_profile", "gcs_profile", "mongodb_profile", "mysql_profile", "oracle_profile", "postgresql_profile", "salesforce_profile", "spanner_profile", "sql_server_profile"},
+				ExactlyOneOf: []string{"bigquery_profile", "dataverse_profile", "gcs_profile", "mongodb_profile", "mysql_profile", "oracle_profile", "postgresql_profile", "salesforce_profile", "spanner_profile", "sql_server_profile", "workday_profile"},
+			},
+			"workday_profile": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `Profile for connecting to a Workday source.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"host": {
+							Type:     schema.TypeString,
+							Required: true,
+							Description: `Host for the Workday connection. Must be a valid hostname (e.g.,
+'wd3-impl-services1.workday.com').`,
+						},
+						"oauth_refresh_token_credentials": {
+							Type:        schema.TypeList,
+							Required:    true,
+							Description: `OAuth Refresh Token credentials for authenticating with the Workday API.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"oauth_client_credentials": {
+										Type:        schema.TypeList,
+										Required:    true,
+										Description: `Specifies the OAuth Client Credentials.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"client_id": {
+													Type:        schema.TypeString,
+													Required:    true,
+													Description: `Client ID for OAuth Client Credentials.`,
+												},
+												"client_secret": {
+													Type:        schema.TypeList,
+													Required:    true,
+													Description: `Client secret for OAuth Client Credentials.`,
+													MaxItems:    1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"raw_value": {
+																Type:         schema.TypeString,
+																Optional:     true,
+																Description:  `The actual raw value of the secret as plain text.`,
+																Sensitive:    true,
+																ExactlyOneOf: []string{"workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.secret_version", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo"},
+															},
+															"raw_value_wo": {
+																Type:         schema.TypeString,
+																Optional:     true,
+																Description:  `The actual raw value of the secret as plain text.`,
+																WriteOnly:    true,
+																ExactlyOneOf: []string{"workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.secret_version", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo"},
+																RequiredWith: []string{"workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version"},
+															},
+															"raw_value_wo_version": {
+																Type:         schema.TypeString,
+																Optional:     true,
+																Description:  `Triggers update of 'raw_value_wo' write-only. Increment this value when an update to 'raw_value_wo' is needed. For more info see [updating write-only arguments](/docs/providers/google/guides/using_write_only_arguments.html#updating-write-only-arguments)`,
+																RequiredWith: []string{"workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo"},
+															},
+															"secret_version": {
+																Type:     schema.TypeString,
+																Optional: true,
+																Description: `A Secret Manager resource name storing the actual value of the secret.
+Supported formats:
+* 'projects/{project}/locations/{location}/secrets/{secret}/versions/{version}'
+* 'projects/{project}/secrets/{secret}/versions/{version}'`,
+																ExactlyOneOf: []string{"workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.secret_version", "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo"},
+															},
+														},
+													},
+												},
+											},
+										},
+									},
+									"refresh_token": {
+										Type:        schema.TypeList,
+										Required:    true,
+										Description: `Specifies the OAuth Refresh Token.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"raw_value": {
+													Type:         schema.TypeString,
+													Optional:     true,
+													Description:  `The actual raw value of the secret as plain text.`,
+													Sensitive:    true,
+													ExactlyOneOf: []string{"workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.secret_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo"},
+												},
+												"raw_value_wo": {
+													Type:         schema.TypeString,
+													Optional:     true,
+													Description:  `The actual raw value of the secret as plain text.`,
+													WriteOnly:    true,
+													ExactlyOneOf: []string{"workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.secret_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo"},
+													RequiredWith: []string{"workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version"},
+												},
+												"raw_value_wo_version": {
+													Type:         schema.TypeString,
+													Optional:     true,
+													Description:  `Triggers update of 'raw_value_wo' write-only. Increment this value when an update to 'raw_value_wo' is needed. For more info see [updating write-only arguments](/docs/providers/google/guides/using_write_only_arguments.html#updating-write-only-arguments)`,
+													RequiredWith: []string{"workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo"},
+												},
+												"secret_version": {
+													Type:     schema.TypeString,
+													Optional: true,
+													Description: `A Secret Manager resource name storing the actual value of the secret.
+Supported formats:
+* 'projects/{project}/locations/{location}/secrets/{secret}/versions/{version}'
+* 'projects/{project}/secrets/{secret}/versions/{version}'`,
+													ExactlyOneOf: []string{"workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.secret_version", "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo"},
+												},
+											},
+										},
+									},
+								},
+							},
+						},
+						"tenant": {
+							Type:        schema.TypeString,
+							Required:    true,
+							Description: `Tenant for the Workday connection (e.g., 'google12').`,
+						},
+					},
+				},
+				ExactlyOneOf: []string{"bigquery_profile", "dataverse_profile", "gcs_profile", "mongodb_profile", "mysql_profile", "oracle_profile", "postgresql_profile", "salesforce_profile", "spanner_profile", "sql_server_profile", "workday_profile"},
 			},
 			"effective_labels": {
 				Type:        schema.TypeMap,
@@ -907,6 +1221,12 @@ func resourceDatastreamConnectionProfileCreate(d *schema.ResourceData, meta inte
 	} else if v, ok := d.GetOkExists("salesforce_profile"); !tpgresource.IsEmptyValue(reflect.ValueOf(salesforceProfileProp)) && (ok || !reflect.DeepEqual(v, salesforceProfileProp)) {
 		obj["salesforceProfile"] = salesforceProfileProp
 	}
+	dataverseProfileProp, err := expandDatastreamConnectionProfileDataverseProfile(d.Get("dataverse_profile"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("dataverse_profile"); !tpgresource.IsEmptyValue(reflect.ValueOf(dataverseProfileProp)) && (ok || !reflect.DeepEqual(v, dataverseProfileProp)) {
+		obj["dataverseProfile"] = dataverseProfileProp
+	}
 	spannerProfileProp, err := expandDatastreamConnectionProfileSpannerProfile(d.Get("spanner_profile"), d, config)
 	if err != nil {
 		return err
@@ -924,6 +1244,12 @@ func resourceDatastreamConnectionProfileCreate(d *schema.ResourceData, meta inte
 		return err
 	} else if v, ok := d.GetOkExists("mongodb_profile"); !tpgresource.IsEmptyValue(reflect.ValueOf(mongodbProfileProp)) && (ok || !reflect.DeepEqual(v, mongodbProfileProp)) {
 		obj["mongodbProfile"] = mongodbProfileProp
+	}
+	workdayProfileProp, err := expandDatastreamConnectionProfileWorkdayProfile(d.Get("workday_profile"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("workday_profile"); !tpgresource.IsEmptyValue(reflect.ValueOf(workdayProfileProp)) && (ok || !reflect.DeepEqual(v, workdayProfileProp)) {
+		obj["workdayProfile"] = workdayProfileProp
 	}
 	forwardSshConnectivityProp, err := expandDatastreamConnectionProfileForwardSshConnectivity(d.Get("forward_ssh_connectivity"), d, config)
 	if err != nil {
@@ -1224,6 +1550,12 @@ func resourceDatastreamConnectionProfileUpdate(d *schema.ResourceData, meta inte
 	} else if v, ok := d.GetOkExists("mongodb_profile"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, mongodbProfileProp)) {
 		obj["mongodbProfile"] = mongodbProfileProp
 	}
+	workdayProfileProp, err := expandDatastreamConnectionProfileWorkdayProfile(d.Get("workday_profile"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("workday_profile"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, workdayProfileProp)) {
+		obj["workdayProfile"] = workdayProfileProp
+	}
 	forwardSshConnectivityProp, err := expandDatastreamConnectionProfileForwardSshConnectivity(d.Get("forward_ssh_connectivity"), d, config)
 	if err != nil {
 		return err
@@ -1292,6 +1624,10 @@ func resourceDatastreamConnectionProfileUpdate(d *schema.ResourceData, meta inte
 		updateMask = append(updateMask, "mongodbProfile")
 	}
 
+	if d.HasChange("workday_profile") {
+		updateMask = append(updateMask, "workdayProfile")
+	}
+
 	if d.HasChange("forward_ssh_connectivity") {
 		updateMask = append(updateMask, "forwardSshConnectivity")
 	}
@@ -1325,6 +1661,22 @@ func resourceDatastreamConnectionProfileUpdate(d *schema.ResourceData, meta inte
 	}
 	if d.HasChange("mongodb_profile.0.additional_options") {
 		updateMask = append(updateMask, "mongodbProfile.additionalOptions")
+	}
+
+	// Profiles marked immutable: true (ForceNew on block add/remove so switching
+	// connection profile type forces replacement, since the API rejects profile
+	// type changes) are omitted from MMv1's generated PATCH UpdateBodyProperties,
+	// even though their child fields are mutable in-place. Expand and add them to
+	// obj and updateMask here when changed.
+	if d.HasChange("dataverse_profile") {
+		dataverseProfileProp, err := expandDatastreamConnectionProfileDataverseProfile(d.Get("dataverse_profile"), d, config)
+		if err != nil {
+			return err
+		}
+		if !tpgresource.IsEmptyValue(reflect.ValueOf(dataverseProfileProp)) {
+			obj["dataverseProfile"] = dataverseProfileProp
+		}
+		updateMask = append(updateMask, "dataverseProfile")
 	}
 
 	// Override the previous setting of updateMask to include state.
@@ -1505,6 +1857,10 @@ func flattenDatastreamConnectionProfileOracleProfile(v interface{}, d *schema.Re
 		flattenDatastreamConnectionProfileOracleProfileDatabaseService(original["databaseService"], d, config)
 	transformed["connection_attributes"] =
 		flattenDatastreamConnectionProfileOracleProfileConnectionAttributes(original["connectionAttributes"], d, config)
+	transformed["oracle_ssl_config"] =
+		flattenDatastreamConnectionProfileOracleProfileOracleSslConfig(original["oracleSslConfig"], d, config)
+	transformed["oracle_asm_config"] =
+		flattenDatastreamConnectionProfileOracleProfileOracleAsmConfig(original["oracleAsmConfig"], d, config)
 	return []interface{}{transformed}
 }
 func flattenDatastreamConnectionProfileOracleProfileHostname(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1545,6 +1901,132 @@ func flattenDatastreamConnectionProfileOracleProfileDatabaseService(v interface{
 }
 
 func flattenDatastreamConnectionProfileOracleProfileConnectionAttributes(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDatastreamConnectionProfileOracleProfileOracleSslConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["ca_certificate"] =
+		flattenDatastreamConnectionProfileOracleProfileOracleSslConfigCaCertificate(original["caCertificate"], d, config)
+	transformed["ca_certificate_set"] =
+		flattenDatastreamConnectionProfileOracleProfileOracleSslConfigCaCertificateSet(original["caCertificateSet"], d, config)
+	transformed["server_certificate_distinguished_name"] =
+		flattenDatastreamConnectionProfileOracleProfileOracleSslConfigServerCertificateDistinguishedName(original["serverCertificateDistinguishedName"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDatastreamConnectionProfileOracleProfileOracleSslConfigCaCertificate(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return d.Get("oracle_profile.0.oracle_ssl_config.0.ca_certificate")
+}
+
+func flattenDatastreamConnectionProfileOracleProfileOracleSslConfigCaCertificateSet(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDatastreamConnectionProfileOracleProfileOracleSslConfigServerCertificateDistinguishedName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDatastreamConnectionProfileOracleProfileOracleAsmConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["hostname"] =
+		flattenDatastreamConnectionProfileOracleProfileOracleAsmConfigHostname(original["hostname"], d, config)
+	transformed["port"] =
+		flattenDatastreamConnectionProfileOracleProfileOracleAsmConfigPort(original["port"], d, config)
+	transformed["username"] =
+		flattenDatastreamConnectionProfileOracleProfileOracleAsmConfigUsername(original["username"], d, config)
+	transformed["password"] =
+		flattenDatastreamConnectionProfileOracleProfileOracleAsmConfigPassword(original["password"], d, config)
+	transformed["secret_manager_stored_password"] =
+		flattenDatastreamConnectionProfileOracleProfileOracleAsmConfigSecretManagerStoredPassword(original["secretManagerStoredPassword"], d, config)
+	transformed["asm_service"] =
+		flattenDatastreamConnectionProfileOracleProfileOracleAsmConfigAsmService(original["asmService"], d, config)
+	transformed["connection_attributes"] =
+		flattenDatastreamConnectionProfileOracleProfileOracleAsmConfigConnectionAttributes(original["connectionAttributes"], d, config)
+	transformed["oracle_ssl_config"] =
+		flattenDatastreamConnectionProfileOracleProfileOracleAsmConfigOracleSslConfig(original["oracleSslConfig"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDatastreamConnectionProfileOracleProfileOracleAsmConfigHostname(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDatastreamConnectionProfileOracleProfileOracleAsmConfigPort(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenDatastreamConnectionProfileOracleProfileOracleAsmConfigUsername(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDatastreamConnectionProfileOracleProfileOracleAsmConfigPassword(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return d.Get("oracle_profile.0.oracle_asm_config.0.password")
+}
+
+func flattenDatastreamConnectionProfileOracleProfileOracleAsmConfigSecretManagerStoredPassword(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDatastreamConnectionProfileOracleProfileOracleAsmConfigAsmService(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDatastreamConnectionProfileOracleProfileOracleAsmConfigConnectionAttributes(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDatastreamConnectionProfileOracleProfileOracleAsmConfigOracleSslConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["ca_certificate"] =
+		flattenDatastreamConnectionProfileOracleProfileOracleAsmConfigOracleSslConfigCaCertificate(original["caCertificate"], d, config)
+	transformed["ca_certificate_set"] =
+		flattenDatastreamConnectionProfileOracleProfileOracleAsmConfigOracleSslConfigCaCertificateSet(original["caCertificateSet"], d, config)
+	transformed["server_certificate_distinguished_name"] =
+		flattenDatastreamConnectionProfileOracleProfileOracleAsmConfigOracleSslConfigServerCertificateDistinguishedName(original["serverCertificateDistinguishedName"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDatastreamConnectionProfileOracleProfileOracleAsmConfigOracleSslConfigCaCertificate(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return d.Get("oracle_profile.0.oracle_asm_config.0.oracle_ssl_config.0.ca_certificate")
+}
+
+func flattenDatastreamConnectionProfileOracleProfileOracleAsmConfigOracleSslConfigCaCertificateSet(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDatastreamConnectionProfileOracleProfileOracleAsmConfigOracleSslConfigServerCertificateDistinguishedName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1765,20 +2247,36 @@ func flattenDatastreamConnectionProfilePostgresqlProfileSslConfigServerVerificat
 		return nil
 	}
 	original := v.(map[string]interface{})
-	if len(original) == 0 {
-		return nil
-	}
 	transformed := make(map[string]interface{})
 	transformed["ca_certificate"] =
 		flattenDatastreamConnectionProfilePostgresqlProfileSslConfigServerVerificationCaCertificate(original["caCertificate"], d, config)
+	transformed["server_certificate_hostname"] =
+		flattenDatastreamConnectionProfilePostgresqlProfileSslConfigServerVerificationServerCertificateHostname(original["serverCertificateHostname"], d, config)
 	return []interface{}{transformed}
 }
 func flattenDatastreamConnectionProfilePostgresqlProfileSslConfigServerVerificationCaCertificate(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return d.Get("postgresql_profile.0.ssl_config.0.server_verification.0.ca_certificate")
 }
 
+func flattenDatastreamConnectionProfilePostgresqlProfileSslConfigServerVerificationServerCertificateHostname(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenDatastreamConnectionProfilePostgresqlProfileSslConfigServerAndClientVerification(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return d.Get("postgresql_profile.0.ssl_config.0.server_and_client_verification")
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	transformed := make(map[string]interface{})
+	transformed["client_certificate"] =
+		flattenDatastreamConnectionProfilePostgresqlProfileSslConfigServerAndClientVerificationClientCertificate(original["clientCertificate"], d, config)
+	transformed["client_key"] =
+		flattenDatastreamConnectionProfilePostgresqlProfileSslConfigServerAndClientVerificationClientKey(original["clientKey"], d, config)
+	transformed["ca_certificate"] =
+		flattenDatastreamConnectionProfilePostgresqlProfileSslConfigServerAndClientVerificationCaCertificate(original["caCertificate"], d, config)
+	transformed["server_certificate_hostname"] =
+		flattenDatastreamConnectionProfilePostgresqlProfileSslConfigServerAndClientVerificationServerCertificateHostname(original["serverCertificateHostname"], d, config)
+	return []interface{}{transformed}
 }
 func flattenDatastreamConnectionProfilePostgresqlProfileSslConfigServerAndClientVerificationClientCertificate(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return d.Get("postgresql_profile.0.ssl_config.0.server_and_client_verification.0.client_certificate")
@@ -1790,6 +2288,10 @@ func flattenDatastreamConnectionProfilePostgresqlProfileSslConfigServerAndClient
 
 func flattenDatastreamConnectionProfilePostgresqlProfileSslConfigServerAndClientVerificationCaCertificate(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return d.Get("postgresql_profile.0.ssl_config.0.server_and_client_verification.0.ca_certificate")
+}
+
+func flattenDatastreamConnectionProfilePostgresqlProfileSslConfigServerAndClientVerificationServerCertificateHostname(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
 }
 
 func flattenDatastreamConnectionProfileSalesforceProfile(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1880,6 +2382,70 @@ func flattenDatastreamConnectionProfileSalesforceProfileOauth2ClientCredentialsC
 }
 
 func flattenDatastreamConnectionProfileSalesforceProfileOauth2ClientCredentialsSecretManagerStoredClientSecret(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDatastreamConnectionProfileDataverseProfile(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["tenant_id"] =
+		flattenDatastreamConnectionProfileDataverseProfileTenantId(original["tenantId"], d, config)
+	transformed["environment_url"] =
+		flattenDatastreamConnectionProfileDataverseProfileEnvironmentUrl(original["environmentUrl"], d, config)
+	transformed["oauth_client_credentials"] =
+		flattenDatastreamConnectionProfileDataverseProfileOauthClientCredentials(original["oauthClientCredentials"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDatastreamConnectionProfileDataverseProfileTenantId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDatastreamConnectionProfileDataverseProfileEnvironmentUrl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDatastreamConnectionProfileDataverseProfileOauthClientCredentials(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["client_id"] =
+		flattenDatastreamConnectionProfileDataverseProfileOauthClientCredentialsClientId(original["clientId"], d, config)
+	transformed["client_secret"] =
+		flattenDatastreamConnectionProfileDataverseProfileOauthClientCredentialsClientSecret(original["clientSecret"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDatastreamConnectionProfileDataverseProfileOauthClientCredentialsClientId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDatastreamConnectionProfileDataverseProfileOauthClientCredentialsClientSecret(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	transformed := make(map[string]interface{})
+	transformed["raw_value"] =
+		flattenDatastreamConnectionProfileDataverseProfileOauthClientCredentialsClientSecretRawValue(original["rawValue"], d, config)
+	transformed["secret_version"] =
+		flattenDatastreamConnectionProfileDataverseProfileOauthClientCredentialsClientSecretSecretVersion(original["secretVersion"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDatastreamConnectionProfileDataverseProfileOauthClientCredentialsClientSecretRawValue(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return d.Get("dataverse_profile.0.oauth_client_credentials.0.client_secret.0.raw_value")
+}
+
+func flattenDatastreamConnectionProfileDataverseProfileOauthClientCredentialsClientSecretSecretVersion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2131,6 +2697,117 @@ func flattenDatastreamConnectionProfileMongodbProfileStandardConnectionFormatDir
 	return v
 }
 
+func flattenDatastreamConnectionProfileWorkdayProfile(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["host"] =
+		flattenDatastreamConnectionProfileWorkdayProfileHost(original["host"], d, config)
+	transformed["tenant"] =
+		flattenDatastreamConnectionProfileWorkdayProfileTenant(original["tenant"], d, config)
+	transformed["oauth_refresh_token_credentials"] =
+		flattenDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentials(original["oauthRefreshTokenCredentials"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDatastreamConnectionProfileWorkdayProfileHost(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDatastreamConnectionProfileWorkdayProfileTenant(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentials(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["oauth_client_credentials"] =
+		flattenDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsOauthClientCredentials(original["oauthClientCredentials"], d, config)
+	transformed["refresh_token"] =
+		flattenDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsRefreshToken(original["refreshToken"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsOauthClientCredentials(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["client_id"] =
+		flattenDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsOauthClientCredentialsClientId(original["clientId"], d, config)
+	transformed["client_secret"] =
+		flattenDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsOauthClientCredentialsClientSecret(original["clientSecret"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsOauthClientCredentialsClientId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsOauthClientCredentialsClientSecret(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	transformed := make(map[string]interface{})
+	transformed["raw_value"] =
+		flattenDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsOauthClientCredentialsClientSecretRawValue(original["rawValue"], d, config)
+	transformed["secret_version"] =
+		flattenDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsOauthClientCredentialsClientSecretSecretVersion(original["secretVersion"], d, config)
+	transformed["raw_value_wo_version"] =
+		flattenDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsOauthClientCredentialsClientSecretRawValueWoVersion(original["rawValueWoVersion"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsOauthClientCredentialsClientSecretRawValue(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return d.Get("workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value")
+}
+
+func flattenDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsOauthClientCredentialsClientSecretSecretVersion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsOauthClientCredentialsClientSecretRawValueWoVersion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return d.Get("workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo_version")
+}
+
+func flattenDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsRefreshToken(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	transformed := make(map[string]interface{})
+	transformed["raw_value"] =
+		flattenDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsRefreshTokenRawValue(original["rawValue"], d, config)
+	transformed["secret_version"] =
+		flattenDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsRefreshTokenSecretVersion(original["secretVersion"], d, config)
+	transformed["raw_value_wo_version"] =
+		flattenDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsRefreshTokenRawValueWoVersion(original["rawValueWoVersion"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsRefreshTokenRawValue(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return d.Get("workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value")
+}
+
+func flattenDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsRefreshTokenSecretVersion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsRefreshTokenRawValueWoVersion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return d.Get("workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo_version")
+}
+
 func flattenDatastreamConnectionProfileForwardSshConnectivity(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -2286,6 +2963,20 @@ func expandDatastreamConnectionProfileOracleProfile(v interface{}, d tpgresource
 		transformed["connectionAttributes"] = transformedConnectionAttributes
 	}
 
+	transformedOracleSslConfig, err := expandDatastreamConnectionProfileOracleProfileOracleSslConfig(original["oracle_ssl_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedOracleSslConfig); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["oracleSslConfig"] = transformedOracleSslConfig
+	}
+
+	transformedOracleAsmConfig, err := expandDatastreamConnectionProfileOracleProfileOracleAsmConfig(original["oracle_asm_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedOracleAsmConfig); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["oracleAsmConfig"] = transformedOracleAsmConfig
+	}
+
 	return transformed, nil
 }
 
@@ -2322,6 +3013,210 @@ func expandDatastreamConnectionProfileOracleProfileConnectionAttributes(v interf
 		m[k] = val.(string)
 	}
 	return m, nil
+}
+
+func expandDatastreamConnectionProfileOracleProfileOracleSslConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedCaCertificate, err := expandDatastreamConnectionProfileOracleProfileOracleSslConfigCaCertificate(original["ca_certificate"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCaCertificate); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["caCertificate"] = transformedCaCertificate
+	}
+
+	transformedCaCertificateSet, err := expandDatastreamConnectionProfileOracleProfileOracleSslConfigCaCertificateSet(original["ca_certificate_set"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCaCertificateSet); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["caCertificateSet"] = transformedCaCertificateSet
+	}
+
+	transformedServerCertificateDistinguishedName, err := expandDatastreamConnectionProfileOracleProfileOracleSslConfigServerCertificateDistinguishedName(original["server_certificate_distinguished_name"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedServerCertificateDistinguishedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["serverCertificateDistinguishedName"] = transformedServerCertificateDistinguishedName
+	}
+
+	return transformed, nil
+}
+
+func expandDatastreamConnectionProfileOracleProfileOracleSslConfigCaCertificate(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDatastreamConnectionProfileOracleProfileOracleSslConfigCaCertificateSet(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	// Output-only field; the API returns an internal error on PATCH if caCertificateSet is populated.
+	return nil, nil
+}
+
+func expandDatastreamConnectionProfileOracleProfileOracleSslConfigServerCertificateDistinguishedName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDatastreamConnectionProfileOracleProfileOracleAsmConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedHostname, err := expandDatastreamConnectionProfileOracleProfileOracleAsmConfigHostname(original["hostname"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedHostname); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["hostname"] = transformedHostname
+	}
+
+	transformedPort, err := expandDatastreamConnectionProfileOracleProfileOracleAsmConfigPort(original["port"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPort); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["port"] = transformedPort
+	}
+
+	transformedUsername, err := expandDatastreamConnectionProfileOracleProfileOracleAsmConfigUsername(original["username"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedUsername); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["username"] = transformedUsername
+	}
+
+	transformedPassword, err := expandDatastreamConnectionProfileOracleProfileOracleAsmConfigPassword(original["password"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPassword); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["password"] = transformedPassword
+	}
+
+	transformedSecretManagerStoredPassword, err := expandDatastreamConnectionProfileOracleProfileOracleAsmConfigSecretManagerStoredPassword(original["secret_manager_stored_password"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSecretManagerStoredPassword); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["secretManagerStoredPassword"] = transformedSecretManagerStoredPassword
+	}
+
+	transformedAsmService, err := expandDatastreamConnectionProfileOracleProfileOracleAsmConfigAsmService(original["asm_service"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedAsmService); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["asmService"] = transformedAsmService
+	}
+
+	transformedConnectionAttributes, err := expandDatastreamConnectionProfileOracleProfileOracleAsmConfigConnectionAttributes(original["connection_attributes"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedConnectionAttributes); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["connectionAttributes"] = transformedConnectionAttributes
+	}
+
+	transformedOracleSslConfig, err := expandDatastreamConnectionProfileOracleProfileOracleAsmConfigOracleSslConfig(original["oracle_ssl_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedOracleSslConfig); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["oracleSslConfig"] = transformedOracleSslConfig
+	}
+
+	return transformed, nil
+}
+
+func expandDatastreamConnectionProfileOracleProfileOracleAsmConfigHostname(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDatastreamConnectionProfileOracleProfileOracleAsmConfigPort(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDatastreamConnectionProfileOracleProfileOracleAsmConfigUsername(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDatastreamConnectionProfileOracleProfileOracleAsmConfigPassword(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDatastreamConnectionProfileOracleProfileOracleAsmConfigSecretManagerStoredPassword(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDatastreamConnectionProfileOracleProfileOracleAsmConfigAsmService(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDatastreamConnectionProfileOracleProfileOracleAsmConfigConnectionAttributes(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
+func expandDatastreamConnectionProfileOracleProfileOracleAsmConfigOracleSslConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedCaCertificate, err := expandDatastreamConnectionProfileOracleProfileOracleAsmConfigOracleSslConfigCaCertificate(original["ca_certificate"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCaCertificate); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["caCertificate"] = transformedCaCertificate
+	}
+
+	transformedCaCertificateSet, err := expandDatastreamConnectionProfileOracleProfileOracleAsmConfigOracleSslConfigCaCertificateSet(original["ca_certificate_set"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCaCertificateSet); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["caCertificateSet"] = transformedCaCertificateSet
+	}
+
+	transformedServerCertificateDistinguishedName, err := expandDatastreamConnectionProfileOracleProfileOracleAsmConfigOracleSslConfigServerCertificateDistinguishedName(original["server_certificate_distinguished_name"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedServerCertificateDistinguishedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["serverCertificateDistinguishedName"] = transformedServerCertificateDistinguishedName
+	}
+
+	return transformed, nil
+}
+
+func expandDatastreamConnectionProfileOracleProfileOracleAsmConfigOracleSslConfigCaCertificate(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDatastreamConnectionProfileOracleProfileOracleAsmConfigOracleSslConfigCaCertificateSet(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	// Output-only field; the API returns an internal error on PATCH if caCertificateSet is populated.
+	return nil, nil
+}
+
+func expandDatastreamConnectionProfileOracleProfileOracleAsmConfigOracleSslConfigServerCertificateDistinguishedName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
 }
 
 func expandDatastreamConnectionProfileGcsProfile(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -2659,8 +3554,13 @@ func expandDatastreamConnectionProfilePostgresqlProfileSslConfigServerVerificati
 		return nil, nil
 	}
 	l := v.([]interface{})
-	if len(l) == 0 || l[0] == nil {
+	if len(l) == 0 {
 		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
 	}
 	raw := l[0]
 	original := raw.(map[string]interface{})
@@ -2673,10 +3573,21 @@ func expandDatastreamConnectionProfilePostgresqlProfileSslConfigServerVerificati
 		transformed["caCertificate"] = transformedCaCertificate
 	}
 
+	transformedServerCertificateHostname, err := expandDatastreamConnectionProfilePostgresqlProfileSslConfigServerVerificationServerCertificateHostname(original["server_certificate_hostname"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedServerCertificateHostname); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["serverCertificateHostname"] = transformedServerCertificateHostname
+	}
+
 	return transformed, nil
 }
 
 func expandDatastreamConnectionProfilePostgresqlProfileSslConfigServerVerificationCaCertificate(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDatastreamConnectionProfilePostgresqlProfileSslConfigServerVerificationServerCertificateHostname(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -2685,8 +3596,13 @@ func expandDatastreamConnectionProfilePostgresqlProfileSslConfigServerAndClientV
 		return nil, nil
 	}
 	l := v.([]interface{})
-	if len(l) == 0 || l[0] == nil {
+	if len(l) == 0 {
 		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
 	}
 	raw := l[0]
 	original := raw.(map[string]interface{})
@@ -2713,6 +3629,13 @@ func expandDatastreamConnectionProfilePostgresqlProfileSslConfigServerAndClientV
 		transformed["caCertificate"] = transformedCaCertificate
 	}
 
+	transformedServerCertificateHostname, err := expandDatastreamConnectionProfilePostgresqlProfileSslConfigServerAndClientVerificationServerCertificateHostname(original["server_certificate_hostname"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedServerCertificateHostname); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["serverCertificateHostname"] = transformedServerCertificateHostname
+	}
+
 	return transformed, nil
 }
 
@@ -2725,6 +3648,10 @@ func expandDatastreamConnectionProfilePostgresqlProfileSslConfigServerAndClientV
 }
 
 func expandDatastreamConnectionProfilePostgresqlProfileSslConfigServerAndClientVerificationCaCertificate(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDatastreamConnectionProfilePostgresqlProfileSslConfigServerAndClientVerificationServerCertificateHostname(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -2883,6 +3810,125 @@ func expandDatastreamConnectionProfileSalesforceProfileOauth2ClientCredentialsCl
 }
 
 func expandDatastreamConnectionProfileSalesforceProfileOauth2ClientCredentialsSecretManagerStoredClientSecret(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDatastreamConnectionProfileDataverseProfile(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedTenantId, err := expandDatastreamConnectionProfileDataverseProfileTenantId(original["tenant_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTenantId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["tenantId"] = transformedTenantId
+	}
+
+	transformedEnvironmentUrl, err := expandDatastreamConnectionProfileDataverseProfileEnvironmentUrl(original["environment_url"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEnvironmentUrl); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["environmentUrl"] = transformedEnvironmentUrl
+	}
+
+	transformedOauthClientCredentials, err := expandDatastreamConnectionProfileDataverseProfileOauthClientCredentials(original["oauth_client_credentials"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedOauthClientCredentials); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["oauthClientCredentials"] = transformedOauthClientCredentials
+	}
+
+	return transformed, nil
+}
+
+func expandDatastreamConnectionProfileDataverseProfileTenantId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDatastreamConnectionProfileDataverseProfileEnvironmentUrl(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDatastreamConnectionProfileDataverseProfileOauthClientCredentials(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedClientId, err := expandDatastreamConnectionProfileDataverseProfileOauthClientCredentialsClientId(original["client_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedClientId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["clientId"] = transformedClientId
+	}
+
+	transformedClientSecret, err := expandDatastreamConnectionProfileDataverseProfileOauthClientCredentialsClientSecret(original["client_secret"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedClientSecret); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["clientSecret"] = transformedClientSecret
+	}
+
+	return transformed, nil
+}
+
+func expandDatastreamConnectionProfileDataverseProfileOauthClientCredentialsClientId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDatastreamConnectionProfileDataverseProfileOauthClientCredentialsClientSecret(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedRawValue, err := expandDatastreamConnectionProfileDataverseProfileOauthClientCredentialsClientSecretRawValue(original["raw_value"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRawValue); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["rawValue"] = transformedRawValue
+	}
+
+	transformedSecretVersion, err := expandDatastreamConnectionProfileDataverseProfileOauthClientCredentialsClientSecretSecretVersion(original["secret_version"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSecretVersion); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["secretVersion"] = transformedSecretVersion
+	}
+
+	return transformed, nil
+}
+
+func expandDatastreamConnectionProfileDataverseProfileOauthClientCredentialsClientSecretRawValue(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDatastreamConnectionProfileDataverseProfileOauthClientCredentialsClientSecretSecretVersion(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -3290,6 +4336,226 @@ func expandDatastreamConnectionProfileMongodbProfileStandardConnectionFormatDire
 	return v, nil
 }
 
+func expandDatastreamConnectionProfileWorkdayProfile(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedHost, err := expandDatastreamConnectionProfileWorkdayProfileHost(original["host"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedHost); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["host"] = transformedHost
+	}
+
+	transformedTenant, err := expandDatastreamConnectionProfileWorkdayProfileTenant(original["tenant"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTenant); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["tenant"] = transformedTenant
+	}
+
+	transformedOauthRefreshTokenCredentials, err := expandDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentials(original["oauth_refresh_token_credentials"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedOauthRefreshTokenCredentials); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["oauthRefreshTokenCredentials"] = transformedOauthRefreshTokenCredentials
+	}
+
+	return transformed, nil
+}
+
+func expandDatastreamConnectionProfileWorkdayProfileHost(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDatastreamConnectionProfileWorkdayProfileTenant(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentials(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedOauthClientCredentials, err := expandDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsOauthClientCredentials(original["oauth_client_credentials"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedOauthClientCredentials); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["oauthClientCredentials"] = transformedOauthClientCredentials
+	}
+
+	transformedRefreshToken, err := expandDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsRefreshToken(original["refresh_token"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRefreshToken); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["refreshToken"] = transformedRefreshToken
+	}
+
+	return transformed, nil
+}
+
+func expandDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsOauthClientCredentials(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedClientId, err := expandDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsOauthClientCredentialsClientId(original["client_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedClientId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["clientId"] = transformedClientId
+	}
+
+	transformedClientSecret, err := expandDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsOauthClientCredentialsClientSecret(original["client_secret"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedClientSecret); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["clientSecret"] = transformedClientSecret
+	}
+
+	return transformed, nil
+}
+
+func expandDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsOauthClientCredentialsClientId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsOauthClientCredentialsClientSecret(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedRawValue, err := expandDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsOauthClientCredentialsClientSecretRawValue(original["raw_value"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRawValue); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["rawValue"] = transformedRawValue
+	}
+
+	transformedSecretVersion, err := expandDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsOauthClientCredentialsClientSecretSecretVersion(original["secret_version"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSecretVersion); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["secretVersion"] = transformedSecretVersion
+	}
+
+	transformedRawValueWo, err := expandDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsOauthClientCredentialsClientSecretRawValueWo(tpgresource.GetRawConfigAttributeAsString(d.(*schema.ResourceData), "workday_profile.0.oauth_refresh_token_credentials.0.oauth_client_credentials.0.client_secret.0.raw_value_wo"), d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRawValueWo); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["rawValue"] = transformedRawValueWo
+	}
+
+	return transformed, nil
+}
+
+func expandDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsOauthClientCredentialsClientSecretRawValue(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsOauthClientCredentialsClientSecretSecretVersion(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsOauthClientCredentialsClientSecretRawValueWo(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsOauthClientCredentialsClientSecretRawValueWoVersion(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsRefreshToken(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedRawValue, err := expandDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsRefreshTokenRawValue(original["raw_value"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRawValue); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["rawValue"] = transformedRawValue
+	}
+
+	transformedSecretVersion, err := expandDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsRefreshTokenSecretVersion(original["secret_version"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSecretVersion); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["secretVersion"] = transformedSecretVersion
+	}
+
+	transformedRawValueWo, err := expandDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsRefreshTokenRawValueWo(tpgresource.GetRawConfigAttributeAsString(d.(*schema.ResourceData), "workday_profile.0.oauth_refresh_token_credentials.0.refresh_token.0.raw_value_wo"), d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRawValueWo); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["rawValue"] = transformedRawValueWo
+	}
+
+	return transformed, nil
+}
+
+func expandDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsRefreshTokenRawValue(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsRefreshTokenSecretVersion(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsRefreshTokenRawValueWo(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDatastreamConnectionProfileWorkdayProfileOauthRefreshTokenCredentialsRefreshTokenRawValueWoVersion(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandDatastreamConnectionProfileForwardSshConnectivity(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	if v == nil {
 		return nil, nil
@@ -3427,6 +4693,9 @@ func ResourceDatastreamConnectionProfileFlatten(d *schema.ResourceData, meta int
 	if err = d.Set("salesforce_profile", flattenDatastreamConnectionProfileSalesforceProfile(res["salesforceProfile"], d, config)); err != nil {
 		return fmt.Errorf("Error reading ConnectionProfile: %s", err)
 	}
+	if err = d.Set("dataverse_profile", flattenDatastreamConnectionProfileDataverseProfile(res["dataverseProfile"], d, config)); err != nil {
+		return fmt.Errorf("Error reading ConnectionProfile: %s", err)
+	}
 	if err = d.Set("spanner_profile", flattenDatastreamConnectionProfileSpannerProfile(res["spannerProfile"], d, config)); err != nil {
 		return fmt.Errorf("Error reading ConnectionProfile: %s", err)
 	}
@@ -3434,6 +4703,9 @@ func ResourceDatastreamConnectionProfileFlatten(d *schema.ResourceData, meta int
 		return fmt.Errorf("Error reading ConnectionProfile: %s", err)
 	}
 	if err = d.Set("mongodb_profile", flattenDatastreamConnectionProfileMongodbProfile(res["mongodbProfile"], d, config)); err != nil {
+		return fmt.Errorf("Error reading ConnectionProfile: %s", err)
+	}
+	if err = d.Set("workday_profile", flattenDatastreamConnectionProfileWorkdayProfile(res["workdayProfile"], d, config)); err != nil {
 		return fmt.Errorf("Error reading ConnectionProfile: %s", err)
 	}
 	if err = d.Set("forward_ssh_connectivity", flattenDatastreamConnectionProfileForwardSshConnectivity(res["forwardSshConnectivity"], d, config)); err != nil {

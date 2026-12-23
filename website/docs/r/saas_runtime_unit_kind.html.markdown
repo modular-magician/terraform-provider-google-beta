@@ -320,8 +320,18 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `id` - an identifier for the resource with format `projects/{{project}}/locations/{{location}}/unitKinds/{{unit_kind_id}}`
 
+* `boundary_type` -
+  The type of project boundary this unit kind represents.
+  Possible values:
+  BOUNDARY_TYPE_TENANT_PROJECT
+  BOUNDARY_TYPE_MANAGED_PROJECT
+
 * `create_time` -
   The timestamp when the resource was created.
+
+* `delete_time` -
+  The timestamp when the resource was marked for deletion
+  (deletion is an asynchronous operation).
 
 * `etag` -
   An opaque value that uniquely identifies a version or

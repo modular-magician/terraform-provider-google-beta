@@ -31,8 +31,11 @@ To get more information about ConnectionProfile, see:
     * [Official Documentation](https://cloud.google.com/datastream/docs/create-connection-profiles)
 
 ~> **Warning:** All arguments including the following potentially sensitive
-values will be stored in the raw state as plain text: `oracle_profile.password`, `mysql_profile.password`, `mysql_profile.ssl_config.client_key`, `mysql_profile.ssl_config.client_certificate`, `mysql_profile.ssl_config.ca_certificate`, `postgresql_profile.password`, `postgresql_profile.ssl_config.server_verification.ca_certificate`, `postgresql_profile.ssl_config.server_and_client_verification.client_certificate`, `postgresql_profile.ssl_config.server_and_client_verification.client_key`, `postgresql_profile.ssl_config.server_and_client_verification.ca_certificate`, `sql_server_profile.password`, `mongodb_profile.password`, `mongodb_profile.secret_manager_stored_password`, `mongodb_profile.ssl_config.client_key`, `mongodb_profile.ssl_config.client_certificate`, `mongodb_profile.ssl_config.ca_certificate`, `mongodb_profile.ssl_config.secret_manager_stored_client_key`, `forward_ssh_connectivity.password`, `forward_ssh_connectivity.private_key`.
+values will be stored in the raw state as plain text: `oracle_profile.password`, `oracle_profile.oracle_ssl_config.ca_certificate`, `oracle_profile.oracle_asm_config.password`, `oracle_profile.oracle_asm_config.oracle_ssl_config.ca_certificate`, `mysql_profile.password`, `mysql_profile.ssl_config.client_key`, `mysql_profile.ssl_config.client_certificate`, `mysql_profile.ssl_config.ca_certificate`, `postgresql_profile.password`, `postgresql_profile.ssl_config.server_verification.ca_certificate`, `postgresql_profile.ssl_config.server_and_client_verification.client_certificate`, `postgresql_profile.ssl_config.server_and_client_verification.client_key`, `postgresql_profile.ssl_config.server_and_client_verification.ca_certificate`, `dataverse_profile.oauth_client_credentials.client_secret.raw_value`, `sql_server_profile.password`, `mongodb_profile.password`, `mongodb_profile.secret_manager_stored_password`, `mongodb_profile.ssl_config.client_key`, `mongodb_profile.ssl_config.client_certificate`, `mongodb_profile.ssl_config.ca_certificate`, `mongodb_profile.ssl_config.secret_manager_stored_client_key`, `workday_profile.oauth_refresh_token_credentials.oauth_client_credentials.client_secret.raw_value`, `workday_profile.oauth_refresh_token_credentials.refresh_token.raw_value`, `forward_ssh_connectivity.password`, `forward_ssh_connectivity.private_key`.
 [Read more about sensitive data in state](https://developer.hashicorp.com/terraform/language/manage-sensitive-data).
+
+~> **Note:**  All arguments marked as write-only values will not be stored in the state: `workday_profile.oauth_refresh_token_credentials.oauth_client_credentials.client_secret.raw_value_wo`, `workday_profile.oauth_refresh_token_credentials.refresh_token.raw_value_wo`.
+[Read more about Write-only Arguments](https://developer.hashicorp.com/terraform/plugin/sdkv2/resources/write-only-arguments).
 
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
   <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=datastream_connection_profile_basic&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
@@ -532,6 +535,84 @@ resource "google_datastream_connection_profile" "default" {
     }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=datastream_connection_profile_workday&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Datastream Connection Profile Workday
+
+
+```hcl
+resource "google_secret_manager_secret" "secret" {
+  secret_id = "wd-secret"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_v1" {
+  secret      = google_secret_manager_secret.secret.id
+  secret_data = "my-secret-value-1"
+}
+
+resource "google_secret_manager_secret_version" "secret_v2" {
+  secret      = google_secret_manager_secret.secret.id
+  secret_data = "my-secret-value-2"
+}
+
+resource "google_datastream_connection_profile" "default" {
+  display_name              = "Workday connection profile"
+  location                  = "us-central1"
+  connection_profile_id     = "wd-profile"
+  create_without_validation = true
+
+  workday_profile {
+    host   = "wd3-impl-services1.workday.com"
+    tenant = "my_tenant_1"
+    oauth_refresh_token_credentials {
+      oauth_client_credentials {
+        client_id = "my-client-id-1"
+        client_secret {
+          secret_version = google_secret_manager_secret_version.secret_v1.name
+        }
+      }
+      refresh_token {
+        secret_version = google_secret_manager_secret_version.secret_v1.name
+      }
+    }
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=datastream_connection_profile_dataverse&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Datastream Connection Profile Dataverse
+
+
+```hcl
+resource "google_datastream_connection_profile" "default" {
+  display_name              = "Dataverse Source"
+  location                  = "us-central1"
+  connection_profile_id     = "dataverse-profile"
+  create_without_validation = true
+
+  dataverse_profile {
+    tenant_id       = "00000000-0000-0000-0000-000000000001"
+    environment_url = "org1.crm.dynamics.com"
+    oauth_client_credentials {
+      client_id = "client-id-1"
+      client_secret {
+        raw_value = "secret-value-1"
+      }
+    }
+  }
+}
+```
 
 ## Argument Reference
 
@@ -586,6 +667,11 @@ The following arguments are supported:
   Salesforce profile.
   Structure is [documented below](#nested_salesforce_profile).
 
+* `dataverse_profile` -
+  (Optional)
+  Profile for connecting to a Dataverse source.
+  Structure is [documented below](#nested_dataverse_profile).
+
 * `spanner_profile` -
   (Optional, [Beta](../guides/provider_versions.html.markdown))
   Spanner profile.
@@ -600,6 +686,11 @@ The following arguments are supported:
   (Optional)
   Configuration for connecting to a MongoDB database.
   Structure is [documented below](#nested_mongodb_profile).
+
+* `workday_profile` -
+  (Optional)
+  Profile for connecting to a Workday source.
+  Structure is [documented below](#nested_workday_profile).
 
 * `forward_ssh_connectivity` -
   (Optional)
@@ -656,6 +747,94 @@ The following arguments are supported:
 * `connection_attributes` -
   (Optional)
   Connection string attributes
+
+* `oracle_ssl_config` -
+  (Optional)
+  SSL configuration for the Oracle connection.
+  Structure is [documented below](#nested_oracle_profile_oracle_ssl_config).
+
+* `oracle_asm_config` -
+  (Optional)
+  Configuration for Oracle Automatic Storage Management (ASM) connection.
+  Structure is [documented below](#nested_oracle_profile_oracle_asm_config).
+
+
+<a name="nested_oracle_profile_oracle_ssl_config"></a>The `oracle_ssl_config` block supports:
+
+* `ca_certificate` -
+  (Optional)
+  PEM-encoded certificate of the CA that signed the source database
+  server's certificate.
+  **Note**: This property is sensitive and will not be displayed in the plan.
+
+* `ca_certificate_set` -
+  (Output)
+  Indicates whether the ca_certificate field has been set for
+  this Connection-Profile.
+
+* `server_certificate_distinguished_name` -
+  (Optional)
+  The distinguished name (DN) mentioned in the server certificate.
+  This corresponds to SSL_SERVER_CERT_DN sqlnet parameter.
+  If this field is not provided, the DN matching is not enforced.
+
+<a name="nested_oracle_profile_oracle_asm_config"></a>The `oracle_asm_config` block supports:
+
+* `hostname` -
+  (Required)
+  Hostname for the Oracle ASM connection.
+
+* `port` -
+  (Required)
+  Port for the Oracle ASM connection.
+
+* `username` -
+  (Required)
+  Username for the Oracle ASM connection.
+
+* `password` -
+  (Optional)
+  Password for the Oracle ASM connection. Mutually exclusive with the
+  `secret_manager_stored_password` field.
+  **Note**: This property is sensitive and will not be displayed in the plan.
+
+* `secret_manager_stored_password` -
+  (Optional)
+  A reference to a Secret Manager resource name storing the Oracle ASM
+  connection password. Mutually exclusive with the `password` field.
+
+* `asm_service` -
+  (Required)
+  ASM service name for the Oracle ASM connection.
+
+* `connection_attributes` -
+  (Optional)
+  Connection string attributes.
+
+* `oracle_ssl_config` -
+  (Optional)
+  SSL configuration for the Oracle ASM connection.
+  Structure is [documented below](#nested_oracle_profile_oracle_asm_config_oracle_ssl_config).
+
+
+<a name="nested_oracle_profile_oracle_asm_config_oracle_ssl_config"></a>The `oracle_ssl_config` block supports:
+
+* `ca_certificate` -
+  (Optional)
+  PEM-encoded certificate of the CA that signed the source database
+  server's certificate.
+  **Note**: This property is sensitive and will not be displayed in the plan.
+
+* `ca_certificate_set` -
+  (Output)
+  Indicates whether the ca_certificate field has been set for
+  this Connection-Profile.
+
+* `server_certificate_distinguished_name` -
+  (Optional)
+  The distinguished name (DN) mentioned in the server certificate.
+  This corresponds to SSL_SERVER_CERT_DN sqlnet parameter.
+  If this field is not provided, the DN matching is not enforced.
 
 <a name="nested_gcs_profile"></a>The `gcs_profile` block supports:
 
@@ -786,6 +965,11 @@ The following arguments are supported:
   PEM-encoded server root CA certificate.
   **Note**: This property is sensitive and will not be displayed in the plan.
 
+* `server_certificate_hostname` -
+  (Optional)
+  The hostname mentioned in the Subject or SAN extension of the server certificate.
+  If this field is not provided, the hostname in the server certificate is not validated.
+
 <a name="nested_postgresql_profile_ssl_config_server_and_client_verification"></a>The `server_and_client_verification` block supports:
 
 * `client_certificate` -
@@ -809,6 +993,11 @@ The following arguments are supported:
   (Required)
   PEM-encoded server root CA certificate.
   **Note**: This property is sensitive and will not be displayed in the plan.
+
+* `server_certificate_hostname` -
+  (Optional)
+  The hostname mentioned in the Subject or SAN extension of the server certificate.
+  If this field is not provided, the hostname in the server certificate is not validated.
 
 <a name="nested_salesforce_profile"></a>The `salesforce_profile` block supports:
 
@@ -862,6 +1051,49 @@ The following arguments are supported:
 * `secret_manager_stored_client_secret` -
   (Optional)
   A reference to a Secret Manager resource name storing the client secret.
+
+<a name="nested_dataverse_profile"></a>The `dataverse_profile` block supports:
+
+* `tenant_id` -
+  (Required)
+  Tenant id of the Microsoft Dataverse instance.
+
+* `environment_url` -
+  (Required)
+  Environment URL of the Microsoft Dataverse instance.
+  Example: `<subdomain>.crm.dynamics.com`
+
+* `oauth_client_credentials` -
+  (Required)
+  Credentials for authenticating with the Dataverse API.
+  Structure is [documented below](#nested_dataverse_profile_oauth_client_credentials).
+
+
+<a name="nested_dataverse_profile_oauth_client_credentials"></a>The `oauth_client_credentials` block supports:
+
+* `client_id` -
+  (Required)
+  Client ID for OAuth Client Credentials.
+
+* `client_secret` -
+  (Required)
+  Client secret for OAuth Client Credentials.
+  Structure is [documented below](#nested_dataverse_profile_oauth_client_credentials_client_secret).
+
+
+<a name="nested_dataverse_profile_oauth_client_credentials_client_secret"></a>The `client_secret` block supports:
+
+* `raw_value` -
+  (Optional)
+  The actual raw value of the secret as plain text.
+  **Note**: This property is sensitive and will not be displayed in the plan.
+
+* `secret_version` -
+  (Optional)
+  A Secret Manager resource name storing the actual value of the secret.
+  Supported formats:
+  * `projects/{project}/locations/{location}/secrets/{secret}/versions/{version}`
+  * `projects/{project}/secrets/{secret}/versions/{version}`
 
 <a name="nested_spanner_profile"></a>The `spanner_profile` block supports:
 
@@ -1009,6 +1241,98 @@ The following arguments are supported:
   (Optional)
   Specifies whether the client connects directly to the
   host[:port] in the connection URI.
+
+<a name="nested_workday_profile"></a>The `workday_profile` block supports:
+
+* `host` -
+  (Required)
+  Host for the Workday connection. Must be a valid hostname (e.g.,
+  `wd3-impl-services1.workday.com`).
+
+* `tenant` -
+  (Required)
+  Tenant for the Workday connection (e.g., `google12`).
+
+* `oauth_refresh_token_credentials` -
+  (Required)
+  OAuth Refresh Token credentials for authenticating with the Workday API.
+  Structure is [documented below](#nested_workday_profile_oauth_refresh_token_credentials).
+
+
+<a name="nested_workday_profile_oauth_refresh_token_credentials"></a>The `oauth_refresh_token_credentials` block supports:
+
+* `oauth_client_credentials` -
+  (Required)
+  Specifies the OAuth Client Credentials.
+  Structure is [documented below](#nested_workday_profile_oauth_refresh_token_credentials_oauth_client_credentials).
+
+* `refresh_token` -
+  (Required)
+  Specifies the OAuth Refresh Token.
+  Structure is [documented below](#nested_workday_profile_oauth_refresh_token_credentials_refresh_token).
+
+
+<a name="nested_workday_profile_oauth_refresh_token_credentials_oauth_client_credentials"></a>The `oauth_client_credentials` block supports:
+
+* `client_id` -
+  (Required)
+  Client ID for OAuth Client Credentials.
+
+* `client_secret` -
+  (Required)
+  Client secret for OAuth Client Credentials.
+  Structure is [documented below](#nested_workday_profile_oauth_refresh_token_credentials_oauth_client_credentials_client_secret).
+
+
+<a name="nested_workday_profile_oauth_refresh_token_credentials_oauth_client_credentials_client_secret"></a>The `client_secret` block supports:
+
+* `raw_value` -
+  (Optional)
+  The actual raw value of the secret as plain text.
+  **Note**: This property is sensitive and will not be displayed in the plan.
+
+* `secret_version` -
+  (Optional)
+  A Secret Manager resource name storing the actual value of the secret.
+  Supported formats:
+  * `projects/{project}/locations/{location}/secrets/{secret}/versions/{version}`
+  * `projects/{project}/secrets/{secret}/versions/{version}`
+
+* `raw_value_wo` -
+  (Optional, Write-Only)
+  The actual raw value of the secret as plain text.
+  **Note**: This property is write-only and will not be read from the API.
+
+  ~> **Note:** One of `raw_value` or `raw_value_wo` can only be set.
+
+* `raw_value_wo_version` -
+  (Optional)
+  Triggers update of `raw_value_wo` write-only. Increment this value when an update to `raw_value_wo` is needed. For more info see [updating write-only arguments](/docs/providers/google/guides/using_write_only_arguments.html#updating-write-only-arguments)
+
+<a name="nested_workday_profile_oauth_refresh_token_credentials_refresh_token"></a>The `refresh_token` block supports:
+
+* `raw_value` -
+  (Optional)
+  The actual raw value of the secret as plain text.
+  **Note**: This property is sensitive and will not be displayed in the plan.
+
+* `secret_version` -
+  (Optional)
+  A Secret Manager resource name storing the actual value of the secret.
+  Supported formats:
+  * `projects/{project}/locations/{location}/secrets/{secret}/versions/{version}`
+  * `projects/{project}/secrets/{secret}/versions/{version}`
+
+* `raw_value_wo` -
+  (Optional, Write-Only)
+  The actual raw value of the secret as plain text.
+  **Note**: This property is write-only and will not be read from the API.
+
+  ~> **Note:** One of `raw_value` or `raw_value_wo` can only be set.
+
+* `raw_value_wo_version` -
+  (Optional)
+  Triggers update of `raw_value_wo` write-only. Increment this value when an update to `raw_value_wo` is needed. For more info see [updating write-only arguments](/docs/providers/google/guides/using_write_only_arguments.html#updating-write-only-arguments)
 
 <a name="nested_forward_ssh_connectivity"></a>The `forward_ssh_connectivity` block supports:
 
