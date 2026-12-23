@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -336,6 +337,103 @@ resource "google_dataplex_task" "example_notebook" {
     project = "%{project_name}"
     
     
+}
+`, context)
+}
+
+func TestAccDataplexTask_dataplexTaskUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_name":       envvar.GetTestProjectFromEnv(),
+		"lake_name":          "tf-test-lake" + randomSuffix,
+		"python_script_file": "gs://dataproc-examples/pyspark/hello-world/hello-world.py",
+		"task_id":            "tf-test-task" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_name":       envvar.GetTestProjectFromEnv(),
+		"lake_name":          "tf-test-lake" + randomSuffix,
+		"python_script_file": "gs://dataplex-clouddq-api-integration-test/clouddq_pyspark_driver.py",
+		"task_id":            "tf-test-task" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataplexTaskDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataplexTask_dataplexTaskUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_dataplex_task.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"execution_status", "labels", "lake", "location", "task_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataplex_task.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataplexTask_dataplexTaskUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataplex_task.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataplex_task.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"execution_status", "labels", "lake", "location", "task_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataplex_task.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataplexTask_dataplexTaskUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+}
+
+resource "google_dataplex_lake" "example" {
+  name     = "%{lake_name}"
+  location = "us-central1"
+  project  = "%{project_name}"
+}
+
+resource "google_dataplex_task" "example" {
+  task_id  = "%{task_id}"
+  location = "us-central1"
+  lake     = google_dataplex_lake.example.name
+  trigger_spec {
+    type = "ON_DEMAND"
+  }
+
+  execution_spec {
+    service_account = "${data.google_project.project.number}-compute@developer.gserviceaccount.com"
+  }
+
+  spark {
+    python_script_file = "%{python_script_file}"
+  }
+
+  project = "%{project_name}"
 }
 `, context)
 }

@@ -14,6 +14,7 @@ fields:
     - field: effective_labels
       provider_only: true
     - api_field: encryptionSpec.kmsKeyName
+    - api_field: isDefault
     - api_field: labels
     - api_field: name
     - field: region
