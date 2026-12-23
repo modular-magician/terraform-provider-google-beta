@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -339,6 +340,136 @@ resource "google_chronicle_data_access_scope" "example" {
 `, context)
 }
 
+func TestAccChronicleDataAccessScope_chronicleDataaccessscopeUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"chronicle_id":  envvar.GetTestChronicleInstanceIdFromEnv(t),
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"chronicle_id":  envvar.GetTestChronicleInstanceIdFromEnv(t),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckChronicleDataAccessScopeDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccChronicleDataAccessScope_chronicleDataaccessscopeUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_chronicle_data_access_scope.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"data_access_scope_id", "instance", "location"},
+			},
+			{
+				ResourceName:       "google_chronicle_data_access_scope.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccChronicleDataAccessScope_chronicleDataaccessscopeUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_chronicle_data_access_scope.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_chronicle_data_access_scope.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"data_access_scope_id", "instance", "location"},
+			},
+			{
+				ResourceName:       "google_chronicle_data_access_scope.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccChronicleDataAccessScope_chronicleDataaccessscopeUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_chronicle_data_access_label" "custom_data_access_label" {
+  location             = "us"
+  instance             = "%{chronicle_id}"
+  data_access_label_id = "tf-test-label-id%{random_suffix}"
+  udm_query            = "principal.hostname=\"google.com\""
+}
+
+resource "google_chronicle_data_access_scope" "example" {
+  location             = "us"
+  instance             = "%{chronicle_id}"
+  data_access_scope_id = "tf-test-scope-id%{random_suffix}"
+  description          = "tf-test-scope-description%{random_suffix}"
+  allow_all            = false
+  allowed_data_access_labels {
+    log_type = "GITHUB"
+  }
+  denied_data_access_labels {
+    log_type = "GCP_CLOUDAUDIT"
+  }
+  denied_data_access_labels {
+    data_access_label = resource.google_chronicle_data_access_label.custom_data_access_label.data_access_label_id
+  }
+  denied_data_access_labels {
+    ingestion_label {
+      ingestion_label_key   = "ingestion_key"
+      ingestion_label_value = "ingestion_value"
+    }
+  }
+  denied_data_access_labels {
+    asset_namespace = "my-namespace"
+  }
+}
+`, context)
+}
+
+func testAccChronicleDataAccessScope_chronicleDataaccessscopeUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_chronicle_data_access_label" "custom_data_access_label" {
+  location             = "us"
+  instance             = "%{chronicle_id}"
+  data_access_label_id = "tf-test-label-id%{random_suffix}"
+  udm_query            = "principal.hostname=\"google-updated.com\""
+}
+
+resource "google_chronicle_data_access_scope" "example" {
+  location             = "us"
+  instance             = "%{chronicle_id}"
+  data_access_scope_id = "tf-test-scope-id%{random_suffix}"
+  description          = "tf-test-scope-description-updated%{random_suffix}"
+  allow_all            = true
+  denied_data_access_labels {
+    log_type = "GITHUB"
+  }
+  denied_data_access_labels {
+    data_access_label = resource.google_chronicle_data_access_label.custom_data_access_label.data_access_label_id
+  }
+  denied_data_access_labels {
+    ingestion_label {
+      ingestion_label_key   = "ingestion_key-updated"
+      ingestion_label_value = "ingestion_value-updated"
+    }
+  }
+  denied_data_access_labels {
+    asset_namespace = "my-namespace-updated"
+  }
+}
+`, context)
+}
+
 func testAccCheckChronicleDataAccessScopeDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -350,12 +481,19 @@ func testAccCheckChronicleDataAccessScopeDestroyProducer(t *testing.T) func(s *t
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(chronicle.Product, config)+"projects/{{project}}/locations/{{location}}/instances/{{instance}}/dataAccessScopes/{{data_access_scope_id}}")
+			baseUrl := transport_tpg.BaseUrl(chronicle.Product, config)
+			if strings.Contains(baseUrl, "{{location}}") {
+				regionalVal, err := tpgresource.ReplaceVarsForTest(config, rs, "{{location}}")
+				if err != nil {
+					return err
+				}
+				if regionalVal == "" {
+					return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", baseUrl)
+				}
+			}
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, baseUrl+"projects/{{project}}/locations/{{location}}/instances/{{instance}}/dataAccessScopes/{{data_access_scope_id}}")
 			if err != nil {
 				return err
-			}
-			if strings.Contains(url, "{{location}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 			}
 
 			billingProject := ""

@@ -109,6 +109,54 @@ resource "google_monitoring_service" "my_service" {
 `, context)
 }
 
+func TestAccMonitoringGenericService_monitoringServiceCloudRunExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"service_id":    "tf-test-my-cloud-run-service" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckMonitoringGenericServiceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccMonitoringGenericService_monitoringServiceCloudRunExample(context),
+			},
+			{
+				ResourceName:            "google_monitoring_service.cloud_run_service",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"service_id"},
+			},
+			{
+				ResourceName:       "google_monitoring_service.cloud_run_service",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccMonitoringGenericService_monitoringServiceCloudRunExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_monitoring_service" "cloud_run_service" {
+  service_id   = "%{service_id}"
+  display_name = "My Cloud Run Service"
+
+  cloud_run {
+    service_name = "my-cloud-run-service"
+    location     = "us-central1"
+  }
+}
+`, context)
+}
+
 func testAccCheckMonitoringGenericServiceDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {

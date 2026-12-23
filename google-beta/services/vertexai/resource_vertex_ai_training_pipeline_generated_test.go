@@ -933,6 +933,1219 @@ resource "google_vertex_ai_training_pipeline" "saved_query_pipeline" {
 `, context)
 }
 
+func TestAccVertexAITrainingPipeline_vertexAiTrainingPipelineLivenessProbeExecExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"display_name":  "tf-test-test-tp-liveness-exec" + randomSuffix,
+		"model_id":      "tf-test-test-model-id" + randomSuffix,
+		"model_name":    "tf-test-test-model-live-exec" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAITrainingPipelineDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAITrainingPipeline_vertexAiTrainingPipelineLivenessProbeExecExample(context),
+			},
+			{
+				ResourceName:            "google_vertex_ai_training_pipeline.liveness_probe_exec_pipeline",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"end_time", "error", "labels", "model_id", "model_to_upload.0.description", "model_to_upload.0.explanation_spec", "model_to_upload.0.version_aliases", "model_to_upload.0.version_description", "parent_model", "region", "start_time", "state", "terraform_labels", "training_task_metadata", "update_time"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_training_pipeline.liveness_probe_exec_pipeline",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVertexAITrainingPipeline_vertexAiTrainingPipelineLivenessProbeExecExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_training_pipeline" "liveness_probe_exec_pipeline" {
+  display_name             = "%{display_name}"
+  model_id                 = "%{model_id}"
+  region                   = "us-central1"
+  training_task_definition = "gs://google-cloud-aiplatform/schema/trainingjob/definition/custom_task_1.0.0.yaml"
+
+  training_task_inputs = jsonencode({
+    workerPoolSpecs = [
+      {
+        machineSpec = {
+          machineType = "n1-standard-4"
+        }
+        replicaCount = "1"
+        diskSpec = {
+          bootDiskType   = "pd-ssd"
+          bootDiskSizeGb = 100
+        }
+        containerSpec = {
+          imageUri = "gcr.io/cloud-marketplace/google/debian11"
+        }
+      }
+    ]
+  })
+
+  model_to_upload {
+    display_name = "%{model_name}"
+    artifact_uri = "gs://cloud-samples-data/ai-platform/flower_photos"
+
+    container_spec {
+      image_uri           = "us-docker.pkg.dev/vertex-ai/prediction/tf2-cpu.2-8:latest"
+      invoke_route_prefix = "/*"
+
+      liveness_probe {
+        exec {
+          command = ["cat", "/tmp/live"]
+        }
+        period_seconds        = 10
+        timeout_seconds       = 10
+        failure_threshold     = 3
+        success_threshold     = 1
+        initial_delay_seconds = 5
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccVertexAITrainingPipeline_vertexAiTrainingPipelineLivenessProbeHttpGetExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"display_name":  "tf-test-test-tp-liveness-http" + randomSuffix,
+		"model_id":      "tf-test-test-model-id" + randomSuffix,
+		"model_name":    "tf-test-test-model-live-http" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAITrainingPipelineDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAITrainingPipeline_vertexAiTrainingPipelineLivenessProbeHttpGetExample(context),
+			},
+			{
+				ResourceName:            "google_vertex_ai_training_pipeline.liveness_probe_http_get_pipeline",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"end_time", "error", "labels", "model_id", "model_to_upload.0.description", "model_to_upload.0.explanation_spec", "model_to_upload.0.version_aliases", "model_to_upload.0.version_description", "parent_model", "region", "start_time", "state", "terraform_labels", "training_task_metadata", "update_time"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_training_pipeline.liveness_probe_http_get_pipeline",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVertexAITrainingPipeline_vertexAiTrainingPipelineLivenessProbeHttpGetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_training_pipeline" "liveness_probe_http_get_pipeline" {
+  display_name             = "%{display_name}"
+  model_id                 = "%{model_id}"
+  region                   = "us-central1"
+  training_task_definition = "gs://google-cloud-aiplatform/schema/trainingjob/definition/custom_task_1.0.0.yaml"
+
+  training_task_inputs = jsonencode({
+    workerPoolSpecs = [
+      {
+        machineSpec = {
+          machineType = "n1-standard-4"
+        }
+        replicaCount = "1"
+        diskSpec = {
+          bootDiskType   = "pd-ssd"
+          bootDiskSizeGb = 100
+        }
+        containerSpec = {
+          imageUri = "gcr.io/cloud-marketplace/google/debian11"
+        }
+      }
+    ]
+  })
+
+  model_to_upload {
+    display_name = "%{model_name}"
+    artifact_uri = "gs://cloud-samples-data/ai-platform/flower_photos"
+
+    container_spec {
+      image_uri = "us-docker.pkg.dev/vertex-ai/prediction/tf2-cpu.2-8:latest"
+
+      liveness_probe {
+        http_get {
+          path   = "/health"
+          port   = 8080
+          host   = "127.0.0.1"
+          scheme = "HTTP"
+
+          http_headers {
+            name  = "X-Custom-Header"
+            value = "test-value"
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccVertexAITrainingPipeline_vertexAiTrainingPipelineLivenessProbeHttpGetMinimalExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"display_name":  "tf-test-test-tp-liveness-http-min" + randomSuffix,
+		"model_id":      "tf-test-test-model-id" + randomSuffix,
+		"model_name":    "tf-test-test-model-live-http-min" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAITrainingPipelineDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAITrainingPipeline_vertexAiTrainingPipelineLivenessProbeHttpGetMinimalExample(context),
+			},
+			{
+				ResourceName:            "google_vertex_ai_training_pipeline.liveness_probe_http_get_min_pipeline",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"end_time", "error", "labels", "model_id", "model_to_upload.0.description", "model_to_upload.0.explanation_spec", "model_to_upload.0.version_aliases", "model_to_upload.0.version_description", "parent_model", "region", "start_time", "state", "terraform_labels", "training_task_metadata", "update_time"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_training_pipeline.liveness_probe_http_get_min_pipeline",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVertexAITrainingPipeline_vertexAiTrainingPipelineLivenessProbeHttpGetMinimalExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_training_pipeline" "liveness_probe_http_get_min_pipeline" {
+  display_name             = "%{display_name}"
+  model_id                 = "%{model_id}"
+  region                   = "us-central1"
+  training_task_definition = "gs://google-cloud-aiplatform/schema/trainingjob/definition/custom_task_1.0.0.yaml"
+
+  training_task_inputs = jsonencode({
+    workerPoolSpecs = [
+      {
+        machineSpec = {
+          machineType = "n1-standard-4"
+        }
+        replicaCount = "1"
+        diskSpec = {
+          bootDiskType   = "pd-ssd"
+          bootDiskSizeGb = 100
+        }
+        containerSpec = {
+          imageUri = "gcr.io/cloud-marketplace/google/debian11"
+        }
+      }
+    ]
+  })
+
+  model_to_upload {
+    display_name = "%{model_name}"
+    artifact_uri = "gs://cloud-samples-data/ai-platform/flower_photos"
+
+    container_spec {
+      image_uri = "us-docker.pkg.dev/vertex-ai/prediction/tf2-cpu.2-8:latest"
+
+      liveness_probe {
+        http_get {
+          port = 8080
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccVertexAITrainingPipeline_vertexAiTrainingPipelineLivenessProbeHttpGetHeaderMinimalExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"display_name":  "tf-test-test-tp-liveness-hdr-min" + randomSuffix,
+		"model_id":      "tf-test-test-model-id" + randomSuffix,
+		"model_name":    "tf-test-test-model-live-hdr-min" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAITrainingPipelineDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAITrainingPipeline_vertexAiTrainingPipelineLivenessProbeHttpGetHeaderMinimalExample(context),
+			},
+			{
+				ResourceName:            "google_vertex_ai_training_pipeline.liveness_probe_http_get_hdr_min_pipeline",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"end_time", "error", "labels", "model_id", "model_to_upload.0.description", "model_to_upload.0.explanation_spec", "model_to_upload.0.version_aliases", "model_to_upload.0.version_description", "parent_model", "region", "start_time", "state", "terraform_labels", "training_task_metadata", "update_time"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_training_pipeline.liveness_probe_http_get_hdr_min_pipeline",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVertexAITrainingPipeline_vertexAiTrainingPipelineLivenessProbeHttpGetHeaderMinimalExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_training_pipeline" "liveness_probe_http_get_hdr_min_pipeline" {
+  display_name             = "%{display_name}"
+  model_id                 = "%{model_id}"
+  region                   = "us-central1"
+  training_task_definition = "gs://google-cloud-aiplatform/schema/trainingjob/definition/custom_task_1.0.0.yaml"
+
+  training_task_inputs = jsonencode({
+    workerPoolSpecs = [
+      {
+        machineSpec = {
+          machineType = "n1-standard-4"
+        }
+        replicaCount = "1"
+        diskSpec = {
+          bootDiskType   = "pd-ssd"
+          bootDiskSizeGb = 100
+        }
+        containerSpec = {
+          imageUri = "gcr.io/cloud-marketplace/google/debian11"
+        }
+      }
+    ]
+  })
+
+  model_to_upload {
+    display_name = "%{model_name}"
+    artifact_uri = "gs://cloud-samples-data/ai-platform/flower_photos"
+
+    container_spec {
+      image_uri = "us-docker.pkg.dev/vertex-ai/prediction/tf2-cpu.2-8:latest"
+
+      liveness_probe {
+        http_get {
+          port = 8080
+
+          http_headers {
+            name = "X-Empty-Header"
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccVertexAITrainingPipeline_vertexAiTrainingPipelineLivenessProbeGrpcExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"display_name":  "tf-test-test-tp-liveness-grpc" + randomSuffix,
+		"model_id":      "tf-test-test-model-id" + randomSuffix,
+		"model_name":    "tf-test-test-model-live-grpc" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAITrainingPipelineDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAITrainingPipeline_vertexAiTrainingPipelineLivenessProbeGrpcExample(context),
+			},
+			{
+				ResourceName:            "google_vertex_ai_training_pipeline.liveness_probe_grpc_pipeline",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"end_time", "error", "labels", "model_id", "model_to_upload.0.description", "model_to_upload.0.explanation_spec", "model_to_upload.0.version_aliases", "model_to_upload.0.version_description", "parent_model", "region", "start_time", "state", "terraform_labels", "training_task_metadata", "update_time"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_training_pipeline.liveness_probe_grpc_pipeline",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVertexAITrainingPipeline_vertexAiTrainingPipelineLivenessProbeGrpcExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_training_pipeline" "liveness_probe_grpc_pipeline" {
+  display_name             = "%{display_name}"
+  model_id                 = "%{model_id}"
+  region                   = "us-central1"
+  training_task_definition = "gs://google-cloud-aiplatform/schema/trainingjob/definition/custom_task_1.0.0.yaml"
+
+  training_task_inputs = jsonencode({
+    workerPoolSpecs = [
+      {
+        machineSpec = {
+          machineType = "n1-standard-4"
+        }
+        replicaCount = "1"
+        diskSpec = {
+          bootDiskType   = "pd-ssd"
+          bootDiskSizeGb = 100
+        }
+        containerSpec = {
+          imageUri = "gcr.io/cloud-marketplace/google/debian11"
+        }
+      }
+    ]
+  })
+
+  model_to_upload {
+    display_name = "%{model_name}"
+    artifact_uri = "gs://cloud-samples-data/ai-platform/flower_photos"
+
+    container_spec {
+      image_uri = "us-docker.pkg.dev/vertex-ai/prediction/tf2-cpu.2-8:latest"
+
+      liveness_probe {
+        grpc {
+          port    = 8081
+          service = "health"
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccVertexAITrainingPipeline_vertexAiTrainingPipelineLivenessProbeGrpcMinimalExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"display_name":  "tf-test-test-tp-liveness-grpc-min" + randomSuffix,
+		"model_id":      "tf-test-test-model-id" + randomSuffix,
+		"model_name":    "tf-test-test-model-live-grpc-min" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAITrainingPipelineDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAITrainingPipeline_vertexAiTrainingPipelineLivenessProbeGrpcMinimalExample(context),
+			},
+			{
+				ResourceName:            "google_vertex_ai_training_pipeline.liveness_probe_grpc_min_pipeline",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"end_time", "error", "labels", "model_id", "model_to_upload.0.description", "model_to_upload.0.explanation_spec", "model_to_upload.0.version_aliases", "model_to_upload.0.version_description", "parent_model", "region", "start_time", "state", "terraform_labels", "training_task_metadata", "update_time"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_training_pipeline.liveness_probe_grpc_min_pipeline",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVertexAITrainingPipeline_vertexAiTrainingPipelineLivenessProbeGrpcMinimalExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_training_pipeline" "liveness_probe_grpc_min_pipeline" {
+  display_name             = "%{display_name}"
+  model_id                 = "%{model_id}"
+  region                   = "us-central1"
+  training_task_definition = "gs://google-cloud-aiplatform/schema/trainingjob/definition/custom_task_1.0.0.yaml"
+
+  training_task_inputs = jsonencode({
+    workerPoolSpecs = [
+      {
+        machineSpec = {
+          machineType = "n1-standard-4"
+        }
+        replicaCount = "1"
+        diskSpec = {
+          bootDiskType   = "pd-ssd"
+          bootDiskSizeGb = 100
+        }
+        containerSpec = {
+          imageUri = "gcr.io/cloud-marketplace/google/debian11"
+        }
+      }
+    ]
+  })
+
+  model_to_upload {
+    display_name = "%{model_name}"
+    artifact_uri = "gs://cloud-samples-data/ai-platform/flower_photos"
+
+    container_spec {
+      image_uri = "us-docker.pkg.dev/vertex-ai/prediction/tf2-cpu.2-8:latest"
+
+      liveness_probe {
+        grpc {
+          port = 8081
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccVertexAITrainingPipeline_vertexAiTrainingPipelineLivenessProbeTcpSocketExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"display_name":  "tf-test-test-tp-liveness-tcp" + randomSuffix,
+		"model_id":      "tf-test-test-model-id" + randomSuffix,
+		"model_name":    "tf-test-test-model-live-tcp" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAITrainingPipelineDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAITrainingPipeline_vertexAiTrainingPipelineLivenessProbeTcpSocketExample(context),
+			},
+			{
+				ResourceName:            "google_vertex_ai_training_pipeline.liveness_probe_tcp_socket_pipeline",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"end_time", "error", "labels", "model_id", "model_to_upload.0.description", "model_to_upload.0.explanation_spec", "model_to_upload.0.version_aliases", "model_to_upload.0.version_description", "parent_model", "region", "start_time", "state", "terraform_labels", "training_task_metadata", "update_time"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_training_pipeline.liveness_probe_tcp_socket_pipeline",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVertexAITrainingPipeline_vertexAiTrainingPipelineLivenessProbeTcpSocketExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_training_pipeline" "liveness_probe_tcp_socket_pipeline" {
+  display_name             = "%{display_name}"
+  model_id                 = "%{model_id}"
+  region                   = "us-central1"
+  training_task_definition = "gs://google-cloud-aiplatform/schema/trainingjob/definition/custom_task_1.0.0.yaml"
+
+  training_task_inputs = jsonencode({
+    workerPoolSpecs = [
+      {
+        machineSpec = {
+          machineType = "n1-standard-4"
+        }
+        replicaCount = "1"
+        diskSpec = {
+          bootDiskType   = "pd-ssd"
+          bootDiskSizeGb = 100
+        }
+        containerSpec = {
+          imageUri = "gcr.io/cloud-marketplace/google/debian11"
+        }
+      }
+    ]
+  })
+
+  model_to_upload {
+    display_name = "%{model_name}"
+    artifact_uri = "gs://cloud-samples-data/ai-platform/flower_photos"
+
+    container_spec {
+      image_uri = "us-docker.pkg.dev/vertex-ai/prediction/tf2-cpu.2-8:latest"
+
+      liveness_probe {
+        tcp_socket {
+          port = 8080
+          host = "127.0.0.1"
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccVertexAITrainingPipeline_vertexAiTrainingPipelineLivenessProbeTcpSocketMinimalExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"display_name":  "tf-test-test-tp-liveness-tcp-min" + randomSuffix,
+		"model_id":      "tf-test-test-model-id" + randomSuffix,
+		"model_name":    "tf-test-test-model-live-tcp-min" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAITrainingPipelineDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAITrainingPipeline_vertexAiTrainingPipelineLivenessProbeTcpSocketMinimalExample(context),
+			},
+			{
+				ResourceName:            "google_vertex_ai_training_pipeline.liveness_probe_tcp_socket_min_pipeline",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"end_time", "error", "labels", "model_id", "model_to_upload.0.description", "model_to_upload.0.explanation_spec", "model_to_upload.0.version_aliases", "model_to_upload.0.version_description", "parent_model", "region", "start_time", "state", "terraform_labels", "training_task_metadata", "update_time"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_training_pipeline.liveness_probe_tcp_socket_min_pipeline",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVertexAITrainingPipeline_vertexAiTrainingPipelineLivenessProbeTcpSocketMinimalExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_training_pipeline" "liveness_probe_tcp_socket_min_pipeline" {
+  display_name             = "%{display_name}"
+  model_id                 = "%{model_id}"
+  region                   = "us-central1"
+  training_task_definition = "gs://google-cloud-aiplatform/schema/trainingjob/definition/custom_task_1.0.0.yaml"
+
+  training_task_inputs = jsonencode({
+    workerPoolSpecs = [
+      {
+        machineSpec = {
+          machineType = "n1-standard-4"
+        }
+        replicaCount = "1"
+        diskSpec = {
+          bootDiskType   = "pd-ssd"
+          bootDiskSizeGb = 100
+        }
+        containerSpec = {
+          imageUri = "gcr.io/cloud-marketplace/google/debian11"
+        }
+      }
+    ]
+  })
+
+  model_to_upload {
+    display_name = "%{model_name}"
+    artifact_uri = "gs://cloud-samples-data/ai-platform/flower_photos"
+
+    container_spec {
+      image_uri = "us-docker.pkg.dev/vertex-ai/prediction/tf2-cpu.2-8:latest"
+
+      liveness_probe {
+        tcp_socket {
+          port = 8080
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccVertexAITrainingPipeline_vertexAiTrainingPipelineHealthProbeHttpGetExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"display_name":  "tf-test-hp-http-get" + randomSuffix,
+		"model_id":      "tf-test-hp-http-get-id" + randomSuffix,
+		"model_name":    "tf-test-hp-http-get-model" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAITrainingPipelineDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAITrainingPipeline_vertexAiTrainingPipelineHealthProbeHttpGetExample(context),
+			},
+			{
+				ResourceName:            "google_vertex_ai_training_pipeline.http_get_pipeline",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"end_time", "error", "labels", "model_id", "model_to_upload.0.description", "model_to_upload.0.explanation_spec", "model_to_upload.0.version_aliases", "model_to_upload.0.version_description", "parent_model", "region", "start_time", "state", "terraform_labels", "training_task_metadata", "update_time"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_training_pipeline.http_get_pipeline",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVertexAITrainingPipeline_vertexAiTrainingPipelineHealthProbeHttpGetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_training_pipeline" "http_get_pipeline" {
+  display_name             = "%{display_name}"
+  model_id                 = "%{model_id}"
+  region                   = "us-central1"
+  training_task_definition = "gs://google-cloud-aiplatform/schema/trainingjob/definition/custom_task_1.0.0.yaml"
+
+  training_task_inputs = jsonencode({
+    workerPoolSpecs = [
+      {
+        machineSpec = {
+          machineType = "n1-standard-4"
+        }
+        replicaCount = "1"
+        diskSpec = {
+          bootDiskType   = "pd-ssd"
+          bootDiskSizeGb = 100
+        }
+        containerSpec = {
+          imageUri = "gcr.io/cloud-marketplace/google/debian11"
+        }
+      }
+    ]
+  })
+
+  model_to_upload {
+    display_name = "%{model_name}"
+    artifact_uri = "gs://cloud-samples-data/ai-platform/flower_photos"
+
+    container_spec {
+      image_uri = "us-docker.pkg.dev/vertex-ai/prediction/tf2-cpu.2-8:latest"
+
+      health_probe {
+        http_get {
+          path   = "/health"
+          port   = 8080
+          host   = "127.0.0.1"
+          scheme = "HTTP"
+
+          http_headers {
+            name  = "X-Custom-Header"
+            value = "test-value"
+          }
+        }
+        period_seconds        = 10
+        timeout_seconds       = 10
+        failure_threshold     = 3
+        success_threshold     = 1
+        initial_delay_seconds = 5
+      }
+    }
+  }
+}
+
+resource "google_vertex_ai_training_pipeline" "http_get_path_only" {
+  display_name             = "%{display_name}-path"
+  model_id                 = "%{model_id}-path"
+  region                   = "us-central1"
+  training_task_definition = "gs://google-cloud-aiplatform/schema/trainingjob/definition/custom_task_1.0.0.yaml"
+
+  training_task_inputs = jsonencode({
+    workerPoolSpecs = [
+      {
+        machineSpec = {
+          machineType = "n1-standard-4"
+        }
+        replicaCount = "1"
+        diskSpec = {
+          bootDiskType   = "pd-ssd"
+          bootDiskSizeGb = 100
+        }
+        containerSpec = {
+          imageUri = "gcr.io/cloud-marketplace/google/debian11"
+        }
+      }
+    ]
+  })
+
+  model_to_upload {
+    display_name = "%{model_name}-path"
+    artifact_uri = "gs://cloud-samples-data/ai-platform/flower_photos"
+
+    container_spec {
+      image_uri = "us-docker.pkg.dev/vertex-ai/prediction/tf2-cpu.2-8:latest"
+
+      health_probe {
+        http_get {
+          path = "/health"
+        }
+      }
+    }
+  }
+}
+
+resource "google_vertex_ai_training_pipeline" "http_get_port_header_name_only" {
+  display_name             = "%{display_name}-name"
+  model_id                 = "%{model_id}-name"
+  region                   = "us-central1"
+  training_task_definition = "gs://google-cloud-aiplatform/schema/trainingjob/definition/custom_task_1.0.0.yaml"
+
+  training_task_inputs = jsonencode({
+    workerPoolSpecs = [
+      {
+        machineSpec = {
+          machineType = "n1-standard-4"
+        }
+        replicaCount = "1"
+        diskSpec = {
+          bootDiskType   = "pd-ssd"
+          bootDiskSizeGb = 100
+        }
+        containerSpec = {
+          imageUri = "gcr.io/cloud-marketplace/google/debian11"
+        }
+      }
+    ]
+  })
+
+  model_to_upload {
+    display_name = "%{model_name}-name"
+    artifact_uri = "gs://cloud-samples-data/ai-platform/flower_photos"
+
+    container_spec {
+      image_uri = "us-docker.pkg.dev/vertex-ai/prediction/tf2-cpu.2-8:latest"
+
+      health_probe {
+        http_get {
+          port = 8080
+
+          http_headers {
+            name = "X-Header-Only"
+          }
+        }
+      }
+    }
+  }
+}
+
+resource "google_vertex_ai_training_pipeline" "http_get_header_value_only" {
+  display_name             = "%{display_name}-val"
+  model_id                 = "%{model_id}-val"
+  region                   = "us-central1"
+  training_task_definition = "gs://google-cloud-aiplatform/schema/trainingjob/definition/custom_task_1.0.0.yaml"
+
+  training_task_inputs = jsonencode({
+    workerPoolSpecs = [
+      {
+        machineSpec = {
+          machineType = "n1-standard-4"
+        }
+        replicaCount = "1"
+        diskSpec = {
+          bootDiskType   = "pd-ssd"
+          bootDiskSizeGb = 100
+        }
+        containerSpec = {
+          imageUri = "gcr.io/cloud-marketplace/google/debian11"
+        }
+      }
+    ]
+  })
+
+  model_to_upload {
+    display_name = "%{model_name}-val"
+    artifact_uri = "gs://cloud-samples-data/ai-platform/flower_photos"
+
+    container_spec {
+      image_uri = "us-docker.pkg.dev/vertex-ai/prediction/tf2-cpu.2-8:latest"
+
+      health_probe {
+        http_get {
+          port = 8080
+
+          http_headers {
+            value = "value-only"
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccVertexAITrainingPipeline_vertexAiTrainingPipelineHealthProbeGrpcExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"display_name":  "tf-test-hp-grpc" + randomSuffix,
+		"model_id":      "tf-test-hp-grpc-id" + randomSuffix,
+		"model_name":    "tf-test-hp-grpc-model" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAITrainingPipelineDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAITrainingPipeline_vertexAiTrainingPipelineHealthProbeGrpcExample(context),
+			},
+			{
+				ResourceName:            "google_vertex_ai_training_pipeline.grpc_pipeline",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"end_time", "error", "labels", "model_id", "model_to_upload.0.description", "model_to_upload.0.explanation_spec", "model_to_upload.0.version_aliases", "model_to_upload.0.version_description", "parent_model", "region", "start_time", "state", "terraform_labels", "training_task_metadata", "update_time"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_training_pipeline.grpc_pipeline",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVertexAITrainingPipeline_vertexAiTrainingPipelineHealthProbeGrpcExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_training_pipeline" "grpc_pipeline" {
+  display_name             = "%{display_name}"
+  model_id                 = "%{model_id}"
+  region                   = "us-central1"
+  training_task_definition = "gs://google-cloud-aiplatform/schema/trainingjob/definition/custom_task_1.0.0.yaml"
+
+  training_task_inputs = jsonencode({
+    workerPoolSpecs = [
+      {
+        machineSpec = {
+          machineType = "n1-standard-4"
+        }
+        replicaCount = "1"
+        diskSpec = {
+          bootDiskType   = "pd-ssd"
+          bootDiskSizeGb = 100
+        }
+        containerSpec = {
+          imageUri = "gcr.io/cloud-marketplace/google/debian11"
+        }
+      }
+    ]
+  })
+
+  model_to_upload {
+    display_name = "%{model_name}"
+    artifact_uri = "gs://cloud-samples-data/ai-platform/flower_photos"
+
+    container_spec {
+      image_uri = "us-docker.pkg.dev/vertex-ai/prediction/tf2-cpu.2-8:latest"
+
+      health_probe {
+        grpc {
+          port    = 8081
+          service = "grpc.health.v1.Health"
+        }
+        period_seconds        = 10
+        timeout_seconds       = 10
+        failure_threshold     = 3
+        success_threshold     = 1
+        initial_delay_seconds = 5
+      }
+    }
+  }
+}
+
+resource "google_vertex_ai_training_pipeline" "grpc_port_only" {
+  display_name             = "%{display_name}-port"
+  model_id                 = "%{model_id}-port"
+  region                   = "us-central1"
+  training_task_definition = "gs://google-cloud-aiplatform/schema/trainingjob/definition/custom_task_1.0.0.yaml"
+
+  training_task_inputs = jsonencode({
+    workerPoolSpecs = [
+      {
+        machineSpec = {
+          machineType = "n1-standard-4"
+        }
+        replicaCount = "1"
+        diskSpec = {
+          bootDiskType   = "pd-ssd"
+          bootDiskSizeGb = 100
+        }
+        containerSpec = {
+          imageUri = "gcr.io/cloud-marketplace/google/debian11"
+        }
+      }
+    ]
+  })
+
+  model_to_upload {
+    display_name = "%{model_name}-port"
+    artifact_uri = "gs://cloud-samples-data/ai-platform/flower_photos"
+
+    container_spec {
+      image_uri = "us-docker.pkg.dev/vertex-ai/prediction/tf2-cpu.2-8:latest"
+
+      health_probe {
+        grpc {
+          port = 8081
+        }
+      }
+    }
+  }
+}
+
+resource "google_vertex_ai_training_pipeline" "grpc_service_only" {
+  display_name             = "%{display_name}-svc"
+  model_id                 = "%{model_id}-svc"
+  region                   = "us-central1"
+  training_task_definition = "gs://google-cloud-aiplatform/schema/trainingjob/definition/custom_task_1.0.0.yaml"
+
+  training_task_inputs = jsonencode({
+    workerPoolSpecs = [
+      {
+        machineSpec = {
+          machineType = "n1-standard-4"
+        }
+        replicaCount = "1"
+        diskSpec = {
+          bootDiskType   = "pd-ssd"
+          bootDiskSizeGb = 100
+        }
+        containerSpec = {
+          imageUri = "gcr.io/cloud-marketplace/google/debian11"
+        }
+      }
+    ]
+  })
+
+  model_to_upload {
+    display_name = "%{model_name}-svc"
+    artifact_uri = "gs://cloud-samples-data/ai-platform/flower_photos"
+
+    container_spec {
+      image_uri = "us-docker.pkg.dev/vertex-ai/prediction/tf2-cpu.2-8:latest"
+
+      health_probe {
+        grpc {
+          service = "grpc.health.v1.Health"
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccVertexAITrainingPipeline_vertexAiTrainingPipelineHealthProbeTcpSocketExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"display_name":  "tf-test-hp-tcp-socket" + randomSuffix,
+		"model_id":      "tf-test-hp-tcp-socket-id" + randomSuffix,
+		"model_name":    "tf-test-hp-tcp-socket-model" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAITrainingPipelineDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAITrainingPipeline_vertexAiTrainingPipelineHealthProbeTcpSocketExample(context),
+			},
+			{
+				ResourceName:            "google_vertex_ai_training_pipeline.tcp_socket_pipeline",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"end_time", "error", "labels", "model_id", "model_to_upload.0.description", "model_to_upload.0.explanation_spec", "model_to_upload.0.version_aliases", "model_to_upload.0.version_description", "parent_model", "region", "start_time", "state", "terraform_labels", "training_task_metadata", "update_time"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_training_pipeline.tcp_socket_pipeline",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVertexAITrainingPipeline_vertexAiTrainingPipelineHealthProbeTcpSocketExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_training_pipeline" "tcp_socket_pipeline" {
+  display_name             = "%{display_name}"
+  model_id                 = "%{model_id}"
+  region                   = "us-central1"
+  training_task_definition = "gs://google-cloud-aiplatform/schema/trainingjob/definition/custom_task_1.0.0.yaml"
+
+  training_task_inputs = jsonencode({
+    workerPoolSpecs = [
+      {
+        machineSpec = {
+          machineType = "n1-standard-4"
+        }
+        replicaCount = "1"
+        diskSpec = {
+          bootDiskType   = "pd-ssd"
+          bootDiskSizeGb = 100
+        }
+        containerSpec = {
+          imageUri = "gcr.io/cloud-marketplace/google/debian11"
+        }
+      }
+    ]
+  })
+
+  model_to_upload {
+    display_name = "%{model_name}"
+    artifact_uri = "gs://cloud-samples-data/ai-platform/flower_photos"
+
+    container_spec {
+      image_uri = "us-docker.pkg.dev/vertex-ai/prediction/tf2-cpu.2-8:latest"
+
+      health_probe {
+        tcp_socket {
+          port = 8080
+          host = "127.0.0.1"
+        }
+        period_seconds        = 10
+        timeout_seconds       = 10
+        failure_threshold     = 3
+        success_threshold     = 1
+        initial_delay_seconds = 5
+      }
+    }
+  }
+}
+
+resource "google_vertex_ai_training_pipeline" "tcp_socket_port_only" {
+  display_name             = "%{display_name}-port"
+  model_id                 = "%{model_id}-port"
+  region                   = "us-central1"
+  training_task_definition = "gs://google-cloud-aiplatform/schema/trainingjob/definition/custom_task_1.0.0.yaml"
+
+  training_task_inputs = jsonencode({
+    workerPoolSpecs = [
+      {
+        machineSpec = {
+          machineType = "n1-standard-4"
+        }
+        replicaCount = "1"
+        diskSpec = {
+          bootDiskType   = "pd-ssd"
+          bootDiskSizeGb = 100
+        }
+        containerSpec = {
+          imageUri = "gcr.io/cloud-marketplace/google/debian11"
+        }
+      }
+    ]
+  })
+
+  model_to_upload {
+    display_name = "%{model_name}-port"
+    artifact_uri = "gs://cloud-samples-data/ai-platform/flower_photos"
+
+    container_spec {
+      image_uri = "us-docker.pkg.dev/vertex-ai/prediction/tf2-cpu.2-8:latest"
+
+      health_probe {
+        tcp_socket {
+          port = 8080
+        }
+      }
+    }
+  }
+}
+
+resource "google_vertex_ai_training_pipeline" "tcp_socket_host_only" {
+  display_name             = "%{display_name}-host"
+  model_id                 = "%{model_id}-host"
+  region                   = "us-central1"
+  training_task_definition = "gs://google-cloud-aiplatform/schema/trainingjob/definition/custom_task_1.0.0.yaml"
+
+  training_task_inputs = jsonencode({
+    workerPoolSpecs = [
+      {
+        machineSpec = {
+          machineType = "n1-standard-4"
+        }
+        replicaCount = "1"
+        diskSpec = {
+          bootDiskType   = "pd-ssd"
+          bootDiskSizeGb = 100
+        }
+        containerSpec = {
+          imageUri = "gcr.io/cloud-marketplace/google/debian11"
+        }
+      }
+    ]
+  })
+
+  model_to_upload {
+    display_name = "%{model_name}-host"
+    artifact_uri = "gs://cloud-samples-data/ai-platform/flower_photos"
+
+    container_spec {
+      image_uri = "us-docker.pkg.dev/vertex-ai/prediction/tf2-cpu.2-8:latest"
+
+      health_probe {
+        tcp_socket {
+          host = "127.0.0.1"
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
 func testAccCheckVertexAITrainingPipelineDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -944,12 +2157,19 @@ func testAccCheckVertexAITrainingPipelineDestroyProducer(t *testing.T) func(s *t
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(vertexai.Product, config)+"projects/{{project}}/locations/{{region}}/trainingPipelines/{{name}}")
+			baseUrl := transport_tpg.BaseUrl(vertexai.Product, config)
+			if strings.Contains(baseUrl, "{{region}}") {
+				regionalVal, err := tpgresource.ReplaceVarsForTest(config, rs, "{{region}}")
+				if err != nil {
+					return err
+				}
+				if regionalVal == "" {
+					return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", baseUrl)
+				}
+			}
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, baseUrl+"projects/{{project}}/locations/{{region}}/trainingPipelines/{{name}}")
 			if err != nil {
 				return err
-			}
-			if strings.Contains(url, "{{region}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 			}
 
 			billingProject := ""
