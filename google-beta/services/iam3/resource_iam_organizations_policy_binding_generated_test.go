@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -118,6 +119,139 @@ resource "google_iam_organizations_policy_binding" "binding-for-all-org-principa
   policy         = "organizations/%{org_id}/locations/global/principalAccessBoundaryPolicies/${google_iam_principal_access_boundary_policy.pab_policy.principal_access_boundary_policy_id}"
   target {
     principal_set = "//cloudresourcemanager.googleapis.com/organizations/%{org_id}"
+  }
+}
+`, context)
+}
+
+func TestAccIAM3OrganizationsPolicyBinding_iamOrganizationsPolicyBindingUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":         envvar.GetTestOrgFromEnv(t),
+		"display_name":   "test org binding" + randomSuffix,
+		"org_binding_id": "tf-test-test-org-binding" + randomSuffix,
+		"pab_policy_id":  "tf-test-my-pab-policy" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":         envvar.GetTestOrgFromEnv(t),
+		"display_name":   "test org binding" + randomSuffix,
+		"org_binding_id": "tf-test-test-org-binding" + randomSuffix,
+		"pab_policy_id":  "tf-test-my-pab-policy" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		CheckDestroy: testAccCheckIAM3OrganizationsPolicyBindingDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccIAM3OrganizationsPolicyBinding_iamOrganizationsPolicyBindingUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_iam_organizations_policy_binding.my_org_binding",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "location", "organization", "policy_binding_id"},
+			},
+			{
+				ResourceName:       "google_iam_organizations_policy_binding.my_org_binding",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIAM3OrganizationsPolicyBinding_iamOrganizationsPolicyBindingUpdateStep2Example(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iam_organizations_policy_binding.my_org_binding", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_iam_organizations_policy_binding.my_org_binding",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "location", "organization", "policy_binding_id"},
+			},
+			{
+				ResourceName:       "google_iam_organizations_policy_binding.my_org_binding",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccIAM3OrganizationsPolicyBinding_iamOrganizationsPolicyBindingUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_iam_principal_access_boundary_policy" "pab_policy" {
+  organization   = "%{org_id}"
+  location       = "global"
+  display_name   = "%{display_name}"
+  principal_access_boundary_policy_id = "%{pab_policy_id}"
+}
+
+resource "time_sleep" "wait_60_seconds" {
+  create_duration = "60s"
+  depends_on = [google_iam_principal_access_boundary_policy.pab_policy]
+}
+
+resource "google_iam_organizations_policy_binding" "my_org_binding" {
+  depends_on = [time_sleep.wait_60_seconds]
+  organization   = "%{org_id}"
+  location       = "global"
+  display_name   = "%{display_name}"
+  policy_kind    = "PRINCIPAL_ACCESS_BOUNDARY"
+  policy_binding_id = "%{org_binding_id}"
+  policy         = "organizations/%{org_id}/locations/global/principalAccessBoundaryPolicies/${google_iam_principal_access_boundary_policy.pab_policy.principal_access_boundary_policy_id}"
+  target {
+    principal_set = "//cloudresourcemanager.googleapis.com/organizations/%{org_id}"
+  }
+}
+`, context)
+}
+
+func testAccIAM3OrganizationsPolicyBinding_iamOrganizationsPolicyBindingUpdateStep2Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_iam_principal_access_boundary_policy" "pab_policy" {
+  organization                        = "%{org_id}"
+  location                            = "global"
+  display_name                        = "%{display_name}"
+  principal_access_boundary_policy_id = "%{pab_policy_id}"
+}
+
+resource "time_sleep" "wait_60_seconds" {
+  create_duration = "60s"
+  depends_on      = [google_iam_principal_access_boundary_policy.pab_policy]
+}
+
+resource "google_iam_organizations_policy_binding" "my_org_binding" {
+  depends_on        = [time_sleep.wait_60_seconds]
+  organization      = "%{org_id}"
+  location          = "global"
+  display_name      = "%{display_name}"
+  policy_kind       = "PRINCIPAL_ACCESS_BOUNDARY"
+  policy_binding_id = "%{org_binding_id}"
+  policy            = "organizations/%{org_id}/locations/global/principalAccessBoundaryPolicies/${google_iam_principal_access_boundary_policy.pab_policy.principal_access_boundary_policy_id}"
+  annotations       = { "foo" : "bar" }
+  target {
+    principal_set = "//cloudresourcemanager.googleapis.com/organizations/%{org_id}"
+  }
+  condition {
+    description = "test condition"
+    expression  = "principal.subject == 'al@a.com'"
+    location    = "test location"
+    title       = "test title"
   }
 }
 `, context)

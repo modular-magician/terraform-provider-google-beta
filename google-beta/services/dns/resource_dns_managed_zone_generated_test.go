@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -716,7 +717,7 @@ resource "google_dns_managed_zone" "peering-zone" {
 
   private_visibility_config {
     networks {
-      network_url = google_compute_network.network-source.id
+      network_url = google_compute_network.network-source.self_link
     }
   }
 
@@ -745,6 +746,7 @@ func TestAccDNSManagedZone_dnsManagedZoneServiceDirectoryExample(t *testing.T) {
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
+		"namespace_id":  "tf-test-example-namespace" + randomSuffix,
 		"network_name":  "tf-test-network" + randomSuffix,
 		"zone_name":     "tf-test-peering-zone" + randomSuffix,
 		"random_suffix": randomSuffix,
@@ -752,7 +754,7 @@ func TestAccDNSManagedZone_dnsManagedZoneServiceDirectoryExample(t *testing.T) {
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
-		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
 		CheckDestroy:             testAccCheckDNSManagedZoneDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
@@ -777,8 +779,6 @@ func TestAccDNSManagedZone_dnsManagedZoneServiceDirectoryExample(t *testing.T) {
 func testAccDNSManagedZone_dnsManagedZoneServiceDirectoryExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_dns_managed_zone" "sd-zone" {
-  provider = google-beta
-
   name        = "%{zone_name}"
   dns_name    = "services.example.com."
   description = "Example private DNS Service Directory zone"
@@ -793,15 +793,11 @@ resource "google_dns_managed_zone" "sd-zone" {
 }
 
 resource "google_service_directory_namespace" "example" {
-  provider = google-beta
-
-  namespace_id = "example"
+  namespace_id = "%{namespace_id}"
   location     = "us-central1"
 }
 
 resource "google_compute_network" "network" {
-  provider = google-beta
-
   name                    = "%{network_name}"
   auto_create_subnetworks = false
 }
@@ -915,6 +911,1368 @@ resource "google_dns_managed_zone_iam_member" "condition_test" {
     # Mandatory pass-through clause for parent Managed Zone checks
     expression = "(resource.type == 'dns.googleapis.com/ResourceRecordSet' && resource.name.endsWith('/rrsets/api.%{dns_name}/A')) || (resource.type != 'dns.googleapis.com/ResourceRecordSet')"
   }
+}
+`, context)
+}
+
+func TestAccDNSManagedZone_dnsManagedZoneUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"dns_name":      "tf-acctest-" + randomSuffix + ".hashicorptest.com.",
+		"zone_name":     "tf-test-mzone-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"dns_name":      "tf-acctest-" + randomSuffix + ".hashicorptest.com.",
+		"zone_name":     "tf-test-mzone-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDNSManagedZoneDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDNSManagedZone_dnsManagedZoneUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_dns_managed_zone.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dns_managed_zone.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDNSManagedZone_dnsManagedZoneUpdateDescriptionExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dns_managed_zone.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dns_managed_zone.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dns_managed_zone.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDNSManagedZone_dnsManagedZoneUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dns_managed_zone" "foobar" {
+  name        = "%{zone_name}"
+  dns_name    = "%{dns_name}"
+  description = "description1"
+  labels = {
+    foo  = "bar"
+    ping = "pong"
+  }
+  visibility = "public"
+}
+`, context)
+}
+
+func testAccDNSManagedZone_dnsManagedZoneUpdateDescriptionExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dns_managed_zone" "foobar" {
+  name        = "%{zone_name}"
+  dns_name    = "%{dns_name}"
+  description = "description2"
+  labels = {
+    foo = "bar"
+  }
+  visibility = "public"
+}
+`, context)
+}
+
+func TestAccDNSManagedZone_dnsManagedZonePrivateUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cluster_1_name": "tf-test-cluster-1-" + randomSuffix,
+		"first_network":  "google_compute_network.network-1.self_link",
+		"network_1_name": "tf-test-net-1-" + randomSuffix,
+		"network_2_name": "tf-test-net-2-" + randomSuffix,
+		"network_3_name": "tf-test-network-3-" + randomSuffix,
+		"second_network": "google_compute_network.network-2.self_link",
+		"zone_name":      "tf-test-private-zone-" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"cluster_1_name": "tf-test-cluster-1-" + randomSuffix,
+		"first_network":  "google_compute_network.network-2.self_link",
+		"network_1_name": "tf-test-net-1-" + randomSuffix,
+		"network_2_name": "tf-test-net-2-" + randomSuffix,
+		"network_3_name": "tf-test-network-3-" + randomSuffix,
+		"second_network": "google_compute_network.network-3.self_link",
+		"zone_name":      "tf-test-private-zone-" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDNSManagedZoneDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDNSManagedZone_dnsManagedZonePrivateUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_dns_managed_zone.private",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dns_managed_zone.private",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDNSManagedZone_dnsManagedZonePrivateUpdateNetworksExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dns_managed_zone.private", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dns_managed_zone.private",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dns_managed_zone.private",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDNSManagedZone_dnsManagedZonePrivateUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dns_managed_zone" "private" {
+  name        = "%{zone_name}"
+  dns_name    = "private.example.com."
+  description = "Example private DNS zone"
+  visibility  = "private"
+  private_visibility_config {
+    networks {
+      network_url = %{first_network}
+    }
+    networks {
+      network_url = %{second_network}
+    }
+    gke_clusters {
+      gke_cluster_name = google_container_cluster.cluster-1.id
+    }
+  }
+}
+
+resource "google_compute_network" "network-1" {
+  name                    = "%{network_1_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_network" "network-2" {
+  name                    = "%{network_2_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_network" "network-3" {
+  name                    = "%{network_3_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "subnetwork-1" {
+  name                     = google_compute_network.network-1.name
+  network                  = google_compute_network.network-1.name
+  ip_cidr_range            = "10.0.36.0/24"
+  region                   = "us-central1"
+  private_ip_google_access = true
+
+  secondary_ip_range {
+    range_name    = "pod"
+    ip_cidr_range = "10.0.0.0/19"
+  }
+
+  secondary_ip_range {
+    range_name    = "svc"
+    ip_cidr_range = "10.0.32.0/22"
+  }
+}
+
+resource "google_container_cluster" "cluster-1" {
+  name                = "%{cluster_1_name}"
+  location            = "us-central1-c"
+  initial_node_count  = 1
+  deletion_protection = false
+
+  networking_mode = "VPC_NATIVE"
+  default_snat_status {
+    disabled = true
+  }
+  network    = google_compute_network.network-1.name
+  subnetwork = google_compute_subnetwork.subnetwork-1.name
+
+  private_cluster_config {
+    enable_private_endpoint = true
+    enable_private_nodes    = true
+    master_ipv4_cidr_block  = "10.42.0.0/28"
+    master_global_access_config {
+      enabled = true
+    }
+  }
+  master_authorized_networks_config {
+  }
+  ip_allocation_policy {
+    cluster_secondary_range_name  = google_compute_subnetwork.subnetwork-1.secondary_ip_range[0].range_name
+    services_secondary_range_name = google_compute_subnetwork.subnetwork-1.secondary_ip_range[1].range_name
+  }
+}
+`, context)
+}
+
+func testAccDNSManagedZone_dnsManagedZonePrivateUpdateNetworksExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dns_managed_zone" "private" {
+  name        = "%{zone_name}"
+  dns_name    = "private.example.com."
+  description = "Example private DNS zone"
+  visibility  = "private"
+  private_visibility_config {
+    networks {
+      network_url = %{first_network}
+    }
+    networks {
+      network_url = %{second_network}
+    }
+    gke_clusters {
+      gke_cluster_name = google_container_cluster.cluster-1.id
+    }
+  }
+}
+
+resource "google_compute_network" "network-1" {
+  name                    = "%{network_1_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_network" "network-2" {
+  name                    = "%{network_2_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_network" "network-3" {
+  name                    = "%{network_3_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "subnetwork-1" {
+  name                     = google_compute_network.network-1.name
+  network                  = google_compute_network.network-1.name
+  ip_cidr_range            = "10.0.36.0/24"
+  region                   = "us-central1"
+  private_ip_google_access = true
+
+  secondary_ip_range {
+    range_name    = "pod"
+    ip_cidr_range = "10.0.0.0/19"
+  }
+
+  secondary_ip_range {
+    range_name    = "svc"
+    ip_cidr_range = "10.0.32.0/22"
+  }
+}
+
+resource "google_container_cluster" "cluster-1" {
+  name                = "%{cluster_1_name}"
+  location            = "us-central1-c"
+  initial_node_count  = 1
+  deletion_protection = false
+
+  networking_mode = "VPC_NATIVE"
+  default_snat_status {
+    disabled = true
+  }
+  network    = google_compute_network.network-1.name
+  subnetwork = google_compute_subnetwork.subnetwork-1.name
+
+  private_cluster_config {
+    enable_private_endpoint = true
+    enable_private_nodes    = true
+    master_ipv4_cidr_block  = "10.42.0.0/28"
+    master_global_access_config {
+      enabled = true
+    }
+  }
+  master_authorized_networks_config {
+  }
+  ip_allocation_policy {
+    cluster_secondary_range_name  = google_compute_subnetwork.subnetwork-1.secondary_ip_range[0].range_name
+    services_secondary_range_name = google_compute_subnetwork.subnetwork-1.secondary_ip_range[1].range_name
+  }
+}
+`, context)
+}
+
+func TestAccDNSManagedZone_dnsManagedZoneDnssecUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"dns_name":      "tf-acctest-" + randomSuffix + ".hashicorptest.com.",
+		"non_existence": "nsec",
+		"state":         "on",
+		"zone_name":     "tf-test-mzone-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"dns_name":      "tf-acctest-" + randomSuffix + ".hashicorptest.com.",
+		"non_existence": "nsec3",
+		"state":         "off",
+		"zone_name":     "tf-test-mzone-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDNSManagedZoneDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDNSManagedZone_dnsManagedZoneDnssecOnExample(context),
+			},
+			{
+				ResourceName:            "google_dns_managed_zone.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dns_managed_zone.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDNSManagedZone_dnsManagedZoneDnssecOffExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dns_managed_zone.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dns_managed_zone.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dns_managed_zone.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDNSManagedZone_dnsManagedZoneDnssecOnExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dns_managed_zone" "foobar" {
+  name     = "%{zone_name}"
+  dns_name = "%{dns_name}"
+
+  dnssec_config {
+    state = "%{state}"
+    default_key_specs {
+      algorithm  = "rsasha256"
+      key_length = "2048"
+      key_type   = "zoneSigning"
+    }
+    default_key_specs {
+      algorithm  = "rsasha256"
+      key_length = "2048"
+      key_type   = "keySigning"
+    }
+
+    non_existence = "%{non_existence}"
+  }
+}
+`, context)
+}
+
+func testAccDNSManagedZone_dnsManagedZoneDnssecOffExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dns_managed_zone" "foobar" {
+  name     = "%{zone_name}"
+  dns_name = "%{dns_name}"
+
+  dnssec_config {
+    state = "%{state}"
+    default_key_specs {
+      algorithm  = "rsasha256"
+      key_length = "2048"
+      key_type   = "zoneSigning"
+    }
+    default_key_specs {
+      algorithm  = "rsasha256"
+      key_length = "2048"
+      key_type   = "keySigning"
+    }
+
+    non_existence = "%{non_existence}"
+  }
+}
+`, context)
+}
+
+func TestAccDNSManagedZone_dnsManagedZoneDnssecEmptyExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"dns_name":      "tf-acctest-" + randomSuffix + ".hashicorptest.com.",
+		"zone_name":     "tf-test-mzone-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDNSManagedZoneDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDNSManagedZone_dnsManagedZoneDnssecEmptyExample(context),
+			},
+			{
+				ResourceName:            "google_dns_managed_zone.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dns_managed_zone.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDNSManagedZone_dnsManagedZoneDnssecEmptyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dns_managed_zone" "foobar" {
+  name     = "%{zone_name}"
+  dns_name = "%{dns_name}"
+
+  dnssec_config {
+    state = "off"
+  }
+}
+`, context)
+}
+
+func TestAccDNSManagedZone_dnsManagedZonePrivateForwardingUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"first_forwarding_path":  "default",
+		"ipv6_forwarding_path":   "default",
+		"ipv6_nameserver":        "fd20:3e9:7a70:680d:0:8::",
+		"ipv6_zone_name":         "tf-test-private-zone-ipv6-" + randomSuffix,
+		"network_1_name":         "tf-test-net-1-" + randomSuffix,
+		"network_2_name":         "tf-test-net-2-" + randomSuffix,
+		"second_forwarding_path": "private",
+		"second_nameserver":      "172.16.1.20",
+		"zone_name":              "tf-test-private-zone-" + randomSuffix,
+		"random_suffix":          randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"first_forwarding_path":  "private",
+		"ipv6_forwarding_path":   "private",
+		"ipv6_nameserver":        "fd20:3e9:7a70:680d:0:8::1",
+		"ipv6_zone_name":         "tf-test-private-zone-ipv6-" + randomSuffix,
+		"network_1_name":         "tf-test-net-1-" + randomSuffix,
+		"network_2_name":         "tf-test-net-2-" + randomSuffix,
+		"second_forwarding_path": "default",
+		"second_nameserver":      "192.168.1.1",
+		"zone_name":              "tf-test-private-zone-" + randomSuffix,
+		"random_suffix":          randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDNSManagedZoneDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDNSManagedZone_dnsManagedZonePrivateForwardingUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_dns_managed_zone.private",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dns_managed_zone.private",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDNSManagedZone_dnsManagedZonePrivateForwardingUpdateNameserversExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dns_managed_zone.private", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dns_managed_zone.private",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dns_managed_zone.private",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDNSManagedZone_dnsManagedZonePrivateForwardingUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dns_managed_zone" "private" {
+  name        = "%{zone_name}"
+  dns_name    = "private.example.com."
+  description = "Example private DNS zone"
+  visibility  = "private"
+
+  private_visibility_config {
+    networks {
+      network_url = google_compute_network.network_1.self_link
+    }
+  }
+
+  forwarding_config {
+    target_name_servers {
+      ipv4_address    = "172.16.1.10"
+      forwarding_path = "%{first_forwarding_path}"
+    }
+    target_name_servers {
+      ipv4_address    = "%{second_nameserver}"
+      forwarding_path = "%{second_forwarding_path}"
+    }
+  }
+}
+
+resource "google_dns_managed_zone" "private_ipv6" {
+  name        = "%{ipv6_zone_name}"
+  dns_name    = "private.example.com."
+  description = "Example private DNS zone"
+  visibility  = "private"
+
+  private_visibility_config {
+    networks {
+      network_url = google_compute_network.network_2.self_link
+    }
+  }
+
+  forwarding_config {
+    target_name_servers {
+      ipv6_address    = "%{ipv6_nameserver}"
+      forwarding_path = "%{ipv6_forwarding_path}"
+    }
+  }
+}
+
+resource "google_compute_network" "network_1" {
+  name                    = "%{network_1_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_network" "network_2" {
+  name                    = "%{network_2_name}"
+  auto_create_subnetworks = false
+}
+`, context)
+}
+
+func testAccDNSManagedZone_dnsManagedZonePrivateForwardingUpdateNameserversExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dns_managed_zone" "private" {
+  name        = "%{zone_name}"
+  dns_name    = "private.example.com."
+  description = "Example private DNS zone"
+  visibility  = "private"
+
+  private_visibility_config {
+    networks {
+      network_url = google_compute_network.network_1.self_link
+    }
+  }
+
+  forwarding_config {
+    target_name_servers {
+      ipv4_address    = "172.16.1.10"
+      forwarding_path = "%{first_forwarding_path}"
+    }
+    target_name_servers {
+      ipv4_address    = "%{second_nameserver}"
+      forwarding_path = "%{second_forwarding_path}"
+    }
+  }
+}
+
+resource "google_dns_managed_zone" "private_ipv6" {
+  name        = "%{ipv6_zone_name}"
+  dns_name    = "private.example.com."
+  description = "Example private DNS zone"
+  visibility  = "private"
+
+  private_visibility_config {
+    networks {
+      network_url = google_compute_network.network_2.self_link
+    }
+  }
+
+  forwarding_config {
+    target_name_servers {
+      ipv6_address    = "%{ipv6_nameserver}"
+      forwarding_path = "%{ipv6_forwarding_path}"
+    }
+  }
+}
+
+resource "google_compute_network" "network_1" {
+  name                    = "%{network_1_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_network" "network_2" {
+  name                    = "%{network_2_name}"
+  auto_create_subnetworks = false
+}
+`, context)
+}
+
+func TestAccDNSManagedZone_dnsManagedZoneCloudLoggingConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"dns_name":      "tf-acctest-" + randomSuffix + ".hashicorptest.com.",
+		"zone_name":     "tf-test-mzone-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"dns_name":       "tf-acctest-" + randomSuffix + ".hashicorptest.com.",
+		"enable_logging": true,
+		"zone_name":      "tf-test-mzone-" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"dns_name":       "tf-acctest-" + randomSuffix + ".hashicorptest.com.",
+		"enable_logging": false,
+		"zone_name":      "tf-test-mzone-" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDNSManagedZoneDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDNSManagedZone_dnsManagedZoneCloudLoggingConfigBasicExample(context),
+			},
+			{
+				ResourceName:            "google_dns_managed_zone.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dns_managed_zone.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDNSManagedZone_dnsManagedZoneCloudLoggingConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dns_managed_zone.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dns_managed_zone.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dns_managed_zone.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDNSManagedZone_dnsManagedZoneCloudLoggingConfigDisabledExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dns_managed_zone.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dns_managed_zone.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dns_managed_zone.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDNSManagedZone_dnsManagedZoneCloudLoggingConfigBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dns_managed_zone" "foobar" {
+  name        = "%{zone_name}"
+  dns_name    = "%{dns_name}"
+  description = "Example DNS zone"
+  labels = {
+    foo = "bar"
+  }
+}
+`, context)
+}
+
+func testAccDNSManagedZone_dnsManagedZoneCloudLoggingConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dns_managed_zone" "foobar" {
+  name        = "%{zone_name}"
+  dns_name    = "%{dns_name}"
+  description = "Example DNS zone"
+  labels = {
+    foo = "bar"
+  }
+
+  cloud_logging_config {
+    enable_logging = %{enable_logging}
+  }
+}
+`, context)
+}
+
+func testAccDNSManagedZone_dnsManagedZoneCloudLoggingConfigDisabledExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dns_managed_zone" "foobar" {
+  name        = "%{zone_name}"
+  dns_name    = "%{dns_name}"
+  description = "Example DNS zone"
+  labels = {
+    foo = "bar"
+  }
+
+  cloud_logging_config {
+    enable_logging = %{enable_logging}
+  }
+}
+`, context)
+}
+
+func TestAccDNSManagedZone_dnsManagedZoneReverseLookupExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"network_1_name": "tf-test-net-1-" + randomSuffix,
+		"zone_name":      "tf-test-reverse-zone-" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDNSManagedZoneDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDNSManagedZone_dnsManagedZoneReverseLookupExample(context),
+			},
+			{
+				ResourceName:            "google_dns_managed_zone.reverse",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dns_managed_zone.reverse",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDNSManagedZone_dnsManagedZoneReverseLookupExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dns_managed_zone" "reverse" {
+  name        = "%{zone_name}"
+  dns_name    = "1.0.168.192.in-addr.arpa."
+  visibility  = "private"
+  description = "Example private DNS zone"
+
+  reverse_lookup = true
+}
+
+resource "google_compute_network" "network-1" {
+  name                    = "%{network_1_name}"
+  auto_create_subnetworks = false
+}
+`, context)
+}
+
+func TestAccDNSManagedZone_dnsManagedZoneImportWithProjectExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project":       envvar.GetTestProjectFromEnv(),
+		"dns_name":      "tf-acctest-" + randomSuffix + ".hashicorptest.com.",
+		"zone_name":     "tf-test-mzone-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDNSManagedZoneDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDNSManagedZone_dnsManagedZoneImportWithProjectExample(context),
+			},
+			{
+				ResourceName:            "google_dns_managed_zone.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dns_managed_zone.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDNSManagedZone_dnsManagedZoneImportWithProjectExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dns_managed_zone" "foobar" {
+  name        = "%{zone_name}"
+  dns_name    = "%{dns_name}"
+  description = "description1"
+  project     = "%{project}"
+}
+`, context)
+}
+
+func TestAccDNSManagedZone_dnsManagedZonePrivateForwardingDomainNameUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"domain_name":     "dns.infra.foo.com.",
+		"forwarding_path": "private",
+		"network_1_name":  "tf-test-net-1-" + randomSuffix,
+		"zone_name":       "tf-test-private-zone-" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"domain_name":     "dns.infra.goo.com.",
+		"forwarding_path": "default",
+		"network_1_name":  "tf-test-net-1-" + randomSuffix,
+		"zone_name":       "tf-test-private-zone-" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDNSManagedZoneDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDNSManagedZone_dnsManagedZonePrivateForwardingDomainNameExample(context),
+			},
+			{
+				ResourceName:            "google_dns_managed_zone.private",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dns_managed_zone.private",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDNSManagedZone_dnsManagedZonePrivateForwardingDomainNameUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dns_managed_zone.private", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dns_managed_zone.private",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dns_managed_zone.private",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDNSManagedZone_dnsManagedZonePrivateForwardingDomainNameExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dns_managed_zone" "private" {
+  name        = "%{zone_name}"
+  dns_name    = "private.example.com."
+  description = "Example private DNS zone"
+  visibility  = "private"
+  private_visibility_config {
+    networks {
+      network_url = google_compute_network.network-1.self_link
+    }
+  }
+
+  forwarding_config {
+    target_name_servers {
+      domain_name     = "%{domain_name}"
+      forwarding_path = "%{forwarding_path}"
+    }
+  }
+}
+
+resource "google_compute_network" "network-1" {
+  name                    = "%{network_1_name}"
+  auto_create_subnetworks = false
+}
+`, context)
+}
+
+func testAccDNSManagedZone_dnsManagedZonePrivateForwardingDomainNameUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dns_managed_zone" "private" {
+  name        = "%{zone_name}"
+  dns_name    = "private.example.com."
+  description = "Example private DNS zone"
+  visibility  = "private"
+  private_visibility_config {
+    networks {
+      network_url = google_compute_network.network-1.self_link
+    }
+  }
+
+  forwarding_config {
+    target_name_servers {
+      domain_name     = "%{domain_name}"
+      forwarding_path = "%{forwarding_path}"
+    }
+  }
+}
+
+resource "google_compute_network" "network-1" {
+  name                    = "%{network_1_name}"
+  auto_create_subnetworks = false
+}
+`, context)
+}
+
+func TestAccDNSManagedZone_dnsManagedZoneOutboundEndpointsUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"endpoint":              "google_dns_outbound_endpoint.endpoint_1.id",
+		"endpoint_1_name":       "tf-test-dns-oe-1-" + randomSuffix,
+		"endpoint_2_name":       "tf-test-dns-oe-2-" + randomSuffix,
+		"network_name":          "tf-test-dns-oe-net-" + randomSuffix,
+		"proxy_subnetwork_name": "tf-test-dns-oe-proxy-" + randomSuffix,
+		"subnetwork_name":       "tf-test-dns-oe-subnet-" + randomSuffix,
+		"zone_name":             "tf-test-forwarding-zone-" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"endpoint":              "google_dns_outbound_endpoint.endpoint_2.id",
+		"endpoint_1_name":       "tf-test-dns-oe-1-" + randomSuffix,
+		"endpoint_2_name":       "tf-test-dns-oe-2-" + randomSuffix,
+		"network_name":          "tf-test-dns-oe-net-" + randomSuffix,
+		"proxy_subnetwork_name": "tf-test-dns-oe-proxy-" + randomSuffix,
+		"subnetwork_name":       "tf-test-dns-oe-subnet-" + randomSuffix,
+		"zone_name":             "tf-test-forwarding-zone-" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDNSManagedZoneDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDNSManagedZone_dnsManagedZoneOutboundEndpointsExample(context),
+			},
+			{
+				ResourceName:            "google_dns_managed_zone.forwarding_zone",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dns_managed_zone.forwarding_zone",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDNSManagedZone_dnsManagedZoneOutboundEndpointsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dns_managed_zone.forwarding_zone", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dns_managed_zone.forwarding_zone",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dns_managed_zone.forwarding_zone",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDNSManagedZone_dnsManagedZoneOutboundEndpointsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "default" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "default" {
+  name          = "%{subnetwork_name}"
+  ip_cidr_range = "10.10.0.0/16"
+  region        = "us-central1"
+  network       = google_compute_network.default.id
+}
+
+resource "google_compute_subnetwork" "proxy_subnet" {
+  name          = "%{proxy_subnetwork_name}"
+  ip_cidr_range = "10.20.0.0/24"
+  region        = "us-central1"
+  purpose       = "REGIONAL_MANAGED_PROXY"
+  role          = "ACTIVE"
+  network       = google_compute_network.default.id
+}
+
+resource "google_dns_outbound_endpoint" "endpoint_1" {
+  name        = "%{endpoint_1_name}"
+  location    = "us-central1"
+  network     = google_compute_network.default.id
+  subnetwork  = google_compute_subnetwork.default.id
+  endpoint_ip = "10.10.0.5"
+  depends_on  = [google_compute_subnetwork.proxy_subnet]
+}
+
+resource "google_dns_outbound_endpoint" "endpoint_2" {
+  name        = "%{endpoint_2_name}"
+  location    = "us-central1"
+  network     = google_compute_network.default.id
+  subnetwork  = google_compute_subnetwork.default.id
+  endpoint_ip = "10.10.0.6"
+  depends_on  = [google_compute_subnetwork.proxy_subnet]
+}
+
+resource "google_dns_managed_zone" "forwarding_zone" {
+  name       = "%{zone_name}"
+  dns_name   = "onprem.example.com."
+  visibility = "private"
+  private_visibility_config {
+    networks {
+      network_url = google_compute_network.default.id
+    }
+  }
+  forwarding_config {
+    target_name_servers {
+      ipv4_address    = "192.168.1.1"
+      forwarding_path = "private"
+    }
+    outbound_endpoints {
+      name = %{endpoint}
+    }
+  }
+}
+`, context)
+}
+
+func testAccDNSManagedZone_dnsManagedZoneOutboundEndpointsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "default" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "default" {
+  name          = "%{subnetwork_name}"
+  ip_cidr_range = "10.10.0.0/16"
+  region        = "us-central1"
+  network       = google_compute_network.default.id
+}
+
+resource "google_compute_subnetwork" "proxy_subnet" {
+  name          = "%{proxy_subnetwork_name}"
+  ip_cidr_range = "10.20.0.0/24"
+  region        = "us-central1"
+  purpose       = "REGIONAL_MANAGED_PROXY"
+  role          = "ACTIVE"
+  network       = google_compute_network.default.id
+}
+
+resource "google_dns_outbound_endpoint" "endpoint_1" {
+  name        = "%{endpoint_1_name}"
+  location    = "us-central1"
+  network     = google_compute_network.default.id
+  subnetwork  = google_compute_subnetwork.default.id
+  endpoint_ip = "10.10.0.5"
+  depends_on  = [google_compute_subnetwork.proxy_subnet]
+}
+
+resource "google_dns_outbound_endpoint" "endpoint_2" {
+  name        = "%{endpoint_2_name}"
+  location    = "us-central1"
+  network     = google_compute_network.default.id
+  subnetwork  = google_compute_subnetwork.default.id
+  endpoint_ip = "10.10.0.6"
+  depends_on  = [google_compute_subnetwork.proxy_subnet]
+}
+
+resource "google_dns_managed_zone" "forwarding_zone" {
+  name       = "%{zone_name}"
+  dns_name   = "onprem.example.com."
+  visibility = "private"
+  private_visibility_config {
+    networks {
+      network_url = google_compute_network.default.id
+    }
+  }
+  forwarding_config {
+    target_name_servers {
+      ipv4_address    = "192.168.1.1"
+      forwarding_path = "private"
+    }
+    outbound_endpoints {
+      name = %{endpoint}
+    }
+  }
+}
+`, context)
+}
+
+func TestAccDNSManagedZone_dnsManagedZoneServiceDirectoryUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"namespace_id":  "tf-test-example" + randomSuffix,
+		"network_name":  "tf-test-network" + randomSuffix,
+		"zone_name":     "tf-test-peering-zone" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"namespace_id":  "tf-test-example" + randomSuffix,
+		"network_name":  "tf-test-network" + randomSuffix,
+		"zone_name":     "tf-test-peering-zone" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDNSManagedZoneDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDNSManagedZone_dnsManagedZoneServiceDirectoryUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_dns_managed_zone.sd-zone",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dns_managed_zone.sd-zone",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDNSManagedZone_dnsManagedZoneServiceDirectoryUpdateNetworksExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dns_managed_zone.sd-zone", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dns_managed_zone.sd-zone",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dns_managed_zone.sd-zone",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDNSManagedZone_dnsManagedZoneServiceDirectoryUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dns_managed_zone" "sd-zone" {
+  name        = "%{zone_name}"
+  dns_name    = "services.example.com."
+  description = "Example private DNS Service Directory zone"
+
+  visibility = "private"
+
+  service_directory_config {
+    namespace {
+      namespace_url = google_service_directory_namespace.example.id
+    }
+  }
+}
+
+resource "google_service_directory_namespace" "example" {
+  namespace_id = "%{namespace_id}"
+  location     = "us-central1"
+}
+
+resource "google_compute_network" "network" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+`, context)
+}
+
+func testAccDNSManagedZone_dnsManagedZoneServiceDirectoryUpdateNetworksExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dns_managed_zone" "sd-zone" {
+  name        = "%{zone_name}"
+  dns_name    = "services.example.com."
+  description = "Example private DNS Service Directory zone"
+
+  visibility = "private"
+
+  private_visibility_config {
+    networks {
+      network_url = google_compute_network.network.self_link
+    }
+  }
+
+  service_directory_config {
+    namespace {
+      namespace_url = google_service_directory_namespace.example.id
+    }
+  }
+}
+
+resource "google_service_directory_namespace" "example" {
+  namespace_id = "%{namespace_id}"
+  location     = "us-central1"
+}
+
+resource "google_compute_network" "network" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
 }
 `, context)
 }

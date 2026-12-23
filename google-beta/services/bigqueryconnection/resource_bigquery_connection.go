@@ -166,6 +166,23 @@ func ResourceBigqueryConnectionConnection() *schema.Resource {
 								},
 							},
 						},
+						"cross_cloud_cache_options": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `Configuration options for cross-cloud caching of data and metadata files.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"enabled": {
+										Type:     schema.TypeBool,
+										Optional: true,
+										Description: `Whether cross-cloud caching is enabled for queries through BigQuery.
+When enabled, read data and metadata are cached, which can improve performance
+and reduce network egress costs for cross-cloud queries.`,
+									},
+								},
+							},
+						},
 					},
 				},
 				ExactlyOneOf: []string{"aws", "azure", "cloud_resource", "cloud_spanner", "cloud_sql", "configuration", "salesforce_data_cloud", "spark"},
@@ -181,6 +198,23 @@ func ResourceBigqueryConnectionConnection() *schema.Resource {
 							Type:        schema.TypeString,
 							Required:    true,
 							Description: `The id of customer's directory that host the data.`,
+						},
+						"cross_cloud_cache_options": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `Configuration options for cross-cloud caching of data and metadata files.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"enabled": {
+										Type:     schema.TypeBool,
+										Optional: true,
+										Description: `Whether cross-cloud caching is enabled for queries through BigQuery.
+When enabled, read data and metadata are cached, which can improve performance
+and reduce network egress costs for cross-cloud queries.`,
+									},
+								},
+							},
 						},
 						"federated_application_client_id": {
 							Type:        schema.TypeString,
@@ -475,6 +509,54 @@ For AlloyDB, this is in the format of
 								},
 							},
 						},
+						"tls": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `TLS configuration options for the connector.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"mode": {
+										Type:         schema.TypeString,
+										Required:     true,
+										ValidateFunc: verify.ValidateEnum([]string{"DISABLE", "ENCRYPT_VERIFY_NONE", "ENCRYPT_VERIFY_CA", "ENCRYPT_VERIFY_CA_AND_HOST"}),
+										Description: `The mode of TLS configuration.
+'DISABLE' disables TLS; 'ENCRYPT_VERIFY_NONE' encrypts traffic without verifying
+the server certificate; 'ENCRYPT_VERIFY_CA' verifies the server certificate;
+'ENCRYPT_VERIFY_CA_AND_HOST' verifies both the server certificate and hostname. Possible values: ["DISABLE", "ENCRYPT_VERIFY_NONE", "ENCRYPT_VERIFY_CA", "ENCRYPT_VERIFY_CA_AND_HOST"]`,
+									},
+									"private_pki": {
+										Type:     schema.TypeList,
+										Optional: true,
+										Description: `Uses a Private PKI with custom trusted certificates to verify the server certificate.
+Only allowed when 'mode' is 'ENCRYPT_VERIFY_CA' or 'ENCRYPT_VERIFY_CA_AND_HOST'.
+Cannot be specified together with 'web_pki'.`,
+										MaxItems: 1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"trusted_certificates_pem": {
+													Type:        schema.TypeString,
+													Optional:    true,
+													Description: `A PEM-encoded list of certificates to trust when verifying the server certificate.`,
+												},
+											},
+										},
+										ConflictsWith: []string{"configuration.0.tls.0.web_pki"},
+									},
+									"web_pki": {
+										Type:     schema.TypeList,
+										Optional: true,
+										Description: `Uses the Web PKI (publicly trusted certificate authorities) to verify the server certificate.
+Cannot be specified together with 'private_pki'.`,
+										MaxItems: 1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{},
+										},
+										ConflictsWith: []string{"configuration.0.tls.0.private_pki"},
+									},
+								},
+							},
+						},
 					},
 				},
 				ExactlyOneOf: []string{"aws", "azure", "cloud_resource", "cloud_spanner", "cloud_sql", "configuration", "salesforce_data_cloud", "spark"},
@@ -605,10 +687,20 @@ and reduce network egress costs for cross-cloud queries.`,
 				},
 				ExactlyOneOf: []string{"aws", "azure", "cloud_resource", "cloud_spanner", "cloud_sql", "configuration", "salesforce_data_cloud", "spark"},
 			},
+			"creation_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The creation timestamp of the connection, in milliseconds since the Unix epoch.`,
+			},
 			"has_credential": {
 				Type:        schema.TypeBool,
 				Computed:    true,
 				Description: `True if the connection has credential assigned.`,
+			},
+			"last_modified_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The last update timestamp of the connection, in milliseconds since the Unix epoch.`,
 			},
 			"name": {
 				Type:     schema.TypeString,
@@ -1034,12 +1126,14 @@ func resourceBigqueryConnectionConnectionUpdate(d *schema.ResourceData, meta int
 	}
 
 	if d.HasChange("aws") {
-		updateMask = append(updateMask, "aws.access_role.iam_role_id")
+		updateMask = append(updateMask, "aws.access_role.iam_role_id",
+			"aws.cross_cloud_cache_options")
 	}
 
 	if d.HasChange("azure") {
 		updateMask = append(updateMask, "azure.customer_tenant_id",
-			"azure.federated_application_client_id")
+			"azure.federated_application_client_id",
+			"azure.cross_cloud_cache_options")
 	}
 
 	if d.HasChange("cloud_spanner") {
@@ -1190,6 +1284,14 @@ func flattenBigqueryConnectionConnectionDescription(v interface{}, d *schema.Res
 	return v
 }
 
+func flattenBigqueryConnectionConnectionCreationTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigqueryConnectionConnectionLastModifiedTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenBigqueryConnectionConnectionHasCredential(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -1256,6 +1358,8 @@ func flattenBigqueryConnectionConnectionAws(v interface{}, d *schema.ResourceDat
 	transformed := make(map[string]interface{})
 	transformed["access_role"] =
 		flattenBigqueryConnectionConnectionAwsAccessRole(original["accessRole"], d, config)
+	transformed["cross_cloud_cache_options"] =
+		flattenBigqueryConnectionConnectionAwsCrossCloudCacheOptions(original["crossCloudCacheOptions"], d, config)
 	return []interface{}{transformed}
 }
 func flattenBigqueryConnectionConnectionAwsAccessRole(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1278,6 +1382,23 @@ func flattenBigqueryConnectionConnectionAwsAccessRoleIamRoleId(v interface{}, d 
 }
 
 func flattenBigqueryConnectionConnectionAwsAccessRoleIdentity(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigqueryConnectionConnectionAwsCrossCloudCacheOptions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["enabled"] =
+		flattenBigqueryConnectionConnectionAwsCrossCloudCacheOptionsEnabled(original["enabled"], d, config)
+	return []interface{}{transformed}
+}
+func flattenBigqueryConnectionConnectionAwsCrossCloudCacheOptionsEnabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1304,6 +1425,8 @@ func flattenBigqueryConnectionConnectionAzure(v interface{}, d *schema.ResourceD
 		flattenBigqueryConnectionConnectionAzureRedirectUri(original["redirectUri"], d, config)
 	transformed["identity"] =
 		flattenBigqueryConnectionConnectionAzureIdentity(original["identity"], d, config)
+	transformed["cross_cloud_cache_options"] =
+		flattenBigqueryConnectionConnectionAzureCrossCloudCacheOptions(original["crossCloudCacheOptions"], d, config)
 	return []interface{}{transformed}
 }
 func flattenBigqueryConnectionConnectionAzureApplication(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1331,6 +1454,23 @@ func flattenBigqueryConnectionConnectionAzureRedirectUri(v interface{}, d *schem
 }
 
 func flattenBigqueryConnectionConnectionAzureIdentity(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigqueryConnectionConnectionAzureCrossCloudCacheOptions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["enabled"] =
+		flattenBigqueryConnectionConnectionAzureCrossCloudCacheOptionsEnabled(original["enabled"], d, config)
+	return []interface{}{transformed}
+}
+func flattenBigqueryConnectionConnectionAzureCrossCloudCacheOptionsEnabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1533,6 +1673,8 @@ func flattenBigqueryConnectionConnectionConfiguration(v interface{}, d *schema.R
 		flattenBigqueryConnectionConnectionConfigurationNetwork(original["network"], d, config)
 	transformed["asset"] =
 		flattenBigqueryConnectionConnectionConfigurationAsset(original["asset"], d, config)
+	transformed["tls"] =
+		flattenBigqueryConnectionConnectionConfigurationTls(original["tls"], d, config)
 	return []interface{}{transformed}
 }
 func flattenBigqueryConnectionConnectionConfigurationConnectorId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1653,6 +1795,52 @@ func flattenBigqueryConnectionConnectionConfigurationAssetDatabase(v interface{}
 }
 
 func flattenBigqueryConnectionConnectionConfigurationAssetGoogleCloudResource(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigqueryConnectionConnectionConfigurationTls(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["mode"] =
+		flattenBigqueryConnectionConnectionConfigurationTlsMode(original["mode"], d, config)
+	transformed["web_pki"] =
+		flattenBigqueryConnectionConnectionConfigurationTlsWebPki(original["webPki"], d, config)
+	transformed["private_pki"] =
+		flattenBigqueryConnectionConnectionConfigurationTlsPrivatePki(original["privatePki"], d, config)
+	return []interface{}{transformed}
+}
+func flattenBigqueryConnectionConnectionConfigurationTlsMode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigqueryConnectionConnectionConfigurationTlsWebPki(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	return []interface{}{transformed}
+}
+
+func flattenBigqueryConnectionConnectionConfigurationTlsPrivatePki(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["trusted_certificates_pem"] =
+		flattenBigqueryConnectionConnectionConfigurationTlsPrivatePkiTrustedCertificatesPem(original["trustedCertificatesPem"], d, config)
+	return []interface{}{transformed}
+}
+func flattenBigqueryConnectionConnectionConfigurationTlsPrivatePkiTrustedCertificatesPem(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1809,6 +1997,13 @@ func expandBigqueryConnectionConnectionAws(v interface{}, d tpgresource.Terrafor
 		transformed["accessRole"] = transformedAccessRole
 	}
 
+	transformedCrossCloudCacheOptions, err := expandBigqueryConnectionConnectionAwsCrossCloudCacheOptions(original["cross_cloud_cache_options"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCrossCloudCacheOptions); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["crossCloudCacheOptions"] = transformedCrossCloudCacheOptions
+	}
+
 	return transformed, nil
 }
 
@@ -1846,6 +2041,32 @@ func expandBigqueryConnectionConnectionAwsAccessRoleIamRoleId(v interface{}, d t
 }
 
 func expandBigqueryConnectionConnectionAwsAccessRoleIdentity(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigqueryConnectionConnectionAwsCrossCloudCacheOptions(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedEnabled, err := expandBigqueryConnectionConnectionAwsCrossCloudCacheOptionsEnabled(original["enabled"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["enabled"] = transformedEnabled
+	}
+
+	return transformed, nil
+}
+
+func expandBigqueryConnectionConnectionAwsCrossCloudCacheOptionsEnabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1910,6 +2131,13 @@ func expandBigqueryConnectionConnectionAzure(v interface{}, d tpgresource.Terraf
 		transformed["identity"] = transformedIdentity
 	}
 
+	transformedCrossCloudCacheOptions, err := expandBigqueryConnectionConnectionAzureCrossCloudCacheOptions(original["cross_cloud_cache_options"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCrossCloudCacheOptions); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["crossCloudCacheOptions"] = transformedCrossCloudCacheOptions
+	}
+
 	return transformed, nil
 }
 
@@ -1938,6 +2166,32 @@ func expandBigqueryConnectionConnectionAzureRedirectUri(v interface{}, d tpgreso
 }
 
 func expandBigqueryConnectionConnectionAzureIdentity(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigqueryConnectionConnectionAzureCrossCloudCacheOptions(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedEnabled, err := expandBigqueryConnectionConnectionAzureCrossCloudCacheOptionsEnabled(original["enabled"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["enabled"] = transformedEnabled
+	}
+
+	return transformed, nil
+}
+
+func expandBigqueryConnectionConnectionAzureCrossCloudCacheOptionsEnabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -2268,6 +2522,13 @@ func expandBigqueryConnectionConnectionConfiguration(v interface{}, d tpgresourc
 		transformed["asset"] = transformedAsset
 	}
 
+	transformedTls, err := expandBigqueryConnectionConnectionConfigurationTls(original["tls"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTls); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["tls"] = transformedTls
+	}
+
 	return transformed, nil
 }
 
@@ -2489,6 +2750,90 @@ func expandBigqueryConnectionConnectionConfigurationAssetGoogleCloudResource(v i
 	return v, nil
 }
 
+func expandBigqueryConnectionConnectionConfigurationTls(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedMode, err := expandBigqueryConnectionConnectionConfigurationTlsMode(original["mode"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMode); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["mode"] = transformedMode
+	}
+
+	transformedWebPki, err := expandBigqueryConnectionConnectionConfigurationTlsWebPki(original["web_pki"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["webPki"] = transformedWebPki
+	}
+
+	transformedPrivatePki, err := expandBigqueryConnectionConnectionConfigurationTlsPrivatePki(original["private_pki"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPrivatePki); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["privatePki"] = transformedPrivatePki
+	}
+
+	return transformed, nil
+}
+
+func expandBigqueryConnectionConnectionConfigurationTlsMode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigqueryConnectionConnectionConfigurationTlsWebPki(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	transformed := make(map[string]interface{})
+
+	return transformed, nil
+}
+
+func expandBigqueryConnectionConnectionConfigurationTlsPrivatePki(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedTrustedCertificatesPem, err := expandBigqueryConnectionConnectionConfigurationTlsPrivatePkiTrustedCertificatesPem(original["trusted_certificates_pem"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTrustedCertificatesPem); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["trustedCertificatesPem"] = transformedTrustedCertificatesPem
+	}
+
+	return transformed, nil
+}
+
+func expandBigqueryConnectionConnectionConfigurationTlsPrivatePkiTrustedCertificatesPem(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func resourceBigqueryConnectionConnectionEncoder(d *schema.ResourceData, meta interface{}, obj map[string]interface{}) (map[string]interface{}, error) {
 	// connectionId is needed to qualify the URL but cannot be sent in the body
 	delete(obj, "connectionId")
@@ -2523,6 +2868,12 @@ func ResourceBigqueryConnectionConnectionFlatten(d *schema.ResourceData, meta in
 		return fmt.Errorf("Error reading Connection: %s", err)
 	}
 	if err = d.Set("description", flattenBigqueryConnectionConnectionDescription(res["description"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Connection: %s", err)
+	}
+	if err = d.Set("creation_time", flattenBigqueryConnectionConnectionCreationTime(res["creationTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Connection: %s", err)
+	}
+	if err = d.Set("last_modified_time", flattenBigqueryConnectionConnectionLastModifiedTime(res["lastModifiedTime"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Connection: %s", err)
 	}
 	if err = d.Set("has_credential", flattenBigqueryConnectionConnectionHasCredential(res["hasCredential"], d, config)); err != nil {
