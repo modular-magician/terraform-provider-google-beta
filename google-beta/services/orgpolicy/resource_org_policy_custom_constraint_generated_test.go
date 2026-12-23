@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -164,6 +165,99 @@ resource "google_org_policy_policy" "bool" {
       enforce = "TRUE"
     }
   }
+}
+`, context)
+}
+
+func TestAccOrgPolicyCustomConstraint_orgPolicyCustomConstraintUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
+		"policy_name":   "custom.tfTest" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
+		"policy_name":   "custom.tfTest" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckOrgPolicyCustomConstraintDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccOrgPolicyCustomConstraint_orgPolicyCustomConstraintUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_org_policy_custom_constraint.constraint",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"parent"},
+			},
+			{
+				ResourceName:       "google_org_policy_custom_constraint.constraint",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccOrgPolicyCustomConstraint_orgPolicyCustomConstraintUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_org_policy_custom_constraint.constraint", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_org_policy_custom_constraint.constraint",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"parent"},
+			},
+			{
+				ResourceName:       "google_org_policy_custom_constraint.constraint",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccOrgPolicyCustomConstraint_orgPolicyCustomConstraintUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_org_policy_custom_constraint" "constraint" {
+  name         = "%{policy_name}"
+  parent       = "organizations/%{org_id}"
+  display_name = "Disable GKE auto upgrade"
+  description  = "Only allow GKE NodePool resource to be created or updated if AutoUpgrade is not enabled where this custom constraint is enforced."
+
+  action_type    = "ALLOW"
+  condition      = "resource.management.autoUpgrade == false"
+  method_types   = ["CREATE", "UPDATE"]
+  resource_types = ["container.googleapis.com/NodePool"]
+}
+`, context)
+}
+
+func testAccOrgPolicyCustomConstraint_orgPolicyCustomConstraintUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_org_policy_custom_constraint" "constraint" {
+  name         = "%{policy_name}"
+  parent       = "organizations/%{org_id}"
+  display_name = "Updated"
+  description  = "Updated"
+
+  action_type    = "DENY"
+  condition      = "resource.management.autoUpgrade == true"
+  method_types   = ["CREATE"]
+  resource_types = ["container.googleapis.com/NodePool"]
 }
 `, context)
 }

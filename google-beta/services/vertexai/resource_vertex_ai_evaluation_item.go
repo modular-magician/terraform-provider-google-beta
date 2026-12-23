@@ -106,7 +106,7 @@ func ResourceVertexAIEvaluationItem() *schema.Resource {
 
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(20 * time.Minute),
-			Update: schema.DefaultTimeout(0 * time.Minute),
+			Update: schema.DefaultTimeout(20 * time.Minute),
 			Delete: schema.DefaultTimeout(20 * time.Minute),
 		},
 
@@ -220,6 +220,15 @@ At most one of 'text', 'value', or 'agent_data' can be set.`,
 													Computed:    true,
 													Description: `The status code, which should be an enum value of google.rpc.Code.`,
 												},
+												"details": {
+													Type:     schema.TypeList,
+													Computed: true,
+													Description: `A list of messages that carry the error details, each encoded as a JSON string.
+There is a common set of message types for APIs to use.`,
+													Elem: &schema.Schema{
+														Type: schema.TypeString,
+													},
+												},
 												"message": {
 													Type:        schema.TypeString,
 													Computed:    true,
@@ -286,6 +295,15 @@ At most one of 'text', 'value', or 'agent_data' can be set.`,
 													Type:        schema.TypeInt,
 													Computed:    true,
 													Description: `The status code, which should be an enum value of google.rpc.Code.`,
+												},
+												"details": {
+													Type:     schema.TypeList,
+													Computed: true,
+													Description: `A list of messages that carry the error details, each encoded as a JSON string.
+There is a common set of message types for APIs to use.`,
+													Elem: &schema.Schema{
+														Type: schema.TypeString,
+													},
 												},
 												"message": {
 													Type:        schema.TypeString,
@@ -526,6 +544,15 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 							Computed:    true,
 							Description: `The status code, which should be an enum value of google.rpc.Code.`,
 						},
+						"details": {
+							Type:     schema.TypeList,
+							Computed: true,
+							Description: `A list of messages that carry the error details, each encoded as a JSON string.
+There is a common set of message types for APIs to use.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
 						"message": {
 							Type:        schema.TypeString,
 							Computed:    true,
@@ -566,6 +593,15 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 													Type:        schema.TypeInt,
 													Computed:    true,
 													Description: `The status code, which should be an enum value of google.rpc.Code.`,
+												},
+												"details": {
+													Type:     schema.TypeList,
+													Computed: true,
+													Description: `A list of messages that carry the error details, each encoded as a JSON string.
+There is a common set of message types for APIs to use.`,
+													Elem: &schema.Schema{
+														Type: schema.TypeString,
+													},
 												},
 												"message": {
 													Type:        schema.TypeString,
@@ -1210,6 +1246,8 @@ func flattenVertexAIEvaluationItemEvaluationRequestGoldenResponseError(v interfa
 		flattenVertexAIEvaluationItemEvaluationRequestGoldenResponseErrorCode(original["code"], d, config)
 	transformed["message"] =
 		flattenVertexAIEvaluationItemEvaluationRequestGoldenResponseErrorMessage(original["message"], d, config)
+	transformed["details"] =
+		flattenVertexAIEvaluationItemEvaluationRequestGoldenResponseErrorDetails(original["details"], d, config)
 	return []interface{}{transformed}
 }
 func flattenVertexAIEvaluationItemEvaluationRequestGoldenResponseErrorCode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1231,6 +1269,25 @@ func flattenVertexAIEvaluationItemEvaluationRequestGoldenResponseErrorCode(v int
 
 func flattenVertexAIEvaluationItemEvaluationRequestGoldenResponseErrorMessage(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
+}
+
+func flattenVertexAIEvaluationItemEvaluationRequestGoldenResponseErrorDetails(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		b, err := json.Marshal(raw)
+		if err != nil {
+			log.Printf("[ERROR] failed to marshal schema to JSON: %v", err)
+		}
+		transformed = append(transformed, string(b))
+	}
+	return transformed
 }
 
 func flattenVertexAIEvaluationItemEvaluationRequestCandidateResponses(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1299,6 +1356,8 @@ func flattenVertexAIEvaluationItemEvaluationRequestCandidateResponsesError(v int
 		flattenVertexAIEvaluationItemEvaluationRequestCandidateResponsesErrorCode(original["code"], d, config)
 	transformed["message"] =
 		flattenVertexAIEvaluationItemEvaluationRequestCandidateResponsesErrorMessage(original["message"], d, config)
+	transformed["details"] =
+		flattenVertexAIEvaluationItemEvaluationRequestCandidateResponsesErrorDetails(original["details"], d, config)
 	return []interface{}{transformed}
 }
 func flattenVertexAIEvaluationItemEvaluationRequestCandidateResponsesErrorCode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1320,6 +1379,25 @@ func flattenVertexAIEvaluationItemEvaluationRequestCandidateResponsesErrorCode(v
 
 func flattenVertexAIEvaluationItemEvaluationRequestCandidateResponsesErrorMessage(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
+}
+
+func flattenVertexAIEvaluationItemEvaluationRequestCandidateResponsesErrorDetails(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		b, err := json.Marshal(raw)
+		if err != nil {
+			log.Printf("[ERROR] failed to marshal schema to JSON: %v", err)
+		}
+		transformed = append(transformed, string(b))
+	}
+	return transformed
 }
 
 func flattenVertexAIEvaluationItemEvaluationRequestRubrics(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1533,6 +1611,8 @@ func flattenVertexAIEvaluationItemEvaluationResponseCandidateResultsError(v inte
 		flattenVertexAIEvaluationItemEvaluationResponseCandidateResultsErrorCode(original["code"], d, config)
 	transformed["message"] =
 		flattenVertexAIEvaluationItemEvaluationResponseCandidateResultsErrorMessage(original["message"], d, config)
+	transformed["details"] =
+		flattenVertexAIEvaluationItemEvaluationResponseCandidateResultsErrorDetails(original["details"], d, config)
 	return []interface{}{transformed}
 }
 func flattenVertexAIEvaluationItemEvaluationResponseCandidateResultsErrorCode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1554,6 +1634,25 @@ func flattenVertexAIEvaluationItemEvaluationResponseCandidateResultsErrorCode(v 
 
 func flattenVertexAIEvaluationItemEvaluationResponseCandidateResultsErrorMessage(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
+}
+
+func flattenVertexAIEvaluationItemEvaluationResponseCandidateResultsErrorDetails(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		b, err := json.Marshal(raw)
+		if err != nil {
+			log.Printf("[ERROR] failed to marshal schema to JSON: %v", err)
+		}
+		transformed = append(transformed, string(b))
+	}
+	return transformed
 }
 
 func flattenVertexAIEvaluationItemEvaluationResponseCandidateResultsRubricVerdicts(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1609,6 +1708,8 @@ func flattenVertexAIEvaluationItemError(v interface{}, d *schema.ResourceData, c
 		flattenVertexAIEvaluationItemErrorCode(original["code"], d, config)
 	transformed["message"] =
 		flattenVertexAIEvaluationItemErrorMessage(original["message"], d, config)
+	transformed["details"] =
+		flattenVertexAIEvaluationItemErrorDetails(original["details"], d, config)
 	return []interface{}{transformed}
 }
 func flattenVertexAIEvaluationItemErrorCode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1630,6 +1731,25 @@ func flattenVertexAIEvaluationItemErrorCode(v interface{}, d *schema.ResourceDat
 
 func flattenVertexAIEvaluationItemErrorMessage(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
+}
+
+func flattenVertexAIEvaluationItemErrorDetails(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		b, err := json.Marshal(raw)
+		if err != nil {
+			log.Printf("[ERROR] failed to marshal schema to JSON: %v", err)
+		}
+		transformed = append(transformed, string(b))
+	}
+	return transformed
 }
 
 func flattenVertexAIEvaluationItemCreateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1979,6 +2099,13 @@ func expandVertexAIEvaluationItemEvaluationRequestGoldenResponseError(v interfac
 		transformed["message"] = transformedMessage
 	}
 
+	transformedDetails, err := expandVertexAIEvaluationItemEvaluationRequestGoldenResponseErrorDetails(original["details"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDetails); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["details"] = transformedDetails
+	}
+
 	return transformed, nil
 }
 
@@ -1988,6 +2115,26 @@ func expandVertexAIEvaluationItemEvaluationRequestGoldenResponseErrorCode(v inte
 
 func expandVertexAIEvaluationItemEvaluationRequestGoldenResponseErrorMessage(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
+}
+
+func expandVertexAIEvaluationItemEvaluationRequestGoldenResponseErrorDetails(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			return nil, fmt.Errorf("Invalid value for details: nil")
+		}
+		b := []byte(raw.(string))
+		if len(b) == 0 {
+			continue
+		}
+		var j interface{}
+		if err := json.Unmarshal(b, &j); err != nil {
+			return nil, err
+		}
+		req = append(req, j)
+	}
+	return req, nil
 }
 
 func expandVertexAIEvaluationItemEvaluationRequestCandidateResponses(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -2101,6 +2248,13 @@ func expandVertexAIEvaluationItemEvaluationRequestCandidateResponsesError(v inte
 		transformed["message"] = transformedMessage
 	}
 
+	transformedDetails, err := expandVertexAIEvaluationItemEvaluationRequestCandidateResponsesErrorDetails(original["details"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDetails); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["details"] = transformedDetails
+	}
+
 	return transformed, nil
 }
 
@@ -2110,6 +2264,26 @@ func expandVertexAIEvaluationItemEvaluationRequestCandidateResponsesErrorCode(v 
 
 func expandVertexAIEvaluationItemEvaluationRequestCandidateResponsesErrorMessage(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
+}
+
+func expandVertexAIEvaluationItemEvaluationRequestCandidateResponsesErrorDetails(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			return nil, fmt.Errorf("Invalid value for details: nil")
+		}
+		b := []byte(raw.(string))
+		if len(b) == 0 {
+			continue
+		}
+		var j interface{}
+		if err := json.Unmarshal(b, &j); err != nil {
+			return nil, err
+		}
+		req = append(req, j)
+	}
+	return req, nil
 }
 
 func expandVertexAIEvaluationItemEvaluationRequestRubrics(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]interface{}, error) {

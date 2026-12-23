@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -796,6 +797,383 @@ resource "google_compute_network" "producer_net" {
 
 data "google_project" "project" {
   provider = google-beta
+}
+`, context)
+}
+
+func TestAccMemorystoreInstance_memorystoreInstanceAutomatedBackupConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"instance_id":   "tf-test-instance-abc-" + randomSuffix,
+		"network_name":  "tf-test-abc-net-" + randomSuffix,
+		"policy_name":   "tf-test-abc-policy-" + randomSuffix,
+		"subnet_name":   "tf-test-abc-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"instance_id":   "tf-test-instance-abc-" + randomSuffix,
+		"network_name":  "tf-test-abc-net-" + randomSuffix,
+		"policy_name":   "tf-test-abc-policy-" + randomSuffix,
+		"subnet_name":   "tf-test-abc-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckMemorystoreInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccMemorystoreInstance_memorystoreInstanceAutomatedBackupConfigInitialExample(context),
+			},
+			{
+				ResourceName:            "google_memorystore_instance.test_abc",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"acl_policy", "gcs_source", "instance_id", "labels", "location", "managed_backup_source", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_memorystore_instance.test_abc",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccMemorystoreInstance_memorystoreInstanceAutomatedBackupConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_memorystore_instance.test_abc", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_memorystore_instance.test_abc",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"acl_policy", "gcs_source", "instance_id", "labels", "location", "managed_backup_source", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_memorystore_instance.test_abc",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccMemorystoreInstance_memorystoreInstanceAutomatedBackupConfigInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+// Primary instance
+resource "google_memorystore_instance" "test_abc" {
+  instance_id                    = "%{instance_id}"
+  shard_count                    = 1
+  location                       = "northamerica-south1"
+  replica_count                  = 0
+  node_type                      = "SHARED_CORE_NANO"
+  deletion_protection_enabled    = false
+  desired_auto_created_endpoints {
+    network                      = google_compute_network.primary_producer_net.id
+    project_id                   = data.google_project.project.project_id
+  }
+  automated_backup_config {
+   retention                     = "259200s"
+   fixed_frequency_schedule {
+    start_time {
+      hours                      = 20
+    }
+   }
+  }
+  depends_on  					 = [ google_network_connectivity_service_connection_policy.primary_policy ]
+}
+
+resource "google_network_connectivity_service_connection_policy" "primary_policy" {
+  name                           = "%{policy_name}"
+  location                       = "northamerica-south1"
+  service_class                  = "gcp-memorystore"
+  description                    = "my basic service connection policy"
+  network                        = google_compute_network.primary_producer_net.id
+  psc_config {                 
+    subnetworks                  = [google_compute_subnetwork.primary_producer_subnet.id]
+  }
+}
+
+resource "google_compute_subnetwork" "primary_producer_subnet" {
+  name                           = "%{subnet_name}"
+  ip_cidr_range                  = "10.0.4.0/29"
+  region                         = "northamerica-south1"
+  network                        = google_compute_network.primary_producer_net.id
+}
+
+resource "google_compute_network" "primary_producer_net" {
+  name                           = "%{network_name}"
+  auto_create_subnetworks        = false
+}
+
+data "google_project" "project" {
+}
+`, context)
+}
+
+func testAccMemorystoreInstance_memorystoreInstanceAutomatedBackupConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+// Primary instance
+resource "google_memorystore_instance" "test_abc" {
+  instance_id                    = "%{instance_id}"
+  shard_count                    = 1
+  location                       = "northamerica-south1"
+  replica_count                  = 0
+  node_type                      = "SHARED_CORE_NANO"
+  deletion_protection_enabled    = false
+  desired_auto_created_endpoints {
+    network                      = google_compute_network.primary_producer_net.id
+    project_id                   = data.google_project.project.project_id
+  }
+  depends_on  					 = [ google_network_connectivity_service_connection_policy.primary_policy ]
+}
+
+resource "google_network_connectivity_service_connection_policy" "primary_policy" {
+  name                           = "%{policy_name}"
+  location                       = "northamerica-south1"
+  service_class                  = "gcp-memorystore"
+  description                    = "my basic service connection policy"
+  network                        = google_compute_network.primary_producer_net.id
+  psc_config {                 
+    subnetworks                  = [google_compute_subnetwork.primary_producer_subnet.id]
+  }
+}
+
+resource "google_compute_subnetwork" "primary_producer_subnet" {
+  name                           = "%{subnet_name}"
+  ip_cidr_range                  = "10.0.4.0/29"
+  region                         = "northamerica-south1"
+  network                        = google_compute_network.primary_producer_net.id
+}
+
+resource "google_compute_network" "primary_producer_net" {
+  name                           = "%{network_name}"
+  auto_create_subnetworks        = false
+}
+
+data "google_project" "project" {
+}
+`, context)
+}
+
+func TestAccMemorystoreInstance_memorystoreInstanceDeprecatedDesiredPscAutoConnectionsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"instance_id":   "tf-test-instance-abc-" + randomSuffix,
+		"network_name":  "tf-test-abc-net-" + randomSuffix,
+		"policy_name":   "tf-test-abc-policy-" + randomSuffix,
+		"subnet_name":   "tf-test-abc-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckMemorystoreInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccMemorystoreInstance_memorystoreInstanceDeprecatedDesiredPscAutoConnectionsExample(context),
+			},
+			{
+				ResourceName:            "google_memorystore_instance.test_abc",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"acl_policy", "gcs_source", "instance_id", "labels", "location", "managed_backup_source", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_memorystore_instance.test_abc",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccMemorystoreInstance_memorystoreInstanceDeprecatedDesiredPscAutoConnectionsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+// Primary instance
+resource "google_memorystore_instance" "test_abc" {
+  instance_id                    = "%{instance_id}"
+  shard_count                    = 1
+  location                       = "northamerica-south1"
+  replica_count                  = 0
+  node_type                      = "SHARED_CORE_NANO"
+  deletion_protection_enabled    = false
+  desired_psc_auto_connections {
+    network                      = google_compute_network.primary_producer_net.id
+    project_id                   = data.google_project.project.project_id
+  }
+  depends_on  					 = [ google_network_connectivity_service_connection_policy.primary_policy ]
+}
+
+resource "google_network_connectivity_service_connection_policy" "primary_policy" {
+  name                           = "%{policy_name}"
+  location                       = "northamerica-south1"
+  service_class                  = "gcp-memorystore"
+  description                    = "my basic service connection policy"
+  network                        = google_compute_network.primary_producer_net.id
+  psc_config {                 
+    subnetworks                  = [google_compute_subnetwork.primary_producer_subnet.id]
+  }
+}
+
+resource "google_compute_subnetwork" "primary_producer_subnet" {
+  name                           = "%{subnet_name}"
+  ip_cidr_range                  = "10.0.4.0/29"
+  region                         = "northamerica-south1"
+  network                        = google_compute_network.primary_producer_net.id
+}
+
+resource "google_compute_network" "primary_producer_net" {
+  name                           = "%{network_name}"
+  auto_create_subnetworks        = false
+}
+
+data "google_project" "project" {
+}
+`, context)
+}
+
+func TestAccMemorystoreInstance_memorystoreInstanceWithAclPolicyExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"acl_policy_id": "tf-test-policy-" + randomSuffix,
+		"instance_id":   "tf-test-instance-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckMemorystoreInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccMemorystoreInstance_memorystoreInstanceWithAclPolicyExample(context),
+			},
+			{
+				ResourceName:            "google_memorystore_instance.test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"acl_policy", "gcs_source", "instance_id", "labels", "location", "managed_backup_source", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_memorystore_instance.test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccMemorystoreInstance_memorystoreInstanceWithAclPolicyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_memorystore_instance" "test" {
+  instance_id                  = "%{instance_id}"
+  shard_count                  = 1
+  location                     = "northamerica-south1"
+  deletion_protection_enabled  = false
+  node_type                    = "SHARED_CORE_NANO"
+  
+  acl_policy                  = google_memorystore_acl_policy.acl_policy.id
+}
+
+resource "google_memorystore_acl_policy" "acl_policy" {
+  acl_policy_id = "%{acl_policy_id}"
+  location      = "northamerica-south1"
+  rules {
+    rule     = "on allkeys +get"
+    username = "default"
+  }
+}
+`, context)
+}
+
+func TestAccMemorystoreInstance_memorystoreInstanceWithTokenAuthUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"authorization_mode": "AUTH_DISABLED",
+		"instance_id":        "tf-test-instance-" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"authorization_mode": "TOKEN_AUTH",
+		"instance_id":        "tf-test-instance-" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckMemorystoreInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccMemorystoreInstance_memorystoreInstanceWithTokenAuthUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_memorystore_instance.test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"acl_policy", "gcs_source", "instance_id", "labels", "location", "managed_backup_source", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_memorystore_instance.test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccMemorystoreInstance_memorystoreInstanceWithTokenAuthUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_memorystore_instance.test", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_memorystore_instance.test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"acl_policy", "gcs_source", "instance_id", "labels", "location", "managed_backup_source", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_memorystore_instance.test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccMemorystoreInstance_memorystoreInstanceWithTokenAuthUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_memorystore_instance" "test" {
+  instance_id                  = "%{instance_id}"
+  shard_count                  = 1
+  location                     = "northamerica-south1"
+  deletion_protection_enabled  = false
+  node_type                    = "SHARED_CORE_NANO"
+  authorization_mode           = "%{authorization_mode}"
 }
 `, context)
 }

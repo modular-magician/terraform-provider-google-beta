@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -146,6 +147,129 @@ resource "google_os_config_v2_policy_orchestrator" "policy_orchestrator" {
     labels = {
         state = "active"
     }
+}
+`, context)
+}
+
+func TestAccOSConfigV2PolicyOrchestrator_osconfigv2PolicyOrchestratorUpdateExample(t *testing.T) {
+	t.Parallel()
+	resourcemanager.BootstrapIamMembers(t, []resourcemanager.IamMember{
+		{
+			Member: "serviceAccount:service-{project_number}@gcp-sa-osconfig.iam.gserviceaccount.com",
+			Role:   "roles/osconfig.serviceAgent",
+		},
+		{
+			Member: "serviceAccount:service-{project_number}@gcp-sa-osconfig-rollout.iam.gserviceaccount.com",
+			Role:   "roles/osconfig.rolloutServiceAgent",
+		},
+		{
+			Member: "serviceAccount:service-{project_number}@gcp-sa-progrollout.iam.gserviceaccount.com",
+			Role:   "roles/progressiverollout.serviceAgent",
+		},
+	})
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"orchestrated_resource_id": "tf-test-test-orchestrated-resource" + randomSuffix,
+		"os_policy_id":             "tf-test-test-os-policy" + randomSuffix,
+		"policy_orchestrator_id":   "tf-test-test-po" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"orchestrated_resource_id": "tf-test-test-orchestrated-resource" + randomSuffix,
+		"os_policy_id":             "tf-test-test-os-policy" + randomSuffix,
+		"policy_orchestrator_id":   "tf-test-test-po" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckOSConfigV2PolicyOrchestratorDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccOSConfigV2PolicyOrchestrator_osconfigv2PolicyOrchestratorBasicExample(context),
+			},
+			{
+				ResourceName:            "google_os_config_v2_policy_orchestrator.policy_orchestrator",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "orchestration_state", "policy_orchestrator_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_os_config_v2_policy_orchestrator.policy_orchestrator",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccOSConfigV2PolicyOrchestrator_osconfigv2PolicyOrchestratorUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_os_config_v2_policy_orchestrator.policy_orchestrator", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_os_config_v2_policy_orchestrator.policy_orchestrator",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "orchestration_state", "policy_orchestrator_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_os_config_v2_policy_orchestrator.policy_orchestrator",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccOSConfigV2PolicyOrchestrator_osconfigv2PolicyOrchestratorUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_os_config_v2_policy_orchestrator" "policy_orchestrator" {
+  policy_orchestrator_id = "%{policy_orchestrator_id}"
+
+  state       = "STOPPED"
+  action      = "DELETE"
+  description = "Updated description"
+
+  orchestrated_resource {
+    id = "%{orchestrated_resource_id}"
+    os_policy_assignment_v1_payload {
+      os_policies {
+        id   = "%{os_policy_id}"
+        mode = "VALIDATION"
+        resource_groups {
+          resources {
+            id = "resource-tf"
+            file {
+              content = "file-content-tf-2"
+              path    = "file-path-tf-2"
+              state   = "PRESENT"
+            }
+          }
+        }
+      }
+      instance_filter {
+        inventories {
+          os_short_name = "ubuntu"
+        }
+      }
+      rollout {
+        disruption_budget {
+          percent = 50
+        }
+        min_wait_duration = "120s"
+      }
+    }
+  }
+  labels = {
+    state = "active"
+  }
 }
 `, context)
 }
