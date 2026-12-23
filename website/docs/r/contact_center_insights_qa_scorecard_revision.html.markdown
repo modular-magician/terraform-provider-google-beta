@@ -96,6 +96,12 @@ In addition to the arguments listed above, the following computed attributes are
   Format:
   projects/{project}/locations/{location}/qaScorecards/{qa_scorecard}/revisions/{revision}
 
+* `satisfies_pzi` -
+  Whether this resource is zone isolated.
+
+* `satisfies_pzs` -
+  Whether this resource is zone separated.
+
 * `snapshot` -
   A QaScorecard represents a collection of questions to be scored during
   analysis.
@@ -138,6 +144,14 @@ In addition to the arguments listed above, the following computed attributes are
   Identifier. The scorecard name.
   Format:
   projects/{project}/locations/{location}/qaScorecards/{qa_scorecard}
+
+* `satisfies_pzi` -
+  (Output)
+  Whether this resource is zone isolated.
+
+* `satisfies_pzs` -
+  (Output)
+  Whether this resource is zone separated.
 
 * `source` -
   (Optional)
