@@ -417,6 +417,70 @@ resource "google_compute_public_delegated_prefix" "sub_pdp" {
 `, context)
 }
 
+func TestAccComputeAddress_addressInternalIpv6Example(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"address_name":    "tf-test-address-internal-ipv6-" + randomSuffix,
+		"network_name":    "tf-test-network-test-" + randomSuffix,
+		"subnetwork_name": "tf-test-subnetwork-" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeAddressDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeAddress_addressInternalIpv6Example(context),
+			},
+			{
+				ResourceName:            "google_compute_address.ipv6",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "network", "region", "subnetwork", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_address.ipv6",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeAddress_addressInternalIpv6Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "default" {
+  name                     = "%{network_name}"
+  enable_ula_internal_ipv6 = true
+  auto_create_subnetworks  = false
+}
+
+resource "google_compute_subnetwork" "foo" {
+  name             = "%{subnetwork_name}"
+  ip_cidr_range    = "10.0.0.0/16"
+  region           = "us-east1"
+  network          = google_compute_network.default.self_link
+  stack_type       = "IPV4_IPV6"
+  ipv6_access_type = "INTERNAL"
+}
+
+resource "google_compute_address" "ipv6" {
+  name         = "%{address_name}"
+  subnetwork   = google_compute_subnetwork.foo.self_link
+  region       = "us-east1"
+  address_type = "INTERNAL"
+  purpose      = "GCE_ENDPOINT"
+  ip_version   = "IPV6"
+}
+`, context)
+}
+
 func testAccCheckComputeAddressDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {

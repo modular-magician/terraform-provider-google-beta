@@ -29,7 +29,7 @@ assessment rules.
 
 To get more information about AssessmentRule, see:
 
-* [API documentation](https://cloud.google.com/contact-center/insights/docs/reference/rest/v1/projects.locations.assessmentRules)
+* [API documentation](https://docs.cloud.google.com/contact-center/insights/docs/reference/rest/v1/projects.locations.assessmentRules)
 * How-to Guides
     * [Configure assessment rules using the API](https://cloud.google.com/contact-center/insights/docs/assessment-rule)
 
@@ -199,6 +199,12 @@ In addition to the arguments listed above, the following computed attributes are
   Identifier. The resource name of the assessment rule.
   Format:
   projects/{project}/locations/{location}/assessmentRules/{assessment_rule}
+
+* `satisfies_pzi` -
+  Whether this resource is zone isolated.
+
+* `satisfies_pzs` -
+  Whether this resource is zone separated.
 
 * `update_time` -
   The most recent time at which this assessment rule was updated.

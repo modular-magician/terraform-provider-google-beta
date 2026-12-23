@@ -407,6 +407,16 @@ projects/{project}/locations/{location}/collections/{collection}/dataStores/{dat
 				Description: `The generated name of the RagCorpus, in the format
 projects/{project}/locations/{location}/ragCorpora/{rag_corpus}.`,
 			},
+			"satisfies_pzi": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Reserved for future use.`,
+			},
+			"satisfies_pzs": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Reserved for future use.`,
+			},
 			"update_time": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -1140,6 +1150,14 @@ func flattenVertexAIRagCorpusEncryptionSpecKmsKeyName(v interface{}, d *schema.R
 	return v
 }
 
+func flattenVertexAIRagCorpusSatisfiesPzs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIRagCorpusSatisfiesPzi(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandVertexAIRagCorpusDisplayName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -1569,6 +1587,12 @@ func ResourceVertexAIRagCorpusFlatten(d *schema.ResourceData, meta interface{}, 
 		return fmt.Errorf("Error reading RagCorpus: %s", err)
 	}
 	if err = d.Set("encryption_spec", flattenVertexAIRagCorpusEncryptionSpec(res["encryptionSpec"], d, config)); err != nil {
+		return fmt.Errorf("Error reading RagCorpus: %s", err)
+	}
+	if err = d.Set("satisfies_pzs", flattenVertexAIRagCorpusSatisfiesPzs(res["satisfiesPzs"], d, config)); err != nil {
+		return fmt.Errorf("Error reading RagCorpus: %s", err)
+	}
+	if err = d.Set("satisfies_pzi", flattenVertexAIRagCorpusSatisfiesPzi(res["satisfiesPzi"], d, config)); err != nil {
 		return fmt.Errorf("Error reading RagCorpus: %s", err)
 	}
 
