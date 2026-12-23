@@ -238,8 +238,21 @@ This can be used e.g. in UIs which allow to enter the expression.`,
 			"content_type": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: verify.ValidateEnum([]string{"CONTENT_TYPE_UNSPECIFIED", "RESOURCE", "IAM_POLICY", "ORG_POLICY", "OS_INVENTORY", "ACCESS_POLICY", ""}),
-				Description:  `Asset content type. If not specified, no content but the asset name and type will be returned. Possible values: ["CONTENT_TYPE_UNSPECIFIED", "RESOURCE", "IAM_POLICY", "ORG_POLICY", "OS_INVENTORY", "ACCESS_POLICY"]`,
+				ValidateFunc: verify.ValidateEnum([]string{"CONTENT_TYPE_UNSPECIFIED", "RESOURCE", "IAM_POLICY", "ORG_POLICY", "OS_INVENTORY", "ACCESS_POLICY", "RELATIONSHIP", ""}),
+				Description:  `Asset content type. If not specified, no content but the asset name and type will be returned. Possible values: ["CONTENT_TYPE_UNSPECIFIED", "RESOURCE", "IAM_POLICY", "ORG_POLICY", "OS_INVENTORY", "ACCESS_POLICY", "RELATIONSHIP"]`,
+			},
+			"relationship_types": {
+				Type:     schema.TypeList,
+				Optional: true,
+				Description: `A list of relationship types to output, for example: 'INSTANCE_TO_INSTANCEGROUP'. This field should only be specified if content_type=RELATIONSHIP.
+* If specified:
+it outputs specified relationship updates on the [asset_names] or the [asset_types]. It returns an error if any of the [relationship_types] doesn't belong to the supported relationship types of the [asset_names] or [asset_types], or any of the [asset_names] or the [asset_types] doesn't belong to the source types of the [relationship_types].
+* Otherwise:
+it outputs the supported relationships of the types of [asset_names] and [asset_types] or returns an error if any of the [asset_names] or the [asset_types] has no relationship support.
+See [Introduction to Cloud Asset Inventory](https://cloud.google.com/asset-inventory/docs/overview) for all supported asset types and relationship types.`,
+				Elem: &schema.Schema{
+					Type: schema.TypeString,
+				},
 			},
 			"name": {
 				Type:        schema.TypeString,
@@ -289,6 +302,12 @@ func resourceCloudAssetOrganizationFeedCreate(d *schema.ResourceData, meta inter
 		return err
 	} else if v, ok := d.GetOkExists("content_type"); !tpgresource.IsEmptyValue(reflect.ValueOf(contentTypeProp)) && (ok || !reflect.DeepEqual(v, contentTypeProp)) {
 		obj["contentType"] = contentTypeProp
+	}
+	relationshipTypesProp, err := expandCloudAssetOrganizationFeedRelationshipTypes(d.Get("relationship_types"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("relationship_types"); !tpgresource.IsEmptyValue(reflect.ValueOf(relationshipTypesProp)) && (ok || !reflect.DeepEqual(v, relationshipTypesProp)) {
+		obj["relationshipTypes"] = relationshipTypesProp
 	}
 	feedOutputConfigProp, err := expandCloudAssetOrganizationFeedFeedOutputConfig(d.Get("feed_output_config"), d, config)
 	if err != nil {
@@ -515,6 +534,12 @@ func resourceCloudAssetOrganizationFeedUpdate(d *schema.ResourceData, meta inter
 	} else if v, ok := d.GetOkExists("content_type"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, contentTypeProp)) {
 		obj["contentType"] = contentTypeProp
 	}
+	relationshipTypesProp, err := expandCloudAssetOrganizationFeedRelationshipTypes(d.Get("relationship_types"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("relationship_types"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, relationshipTypesProp)) {
+		obj["relationshipTypes"] = relationshipTypesProp
+	}
 	feedOutputConfigProp, err := expandCloudAssetOrganizationFeedFeedOutputConfig(d.Get("feed_output_config"), d, config)
 	if err != nil {
 		return err
@@ -552,6 +577,10 @@ func resourceCloudAssetOrganizationFeedUpdate(d *schema.ResourceData, meta inter
 
 	if d.HasChange("content_type") {
 		updateMask = append(updateMask, "contentType")
+	}
+
+	if d.HasChange("relationship_types") {
+		updateMask = append(updateMask, "relationshipTypes")
 	}
 
 	if d.HasChange("feed_output_config") {
@@ -678,6 +707,10 @@ func flattenCloudAssetOrganizationFeedContentType(v interface{}, d *schema.Resou
 	return v
 }
 
+func flattenCloudAssetOrganizationFeedRelationshipTypes(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenCloudAssetOrganizationFeedFeedOutputConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -752,6 +785,10 @@ func expandCloudAssetOrganizationFeedAssetTypes(v interface{}, d tpgresource.Ter
 }
 
 func expandCloudAssetOrganizationFeedContentType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudAssetOrganizationFeedRelationshipTypes(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -896,6 +933,9 @@ func ResourceCloudAssetOrganizationFeedFlatten(d *schema.ResourceData, meta inte
 		return fmt.Errorf("Error reading OrganizationFeed: %s", err)
 	}
 	if err = d.Set("content_type", flattenCloudAssetOrganizationFeedContentType(res["contentType"], d, config)); err != nil {
+		return fmt.Errorf("Error reading OrganizationFeed: %s", err)
+	}
+	if err = d.Set("relationship_types", flattenCloudAssetOrganizationFeedRelationshipTypes(res["relationshipTypes"], d, config)); err != nil {
 		return fmt.Errorf("Error reading OrganizationFeed: %s", err)
 	}
 	if err = d.Set("feed_output_config", flattenCloudAssetOrganizationFeedFeedOutputConfig(res["feedOutputConfig"], d, config)); err != nil {

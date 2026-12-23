@@ -107,6 +107,29 @@ func computeReservationProjectMapDiffSuppress(k, old, new string, d *schema.Reso
 func computeReservationProjectsDiffSuppress(k, old, new string, d *schema.ResourceData) bool {
 	return computeReservationShareSettingsSuppress(d, false)
 }
+
+func computeReservationResourcePoliciesDiffSuppress(k, old, new string, d *schema.ResourceData) bool {
+	if strings.HasSuffix(k, ".%") || old == "" || new == "" {
+		return false
+	}
+	// Compute Engine returns resourcePolicies values with the canonical project number
+	// (projects/<project_number>/regions/<region>/resourcePolicies/<name>), while users
+	// commonly supply a self_link or relative path using the project ID or partial path.
+	if tpgresource.CompareSelfLinkOrResourceName(k, old, new, d) {
+		return true
+	}
+	oldRel, err := tpgresource.GetRelativePath(old)
+	if err != nil {
+		return false
+	}
+	newRel, err := tpgresource.GetRelativePath(new)
+	if err != nil {
+		return false
+	}
+	oldProj, oldTail, ok1 := strings.Cut(strings.TrimPrefix(oldRel, "projects/"), "/")
+	newProj, newTail, ok2 := strings.Cut(strings.TrimPrefix(newRel, "projects/"), "/")
+	return ok1 && ok2 && oldTail != "" && oldTail == newTail && tpgresource.CompareProjectNames("", oldProj, newProj, nil)
+}
 func computeReservationEnableEmergentMaintenanceForceNew(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
 	if d.Id() == "" || !d.HasChange("enable_emergent_maintenance") {
 		return nil
@@ -123,6 +146,16 @@ func computeReservationEarlyAccessMaintenanceForceNew(_ context.Context, d *sche
 	}
 	if dt, _ := d.Get("deployment_type").(string); dt == "" || dt == "DEPLOYMENT_TYPE_UNSPECIFIED" {
 		return d.ForceNew("early_access_maintenance")
+	}
+	return nil
+}
+
+func computeReservationSchedulingTypeCustomizeDiff(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+	if st, _ := d.Get("scheduling_type").(string); st == "" {
+		return nil
+	}
+	if dt, _ := d.Get("deployment_type").(string); dt == "" || dt == "DEPLOYMENT_TYPE_UNSPECIFIED" {
+		return fmt.Errorf("scheduling_type is only supported on Hypercompute Cluster reservations (deployment_type set); Compute Engine ignores scheduling_type on Reservations.Insert and rejects updates on standard reservations")
 	}
 	return nil
 }
@@ -187,6 +220,7 @@ func ResourceComputeReservation() *schema.Resource {
 		CustomizeDiff: customdiff.All(
 			computeReservationEnableEmergentMaintenanceForceNew,
 			computeReservationEarlyAccessMaintenanceForceNew,
+			computeReservationSchedulingTypeCustomizeDiff,
 			tpgresource.DefaultProviderProject,
 			tpgresource.DefaultProviderDeletionPolicy("DELETE"),
 		),
@@ -432,6 +466,25 @@ and values are in the format tagValues/456.`,
 					},
 				},
 			},
+			"resource_policies": {
+				Type:             schema.TypeMap,
+				Optional:         true,
+				ForceNew:         true,
+				DiffSuppressFunc: computeReservationResourcePoliciesDiffSuppress,
+				Description: `Resource policies to be added to this reservation. The key is defined by user,
+and the value is resource policy url. This is to define placement policy with
+reservation.`,
+				Elem: &schema.Schema{Type: schema.TypeString},
+			},
+			"scheduling_type": {
+				Type:         schema.TypeString,
+				Computed:     true,
+				Optional:     true,
+				ValidateFunc: verify.ValidateEnum([]string{"GROUPED", "INDEPENDENT", ""}),
+				Description: `Specifies the scheduling type for planned maintenance on this reservation.
+
+~> **Note:** 'scheduling_type' is only supported on Hypercompute Cluster reservations ('deployment_type' set). Compute Engine ignores this field on reservation creation ('Reservations.Insert') and rejects updates on standard reservations; it can only be configured or updated in place on imported Hypercompute Cluster reservations. Possible values: ["GROUPED", "INDEPENDENT"]`,
+			},
 			"share_settings": {
 				Type:        schema.TypeList,
 				Computed:    true,
@@ -488,11 +541,105 @@ consume this reservation. Otherwise, it can be consumed by VMs with
 affinity for any reservation. Defaults to false.`,
 				Default: false,
 			},
+			"advanced_deployment_control": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `Advanced control for cluster management, applicable only to DENSE deployment type reservations.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"reservation_operational_mode": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Indicates chosen reservation operational mode for the reservation. Possible values include 'ALL_CAPACITY' and 'HIGHLY_AVAILABLE_CAPACITY'.`,
+						},
+					},
+				},
+			},
+			"aggregate_reservation": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `Reservation for aggregated resources, providing shape flexibility.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"in_use_resources": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `List of resources currently in use.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"accelerator": {
+										Type:        schema.TypeList,
+										Computed:    true,
+										Description: `Properties of accelerator resources in this reservation.`,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"accelerator_count": {
+													Type:        schema.TypeInt,
+													Computed:    true,
+													Description: `Number of accelerators of specified type.`,
+												},
+												"accelerator_type": {
+													Type:        schema.TypeString,
+													Computed:    true,
+													Description: `Full or partial URL to accelerator type. e.g. 'projects/{PROJECT}/zones/{ZONE}/acceleratorTypes/ct4l'.`,
+												},
+											},
+										},
+									},
+								},
+							},
+						},
+						"reserved_resources": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `List of reserved resources (CPUs, memory, accelerators).`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"accelerator": {
+										Type:        schema.TypeList,
+										Computed:    true,
+										Description: `Properties of accelerator resources in this reservation.`,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"accelerator_count": {
+													Type:        schema.TypeInt,
+													Computed:    true,
+													Description: `Number of accelerators of specified type.`,
+												},
+												"accelerator_type": {
+													Type:        schema.TypeString,
+													Computed:    true,
+													Description: `Full or partial URL to accelerator type. e.g. 'projects/{PROJECT}/zones/{ZONE}/acceleratorTypes/ct4l'.`,
+												},
+											},
+										},
+									},
+								},
+							},
+						},
+						"vm_family": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The VM family that all instances scheduled against this reservation must belong to.`,
+						},
+						"workload_type": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The workload type of the instances that will target this reservation. Possible values include 'BATCH', 'SERVING', and 'UNSPECIFIED'.`,
+						},
+					},
+				},
+			},
 			"commitment": {
 				Type:     schema.TypeString,
 				Computed: true,
 				Description: `Full or partial URL to a parent commitment. This field displays for
 reservations that are tied to a commitment.`,
+			},
+			"confidential_compute_type": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The confidential compute type for this reservation. Possible values include 'CONFIDENTIAL_COMPUTE_TYPE_BMSAI' and 'CONFIDENTIAL_COMPUTE_TYPE_TDX'.`,
 			},
 			"creation_timestamp": {
 				Type:        schema.TypeString,
@@ -520,6 +667,30 @@ reservations that are tied to a commitment.`,
 				Description: `Full or partial URL to parent commitments. This field displays for reservations that are tied to multiple commitments.`,
 				Elem: &schema.Schema{
 					Type: schema.TypeString,
+				},
+			},
+			"protection_tier": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The protection tier for this reservation. Possible values include 'STANDARD' and 'CAPACITY_OPTIMIZED'.`,
+			},
+			"resource_metadata": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `Metadata about the resource.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"api_version": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The API version of the resource.`,
+						},
+						"resource_type": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The type of the resource, formatted as a service-qualified resource type (for example, 'compute.googleapis.com/Reservation').`,
+						},
+					},
 				},
 			},
 			"resource_status": {
@@ -788,6 +959,18 @@ func resourceComputeReservationCreate(d *schema.ResourceData, meta interface{}) 
 		return err
 	} else if v, ok := d.GetOkExists("enable_emergent_maintenance"); !tpgresource.IsEmptyValue(reflect.ValueOf(enableEmergentMaintenanceProp)) && (ok || !reflect.DeepEqual(v, enableEmergentMaintenanceProp)) {
 		obj["enableEmergentMaintenance"] = enableEmergentMaintenanceProp
+	}
+	schedulingTypeProp, err := expandComputeReservationSchedulingType(d.Get("scheduling_type"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("scheduling_type"); !tpgresource.IsEmptyValue(reflect.ValueOf(schedulingTypeProp)) && (ok || !reflect.DeepEqual(v, schedulingTypeProp)) {
+		obj["schedulingType"] = schedulingTypeProp
+	}
+	resourcePoliciesProp, err := expandComputeReservationResourcePolicies(d.Get("resource_policies"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("resource_policies"); !tpgresource.IsEmptyValue(reflect.ValueOf(resourcePoliciesProp)) && (ok || !reflect.DeepEqual(v, resourcePoliciesProp)) {
+		obj["resourcePolicies"] = resourcePoliciesProp
 	}
 	paramsProp, err := expandComputeReservationParams(d.Get("params"), d, config)
 	if err != nil {
@@ -1266,6 +1449,25 @@ func resourceComputeReservationUpdate(d *schema.ResourceData, meta interface{}) 
 		}
 	}
 
+	if d.HasChange("scheduling_type") {
+		patchObj := make(map[string]interface{})
+		schedulingTypeProp, err := expandComputeReservationSchedulingType(d.Get("scheduling_type"), d, config)
+		if err != nil {
+			return err
+		} else if v, ok := d.GetOkExists("scheduling_type"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, schedulingTypeProp)) {
+			patchObj["schedulingType"] = schedulingTypeProp
+		}
+		p := reservationPatch{
+			paths: []string{"schedulingType"},
+			body:  patchObj,
+		}
+		if len(patchObj) == 0 {
+			clearPatches = append(clearPatches, p)
+		} else {
+			setPatches = append(setPatches, p)
+		}
+	}
+
 	for _, p := range append(clearPatches, setPatches...) {
 		if err := sendPatch(p.body, p.paths); err != nil {
 			return err
@@ -1715,6 +1917,199 @@ func flattenComputeReservationEnableEmergentMaintenance(v interface{}, d *schema
 		// while reading explicit true/false values returned on Extended Reservations.
 		return d.Get("enable_emergent_maintenance")
 	}
+	return v
+}
+
+func flattenComputeReservationSchedulingType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeReservationResourcePolicies(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeReservationAdvancedDeploymentControl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["reservation_operational_mode"] =
+		flattenComputeReservationAdvancedDeploymentControlReservationOperationalMode(original["reservationOperationalMode"], d, config)
+	return []interface{}{transformed}
+}
+func flattenComputeReservationAdvancedDeploymentControlReservationOperationalMode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeReservationAggregateReservation(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["vm_family"] =
+		flattenComputeReservationAggregateReservationVmFamily(original["vmFamily"], d, config)
+	transformed["workload_type"] =
+		flattenComputeReservationAggregateReservationWorkloadType(original["workloadType"], d, config)
+	transformed["reserved_resources"] =
+		flattenComputeReservationAggregateReservationReservedResources(original["reservedResources"], d, config)
+	transformed["in_use_resources"] =
+		flattenComputeReservationAggregateReservationInUseResources(original["inUseResources"], d, config)
+	return []interface{}{transformed}
+}
+func flattenComputeReservationAggregateReservationVmFamily(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeReservationAggregateReservationWorkloadType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeReservationAggregateReservationReservedResources(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"accelerator": flattenComputeReservationAggregateReservationReservedResourcesAccelerator(original["accelerator"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenComputeReservationAggregateReservationReservedResourcesAccelerator(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["accelerator_count"] =
+		flattenComputeReservationAggregateReservationReservedResourcesAcceleratorAcceleratorCount(original["acceleratorCount"], d, config)
+	transformed["accelerator_type"] =
+		flattenComputeReservationAggregateReservationReservedResourcesAcceleratorAcceleratorType(original["acceleratorType"], d, config)
+	return []interface{}{transformed}
+}
+func flattenComputeReservationAggregateReservationReservedResourcesAcceleratorAcceleratorCount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenComputeReservationAggregateReservationReservedResourcesAcceleratorAcceleratorType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeReservationAggregateReservationInUseResources(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"accelerator": flattenComputeReservationAggregateReservationInUseResourcesAccelerator(original["accelerator"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenComputeReservationAggregateReservationInUseResourcesAccelerator(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["accelerator_count"] =
+		flattenComputeReservationAggregateReservationInUseResourcesAcceleratorAcceleratorCount(original["acceleratorCount"], d, config)
+	transformed["accelerator_type"] =
+		flattenComputeReservationAggregateReservationInUseResourcesAcceleratorAcceleratorType(original["acceleratorType"], d, config)
+	return []interface{}{transformed}
+}
+func flattenComputeReservationAggregateReservationInUseResourcesAcceleratorAcceleratorCount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenComputeReservationAggregateReservationInUseResourcesAcceleratorAcceleratorType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeReservationConfidentialComputeType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeReservationProtectionTier(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeReservationResourceMetadata(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["api_version"] =
+		flattenComputeReservationResourceMetadataApiVersion(original["apiVersion"], d, config)
+	transformed["resource_type"] =
+		flattenComputeReservationResourceMetadataResourceType(original["resourceType"], d, config)
+	return []interface{}{transformed}
+}
+func flattenComputeReservationResourceMetadataApiVersion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeReservationResourceMetadataResourceType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2426,6 +2821,21 @@ func expandComputeReservationEnableEmergentMaintenance(v interface{}, d tpgresou
 	return v, nil
 }
 
+func expandComputeReservationSchedulingType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandComputeReservationResourcePolicies(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
 func expandComputeReservationParams(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	if v == nil {
 		return nil, nil
@@ -2632,6 +3042,27 @@ func ResourceComputeReservationFlatten(d *schema.ResourceData, meta interface{},
 		return fmt.Errorf("Error reading Reservation: %s", err)
 	}
 	if err = d.Set("enable_emergent_maintenance", flattenComputeReservationEnableEmergentMaintenance(res["enableEmergentMaintenance"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Reservation: %s", err)
+	}
+	if err = d.Set("scheduling_type", flattenComputeReservationSchedulingType(res["schedulingType"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Reservation: %s", err)
+	}
+	if err = d.Set("resource_policies", flattenComputeReservationResourcePolicies(res["resourcePolicies"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Reservation: %s", err)
+	}
+	if err = d.Set("advanced_deployment_control", flattenComputeReservationAdvancedDeploymentControl(res["advancedDeploymentControl"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Reservation: %s", err)
+	}
+	if err = d.Set("aggregate_reservation", flattenComputeReservationAggregateReservation(res["aggregateReservation"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Reservation: %s", err)
+	}
+	if err = d.Set("confidential_compute_type", flattenComputeReservationConfidentialComputeType(res["confidentialComputeType"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Reservation: %s", err)
+	}
+	if err = d.Set("protection_tier", flattenComputeReservationProtectionTier(res["protectionTier"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Reservation: %s", err)
+	}
+	if err = d.Set("resource_metadata", flattenComputeReservationResourceMetadata(res["resourceMetadata"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Reservation: %s", err)
 	}
 	if err = d.Set("kind", flattenComputeReservationKind(res["kind"], d, config)); err != nil {
