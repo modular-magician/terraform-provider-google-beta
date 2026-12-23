@@ -92,6 +92,8 @@ resource "google_cloud_run_v2_instance" "default" {
   launch_stage         = "GA"
   default_uri_disabled = true
   invoker_iam_disabled = true
+  iap_enabled          = true
+  ssh_enabled          = false
 
   labels = {
     env = "staging"
@@ -99,6 +101,15 @@ resource "google_cloud_run_v2_instance" "default" {
 
   annotations = {
     test-annotation = "initial-value"
+  }
+
+  vpc_access {
+    egress = "ALL_TRAFFIC"
+    network_interfaces {
+      network    = "default"
+      subnetwork = "default"
+      tags       = ["tag1", "tag2"]
+    }
   }
 
   containers {
@@ -200,6 +211,9 @@ resource "google_cloud_run_v2_instance" "default" {
         }
       }
     }
+    readiness_probe {
+      http_get {}
+    }
   }
 }
 ```
@@ -237,6 +251,74 @@ resource "google_cloud_run_v2_instance" "default" {
       grpc {
         port    = 8080
         service = "my-service"
+      }
+    }
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=cloudrunv2_instance_multicontainer&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Cloudrunv2 Instance Multicontainer
+
+
+```hcl
+resource "google_cloud_run_v2_instance" "default" {
+  name     = "cloudrun-instance"
+  location = "us-west4"
+
+  containers {
+    name       = "hello-1"
+    image      = "us-docker.pkg.dev/cloudrun/container/hello"
+    depends_on = ["hello-2"]
+    ports {
+      container_port = 8080
+    }
+    resources {
+      limits = {
+        cpu    = "1"
+        memory = "512Mi"
+      }
+      startup_cpu_boost = true
+    }
+    readiness_probe {
+      timeout_seconds   = 1
+      period_seconds    = 5
+      failure_threshold = 3
+      http_get {
+        path = "/"
+        port = 8080
+      }
+    }
+  }
+  containers {
+    name  = "hello-2"
+    image = "us-docker.pkg.dev/cloudrun/container/hello"
+    env {
+      name  = "PORT"
+      value = "8081"
+    }
+    startup_probe {
+      http_get {
+        path = "/"
+        port = 8081
+      }
+    }
+  }
+  containers {
+    name  = "hello-3"
+    image = "us-docker.pkg.dev/cloudrun/container/hello"
+    env {
+      name  = "PORT"
+      value = "8082"
+    }
+    startup_probe {
+      http_get {
+        path = "/"
+        port = 8082
       }
     }
   }
@@ -477,6 +559,11 @@ The following arguments are supported:
   For example, if ALPHA is provided as input, but only BETA and GA-level features are used, this field will be BETA on output.
   Possible values are: `UNIMPLEMENTED`, `PRELAUNCH`, `EARLY_ACCESS`, `ALPHA`, `BETA`, `GA`, `DEPRECATED`.
 
+* `vpc_access` -
+  (Optional)
+  VPC Access configuration to use for this Instance. For more information, visit https://cloud.google.com/run/docs/configuring/connecting-vpc.
+  Structure is [documented below](#nested_vpc_access).
+
 * `service_account` -
   (Optional)
   Email address of the IAM service account associated with the Instance. The service account represents the identity of the running Instance, and determines what permissions the instance has.
@@ -514,6 +601,10 @@ The following arguments are supported:
   (Optional)
   Disables IAM permission check for run.routes.invoke for callers of this Instance. For more information, visit https://cloud.google.com/run/docs/securing/managing-access#invoker_check.
 
+* `iap_enabled` -
+  (Optional)
+  Used to enable/disable IAP for the Instance.
+
 * `default_uri_disabled` -
   (Optional)
   Disables public resolution of the default URI of this Instance.
@@ -522,6 +613,10 @@ The following arguments are supported:
   (Optional)
   Restart policy for the Instance. If not provided, the default is ON_FAILURE.
   Possible values are: `ALWAYS`, `ON_FAILURE`, `NEVER`.
+
+* `ssh_enabled` -
+  (Optional)
+  Enables SSH access to the Instance. Defaults to `true`.
 
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
@@ -591,6 +686,15 @@ The following arguments are supported:
   Startup probe of application within the container. All other probes are disabled if a startup probe is provided, until it succeeds. Container will not be added to service endpoints if the probe fails.
   Structure is [documented below](#nested_containers_startup_probe).
 
+* `readiness_probe` -
+  (Optional)
+  Periodic probe of container readiness.
+  Structure is [documented below](#nested_containers_readiness_probe).
+
+* `depends_on` -
+  (Optional)
+  Containers which should be started before this container. If specified the container will wait to start until all containers with the listed names are healthy.
+
 
 <a name="nested_containers_env"></a>The `env` block supports:
 
@@ -631,6 +735,10 @@ The following arguments are supported:
 * `limits` -
   (Optional)
   Only memory and CPU are supported. Use key `cpu` for CPU limit, `memory` for memory limit. Note: The only supported values for CPU are '1', '2', '4', '6', and '8'. Setting 4 CPU requires at least 2Gi of memory, setting 6 or more CPU requires at least 4Gi of memory. The values of the map is string form of the 'quantity' k8s type: https://github.com/kubernetes/kubernetes/blob/master/staging/src/k8s.io/apimachinery/pkg/api/resource/quantity.go
+
+* `startup_cpu_boost` -
+  (Optional)
+  Determines whether CPU should be boosted on startup of a new container instance above the requested CPU threshold, this can help reduce cold-start latency.
 
 <a name="nested_containers_ports"></a>The `ports` block supports:
 
@@ -796,6 +904,89 @@ The following arguments are supported:
 * `service` -
   (Optional)
   Optional. Service is the name of the service to place in the gRPC HealthCheckRequest (see https://github.com/grpc/grpc/blob/master/doc/health-checking.md ). If this is not specified, the default behavior is defined by gRPC
+
+<a name="nested_containers_readiness_probe"></a>The `readiness_probe` block supports:
+
+* `timeout_seconds` -
+  (Optional)
+  Number of seconds after which the probe times out.
+  Defaults to 1 second. Must be smaller than period_seconds.
+
+* `period_seconds` -
+  (Optional)
+  How often (in seconds) to perform the probe.
+  Default to 10 seconds.
+
+* `failure_threshold` -
+  (Optional)
+  Minimum consecutive failures for the probe to be considered failed after
+  having succeeded. Defaults to 3.
+
+* `http_get` -
+  (Optional)
+  HttpGet specifies the http request to perform.
+  Structure is [documented below](#nested_containers_readiness_probe_http_get).
+
+* `grpc` -
+  (Optional)
+  GRPC specifies an action involving a GRPC port.
+  Structure is [documented below](#nested_containers_readiness_probe_grpc).
+
+
+<a name="nested_containers_readiness_probe_http_get"></a>The `http_get` block supports:
+
+* `path` -
+  (Optional)
+  Path to access on the HTTP server. If set, it should not be empty string.
+
+* `port` -
+  (Optional)
+  Port number to access on the container. Number must be in the range 1 to 65535.
+  If not specified, defaults to the same value as container.ports[0].containerPort.
+
+<a name="nested_containers_readiness_probe_grpc"></a>The `grpc` block supports:
+
+* `port` -
+  (Optional)
+  Port number to access on the container. Number must be in the range 1 to 65535.
+  If not specified, defaults to the same value as container.ports[0].containerPort.
+
+* `service` -
+  (Optional)
+  The name of the service to place in the gRPC HealthCheckRequest
+  (see https://github.com/grpc/grpc/blob/master/doc/health-checking.md).
+  If this is not specified, the default behavior is defined by gRPC.
+
+<a name="nested_vpc_access"></a>The `vpc_access` block supports:
+
+* `egress` -
+  (Optional)
+  Traffic VPC egress settings.
+  Possible values are: `ALL_TRAFFIC`, `PRIVATE_RANGES_ONLY`.
+
+* `network_interfaces` -
+  (Required)
+  Direct VPC egress settings. Currently only single network interface is supported.
+  Structure is [documented below](#nested_vpc_access_network_interfaces).
+
+
+<a name="nested_vpc_access_network_interfaces"></a>The `network_interfaces` block supports:
+
+* `network` -
+  (Optional)
+  The VPC network that the Cloud Run resource will be able to send traffic to. At least one of network or subnetwork must be specified. If both
+  network and subnetwork are specified, the given VPC subnetwork must belong to the given VPC network. If network is not specified, it will be
+  looked up from the subnetwork.
+
+* `subnetwork` -
+  (Optional)
+  The VPC subnetwork that the Cloud Run resource will get IPs from. At least one of network or subnetwork must be specified. If both
+  network and subnetwork are specified, the given VPC subnetwork must belong to the given VPC network. If subnetwork is not specified, the
+  subnetwork with the same name with the network will be used.
+
+* `tags` -
+  (Optional)
+  Network tags applied to this Cloud Run instance.
 
 <a name="nested_sandboxes"></a>The `sandboxes` block supports:
 

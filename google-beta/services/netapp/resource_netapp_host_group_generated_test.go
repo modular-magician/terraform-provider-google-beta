@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -96,6 +97,81 @@ resource "google_netapp_host_group" "test_host_group" {
   os_type = "LINUX"
   type = "ISCSI_INITIATOR"
   hosts = ["iqn.1994-05.com.redhat:8518f79d5366"]
+}
+`, context)
+}
+
+func TestAccNetappHostGroup_netappHostGroupUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"host_group_name": "tf-test-test-host-group" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"host_group_name": "tf-test-test-host-group" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetappHostGroupDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetappHostGroup_netappHostGroupExample(context),
+			},
+			{
+				ResourceName:            "google_netapp_host_group.test_host_group",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_host_group.test_host_group",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetappHostGroup_netappHostGroupUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_netapp_host_group.test_host_group", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_netapp_host_group.test_host_group",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_host_group.test_host_group",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetappHostGroup_netappHostGroupUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_netapp_host_group" "test_host_group" {
+  name        = "%{host_group_name}"
+  location    = "us-central1"
+  os_type     = "LINUX"
+  type        = "ISCSI_INITIATOR"
+  hosts       = ["iqn.1994-05.com.redhat:8518f79d5366", "iqn.1993-08.org.debian:01:10ddd07f338"]
+  description = "Terraform created host group"
+  labels = {
+    "creator" : "terraform"
+  }
 }
 `, context)
 }

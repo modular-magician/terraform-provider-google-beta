@@ -805,6 +805,213 @@ resource "google_network_services_http_route" "default" {
 `, context)
 }
 
+func TestAccNetworkServicesHttpRoute_networkServicesHttpRouteUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"http_route_name": "tf-test-http-route-" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"http_route_name": "tf-test-http-route-" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"http_route_name": "tf-test-http-route-" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkServicesHttpRouteDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkServicesHttpRoute_networkServicesHttpRouteUpdateStartExample(context),
+			},
+			{
+				ResourceName:            "google_network_services_http_route.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_http_route.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkServicesHttpRoute_networkServicesHttpRouteUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_services_http_route.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_services_http_route.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_http_route.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkServicesHttpRoute_networkServicesHttpRouteUpdateOmitOptionalExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_services_http_route.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_services_http_route.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_http_route.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkServicesHttpRoute_networkServicesHttpRouteUpdateStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_services_http_route" "foobar" {
+  name        = "%{http_route_name}"
+  description = "my description"
+  hostnames   = ["example"]
+  rules {
+    matches {
+      query_parameters {
+        query_parameter = "key"
+        exact_match     = "value"
+      }
+      full_path_match = "example"
+    }
+    action {
+      idle_timeout = "30s"
+      request_mirror_policy {
+        destination {
+          service_name = "new"
+          weight       = 1
+        }
+        mirror_percent = 25.5
+      }
+    }
+  }
+  rules {
+    matches {
+      full_path_match = "/direct"
+    }
+    action {
+      direct_response {
+        status      = 200
+        string_body = "example-body"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccNetworkServicesHttpRoute_networkServicesHttpRouteUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_services_http_route" "foobar" {
+  name        = "%{http_route_name}"
+  description = "update description"
+  labels = {
+    foo = "bar"
+  }
+  hostnames = ["example"]
+  rules {
+    matches {
+      query_parameters {
+        query_parameter = "key"
+        exact_match     = "value"
+      }
+      full_path_match = "example"
+    }
+    action {
+      idle_timeout = "60s"
+      request_mirror_policy {
+        destination {
+          service_name = "new"
+          weight       = 1
+        }
+        mirror_percent = 75.5
+      }
+    }
+  }
+  rules {
+    matches {
+      full_path_match = "/direct"
+    }
+    action {
+      direct_response {
+        status     = 201
+        bytes_body = "SGVsbG8gd29ybGQ="
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccNetworkServicesHttpRoute_networkServicesHttpRouteUpdateOmitOptionalExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_services_http_route" "foobar" {
+  name        = "%{http_route_name}"
+  description = "update description"
+  labels = {
+    foo = "bar"
+  }
+  hostnames = ["example"]
+  rules {
+    matches {
+      query_parameters {
+        query_parameter = "key"
+        exact_match     = "value"
+      }
+      full_path_match = "example"
+    }
+    action {
+      request_mirror_policy {
+        destination {
+          service_name = "new"
+          weight       = 1
+        }
+      }
+    }
+  }
+  rules {
+    matches {
+      full_path_match = "/direct"
+    }
+    action {
+      direct_response {
+        status = 204
+      }
+    }
+  }
+}
+`, context)
+}
+
 func testAccCheckNetworkServicesHttpRouteDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {

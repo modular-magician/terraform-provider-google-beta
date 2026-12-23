@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -117,6 +118,154 @@ resource "google_netapp_volume_snapshot" "test_snapshot" {
   location = google_netapp_volume.default.location
   volume_name = google_netapp_volume.default.name
   name = "%{snap_name}"
+}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func TestAccNetappVolumeSnapshot_volumeSnapshotUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"network_name":  servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":     "tf-test-test-pool" + randomSuffix,
+		"snap_name":     "tf-test-testvolumesnap" + randomSuffix,
+		"volume_name":   "tf-test-test-volume" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"network_name":  servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"pool_name":     "tf-test-test-pool" + randomSuffix,
+		"snap2_name":    "tf-test-testvolumesnap2" + randomSuffix,
+		"snap_name":     "tf-test-testvolumesnap" + randomSuffix,
+		"volume_name":   "tf-test-test-volume" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetappVolumeSnapshotDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetappVolumeSnapshot_volumeSnapshotUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_netapp_volume_snapshot.test_snapshot",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels", "volume_name"},
+			},
+			{
+				ResourceName:       "google_netapp_volume_snapshot.test_snapshot",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetappVolumeSnapshot_volumeSnapshotUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_netapp_volume_snapshot.test_snapshot", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_netapp_volume_snapshot.test_snapshot",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels", "volume_name"},
+			},
+			{
+				ResourceName:       "google_netapp_volume_snapshot.test_snapshot",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetappVolumeSnapshot_volumeSnapshotUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_netapp_storage_pool" "default" {
+  name          = "%{pool_name}"
+  location      = "us-west2"
+  service_level = "PREMIUM"
+  capacity_gib  = "2048"
+  network       = data.google_compute_network.default.id
+}
+
+resource "google_netapp_volume" "default" {
+  location     = google_netapp_storage_pool.default.location
+  name         = "%{volume_name}"
+  capacity_gib = "100"
+  share_name   = "%{volume_name}"
+  storage_pool = google_netapp_storage_pool.default.name
+  protocols    = ["NFSV3"]
+}
+
+resource "google_netapp_volume_snapshot" "test_snapshot" {
+  depends_on  = [google_netapp_volume.default]
+  location    = google_netapp_volume.default.location
+  volume_name = google_netapp_volume.default.name
+  description = "This is a test description"
+  name        = "%{snap_name}"
+  labels = {
+    key   = "test"
+    value = "snapshot"
+  }
+}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func testAccNetappVolumeSnapshot_volumeSnapshotUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_netapp_storage_pool" "default" {
+  name          = "%{pool_name}"
+  location      = "us-west2"
+  service_level = "PREMIUM"
+  capacity_gib  = "2048"
+  network       = data.google_compute_network.default.id
+}
+
+resource "google_netapp_volume" "default" {
+  location     = google_netapp_storage_pool.default.location
+  name         = "%{volume_name}"
+  capacity_gib = "100"
+  share_name   = "%{volume_name}"
+  storage_pool = google_netapp_storage_pool.default.name
+  protocols    = ["NFSV3"]
+}
+
+resource "google_netapp_volume_snapshot" "test_snapshot" {
+  depends_on  = [google_netapp_volume.default]
+  location    = google_netapp_volume.default.location
+  volume_name = google_netapp_volume.default.name
+  description = "This is a update description"
+  name        = "%{snap_name}"
+  labels = {
+    key   = "test"
+    value = "snapshot_update"
+  }
+}
+
+resource "google_netapp_volume_snapshot" "test_snapshot2" {
+  depends_on  = [google_netapp_volume.default]
+  location    = google_netapp_volume.default.location
+  volume_name = google_netapp_volume.default.name
+  description = "This is a update description"
+  name        = "%{snap2_name}"
 }
 
 data "google_compute_network" "default" {
