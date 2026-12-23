@@ -38,6 +38,12 @@ func init() {
 		ListAndAction:  listAndActionComputeGlobalForwardingRule,
 		DeleteFunction: testSweepComputeGlobalForwardingRule,
 	}
+	// Add dependencies
+	s.Dependencies = []string{
+		"google_network_services_lb_traffic_extension",
+		"google_network_services_lb_route_extension",
+		"google_network_services_lb_edge_extension",
+	}
 
 	// Register the sweeper
 	sweeper.AddTestSweepers(s)

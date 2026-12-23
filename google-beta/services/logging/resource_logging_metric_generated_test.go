@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -260,16 +261,10 @@ func TestAccLoggingMetric_loggingMetricLoggingBucketExample(t *testing.T) {
 
 func testAccLoggingMetric_loggingMetricLoggingBucketExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
-resource "google_logging_project_bucket_config" "logging_metric" {
-    location  = "global"
-    project   = "%{project}"
-    bucket_id = "_Default"
-}
-
 resource "google_logging_metric" "logging_metric" {
   name        = "%{logging_metric_name}"
   filter      = "resource.type=gae_app AND severity>=ERROR"
-  bucket_name = google_logging_project_bucket_config.logging_metric.name
+  bucket_name = "projects/%{project}/locations/global/buckets/_Default"
 }
 `, context)
 }
@@ -317,6 +312,258 @@ resource "google_logging_metric" "logging_metric" {
     value_type  = "INT64"
   }
   disabled = true
+}
+`, context)
+}
+
+func TestAccLoggingMetric_loggingMetricUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"filter":              "resource.type=gae_app AND severity>=ERROR",
+		"logging_metric_name": "my-custom-metric-" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"filter":              "resource.type=gae_app AND severity=ERROR",
+		"logging_metric_name": "my-custom-metric-" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckLoggingMetricDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccLoggingMetric_loggingMetricUpdateInitialExample(context),
+			},
+			{
+				ResourceName:      "google_logging_metric.logging_metric",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_logging_metric.logging_metric",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccLoggingMetric_loggingMetricUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_logging_metric.logging_metric", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_logging_metric.logging_metric",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_logging_metric.logging_metric",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccLoggingMetric_loggingMetricUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_logging_metric" "logging_metric" {
+  name   = "%{logging_metric_name}"
+  filter = "%{filter}"
+  metric_descriptor {
+    metric_kind  = "DELTA"
+    value_type   = "INT64"
+    display_name = "My metric"
+  }
+}
+`, context)
+}
+
+func testAccLoggingMetric_loggingMetricUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_logging_metric" "logging_metric" {
+  name   = "%{logging_metric_name}"
+  filter = "%{filter}"
+  metric_descriptor {
+    metric_kind  = "DELTA"
+    value_type   = "INT64"
+    display_name = "My metric"
+  }
+}
+`, context)
+}
+
+func TestAccLoggingMetric_loggingMetricExplicitBucketExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"logging_metric_name": "my-custom-metric-" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckLoggingMetricDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccLoggingMetric_loggingMetricExplicitBucketExample(context),
+			},
+			{
+				ResourceName:      "google_logging_metric.logging_metric",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_logging_metric.logging_metric",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccLoggingMetric_loggingMetricExplicitBucketExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_logging_metric" "logging_metric" {
+  name   = "%{logging_metric_name}"
+  filter = "resource.type=gae_app AND severity>=ERROR"
+
+  metric_descriptor {
+    metric_kind = "DELTA"
+    value_type  = "DISTRIBUTION"
+  }
+
+  value_extractor = "EXTRACT(jsonPayload.metrics.running_jobs)"
+
+  bucket_options {
+    explicit_buckets {
+      bounds = [0, 1, 2, 3, 4.2]
+    }
+  }
+}
+`, context)
+}
+
+func TestAccLoggingMetric_loggingMetricLoggingBucketUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"logging_metric_name": "my-custom-metric-" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project":             envvar.GetTestProjectFromEnv(),
+		"logging_metric_name": "my-custom-metric-" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"logging_metric_name": "my-custom-metric-" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckLoggingMetricDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccLoggingMetric_loggingMetricLoggingBucketUpdateBaseExample(context),
+			},
+			{
+				ResourceName:      "google_logging_metric.logging_metric",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_logging_metric.logging_metric",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccLoggingMetric_loggingMetricLoggingBucketUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_logging_metric.logging_metric", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_logging_metric.logging_metric",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_logging_metric.logging_metric",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccLoggingMetric_loggingMetricLoggingBucketUpdateBaseRestoreExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_logging_metric.logging_metric", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_logging_metric.logging_metric",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_logging_metric.logging_metric",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccLoggingMetric_loggingMetricLoggingBucketUpdateBaseExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_logging_metric" "logging_metric" {
+  name   = "%{logging_metric_name}"
+  filter = "resource.type=gae_app AND severity>=ERROR"
+}
+`, context)
+}
+
+func testAccLoggingMetric_loggingMetricLoggingBucketUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_logging_metric" "logging_metric" {
+  name        = "%{logging_metric_name}"
+  bucket_name = "projects/%{project}/locations/global/buckets/_Default"
+  filter      = "resource.type=gae_app AND severity>=ERROR"
+}
+`, context)
+}
+
+func testAccLoggingMetric_loggingMetricLoggingBucketUpdateBaseRestoreExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_logging_metric" "logging_metric" {
+  name   = "%{logging_metric_name}"
+  filter = "resource.type=gae_app AND severity>=ERROR"
 }
 `, context)
 }

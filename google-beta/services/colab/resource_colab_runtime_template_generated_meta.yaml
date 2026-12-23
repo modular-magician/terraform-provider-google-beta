@@ -7,6 +7,7 @@ api_service_name: aiplatform.googleapis.com
 api_version: v1beta1
 api_resource_type_kind: NotebookRuntimeTemplate
 fields:
+    - api_field: createTime
     - api_field: dataPersistentDiskSpec.diskSizeGb
     - api_field: dataPersistentDiskSpec.diskType
     - api_field: description
@@ -14,20 +15,29 @@ fields:
     - field: effective_labels
       provider_only: true
     - api_field: encryptionSpec.kmsKeyName
+    - api_field: eucConfig.bypassActasCheck
     - api_field: eucConfig.eucDisabled
+    - api_field: idleShutdownConfig.idleShutdownDisabled
     - api_field: idleShutdownConfig.idleTimeout
     - api_field: labels
     - field: location
       provider_only: true
     - api_field: machineSpec.acceleratorCount
     - api_field: machineSpec.acceleratorType
+    - api_field: machineSpec.gpuPartitionSize
     - api_field: machineSpec.machineType
+    - api_field: machineSpec.tpuTopology
     - api_field: name
     - api_field: networkSpec.enableInternetAccess
     - api_field: networkSpec.network
     - api_field: networkSpec.subnetwork
     - api_field: networkTags
+    - api_field: notebookRuntimeType
+    - api_field: reservationAffinity.consumeReservationType
+    - api_field: reservationAffinity.key
+    - api_field: reservationAffinity.values
     - api_field: shieldedVmConfig.enableSecureBoot
+    - api_field: softwareConfig.colabImage.description
     - api_field: softwareConfig.colabImage.releaseName
     - api_field: softwareConfig.env.name
     - api_field: softwareConfig.env.value
@@ -36,5 +46,6 @@ fields:
     - api_field: softwareConfig.postStartupScriptConfig.postStartupScriptUrl
     - field: terraform_labels
       provider_only: true
+    - api_field: updateTime
     - field: deletion_policy
       provider_only: true
