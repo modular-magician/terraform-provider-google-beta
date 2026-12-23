@@ -798,6 +798,11 @@ client has an up-to-date value before proceeding.`,
 location of the project and must be in
 'projects/{project}/locations/{location}/pipelines/{pipeline}' format.`,
 			},
+			"satisfies_pzs": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Whether the pipeline meets the requirements for physical zone separation.`,
+			},
 			"terraform_labels": {
 				Type:     schema.TypeMap,
 				Computed: true,
@@ -1754,6 +1759,10 @@ func flattenEventarcPipelineCreateTime(v interface{}, d *schema.ResourceData, co
 	return v
 }
 
+func flattenEventarcPipelineSatisfiesPzs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenEventarcPipelineEffectiveAnnotations(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -2432,6 +2441,9 @@ func ResourceEventarcPipelineFlatten(d *schema.ResourceData, meta interface{}, r
 		return fmt.Errorf("Error reading Pipeline: %s", err)
 	}
 	if err = d.Set("create_time", flattenEventarcPipelineCreateTime(res["createTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Pipeline: %s", err)
+	}
+	if err = d.Set("satisfies_pzs", flattenEventarcPipelineSatisfiesPzs(res["satisfiesPzs"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Pipeline: %s", err)
 	}
 	if err = d.Set("effective_annotations", flattenEventarcPipelineEffectiveAnnotations(res["annotations"], d, config)); err != nil {

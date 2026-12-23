@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -398,6 +399,87 @@ resource "google_redis_instance" "cache" {
 // this from "data"to "resource"
 data "google_compute_network" "redis-network" {
   name = "%{network_name}"
+}
+`, context)
+}
+
+func TestAccRedisInstance_redisInstanceAuthEnabledExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"memory_cache":  "tf-test-memory-cache" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"memory_cache":  "tf-test-memory-cache" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckRedisInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccRedisInstance_redisInstanceAuthEnabledBasicExample(context),
+			},
+			{
+				ResourceName:            "google_redis_instance.cache",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "reserved_ip_range", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_redis_instance.cache",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccRedisInstance_redisInstanceAuthEnabledExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_redis_instance.cache", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_redis_instance.cache",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "reserved_ip_range", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_redis_instance.cache",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccRedisInstance_redisInstanceAuthEnabledBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_redis_instance" "cache" {
+  name           = "%{memory_cache}"
+  region         = "northamerica-south1"
+  memory_size_gb = 1
+  auth_enabled = true
+}
+`, context)
+}
+
+func testAccRedisInstance_redisInstanceAuthEnabledExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_redis_instance" "cache" {
+  name           = "%{memory_cache}"
+  region         = "northamerica-south1"
+  memory_size_gb = 1
+  auth_enabled = false
 }
 `, context)
 }

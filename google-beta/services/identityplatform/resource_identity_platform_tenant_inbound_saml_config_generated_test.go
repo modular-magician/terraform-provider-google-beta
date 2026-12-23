@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -113,6 +114,97 @@ resource "google_identity_platform_tenant_inbound_saml_config" "tenant_saml_conf
   sp_config {
     sp_entity_id = "%{sp_entity_id}"
     callback_uri = "https://example.com"
+  }
+}
+`, context)
+}
+
+func TestAccIdentityPlatformTenantInboundSamlConfig_identityPlatformTenantInboundSamlConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"display_name":  "tf-test-tenant",
+		"idp_entity_id": "tf-idp" + randomSuffix,
+		"name":          "saml.tf-config" + randomSuffix,
+		"sp_entity_id":  "tf-sp" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"idp_entity_id": "tf-idp" + randomSuffix,
+		"name":          "saml.tf-config" + randomSuffix,
+		"sp_entity_id":  "tf-sp" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckIdentityPlatformTenantInboundSamlConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccIdentityPlatformTenantInboundSamlConfig_identityPlatformTenantInboundSamlConfigBasicExample(context),
+			},
+			{
+				ResourceName:            "google_identity_platform_tenant_inbound_saml_config.tenant_saml_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"tenant"},
+			},
+			{
+				ResourceName:       "google_identity_platform_tenant_inbound_saml_config.tenant_saml_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIdentityPlatformTenantInboundSamlConfig_identityPlatformTenantInboundSamlConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_identity_platform_tenant_inbound_saml_config.tenant_saml_config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_identity_platform_tenant_inbound_saml_config.tenant_saml_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"tenant"},
+			},
+			{
+				ResourceName:       "google_identity_platform_tenant_inbound_saml_config.tenant_saml_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccIdentityPlatformTenantInboundSamlConfig_identityPlatformTenantInboundSamlConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_identity_platform_tenant" "tenant" {
+  display_name  = "tf-test-tenant"
+}
+
+resource "google_identity_platform_tenant_inbound_saml_config" "tenant_saml_config" {
+  name         = "%{name}"
+  display_name = "Display Name2"
+  tenant       = google_identity_platform_tenant.tenant.name
+  idp_config {
+    idp_entity_id = "%{idp_entity_id}"
+    sign_request  = false
+    sso_url       = "https://example123.com"
+    idp_certificates {
+      x509_certificate = file("test-fixtures/rsa_cert.pem")
+    }
+  }
+
+  sp_config {
+    sp_entity_id = "%{sp_entity_id}"
+    callback_uri = "https://example123.com"
   }
 }
 `, context)

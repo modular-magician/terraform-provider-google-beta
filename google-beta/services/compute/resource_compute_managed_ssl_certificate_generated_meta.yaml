@@ -12,7 +12,9 @@ fields:
     - api_field: creationTimestamp
     - api_field: description
     - api_field: expireTime
+    - api_field: managed.domainStatus
     - api_field: managed.domains
+    - api_field: managed.status
     - api_field: name
     - api_field: subjectAlternativeNames
     - api_field: type
