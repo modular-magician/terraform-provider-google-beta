@@ -85,7 +85,7 @@ func TestAccAccessContextManager(t *testing.T) {
 }
 
 func testAccAccessContextManagerAccessPolicy_basicTest(t *testing.T) {
-	org := envvar.GetTestOrgFromEnv(t)
+	org := envvar.GetTestOrgTargetFromEnv(t)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -166,7 +166,8 @@ func testAccAccessContextManagerAccessPolicy_scopedTest(t *testing.T) {
 	if os.Getenv("GOOGLE_ACM_SCOPED_POLICIES_ENABLED") == "" {
 		t.Skip("GOOGLE_ACM_SCOPED_POLICIES_ENABLED is not set; skipping test that requires a scoped AccessPolicy")
 	}
-	org := envvar.GetTestOrgFromEnv(t)
+	org := envvar.GetTestOrgTargetFromEnv(t)
+	projectSuffix := acctest.RandString(t, 10)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -174,7 +175,7 @@ func testAccAccessContextManagerAccessPolicy_scopedTest(t *testing.T) {
 		CheckDestroy:             testAccCheckAccessContextManagerAccessPolicyDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
-				Config: testAccAccessContextManagerAccessPolicy_scoped(org, "scoped policy"),
+				Config: testAccAccessContextManagerAccessPolicy_scoped(org, projectSuffix, "scoped policy"),
 			},
 			{
 				ResourceName:      "google_access_context_manager_access_policy.test-access",
@@ -191,14 +192,18 @@ func testAccAccessContextManagerAccessPolicy_scopedTest(t *testing.T) {
 	})
 }
 
-func testAccAccessContextManagerAccessPolicy_scoped(org, title string) string {
+func testAccAccessContextManagerAccessPolicy_scoped(org, projectSuffix, title string) string {
 	return fmt.Sprintf(`
-data "google_project" "project" {
+resource "google_project" "project" {
+  project_id      = "tf-test-acm-%s"
+  name            = "tf-test-acm-%s"
+  org_id          = "%s"
+  deletion_policy = "DELETE"
 }
 resource "google_access_context_manager_access_policy" "test-access" {
   parent = "organizations/%s"
   title  = "%s"
-  scopes = ["projects/${data.google_project.project.number}"]
+  scopes = ["projects/${google_project.project.number}"]
 }
-`, org, title)
+`, projectSuffix, projectSuffix, org, org, title)
 }

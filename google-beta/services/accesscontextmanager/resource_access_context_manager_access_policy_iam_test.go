@@ -29,7 +29,7 @@ import (
 )
 
 func testAccAccessContextManagerAccessPolicyIamBinding(t *testing.T) {
-	org := envvar.GetTestOrgFromEnv(t)
+	org := envvar.GetTestOrgTargetFromEnv(t)
 	policy := createScopedPolicy(t, org)
 	account := "tf-test-" + acctest.RandString(t, 10)
 	role := "roles/accesscontextmanager.policyAdmin"
@@ -50,7 +50,7 @@ func testAccAccessContextManagerAccessPolicyIamBinding(t *testing.T) {
 }
 
 func testAccAccessContextManagerAccessPolicyIamMember(t *testing.T) {
-	org := envvar.GetTestOrgFromEnv(t)
+	org := envvar.GetTestOrgTargetFromEnv(t)
 	policy := createScopedPolicy(t, org)
 	account := "tf-test-" + acctest.RandString(t, 10)
 	role := "roles/accesscontextmanager.policyAdmin"
@@ -73,7 +73,7 @@ func testAccAccessContextManagerAccessPolicyIamMember(t *testing.T) {
 }
 
 func testAccAccessContextManagerAccessPolicyIamPolicy(t *testing.T) {
-	org := envvar.GetTestOrgFromEnv(t)
+	org := envvar.GetTestOrgTargetFromEnv(t)
 	policy := createScopedPolicy(t, org)
 	account := "tf-test-" + acctest.RandString(t, 10)
 	role := "roles/accesscontextmanager.policyAdmin"

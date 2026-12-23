@@ -37,7 +37,7 @@ import (
 // can exist, they need to be run serially. See AccessPolicy for the test runner.
 
 func testAccAccessContextManagerServicePerimeterIngressPolicy_basicTest(t *testing.T) {
-	org := envvar.GetTestOrgFromEnv(t)
+	org := envvar.GetTestOrgTargetFromEnv(t)
 	//projects := BootstrapServicePerimeterProjects(t, 1)
 
 	// Bootstrap a service account to use as ingress from identity
@@ -50,6 +50,7 @@ func testAccAccessContextManagerServicePerimeterIngressPolicy_basicTest(t *testi
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAccessContextManagerServicePerimeterIngressPolicyDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccAccessContextManagerServicePerimeterIngressPolicy_basic(org, policyTitle, perimeterTitle, serviceAccount),
@@ -192,8 +193,8 @@ resource "google_access_context_manager_service_perimeter_ingress_policy" "test-
 }
 
 func testAccAccessContextManagerServicePerimeterIngressPolicy_updateTest(t *testing.T) {
-	org := envvar.GetTestOrgFromEnv(t)
-	orgTarget := envvar.GetTestOrgTargetFromEnv(t)
+	org := envvar.GetTestOrgTargetFromEnv(t)
+	orgTarget := envvar.GetTestOrgFromEnv(t)
 
 	policyTitle := acctest.RandString(t, 10)
 	perimeterTitle := "tf_test_perimeter"
@@ -202,6 +203,7 @@ func testAccAccessContextManagerServicePerimeterIngressPolicy_updateTest(t *test
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAccessContextManagerServicePerimeterIngressPolicyDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccAccessContextManagerServicePerimeterIngressPolicy_ingressPolicyUpdate_step1(org, policyTitle, perimeterTitle),
@@ -449,7 +451,7 @@ resource "google_access_context_manager_service_perimeter" "test-access" {
 }
 
 func testAccAccessContextManagerServicePerimeterIngressPolicy_pscEndpointTest(t *testing.T) {
-	org := envvar.GetTestOrgFromEnv(t)
+	org := envvar.GetTestOrgTargetFromEnv(t)
 
 	forwardingRule := os.Getenv("PSC_FORWARDING_RULE")
 	if forwardingRule == "" {
@@ -457,24 +459,26 @@ func testAccAccessContextManagerServicePerimeterIngressPolicy_pscEndpointTest(t 
 	}
 
 	policyTitle := acctest.RandString(t, 10)
+	projectSuffix := acctest.RandString(t, 10)
 	perimeterTitle := "tf_test_perimeter"
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAccessContextManagerServicePerimeterIngressPolicyDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
-				Config: testAccAccessContextManagerServicePerimeterIngressPolicy_pscEndpoint(org, policyTitle, perimeterTitle, forwardingRule),
+				Config: testAccAccessContextManagerServicePerimeterIngressPolicy_pscEndpoint(org, projectSuffix, policyTitle, perimeterTitle, forwardingRule),
 			},
 			{
-				Config: testAccAccessContextManagerServicePerimeterIngressPolicy_pscEndpoint_destroy(org, policyTitle, perimeterTitle),
+				Config: testAccAccessContextManagerServicePerimeterIngressPolicy_pscEndpoint_destroy(org, projectSuffix, policyTitle, perimeterTitle),
 				Check:  testAccCheckAccessContextManagerServicePerimeterIngressPolicyDestroyProducer(t),
 			},
 		},
 	})
 }
 
-func testAccAccessContextManagerServicePerimeterIngressPolicy_pscEndpoint(org, policyTitle, perimeterTitleName, forwardingRule string) string {
+func testAccAccessContextManagerServicePerimeterIngressPolicy_pscEndpoint(org, projectSuffix, policyTitle, perimeterTitleName, forwardingRule string) string {
 	return fmt.Sprintf(`
 %s
 
@@ -498,17 +502,22 @@ resource "google_access_context_manager_service_perimeter_ingress_policy" "test-
     }
   }
 }
-`, testAccAccessContextManagerServicePerimeterIngressPolicy_pscEndpoint_destroy(org, policyTitle, perimeterTitleName), forwardingRule)
+`, testAccAccessContextManagerServicePerimeterIngressPolicy_pscEndpoint_destroy(org, projectSuffix, policyTitle, perimeterTitleName), forwardingRule)
 }
 
-func testAccAccessContextManagerServicePerimeterIngressPolicy_pscEndpoint_destroy(org, policyTitle, perimeterTitleName string) string {
+func testAccAccessContextManagerServicePerimeterIngressPolicy_pscEndpoint_destroy(org, projectSuffix, policyTitle, perimeterTitleName string) string {
 	return fmt.Sprintf(`
-data "google_project" "project" {}
+resource "google_project" "project" {
+  project_id      = "tf-test-acm-%s"
+  name            = "tf-test-acm-%s"
+  org_id          = "%s"
+  deletion_policy = "DELETE"
+}
 
 resource "google_access_context_manager_access_policy" "test-access" {
   parent = "organizations/%s"
   title  = "%s"
-  scopes = ["projects/${data.google_project.project.number}"] # Fixed: Use Scoped Access Policy dynamically
+  scopes = ["projects/${google_project.project.number}"]
 }
 
 resource "google_access_context_manager_service_perimeter" "test-access" {
@@ -523,5 +532,5 @@ resource "google_access_context_manager_service_perimeter" "test-access" {
   	ignore_changes = [status[0].ingress_policies]
   }
 }
-`, org, policyTitle, perimeterTitleName, perimeterTitleName)
+`, projectSuffix, projectSuffix, org, org, policyTitle, perimeterTitleName, perimeterTitleName)
 }

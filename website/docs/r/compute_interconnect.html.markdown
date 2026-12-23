@@ -292,6 +292,9 @@ In addition to the arguments listed above, the following computed attributes are
 * `creation_timestamp` -
   Creation timestamp in RFC3339 text format.
 
+* `self_link_with_id` -
+  Server-defined URL for this resource with the resource id.
+
 * `effective_location` -
   URL of the InterconnectLocation object that represents where this connection is to be provisioned.
   Specifies the location inside Google's Networks.
