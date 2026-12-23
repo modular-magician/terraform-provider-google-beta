@@ -249,6 +249,18 @@ The following arguments are supported:
   Domains for which a managed SSL certificate will be valid.  Currently,
   there can be up to 100 domains in this list.
 
+* `status` -
+  (Output)
+  Status of the managed certificate resource.
+  Possible values: `ACTIVE`, `PROVISIONING`, `PROVISIONING_FAILED`, `PROVISIONING_FAILED_PERMANENTLY`, `RENEWAL_FAILED`, `MANAGED_CERTIFICATE_STATUS_UNSPECIFIED`.
+  See the [API documentation](https://cloud.google.com/compute/docs/reference/rest/v1/sslCertificates) for more details.
+
+* `domain_status` -
+  (Output)
+  Detailed statuses of the domains specified for managed certificate resource.
+  Possible values: `ACTIVE`, `PROVISIONING`, `FAILED_NOT_VISIBLE`, `FAILED_CAA_FORBIDDEN`, `FAILED_CAA_CHECKING`, `FAILED_RATE_LIMITED`, `DOMAIN_STATUS_UNSPECIFIED`.
+  See the [API documentation](https://cloud.google.com/compute/docs/reference/rest/v1/sslCertificates) for more details.
+
 ## Attributes Reference
 
 In addition to the arguments listed above, the following computed attributes are exported:
