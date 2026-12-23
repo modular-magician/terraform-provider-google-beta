@@ -27,10 +27,12 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/kms"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/spanner"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
@@ -222,6 +224,516 @@ resource "google_spanner_backup_schedule" "incremental-backup" {
 
     encryption_config {
     encryption_type = "GOOGLE_DEFAULT_ENCRYPTION"
+  }
+}
+`, context)
+}
+
+func TestAccSpannerBackupSchedule_spannerBackupScheduleUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cron_text":          "0 12 * * *",
+		"database_name":      "tf-test-db-" + randomSuffix,
+		"instance_name":      "tf-test-instance-" + randomSuffix,
+		"name":               "tf-test-schedule-" + randomSuffix,
+		"retention_duration": "172800s",
+		"random_suffix":      randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"cron_text":          "0 0 * * *",
+		"database_name":      "tf-test-db-" + randomSuffix,
+		"instance_name":      "tf-test-instance-" + randomSuffix,
+		"name":               "tf-test-schedule-" + randomSuffix,
+		"retention_duration": "172900s",
+		"random_suffix":      randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSpannerBackupScheduleDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSpannerBackupSchedule_spannerBackupScheduleUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_spanner_backup_schedule.backup_schedule",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"database", "instance"},
+			},
+			{
+				ResourceName:       "google_spanner_backup_schedule.backup_schedule",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSpannerBackupSchedule_spannerBackupScheduleUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_spanner_backup_schedule.backup_schedule", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_spanner_backup_schedule.backup_schedule",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"database", "instance"},
+			},
+			{
+				ResourceName:       "google_spanner_backup_schedule.backup_schedule",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSpannerBackupSchedule_spannerBackupScheduleUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_spanner_instance" "instance" {
+  name         = "%{instance_name}"
+  config       = "regional-us-central1"
+  display_name = "My Instance"
+  num_nodes    = 1
+  edition      = "ENTERPRISE"
+}
+
+resource "google_spanner_database" "database" {
+  instance = google_spanner_instance.instance.name
+  name     = "%{database_name}"
+  ddl = [
+    "CREATE TABLE t1 (t1 INT64 NOT NULL,) PRIMARY KEY(t1)",
+  ]
+  deletion_protection = false
+}
+
+resource "google_spanner_backup_schedule" "backup_schedule" {
+  instance = google_spanner_instance.instance.name
+  database = google_spanner_database.database.name
+  name     = "%{name}"
+
+  retention_duration = "%{retention_duration}"
+
+  spec {
+    cron_spec {
+      text = "%{cron_text}"
+    }
+  }
+
+  full_backup_spec {}
+}
+`, context)
+}
+
+func TestAccSpannerBackupSchedule_spannerBackupScheduleCmekIncrementalExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"database_name": "tf-test-db-" + randomSuffix,
+		"instance_name": "tf-test-instance-" + randomSuffix,
+		"key_name":      kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "us-central1", "tf-bootstrap-spanner-key").CryptoKey.Name,
+		"name":          "tf-test-schedule-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSpannerBackupScheduleDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSpannerBackupSchedule_spannerBackupScheduleCmekIncrementalExample(context),
+			},
+			{
+				ResourceName:            "google_spanner_backup_schedule.backup_schedule",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"database", "instance"},
+			},
+			{
+				ResourceName:       "google_spanner_backup_schedule.backup_schedule",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSpannerBackupSchedule_spannerBackupScheduleCmekIncrementalExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_spanner_instance" "instance" {
+  name         = "%{instance_name}"
+  config       = "regional-us-central1"
+  display_name = "My Instance"
+  num_nodes    = 1
+  edition      = "ENTERPRISE"
+}
+
+resource "google_spanner_database" "database" {
+  instance = google_spanner_instance.instance.name
+  name     = "%{database_name}"
+  ddl = [
+    "CREATE TABLE t1 (t1 INT64 NOT NULL,) PRIMARY KEY(t1)",
+  ]
+  deletion_protection = false
+
+  encryption_config {
+    kms_key_name = "%{key_name}"
+  }
+}
+
+resource "google_spanner_backup_schedule" "backup_schedule" {
+  instance = google_spanner_instance.instance.name
+  database = google_spanner_database.database.name
+  name     = "%{name}"
+
+  retention_duration = "172800s"
+
+  spec {
+    cron_spec {
+      text = "0 12 * * *"
+    }
+  }
+
+  incremental_backup_spec {}
+
+  encryption_config {
+    encryption_type = "GOOGLE_DEFAULT_ENCRYPTION"
+  }
+}
+`, context)
+}
+
+func TestAccSpannerBackupSchedule_spannerBackupScheduleCmekFullUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"database_name": "tf-test-db-" + randomSuffix,
+		"instance_name": "tf-test-instance-" + randomSuffix,
+		"name":          "tf-test-schedule-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"database_name": "tf-test-db-" + randomSuffix,
+		"instance_name": "tf-test-instance-" + randomSuffix,
+		"key_name":      kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "us-central1", "tf-bootstrap-spanner-key").CryptoKey.Name,
+		"name":          "tf-test-schedule-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSpannerBackupScheduleDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSpannerBackupSchedule_spannerBackupScheduleBasicFullExample(context),
+			},
+			{
+				ResourceName:            "google_spanner_backup_schedule.backup_schedule",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"database", "instance"},
+			},
+			{
+				ResourceName:       "google_spanner_backup_schedule.backup_schedule",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSpannerBackupSchedule_spannerBackupScheduleCmekFullExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_spanner_backup_schedule.backup_schedule", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_spanner_backup_schedule.backup_schedule",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"database", "instance"},
+			},
+			{
+				ResourceName:       "google_spanner_backup_schedule.backup_schedule",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSpannerBackupSchedule_spannerBackupScheduleBasicFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_spanner_instance" "instance" {
+  name         = "%{instance_name}"
+  config       = "regional-us-central1"
+  display_name = "My Instance"
+  num_nodes    = 1
+  edition      = "ENTERPRISE"
+}
+
+resource "google_spanner_database" "database" {
+  instance = google_spanner_instance.instance.name
+  name     = "%{database_name}"
+  ddl = [
+    "CREATE TABLE t1 (t1 INT64 NOT NULL,) PRIMARY KEY(t1)",
+  ]
+  deletion_protection = false
+}
+
+resource "google_spanner_backup_schedule" "backup_schedule" {
+  instance = google_spanner_instance.instance.name
+  database = google_spanner_database.database.name
+  name     = "%{name}"
+
+  retention_duration = "172800s"
+
+  spec {
+    cron_spec {
+      text = "0 12 * * *"
+    }
+  }
+
+  full_backup_spec {}
+}
+`, context)
+}
+
+func testAccSpannerBackupSchedule_spannerBackupScheduleCmekFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_spanner_instance" "instance" {
+  name         = "%{instance_name}"
+  config       = "regional-us-central1"
+  display_name = "My Instance"
+  num_nodes    = 1
+  edition      = "ENTERPRISE"
+}
+
+resource "google_spanner_database" "database" {
+  instance = google_spanner_instance.instance.name
+  name     = "%{database_name}"
+  ddl = [
+    "CREATE TABLE t1 (t1 INT64 NOT NULL,) PRIMARY KEY(t1)",
+  ]
+  deletion_protection = false
+}
+
+resource "google_spanner_backup_schedule" "backup_schedule" {
+  instance = google_spanner_instance.instance.name
+  database = google_spanner_database.database.name
+  name     = "%{name}"
+
+  retention_duration = "172800s"
+
+  spec {
+    cron_spec {
+      text = "0 12 * * *"
+    }
+  }
+
+  full_backup_spec {}
+
+  encryption_config {
+    encryption_type = "CUSTOMER_MANAGED_ENCRYPTION"
+    kms_key_name    = "%{key_name}"
+  }
+}
+`, context)
+}
+
+func TestAccSpannerBackupSchedule_spannerBackupScheduleMrcmekIncrementalExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"database_name": "tf-test-db-" + randomSuffix,
+		"instance_name": "tf-test-instance-" + randomSuffix,
+		"key_name1":     kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "us-central1", "tf-mr-cmek-test-key-us-central1").CryptoKey.Name,
+		"key_name2":     kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "us-east1", "tf-mr-cmek-test-key-us-east1").CryptoKey.Name,
+		"key_name3":     kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "us-east4", "tf-mr-cmek-test-key-us-east4").CryptoKey.Name,
+		"name":          "tf-test-schedule-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSpannerBackupScheduleDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSpannerBackupSchedule_spannerBackupScheduleMrcmekIncrementalExample(context),
+			},
+			{
+				ResourceName:            "google_spanner_backup_schedule.backup_schedule",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"database", "instance"},
+			},
+			{
+				ResourceName:       "google_spanner_backup_schedule.backup_schedule",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSpannerBackupSchedule_spannerBackupScheduleMrcmekIncrementalExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_spanner_instance" "instance" {
+  name         = "%{instance_name}"
+  config       = "nam3"
+  display_name = "My Instance"
+  num_nodes    = 1
+  edition      = "ENTERPRISE_PLUS"
+}
+
+resource "google_spanner_database" "database" {
+  instance = google_spanner_instance.instance.name
+  name     = "%{database_name}"
+  ddl = [
+    "CREATE TABLE t1 (t1 INT64 NOT NULL,) PRIMARY KEY(t1)",
+  ]
+  deletion_protection = false
+
+  encryption_config {
+    kms_key_names = [
+      "%{key_name1}",
+      "%{key_name2}",
+      "%{key_name3}",
+    ]
+  }
+}
+
+resource "google_spanner_backup_schedule" "backup_schedule" {
+  instance = google_spanner_instance.instance.name
+  database = google_spanner_database.database.name
+  name     = "%{name}"
+
+  retention_duration = "172800s"
+
+  spec {
+    cron_spec {
+      text = "0 12 * * *"
+    }
+  }
+
+  incremental_backup_spec {}
+
+  encryption_config {
+    encryption_type = "GOOGLE_DEFAULT_ENCRYPTION"
+  }
+}
+`, context)
+}
+
+func TestAccSpannerBackupSchedule_spannerBackupScheduleMrcmekFullExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"database_name": "tf-test-db-" + randomSuffix,
+		"instance_name": "tf-test-instance-" + randomSuffix,
+		"key_name1":     kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "us-central1", "tf-mr-cmek-test-key-us-central1").CryptoKey.Name,
+		"key_name2":     kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "us-east1", "tf-mr-cmek-test-key-us-east1").CryptoKey.Name,
+		"key_name3":     kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "us-east4", "tf-mr-cmek-test-key-us-east4").CryptoKey.Name,
+		"name":          "tf-test-schedule-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSpannerBackupScheduleDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSpannerBackupSchedule_spannerBackupScheduleMrcmekFullExample(context),
+			},
+			{
+				ResourceName:            "google_spanner_backup_schedule.backup_schedule",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"database", "instance"},
+			},
+			{
+				ResourceName:       "google_spanner_backup_schedule.backup_schedule",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSpannerBackupSchedule_spannerBackupScheduleMrcmekFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_spanner_instance" "instance" {
+  name         = "%{instance_name}"
+  config       = "nam3"
+  display_name = "My Instance"
+  num_nodes    = 1
+  edition      = "ENTERPRISE_PLUS"
+}
+
+resource "google_spanner_database" "database" {
+  instance = google_spanner_instance.instance.name
+  name     = "%{database_name}"
+  ddl = [
+    "CREATE TABLE t1 (t1 INT64 NOT NULL,) PRIMARY KEY(t1)",
+  ]
+  deletion_protection = false
+
+  encryption_config {
+    kms_key_names = [
+      "%{key_name1}",
+      "%{key_name2}",
+      "%{key_name3}",
+    ]
+  }
+}
+
+resource "google_spanner_backup_schedule" "backup_schedule" {
+  instance = google_spanner_instance.instance.name
+  database = google_spanner_database.database.name
+  name     = "%{name}"
+
+  retention_duration = "172800s"
+
+  spec {
+    cron_spec {
+      text = "0 12 * * *"
+    }
+  }
+
+  full_backup_spec {}
+
+  encryption_config {
+    encryption_type = "CUSTOMER_MANAGED_ENCRYPTION"
+    kms_key_names = [
+      "%{key_name1}",
+      "%{key_name2}",
+      "%{key_name3}",
+    ]
   }
 }
 `, context)

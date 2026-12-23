@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -140,6 +141,88 @@ resource "google_dataplex_glossary" "glossary_test_id_full" {
   labels = { "tag": "test-tf" }
   display_name = "terraform glossary"
   description = "glossary created by Terraform"
+}
+`, context)
+}
+
+func TestAccDataplexGlossary_dataplexGlossaryUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"glossary_id":   "tf-test-glossary-full" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"glossary_id":   "tf-test-glossary-full" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckDataplexGlossaryDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataplexGlossary_dataplexGlossaryUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_dataplex_glossary.glossary_test_id_full",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"glossary_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataplex_glossary.glossary_test_id_full",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataplexGlossary_dataplexGlossaryUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataplex_glossary.glossary_test_id_full", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataplex_glossary.glossary_test_id_full",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"glossary_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataplex_glossary.glossary_test_id_full",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataplexGlossary_dataplexGlossaryUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataplex_glossary" "glossary_test_id_full" {
+  provider    = google-beta
+  glossary_id = "%{glossary_id}"
+  location    = "us-central1"
+}
+`, context)
+}
+
+func testAccDataplexGlossary_dataplexGlossaryUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataplex_glossary" "glossary_test_id_full" {
+  provider     = google-beta
+  glossary_id  = "%{glossary_id}"
+  location     = "us-central1"
+  labels       = { "tag" : "test-tf" }
+  display_name = "terraform glossary"
+  description  = "glossary created by Terraform"
 }
 `, context)
 }

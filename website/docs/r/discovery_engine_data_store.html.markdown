@@ -133,6 +133,191 @@ resource "google_discovery_engine_data_store" "advanced_site_search_config" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=discoveryengine_datastore_settings&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Discoveryengine Datastore Settings
+
+
+```hcl
+resource "google_discovery_engine_data_store" "settings" {
+  location                     = "global"
+  data_store_id                = "data-store-id"
+  display_name                 = "tf-test-settings-datastore"
+  industry_vertical            = "GENERIC"
+  content_config               = "NO_CONTENT"
+  solution_types               = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search  = false
+  skip_default_schema_creation = false
+  is_infobot_faq_data_store    = false
+
+  natural_language_query_understanding_config {
+    mode = "ENABLED"
+  }
+
+  serving_config_data_store {
+    disabled_for_serving = true
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=discoveryengine_datastore_infobot_faq&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Discoveryengine Datastore Infobot Faq
+
+
+```hcl
+resource "google_discovery_engine_data_store" "infobot_faq" {
+  location                     = "global"
+  data_store_id                = "data-store-id"
+  display_name                 = "tf-test-infobot-faq-datastore"
+  industry_vertical            = "GENERIC"
+  content_config               = "NO_CONTENT"
+  solution_types               = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search  = false
+  skip_default_schema_creation = false
+  is_infobot_faq_data_store    = true
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=discoveryengine_datastore_starting_schema_json&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Discoveryengine Datastore Starting Schema Json
+
+
+```hcl
+data "google_project" "project" {}
+
+resource "google_discovery_engine_data_store" "starting_schema_json" {
+  location                     = "global"
+  data_store_id                = "data-store-id"
+  display_name                 = "tf-test-starting-schema-json-datastore"
+  industry_vertical            = "GENERIC"
+  content_config               = "NO_CONTENT"
+  solution_types               = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search  = false
+  skip_default_schema_creation = false
+
+  starting_schema {
+    name = "projects/${data.google_project.project.project_id}/locations/global/collections/default_collection/dataStores/data-store-id/schemas/default_schema"
+    json_schema = jsonencode({
+      "$schema"             = "https://json-schema.org/draft/2020-12/schema"
+      datetime_detection    = true
+      type                  = "object"
+      geolocation_detection = true
+    })
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=discoveryengine_datastore_starting_schema_struct&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Discoveryengine Datastore Starting Schema Struct
+
+
+```hcl
+resource "google_discovery_engine_data_store" "starting_schema_struct" {
+  location                     = "global"
+  data_store_id                = "data-store-id"
+  display_name                 = "tf-test-starting-schema-struct-datastore"
+  industry_vertical            = "GENERIC"
+  content_config               = "NO_CONTENT"
+  solution_types               = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search  = false
+  skip_default_schema_creation = false
+
+  starting_schema {
+    struct_schema = jsonencode({
+      "$schema"             = "https://json-schema.org/draft/2020-12/schema"
+      datetime_detection    = true
+      type                  = "object"
+      geolocation_detection = true
+    })
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=discoveryengine_datastore_workspace_config&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Discoveryengine Datastore Workspace Config
+
+
+```hcl
+resource "google_discovery_engine_acl_config" "acl_config" {
+  location = "us"
+  idp_config {
+    idp_type = "GSUITE"
+  }
+}
+
+resource "google_discovery_engine_data_store" "workspace_config" {
+  location                     = google_discovery_engine_acl_config.acl_config.location
+  data_store_id                = "data-store-id"
+  display_name                 = "tf-test-workspace-config-datastore"
+  industry_vertical            = "GENERIC"
+  content_config               = "GOOGLE_WORKSPACE"
+  solution_types               = ["SOLUTION_TYPE_SEARCH"]
+  acl_enabled                  = true
+  create_advanced_site_search  = false
+  skip_default_schema_creation = false
+
+  workspace_config {
+    type                        = "GOOGLE_DRIVE"
+    super_admin_email_address   = "admin@example.com"
+    super_admin_service_account = "admin-sa@example.iam.gserviceaccount.com"
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=discoveryengine_datastore_identity_mapping_store&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Discoveryengine Datastore Identity Mapping Store
+
+
+```hcl
+resource "google_discovery_engine_acl_config" "acl_config" {
+  location = "us"
+  idp_config {
+    idp_type = "GSUITE"
+  }
+}
+
+resource "google_discovery_engine_identity_mapping_store" "ims" {
+  location                  = google_discovery_engine_acl_config.acl_config.location
+  identity_mapping_store_id = "identity-mapping-store-id"
+}
+
+resource "google_discovery_engine_data_store" "identity_mapping_store" {
+  location                     = google_discovery_engine_identity_mapping_store.ims.location
+  data_store_id                = "data-store-id"
+  display_name                 = "tf-test-identity-mapping-store-datastore"
+  industry_vertical            = "GENERIC"
+  content_config               = "NO_CONTENT"
+  solution_types               = ["SOLUTION_TYPE_SEARCH"]
+  acl_enabled                  = true
+  identity_mapping_store       = google_discovery_engine_identity_mapping_store.ims.name
+  create_advanced_site_search  = false
+  skip_default_schema_creation = false
+}
+```
 
 ## Argument Reference
 
@@ -167,7 +352,7 @@ The following arguments are supported:
 * `content_config` -
   (Optional)
   The content config of the data store.
-  Possible values are: `NO_CONTENT`, `CONTENT_REQUIRED`, `PUBLIC_WEBSITE`.
+  Possible values are: `NO_CONTENT`, `CONTENT_REQUIRED`, `PUBLIC_WEBSITE`, `GOOGLE_WORKSPACE`.
 
 * `acl_enabled` -
   (Optional)
@@ -196,6 +381,56 @@ The following arguments are supported:
   (Optional)
   Configuration for Document understanding and enrichment.
   Structure is [documented below](#nested_document_processing_config).
+
+* `federated_search_config` -
+  (Optional)
+  Configuration for a federated search data store.
+  Structure is [documented below](#nested_federated_search_config).
+
+* `data_protection_policy` -
+  (Optional)
+  Specifies the data protection policy for the data store.
+  Structure is [documented below](#nested_data_protection_policy).
+
+* `identity_mapping_store` -
+  (Optional)
+  The fully qualified resource name of the associated IdentityMappingStore.
+  This field can only be set for `acl_enabled` DataStores with `THIRD_PARTY`
+  or `GSUITE` IdP. Format:
+  `projects/{project}/locations/{location}/identityMappingStores/{identity_mapping_store}`
+  where `{project}` is the project number. Must be in the same project and
+  location as the data store, with a matching ACL configuration (and CMEK
+  configuration, if set).
+
+* `is_infobot_faq_data_store` -
+  (Optional)
+  If set, this DataStore is an Infobot FAQ DataStore.
+
+* `natural_language_query_understanding_config` -
+  (Optional)
+  Configuration for Natural Language Query Understanding.
+  Structure is [documented below](#nested_natural_language_query_understanding_config).
+
+* `serving_config_data_store` -
+  (Optional)
+  Stores serving config at DataStore level.
+  Structure is [documented below](#nested_serving_config_data_store).
+
+* `starting_schema` -
+  (Optional)
+  The start schema to use for this DataStore when provisioning it. If unset,
+  a default vertical specialized schema will be used. This field is only
+  used by CreateDataStore API and is omitted from all API responses. Cannot
+  be set when `skip_default_schema_creation` is `true`. Exactly one of
+  `json_schema` or `struct_schema` must be provided. To retrieve or update a
+  schema after creation, use `google_discovery_engine_schema`.
+  Structure is [documented below](#nested_starting_schema).
+
+* `workspace_config` -
+  (Optional)
+  Config to store data store type configuration for workspace data. This
+  must be set when `content_config` is set as `GOOGLE_WORKSPACE`.
+  Structure is [documented below](#nested_workspace_config).
 
 * `create_advanced_site_search` -
   (Optional)
@@ -397,6 +632,97 @@ The following arguments are supported:
 * `exclude_html_ids` -
   (Optional)
   List of HTML ids to exclude from the parsed content.
+
+<a name="nested_federated_search_config"></a>The `federated_search_config` block supports:
+
+* `notebooklm_config` -
+  (Optional)
+  Configuration for connecting to NotebookLM Enterprise.
+  Structure is [documented below](#nested_federated_search_config_notebooklm_config).
+
+
+<a name="nested_federated_search_config_notebooklm_config"></a>The `notebooklm_config` block supports:
+
+* `search_config` -
+  (Required)
+  The full resource name of the search config.
+  Format: `projects/{project}/locations/global/notebooklmSearchConfigs/{notebooklm_search_config_id}`
+
+* `notebooks` -
+  (Optional)
+  Restricts this data store to the given notebooks. When empty, the data
+  store covers every notebook the querying user can access, which is the
+  existing behaviour. Each entry is a full notebook resource name, such as
+  `projects/{project}/locations/{location}/notebooks/{notebook_id}`.
+
+<a name="nested_data_protection_policy"></a>The `data_protection_policy` block supports:
+
+* `sensitive_data_protection_policy` -
+  (Optional)
+  Specifies the sensitive data protection policy for the data store.
+  Structure is [documented below](#nested_data_protection_policy_sensitive_data_protection_policy).
+
+
+<a name="nested_data_protection_policy_sensitive_data_protection_policy"></a>The `sensitive_data_protection_policy` block supports:
+
+* `policy` -
+  (Optional)
+  Specifies the resource name of the Sensitive Data Protection content policy.
+
+<a name="nested_natural_language_query_understanding_config"></a>The `natural_language_query_understanding_config` block supports:
+
+* `mode` -
+  (Optional)
+  Mode of Natural Language Query Understanding. If this field is unset,
+  the behavior defaults to `DISABLED`. Depending on project
+  configuration and `content_config`, the server may automatically set
+  this field to `ENABLED` at creation time.
+  Possible values are: `DISABLED`, `ENABLED`.
+
+<a name="nested_serving_config_data_store"></a>The `serving_config_data_store` block supports:
+
+* `disabled_for_serving` -
+  (Optional)
+  If set true, the DataStore will not be available for serving search
+  requests.
+
+<a name="nested_starting_schema"></a>The `starting_schema` block supports:
+
+* `name` -
+  (Optional)
+  The full resource name of the schema, in the format of
+  `projects/{project}/locations/{location}/collections/{collection}/dataStores/{data_store}/schemas/{schema}`.
+  This field must be a UTF-8 encoded string with a length limit of 1024
+  characters. During data store creation, the server always stores the
+  created schema under `default_schema` regardless of the trailing schema
+  ID provided.
+
+* `json_schema` -
+  (Optional)
+  The JSON representation of the schema.
+
+* `struct_schema` -
+  (Optional)
+  The structured representation of the schema.
+
+<a name="nested_workspace_config"></a>The `workspace_config` block supports:
+
+* `type` -
+  (Required)
+  The Google Workspace data source.
+  Possible values are: `GOOGLE_DRIVE`, `GOOGLE_MAIL`, `GOOGLE_SITES`, `GOOGLE_CALENDAR`, `GOOGLE_CHAT`, `GOOGLE_GROUPS`, `GOOGLE_KEEP`, `GOOGLE_PEOPLE`, `GOOGLE_WORKSPACE`.
+
+* `super_admin_email_address` -
+  (Optional)
+  The super admin email address for the workspace that will be used for
+  access token generation. Currently only used for Native Google Drive
+  connector data ingestion.
+
+* `super_admin_service_account` -
+  (Optional)
+  The super admin service account for the workspace that will be used for
+  access token generation. Currently only used for Native Google Drive
+  connector data ingestion.
 
 ## Attributes Reference
 
