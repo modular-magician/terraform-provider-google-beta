@@ -32,6 +32,8 @@ import (
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/verify"
 )
 
+const ComputeRouterInterfaceApiVersion = "2026-11-01"
+
 func ResourceComputeRouterInterface() *schema.Resource {
 	return &schema.Resource{
 		Create: resourceComputeRouterInterfaceCreate,
@@ -137,6 +139,14 @@ func ResourceComputeRouterInterface() *schema.Resource {
 				ForceNew:    true,
 				Description: `The name of the interface that is redundant to this interface. Changing this forces a new interface to be created.`,
 			},
+			"management_type": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The resource that configures and manages this interface.
+
+* 'MANAGED_BY_USER' is the default value and can be managed directly by users.
+* 'MANAGED_BY_ATTACHMENT' is an interface that is configured and managed by Cloud Interconnect, specifically, by an InterconnectAttachment of type PARTNER. Google automatically creates, updates, and deletes this type of interface when the PARTNER InterconnectAttachment is created, updated, or deleted.`,
+			},
 			//UDP schema start
 			"deletion_policy": tpgresource.DeletionPolicySchemaEntry("DELETE"),
 			//UDP schema end
@@ -169,17 +179,18 @@ func resourceComputeRouterInterfaceCreate(d *schema.ResourceData, meta interface
 	transport_tpg.MutexStore.Lock(routerLock)
 	defer transport_tpg.MutexStore.Unlock(routerLock)
 
-	url, err := tpgresource.ReplaceVars(d, config, "{{ComputeBasePath}}projects/{{project}}/regions/{{region}}/routers/{{router}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/routers/{{router}}")
 	if err != nil {
 		return err
 	}
 
 	router, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   project,
-		RawURL:    url,
-		UserAgent: userAgent,
+		Config:     config,
+		Method:     "GET",
+		Project:    project,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		ApiVersion: ComputeRouterInterfaceApiVersion,
 	})
 	if err != nil {
 		if transport_tpg.IsGoogleApiErrorWithCode(err, 404) {
@@ -233,7 +244,7 @@ func resourceComputeRouterInterfaceCreate(d *schema.ResourceData, meta interface
 	}
 
 	if icVal, ok := d.GetOk("interconnect_attachment"); ok {
-		interconnectAttachment, err := GetInterconnectAttachmentLink(config, project, region, icVal.(string), userAgent)
+		interconnectAttachment, err := getInterconnectAttachmentLink(config, project, region, icVal.(string), userAgent, ComputeRouterInterfaceApiVersion)
 		if err != nil {
 			return err
 		}
@@ -252,12 +263,13 @@ func resourceComputeRouterInterfaceCreate(d *schema.ResourceData, meta interface
 
 	log.Printf("[DEBUG] Updating router %s/%s with interfaces: %+v", region, routerName, ifaces)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "PATCH",
-		Project:   project,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      patchRouter,
+		Config:     config,
+		Method:     "PATCH",
+		Project:    project,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       patchRouter,
+		ApiVersion: ComputeRouterInterfaceApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error patching router %s/%s: %s", region, routerName, err)
@@ -292,17 +304,18 @@ func resourceComputeRouterInterfaceRead(d *schema.ResourceData, meta interface{}
 	routerName := d.Get("router").(string)
 	ifaceName := d.Get("name").(string)
 
-	url, err := tpgresource.ReplaceVars(d, config, "{{ComputeBasePath}}projects/{{project}}/regions/{{region}}/routers/{{router}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/routers/{{router}}")
 	if err != nil {
 		return err
 	}
 
 	router, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   project,
-		RawURL:    url,
-		UserAgent: userAgent,
+		Config:     config,
+		Method:     "GET",
+		Project:    project,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		ApiVersion: ComputeRouterInterfaceApiVersion,
 	})
 	if err != nil {
 		if transport_tpg.IsGoogleApiErrorWithCode(err, 404) {
@@ -347,6 +360,9 @@ func resourceComputeRouterInterfaceRead(d *schema.ResourceData, meta interface{}
 			}
 			if err := d.Set("redundant_interface", iface["redundantInterface"]); err != nil {
 				return fmt.Errorf("Error setting redundant interface: %s", err)
+			}
+			if err := d.Set("management_type", iface["managementType"]); err != nil {
+				return fmt.Errorf("Error setting management_type: %s", err)
 			}
 
 			if err := tpgresource.DeletionPolicyReadDefault(d, config, "DELETE"); err != nil {
@@ -401,17 +417,18 @@ func resourceComputeRouterInterfaceDelete(d *schema.ResourceData, meta interface
 	transport_tpg.MutexStore.Lock(routerLock)
 	defer transport_tpg.MutexStore.Unlock(routerLock)
 
-	url, err := tpgresource.ReplaceVars(d, config, "{{ComputeBasePath}}projects/{{project}}/regions/{{region}}/routers/{{router}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/routers/{{router}}")
 	if err != nil {
 		return err
 	}
 
 	router, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   project,
-		RawURL:    url,
-		UserAgent: userAgent,
+		Config:     config,
+		Method:     "GET",
+		Project:    project,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		ApiVersion: ComputeRouterInterfaceApiVersion,
 	})
 	if err != nil {
 		if transport_tpg.IsGoogleApiErrorWithCode(err, 404) {
@@ -456,12 +473,13 @@ func resourceComputeRouterInterfaceDelete(d *schema.ResourceData, meta interface
 
 	log.Printf("[DEBUG] Updating router %s/%s with interfaces: %+v", region, routerName, newIfaces)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "PATCH",
-		Project:   project,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      patchRouter,
+		Config:     config,
+		Method:     "PATCH",
+		Project:    project,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       patchRouter,
+		ApiVersion: ComputeRouterInterfaceApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error patching router %s/%s: %s", region, routerName, err)

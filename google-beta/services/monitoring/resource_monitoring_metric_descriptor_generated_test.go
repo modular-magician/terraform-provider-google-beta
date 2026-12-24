@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -168,6 +169,159 @@ resource "google_monitoring_alert_policy" "alert_policy" {
       duration   = "60s"
       comparison = "COMPARISON_GT"
     }
+  }
+}
+`, context)
+}
+
+func TestAccMonitoringMetricDescriptor_monitoringMetricDescriptorUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"description":                          "initial description",
+		"display_name":                         "initial display name",
+		"ingest_delay":                         "30s",
+		"sample_period":                        "30s",
+		"time_series_resource_hierarchy_level": "[\"PROJECT\"]",
+		"type":                                 "tf_test_daily_sales_" + randomSuffix,
+		"random_suffix":                        randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"description":                          "updated description",
+		"display_name":                         "updated display name",
+		"ingest_delay":                         "60s",
+		"sample_period":                        "60s",
+		"time_series_resource_hierarchy_level": "[\"PROJECT\", \"ORGANIZATION\", \"FOLDER\"]",
+		"type":                                 "tf_test_daily_sales_" + randomSuffix,
+		"random_suffix":                        randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"description":                          nil,
+		"display_name":                         nil,
+		"ingest_delay":                         "30s",
+		"sample_period":                        "30s",
+		"time_series_resource_hierarchy_level": nil,
+		"type":                                 "tf_test_daily_sales_" + randomSuffix,
+		"random_suffix":                        randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"description":                          "updated description",
+		"display_name":                         "updated display name",
+		"ingest_delay":                         nil,
+		"sample_period":                        nil,
+		"time_series_resource_hierarchy_level": "[\"PROJECT\", \"FOLDER\"]",
+		"type":                                 "tf_test_daily_sales_" + randomSuffix,
+		"random_suffix":                        randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckMonitoringMetricDescriptorDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccMonitoringMetricDescriptor_monitoringMetricDescriptorUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_monitoring_metric_descriptor.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"launch_stage", "metadata"},
+			},
+			{
+				ResourceName:       "google_monitoring_metric_descriptor.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccMonitoringMetricDescriptor_monitoringMetricDescriptorUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_monitoring_metric_descriptor.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_monitoring_metric_descriptor.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"launch_stage", "metadata"},
+			},
+			{
+				ResourceName:       "google_monitoring_metric_descriptor.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccMonitoringMetricDescriptor_monitoringMetricDescriptorUpdateExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_monitoring_metric_descriptor.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_monitoring_metric_descriptor.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"description", "display_name", "launch_stage", "metadata"},
+			},
+			{
+				ResourceName:       "google_monitoring_metric_descriptor.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccMonitoringMetricDescriptor_monitoringMetricDescriptorUpdateExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_monitoring_metric_descriptor.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_monitoring_metric_descriptor.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"launch_stage", "metadata"},
+			},
+			{
+				ResourceName:       "google_monitoring_metric_descriptor.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccMonitoringMetricDescriptor_monitoringMetricDescriptorUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_monitoring_metric_descriptor" "basic" {
+  description  = "%{description}"
+  display_name = "%{display_name}"
+  type         = "custom.googleapis.com/stores/%{type}"
+  metric_kind  = "GAUGE"
+  value_type   = "DOUBLE"
+  unit         = "{USD}"
+  labels {
+    key         = "key"
+    value_type  = "STRING"
+    description = "description"
+  }
+  launch_stage = "BETA"
+  metadata {
+    sample_period                        = "%{sample_period}"
+    ingest_delay                         = "%{ingest_delay}"
+    time_series_resource_hierarchy_level = %{time_series_resource_hierarchy_level}
   }
 }
 `, context)

@@ -30,11 +30,15 @@ fields:
       provider_only: true
     - api_field: name
     - api_field: reconciling
+    - api_field: runtimeConfigs.appHubService.apphubService
+    - api_field: runtimeConfigs.appHubService.criticality
+    - api_field: runtimeConfigs.appHubService.environment
     - api_field: runtimeConfigs.appHubWorkload.criticality
     - api_field: runtimeConfigs.appHubWorkload.environment
     - api_field: runtimeConfigs.appHubWorkload.workload
     - api_field: runtimeConfigs.gkeWorkload.cluster
     - api_field: runtimeConfigs.gkeWorkload.deployment
+    - api_field: runtimeConfigs.googleCloudRun.serviceUri
     - api_field: runtimeConfigs.state
     - api_field: runtimeConfigs.uri
     - api_field: state
@@ -45,3 +49,6 @@ fields:
     - api_field: updateTime
     - field: deletion_policy
       provider_only: true
+    - api_field: errors.details
+      field: errors.details.detail_message
+      json: true

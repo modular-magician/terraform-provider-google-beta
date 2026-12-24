@@ -50,7 +50,7 @@ resource "google_deployment_manager_deployment" "deployment" {
 
   target {
     config {
-      content = file("path/to/config.yml")
+      content = file("/path/to/config.yml")
     }
   }
 
@@ -82,15 +82,16 @@ resources:
   properties:
     serviceAccountId: *SA_NAME
 EOF
+    }
 
     imports {
       name = "vm.jinja"
-      content = file("path/to/vm.jinja")
+      content = file("/path/to/vm.jinja")
     }
 
     imports {
       name = "service_account.jinja"
-      content = file("path/to/service_account.jinja")
+      content = file("/path/to/service_account.jinja")
     }
   }
 }

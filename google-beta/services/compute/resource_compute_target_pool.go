@@ -32,6 +32,8 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+const ComputeTargetPoolApiVersion = "2026-11-01"
+
 var instancesSelfLinkPattern = regexp.MustCompile(fmt.Sprintf(tpgresource.ZonalLinkBasePattern, "instances"))
 
 func ResourceComputeTargetPool() *schema.Resource {
@@ -65,10 +67,17 @@ func ResourceComputeTargetPool() *schema.Resource {
 			},
 
 			"backup_pool": {
+				Type:             schema.TypeString,
+				Optional:         true,
+				ForceNew:         false,
+				DiffSuppressFunc: tpgresource.CompareSelfLinkRelativePaths,
+				Description:      `URL to the backup target pool. Must also set failover_ratio.`,
+			},
+
+			"creation_timestamp": {
 				Type:        schema.TypeString,
-				Optional:    true,
-				ForceNew:    false,
-				Description: `URL to the backup target pool. Must also set failover_ratio.`,
+				Computed:    true,
+				Description: `Creation timestamp in RFC3339 text format.`,
 			},
 
 			"description": {
@@ -145,9 +154,10 @@ func ResourceComputeTargetPool() *schema.Resource {
 			},
 
 			"security_policy": {
-				Type:        schema.TypeString,
-				Optional:    true,
-				Description: `The resource URL for the security policy associated with this target pool.`,
+				Type:             schema.TypeString,
+				Optional:         true,
+				DiffSuppressFunc: tpgresource.CompareSelfLinkOrResourceName,
+				Description:      `The resource URL for the security policy associated with this target pool.`,
 			},
 			//UDP schema start
 			"deletion_policy": tpgresource.DeletionPolicySchemaEntry("DELETE"),
@@ -189,7 +199,7 @@ func convertHealthChecks(healthChecks []interface{}, d *schema.ResourceData, con
 
 // Instances do not need to exist yet, so we simply generate URLs.
 // Instances can be full URLS or zone/name
-func convertInstancesToUrls(d *schema.ResourceData, config *transport_tpg.Config, project string, names *schema.Set) ([]string, error) {
+func convertInstancesToUrls(config *transport_tpg.Config, project string, names *schema.Set) ([]string, error) {
 	urls := make([]string, len(names.List()))
 	for i, nameI := range names.List() {
 		name := nameI.(string)
@@ -201,13 +211,9 @@ func convertInstancesToUrls(d *schema.ResourceData, config *transport_tpg.Config
 			if len(splitName) != 2 {
 				return nil, fmt.Errorf("Invalid instance name, require URL or zone/name: %s", name)
 			} else {
-				url, err := tpgresource.ReplaceVars(d, config, fmt.Sprintf(
-					"{{ComputeBasePath}}projects/%s/zones/%s/instances/%s",
-					project, splitName[0], splitName[1]))
-				if err != nil {
-					return nil, err
-				}
-				urls[i] = url
+				urls[i] = fmt.Sprintf(
+					"%sprojects/%s/zones/%s/instances/%s",
+					transport_tpg.VersionedUrl(Product, config), project, splitName[0], splitName[1])
 			}
 		}
 	}
@@ -231,7 +237,7 @@ func resourceComputeTargetPoolCreate(d *schema.ResourceData, meta interface{}) e
 		return err
 	}
 
-	instanceUrls, err := convertInstancesToUrls(d, config, project, d.Get("instances").(*schema.Set))
+	instanceUrls, err := convertInstancesToUrls(config, project, d.Get("instances").(*schema.Set))
 	if err != nil {
 		return err
 	}
@@ -253,17 +259,18 @@ func resourceComputeTargetPoolCreate(d *schema.ResourceData, meta interface{}) e
 		tpool["failoverRatio"] = v.(float64)
 	}
 	log.Printf("[DEBUG] TargetPool insert request: %#v", tpool)
-	insertUrl, err := tpgresource.ReplaceVars(d, config, "{{ComputeBasePath}}projects/{{project}}/regions/{{region}}/targetPools")
+	insertUrl, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/targetPools")
 	if err != nil {
 		return err
 	}
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   project,
-		RawURL:    insertUrl,
-		UserAgent: userAgent,
-		Body:      tpool,
+		Config:     config,
+		Method:     "POST",
+		Project:    project,
+		RawURL:     insertUrl,
+		UserAgent:  userAgent,
+		Body:       tpool,
+		ApiVersion: ComputeTargetPoolApiVersion,
 	})
 	if err != nil {
 		if gerr, ok := err.(*googleapi.Error); ok && gerr.Code == 404 && strings.Contains(gerr.Message, "httpHealthChecks") {
@@ -296,18 +303,19 @@ func resourceComputeTargetPoolCreate(d *schema.ResourceData, meta interface{}) e
 			sBody["securityPolicy"] = link
 		}
 
-		spUrl, err := tpgresource.ReplaceVars(d, config, "{{ComputeBasePath}}projects/{{project}}/regions/{{region}}/targetPools/{{name}}/setSecurityPolicy")
+		spUrl, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/targetPools/{{name}}/setSecurityPolicy")
 		if err != nil {
 			return err
 		}
 
 		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-			Config:    config,
-			Method:    "POST",
-			Project:   project,
-			RawURL:    spUrl,
-			UserAgent: userAgent,
-			Body:      sBody,
+			Config:     config,
+			Method:     "POST",
+			Project:    project,
+			RawURL:     spUrl,
+			UserAgent:  userAgent,
+			Body:       sBody,
+			ApiVersion: ComputeTargetPoolApiVersion,
 		})
 		if err != nil {
 			return fmt.Errorf("Error setting TargetPool security policy: %s", err)
@@ -361,17 +369,18 @@ func resourceComputeTargetPoolUpdate(d *schema.ResourceData, meta interface{}) e
 		removeReq := map[string]interface{}{
 			"healthChecks": removeHCs,
 		}
-		removeHCUrl, err := tpgresource.ReplaceVars(d, config, "{{ComputeBasePath}}projects/{{project}}/regions/{{region}}/targetPools/{{name}}/removeHealthCheck")
+		removeHCUrl, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/targetPools/{{name}}/removeHealthCheck")
 		if err != nil {
 			return err
 		}
 		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-			Config:    config,
-			Method:    "POST",
-			Project:   project,
-			RawURL:    removeHCUrl,
-			UserAgent: userAgent,
-			Body:      removeReq,
+			Config:     config,
+			Method:     "POST",
+			Project:    project,
+			RawURL:     removeHCUrl,
+			UserAgent:  userAgent,
+			Body:       removeReq,
+			ApiVersion: ComputeTargetPoolApiVersion,
 		})
 		if err != nil {
 			return fmt.Errorf("Error updating health_check: %s", err)
@@ -388,17 +397,18 @@ func resourceComputeTargetPoolUpdate(d *schema.ResourceData, meta interface{}) e
 		addReq := map[string]interface{}{
 			"healthChecks": addHCs,
 		}
-		addHCUrl, err := tpgresource.ReplaceVars(d, config, "{{ComputeBasePath}}projects/{{project}}/regions/{{region}}/targetPools/{{name}}/addHealthCheck")
+		addHCUrl, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/targetPools/{{name}}/addHealthCheck")
 		if err != nil {
 			return err
 		}
 		res, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-			Config:    config,
-			Method:    "POST",
-			Project:   project,
-			RawURL:    addHCUrl,
-			UserAgent: userAgent,
-			Body:      addReq,
+			Config:     config,
+			Method:     "POST",
+			Project:    project,
+			RawURL:     addHCUrl,
+			UserAgent:  userAgent,
+			Body:       addReq,
+			ApiVersion: ComputeTargetPoolApiVersion,
 		})
 		if err != nil {
 			return fmt.Errorf("Error updating health_check: %s", err)
@@ -416,11 +426,11 @@ func resourceComputeTargetPoolUpdate(d *schema.ResourceData, meta interface{}) e
 		old := old_.(*schema.Set)
 		new := new_.(*schema.Set)
 
-		addUrls, err := convertInstancesToUrls(d, config, project, new.Difference(old))
+		addUrls, err := convertInstancesToUrls(config, project, new.Difference(old))
 		if err != nil {
 			return err
 		}
-		removeUrls, err := convertInstancesToUrls(d, config, project, old.Difference(new))
+		removeUrls, err := convertInstancesToUrls(config, project, old.Difference(new))
 		if err != nil {
 			return err
 		}
@@ -432,17 +442,18 @@ func resourceComputeTargetPoolUpdate(d *schema.ResourceData, meta interface{}) e
 		addReq := map[string]interface{}{
 			"instances": addInstanceRefs,
 		}
-		addInstanceUrl, err := tpgresource.ReplaceVars(d, config, "{{ComputeBasePath}}projects/{{project}}/regions/{{region}}/targetPools/{{name}}/addInstance")
+		addInstanceUrl, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/targetPools/{{name}}/addInstance")
 		if err != nil {
 			return err
 		}
 		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-			Config:    config,
-			Method:    "POST",
-			Project:   project,
-			RawURL:    addInstanceUrl,
-			UserAgent: userAgent,
-			Body:      addReq,
+			Config:     config,
+			Method:     "POST",
+			Project:    project,
+			RawURL:     addInstanceUrl,
+			UserAgent:  userAgent,
+			Body:       addReq,
+			ApiVersion: ComputeTargetPoolApiVersion,
 		})
 		if err != nil {
 			return fmt.Errorf("Error updating instances: %s", err)
@@ -459,17 +470,18 @@ func resourceComputeTargetPoolUpdate(d *schema.ResourceData, meta interface{}) e
 		removeReq := map[string]interface{}{
 			"instances": removeInstanceRefs,
 		}
-		removeInstanceUrl, err := tpgresource.ReplaceVars(d, config, "{{ComputeBasePath}}projects/{{project}}/regions/{{region}}/targetPools/{{name}}/removeInstance")
+		removeInstanceUrl, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/targetPools/{{name}}/removeInstance")
 		if err != nil {
 			return err
 		}
 		res, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-			Config:    config,
-			Method:    "POST",
-			Project:   project,
-			RawURL:    removeInstanceUrl,
-			UserAgent: userAgent,
-			Body:      removeReq,
+			Config:     config,
+			Method:     "POST",
+			Project:    project,
+			RawURL:     removeInstanceUrl,
+			UserAgent:  userAgent,
+			Body:       removeReq,
+			ApiVersion: ComputeTargetPoolApiVersion,
 		})
 		if err != nil {
 			return fmt.Errorf("Error updating instances: %s", err)
@@ -485,17 +497,18 @@ func resourceComputeTargetPoolUpdate(d *schema.ResourceData, meta interface{}) e
 		tref := map[string]interface{}{
 			"target": bpool_name,
 		}
-		setBackupUrl, err := tpgresource.ReplaceVars(d, config, "{{ComputeBasePath}}projects/{{project}}/regions/{{region}}/targetPools/{{name}}/setBackup")
+		setBackupUrl, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/targetPools/{{name}}/setBackup")
 		if err != nil {
 			return err
 		}
 		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-			Config:    config,
-			Method:    "POST",
-			Project:   project,
-			RawURL:    setBackupUrl,
-			UserAgent: userAgent,
-			Body:      tref,
+			Config:     config,
+			Method:     "POST",
+			Project:    project,
+			RawURL:     setBackupUrl,
+			UserAgent:  userAgent,
+			Body:       tref,
+			ApiVersion: ComputeTargetPoolApiVersion,
 		})
 		if err != nil {
 			return fmt.Errorf("Error updating backup_pool: %s", err)
@@ -519,18 +532,19 @@ func resourceComputeTargetPoolUpdate(d *schema.ResourceData, meta interface{}) e
 			sBody["securityPolicy"] = link
 		}
 
-		spUrl, err := tpgresource.ReplaceVars(d, config, "{{ComputeBasePath}}projects/{{project}}/regions/{{region}}/targetPools/{{name}}/setSecurityPolicy")
+		spUrl, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/targetPools/{{name}}/setSecurityPolicy")
 		if err != nil {
 			return err
 		}
 
 		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-			Config:    config,
-			Method:    "POST",
-			Project:   project,
-			RawURL:    spUrl,
-			UserAgent: userAgent,
-			Body:      sBody,
+			Config:     config,
+			Method:     "POST",
+			Project:    project,
+			RawURL:     spUrl,
+			UserAgent:  userAgent,
+			Body:       sBody,
+			ApiVersion: ComputeTargetPoolApiVersion,
 		})
 		if err != nil {
 			return fmt.Errorf("Error updating TargetPool security policy: %s", err)
@@ -569,16 +583,17 @@ func resourceComputeTargetPoolRead(d *schema.ResourceData, meta interface{}) err
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, "{{ComputeBasePath}}projects/{{project}}/regions/{{region}}/targetPools/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/targetPools/{{name}}")
 	if err != nil {
 		return err
 	}
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   project,
-		RawURL:    url,
-		UserAgent: userAgent,
+		Config:     config,
+		Method:     "GET",
+		Project:    project,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		ApiVersion: ComputeTargetPoolApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("Target Pool %q", d.Get("name").(string)))
@@ -589,6 +604,9 @@ func resourceComputeTargetPoolRead(d *schema.ResourceData, meta interface{}) err
 	}
 	if err := d.Set("backup_pool", res["backupPool"]); err != nil {
 		return fmt.Errorf("Error setting backup_pool: %s", err)
+	}
+	if err := d.Set("creation_timestamp", res["creationTimestamp"]); err != nil {
+		return fmt.Errorf("Error setting creation_timestamp: %s", err)
 	}
 	if err := d.Set("description", res["description"]); err != nil {
 		return fmt.Errorf("Error setting description: %s", err)
@@ -657,16 +675,17 @@ func resourceComputeTargetPoolDelete(d *schema.ResourceData, meta interface{}) e
 	}
 
 	// Delete the TargetPool
-	deleteUrl, err := tpgresource.ReplaceVars(d, config, "{{ComputeBasePath}}projects/{{project}}/regions/{{region}}/targetPools/{{name}}")
+	deleteUrl, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/targetPools/{{name}}")
 	if err != nil {
 		return err
 	}
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "DELETE",
-		Project:   project,
-		RawURL:    deleteUrl,
-		UserAgent: userAgent,
+		Config:     config,
+		Method:     "DELETE",
+		Project:    project,
+		RawURL:     deleteUrl,
+		UserAgent:  userAgent,
+		ApiVersion: ComputeTargetPoolApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error deleting TargetPool: %s", err)

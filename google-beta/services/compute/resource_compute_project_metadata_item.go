@@ -29,6 +29,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
+const ComputeProjectMetadataItemApiVersion = "2026-11-01"
+
 type metadataPresentBehavior bool
 
 const (
@@ -99,7 +101,7 @@ func resourceComputeProjectMetadataItemCreate(d *schema.ResourceData, meta inter
 	key := d.Get("key").(string)
 	val := d.Get("value").(string)
 
-	if err = updateComputeCommonInstanceMetadata(d, config, projectID, key, userAgent, &val, d.Timeout(schema.TimeoutCreate), failIfPresent); err != nil {
+	if err = updateComputeCommonInstanceMetadata(config, projectID, key, userAgent, &val, d.Timeout(schema.TimeoutCreate), failIfPresent); err != nil {
 		return err
 	}
 
@@ -121,7 +123,7 @@ func resourceComputeProjectMetadataItemRead(d *schema.ResourceData, meta interfa
 	}
 
 	log.Printf("[DEBUG] Loading project metadata: %s", projectID)
-	project, err := getComputeProject(d, config, projectID, userAgent)
+	project, err := getComputeProject(config, projectID, userAgent, ComputeProjectMetadataItemApiVersion)
 	if err != nil {
 		return fmt.Errorf("Error loading project '%s': %s", projectID, err)
 	}
@@ -177,7 +179,7 @@ func resourceComputeProjectMetadataItemUpdate(d *schema.ResourceData, meta inter
 		_, n := d.GetChange("value")
 		new := n.(string)
 
-		if err = updateComputeCommonInstanceMetadata(d, config, projectID, key, userAgent, &new, d.Timeout(schema.TimeoutUpdate), overwritePresent); err != nil {
+		if err = updateComputeCommonInstanceMetadata(config, projectID, key, userAgent, &new, d.Timeout(schema.TimeoutUpdate), overwritePresent); err != nil {
 			return err
 		}
 	}
@@ -205,7 +207,7 @@ func resourceComputeProjectMetadataItemDelete(d *schema.ResourceData, meta inter
 
 	key := d.Get("key").(string)
 
-	if err = updateComputeCommonInstanceMetadata(d, config, projectID, key, userAgent, nil, d.Timeout(schema.TimeoutDelete), overwritePresent); err != nil {
+	if err = updateComputeCommonInstanceMetadata(config, projectID, key, userAgent, nil, d.Timeout(schema.TimeoutDelete), overwritePresent); err != nil {
 		return err
 	}
 
@@ -232,14 +234,14 @@ func resourceComputeProjectMetadataItemImportState(d *schema.ResourceData, meta 
 	return []*schema.ResourceData{d}, nil
 }
 
-func updateComputeCommonInstanceMetadata(d *schema.ResourceData, config *transport_tpg.Config, projectID, key, userAgent string, afterVal *string, timeout time.Duration, failIfPresent metadataPresentBehavior) error {
+func updateComputeCommonInstanceMetadata(config *transport_tpg.Config, projectID, key, userAgent string, afterVal *string, timeout time.Duration, failIfPresent metadataPresentBehavior) error {
 	updateMD := func() error {
 		lockName := fmt.Sprintf("projects/%s/commoninstancemetadata", projectID)
 		transport_tpg.MutexStore.Lock(lockName)
 		defer transport_tpg.MutexStore.Unlock(lockName)
 
 		log.Printf("[DEBUG] Loading project metadata: %s", projectID)
-		project, err := getComputeProject(d, config, projectID, userAgent)
+		project, err := getComputeProject(config, projectID, userAgent, ComputeProjectMetadataItemApiVersion)
 		if err != nil {
 			return fmt.Errorf("Error loading project '%s': %s", projectID, err)
 		}
@@ -282,19 +284,16 @@ func updateComputeCommonInstanceMetadata(d *schema.ResourceData, config *transpo
 			}
 		}
 
-		url, err := tpgresource.ReplaceVars(d, config, "{{ComputeBasePath}}")
-		if err != nil {
-			return err
-		}
-		url = fmt.Sprintf("%sprojects/%s/setCommonInstanceMetadata", url, projectID)
+		url := fmt.Sprintf("%sprojects/%s/setCommonInstanceMetadata", transport_tpg.VersionedUrl(Product, config), projectID)
 		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-			Config:    config,
-			Method:    "POST",
-			Project:   projectID,
-			RawURL:    url,
-			UserAgent: userAgent,
-			Body:      body,
-			Timeout:   timeout,
+			Config:     config,
+			Method:     "POST",
+			Project:    projectID,
+			RawURL:     url,
+			UserAgent:  userAgent,
+			Body:       body,
+			Timeout:    timeout,
+			ApiVersion: ComputeProjectMetadataItemApiVersion,
 		})
 		if err != nil {
 			return err

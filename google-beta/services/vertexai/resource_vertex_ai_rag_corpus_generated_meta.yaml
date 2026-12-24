@@ -16,6 +16,8 @@ fields:
     - api_field: name
     - field: region
       provider_only: true
+    - api_field: satisfiesPzi
+    - api_field: satisfiesPzs
     - api_field: updateTime
     - api_field: vectorDbConfig.apiAuth.apiKeyConfig.apiKeySecretVersion
     - api_field: vectorDbConfig.apiAuth.apiKeyConfig.apiKeyString
