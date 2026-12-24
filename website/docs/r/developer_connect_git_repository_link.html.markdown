@@ -161,6 +161,13 @@ In addition to the arguments listed above, the following computed attributes are
 * `uid` -
   Output only. A system-assigned unique identifier for a the GitRepositoryLink.
 
+* `webhook_id` -
+  External ID of the webhook created for the repository.
+
+* `git_proxy_uri` -
+  URI to access the linked repository through the Git proxy. This field
+  is only populated if the Git proxy is enabled for the connection.
+
 * `terraform_labels` -
   The combination of labels configured directly on the resource
    and default labels configured on the provider.

@@ -420,6 +420,9 @@ resource "google_bigtable_instance_iam_policy" "policy" {
 
 data "google_bigtable_instance_iam_policy" "policy" {
   instance    = google_bigtable_instance.instance.name
+  depends_on = [
+    google_bigtable_instance_iam_policy.policy
+  ]
 }
 `, context)
 }
@@ -450,6 +453,9 @@ resource "google_bigtable_instance_iam_policy" "policy" {
 
 data "google_bigtable_instance_iam_policy" "policy" {
   instance    = google_bigtable_instance.instance.name
+  depends_on = [
+    google_bigtable_instance_iam_policy.policy
+  ]
 }
 `, context)
 }

@@ -42,7 +42,7 @@ resource "google_apigee_organization" "apigee_org" {
   billing_type       = "PAYG"
 }
 
-resource "google_apigee_environment" "" {
+resource "google_apigee_environment" "apigee_org_addons" {
   org_id       = google_apigee_organization.apigee_org.id
   name         = "tf-test%{random_suffix}"
   type         = "COMPREHENSIVE"
@@ -50,8 +50,8 @@ resource "google_apigee_environment" "" {
   display_name = "environment-1"
 }
 
-resource "google_apigee_environment_addons_config" "" {
-  env_id            = google_apigee_environment..id
+resource "google_apigee_environment_addons_config" "apigee_org_addons" {
+  env_id            = google_apigee_environment.apigee_org_addons.id
   analytics_enabled = true
 }
 ```
@@ -93,7 +93,7 @@ This resource provides the following
 
 - `create` - Default is 5 minutes.
 - `update` - Default is 5 minutes.
-- `delete` - Default is 0 minutes.
+- `delete` - Default is 5 minutes.
 
 ## Import
 

@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -99,6 +100,139 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_managed_folder" "folder" {
   bucket        = google_storage_bucket.bucket.name
   name          = "managed/folder/name/"
+  force_destroy = true
+}
+`, context)
+}
+
+func TestAccStorageManagedFolder_storageManagedFolderRapidCacheConfigExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":     storage.BootstrapSharedTestAnywhereCache(t, "managed-folder", "US-EAST1", "us-east1-b").Bucket,
+		"folder_name":     "datasets-" + randomSuffix + "/",
+		"ingest_on_write": "enabled",
+		"rapid_cache_id":  storage.BootstrapSharedTestAnywhereCache(t, "managed-folder", "US-EAST1", "us-east1-b").AnywhereCacheID,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"bucket_name":     storage.BootstrapSharedTestAnywhereCache(t, "managed-folder", "US-EAST1", "us-east1-b").Bucket,
+		"folder_name":     "datasets-" + randomSuffix + "/",
+		"ingest_on_write": "unspecified",
+		"rapid_cache_id":  storage.BootstrapSharedTestAnywhereCache(t, "managed-folder", "US-EAST1", "us-east1-b").AnywhereCacheID,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"bucket_name":   storage.BootstrapSharedTestAnywhereCache(t, "managed-folder", "US-EAST1", "us-east1-b").Bucket,
+		"folder_name":   "datasets-" + randomSuffix + "/",
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckStorageManagedFolderDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccStorageManagedFolder_storageManagedFolderRapidCacheConfigExample(context),
+			},
+			{
+				ResourceName:            "google_storage_managed_folder.folder",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"bucket", "force_destroy"},
+			},
+			{
+				ResourceName:       "google_storage_managed_folder.folder",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccStorageManagedFolder_storageManagedFolderRapidCacheConfigUnspecifiedExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_storage_managed_folder.folder", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_storage_managed_folder.folder",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"bucket", "force_destroy"},
+			},
+			{
+				ResourceName:       "google_storage_managed_folder.folder",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccStorageManagedFolder_storageManagedFolderRapidCacheConfigClearedExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_storage_managed_folder.folder", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_storage_managed_folder.folder",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"bucket", "force_destroy"},
+			},
+			{
+				ResourceName:       "google_storage_managed_folder.folder",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccStorageManagedFolder_storageManagedFolderRapidCacheConfigExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_managed_folder" "folder" {
+  bucket        = "%{bucket_name}"
+  name          = "%{folder_name}"
+  force_destroy = true
+  rapid_cache_config {
+    policies {
+      rapid_cache_id  = "%{rapid_cache_id}"
+      ingest_on_write = "%{ingest_on_write}"
+    }
+  }
+}
+`, context)
+}
+
+func testAccStorageManagedFolder_storageManagedFolderRapidCacheConfigUnspecifiedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_managed_folder" "folder" {
+  bucket        = "%{bucket_name}"
+  name          = "%{folder_name}"
+  force_destroy = true
+  rapid_cache_config {
+    policies {
+      rapid_cache_id  = "%{rapid_cache_id}"
+      ingest_on_write = "%{ingest_on_write}"
+    }
+  }
+}
+`, context)
+}
+
+func testAccStorageManagedFolder_storageManagedFolderRapidCacheConfigClearedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_managed_folder" "folder" {
+  bucket        = "%{bucket_name}"
+  name          = "%{folder_name}"
   force_destroy = true
 }
 `, context)

@@ -400,6 +400,52 @@ resource "google_workbench_instance" "instance" {
   ]
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=workbench_instance_internal_ip&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Workbench Instance Internal Ip
+
+
+```hcl
+resource "google_compute_network" "my_network" {
+  name                    = "wbi-internal-ip"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "my_subnetwork" {
+  name          = "wbi-internal-ip"
+  network       = google_compute_network.my_network.id
+  region        = "us-central1"
+  ip_cidr_range = "10.0.1.0/24"
+}
+
+resource "google_compute_address" "internal" {
+  name         = "wbi-internal-ip"
+  subnetwork   = google_compute_subnetwork.my_subnetwork.id
+  address_type = "INTERNAL"
+  region       = "us-central1"
+}
+
+resource "google_workbench_instance" "instance" {
+  name     = "workbench-instance"
+  location = "us-central1-a"
+
+  gce_setup {
+    machine_type = "n4-standard-2"
+    boot_disk {
+      disk_type = "HYPERDISK_BALANCED"
+    }
+    network_interfaces {
+      network     = google_compute_network.my_network.id
+      subnet      = google_compute_subnetwork.my_subnetwork.id
+      internal_ip = google_compute_address.internal.address
+    }
+  }
+}
+```
 
 ## Argument Reference
 
@@ -538,10 +584,22 @@ The following arguments are supported:
   (Optional)
   Optional. Custom metadata to apply to this instance.
 
+* `system_metadata` -
+  (Output)
+  Represents system-managed metadata for this instance: the
+  subset of `metadata` whose keys are recognized Workbench system keys.
+
 * `enable_ip_forwarding` -
   (Optional)
   Optional. Flag to enable ip forwarding or not, default false/off.
   https://cloud.google.com/vpc/docs/using-routes#canipforward
+
+* `gpu_driver_config` -
+  (Optional)
+  Configuration for GPU drivers.
+  To clear this configuration after it has been set, specify an empty
+  `gpu_driver_config {}` block; omitting the block retains the existing values.
+  Structure is [documented below](#nested_gce_setup_gpu_driver_config).
 
 * `confidential_instance_config` -
   (Optional)
@@ -617,6 +675,19 @@ The following arguments are supported:
   (Optional)
   Optional. Use this VM image family to find the image; the newest
   image in this family will be used.
+
+* `image_description` -
+  (Output)
+  A human-readable description of the image running on the
+  instance (for example, "Debian 11, Python 3.10"), derived at read time
+  from the image release configuration (the source of truth). Set to
+  "Custom" for unrecognized boot-disk images.
+
+* `image_id` -
+  (Output)
+  The ID of the specific Compute Engine VM image the instance is
+  currently running (for example,
+  "workbench-instances-2603-20260918-2130-rc0").
 
 <a name="nested_gce_setup_container_image"></a>The `container_image` block supports:
 
@@ -707,6 +778,12 @@ The following arguments are supported:
   external IP address.
   Structure is [documented below](#nested_gce_setup_network_interfaces_access_configs).
 
+* `internal_ip` -
+  (Optional)
+  An internal IP address associated with this instance. Specify an unused
+  static internal IP address available to the subnet this instance is in, or
+  leave this field undefined to use an IP from the subnet's ephemeral range.
+
 
 <a name="nested_gce_setup_network_interfaces_access_configs"></a>The `access_configs` block supports:
 
@@ -717,6 +794,19 @@ The following arguments are supported:
   undefined to use an IP from a shared ephemeral IP address pool. If you
   specify a static external IP address, it must live in the same region as
   the zone of the instance.
+
+<a name="nested_gce_setup_gpu_driver_config"></a>The `gpu_driver_config` block supports:
+
+* `enable_gpu_driver` -
+  (Optional)
+  Whether the end user authorizes Google Cloud to install GPU driver
+  on this VM instance. If this field is empty or set to false, the GPU driver
+  won't be installed. Only applicable to instances with GPUs.
+
+* `custom_gpu_driver_path` -
+  (Optional)
+  Specify a custom Cloud Storage path where the GPU driver is stored.
+  If not specified, we'll automatically choose from official GPU drivers.
 
 <a name="nested_gce_setup_confidential_instance_config"></a>The `confidential_instance_config` block supports:
 
@@ -780,6 +870,15 @@ In addition to the arguments listed above, the following computed attributes are
 * `update_time` -
   An RFC3339 timestamp in UTC time. This in the format of yyyy-MM-ddTHH:mm:ss.SSSZ.
   The milliseconds portion (".SSS") is optional.
+
+* `third_party_proxy_url` -
+  The workforce pools proxy endpoint that is used to access the Jupyter notebook.
+
+* `satisfies_pzs` -
+  Reserved for future use for Zone Separation.
+
+* `satisfies_pzi` -
+  Reserved for future use for Zone Isolation.
 
 * `terraform_labels` -
   The combination of labels configured directly on the resource

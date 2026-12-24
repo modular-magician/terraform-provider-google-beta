@@ -6,6 +6,8 @@ source_file: products/iam3/OrganizationAccessPolicy.yaml
 api_service_name: iam.googleapis.com
 api_version: v3beta
 api_resource_type_kind: AccessPolicy
+api_variant_patterns:
+    - organizations/{organization}/locations/{location}/accessPolicies/{accessPolicy}
 autogen_status: true
 autogen_version: 1
 fields:
