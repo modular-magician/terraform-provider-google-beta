@@ -22,6 +22,18 @@ fields:
       provider_only: true
     - api_field: name
     - api_field: reconciling
+    - api_field: schemas.datasources.httpGraphql.timeout
+    - api_field: schemas.datasources.httpGraphql.uri
+    - api_field: schemas.datasources.postgresql.cloudSql.edition
+    - api_field: schemas.datasources.postgresql.cloudSql.instance
+    - api_field: schemas.datasources.postgresql.database
+    - api_field: schemas.datasources.postgresql.ephemeral
+    - api_field: schemas.datasources.postgresql.schema
+    - api_field: schemas.datasources.postgresql.schemaMigration
+    - api_field: schemas.datasources.postgresql.schemaValidation
+    - api_field: schemas.name
+    - api_field: schemas.source.files.content
+    - api_field: schemas.source.files.path
     - field: service_id
       provider_only: true
     - field: terraform_labels
