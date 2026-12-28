@@ -46,7 +46,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "function-source.zip"  # Add path to the zipped function source code
+  source = "/path/to/function-source.zip"  # Add path to the zipped function source code
 }
  
 resource "google_cloudfunctions2_function" "function" {
@@ -99,7 +99,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "function-source.zip"  # Add path to the zipped function source code
+  source = "/path/to/function-source-pubsub.zip"  # Add path to the zipped function source code
 }
  
 resource "google_cloudfunctions2_function" "function" {
@@ -168,7 +168,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "function-source.zip"  # Add path to the zipped function source code
+  source = "/path/to/function-source.zip"  # Add path to the zipped function source code
 }
 
 resource "google_cloudfunctions2_function" "function" {
@@ -242,7 +242,7 @@ resource "google_storage_bucket" "source-bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "function-source.zip"
   bucket = google_storage_bucket.source-bucket.name
-  source = "function-source.zip"  # Add path to the zipped function source code
+  source = "/path/to/function-source-eventarc-gcs.zip"  # Add path to the zipped function source code
 }
 
 resource "google_storage_bucket" "trigger-bucket" {
@@ -355,7 +355,7 @@ resource "google_storage_bucket" "source-bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "function-source.zip"
   bucket = google_storage_bucket.source-bucket.name
-  source = "function-source.zip"  # Add path to the zipped function source code
+  source = "/path/to/function-source-eventarc-gcs.zip"  # Add path to the zipped function source code
 }
 
 resource "google_service_account" "account" {
@@ -491,7 +491,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "function-source.zip"  # Add path to the zipped function source code
+  source = "/path/to/function-source.zip"  # Add path to the zipped function source code
 }
 
 # builder permissions need to stablize before it can pull the source zip
@@ -549,7 +549,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "function-source.zip"  # Add path to the zipped function source code
+  source = "/path/to/function-source.zip"  # Add path to the zipped function source code
 }
  
 resource "google_cloudfunctions2_function" "function" {
@@ -620,7 +620,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "function-source.zip"  # Add path to the zipped function source code
+  source = "/path/to/function-source.zip"  # Add path to the zipped function source code
 }
  
 resource "google_cloudfunctions2_function" "function" {
@@ -690,7 +690,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "function-source.zip"  # Add path to the zipped function source code
+  source = "/path/to/function-source.zip"  # Add path to the zipped function source code
 }
 
 resource "google_cloudbuild_worker_pool" "pool" {
@@ -753,7 +753,7 @@ resource "google_storage_bucket_object" "object" {
 
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "function-source.zip"  # Add path to the zipped function source code
+  source = "/path/to/function-source.zip"  # Add path to the zipped function source code
 }
 
 resource "google_project_service_identity" "ea_sa" {
@@ -877,7 +877,7 @@ resource "google_storage_bucket_object" "object" {
   provider = google-beta
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "function-source.zip"  # Add path to the zipped function source code
+  source = "/path/to/function-source-pubsub.zip"  # Add path to the zipped function source code
 }
  
 resource "google_cloudfunctions2_function" "function" {
@@ -955,7 +955,7 @@ resource "google_storage_bucket_object" "object" {
   provider = google-beta
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "function-source.zip"  # Add path to the zipped function source code
+  source = "/path/to/function-source-pubsub.zip"  # Add path to the zipped function source code
 }
  
 resource "google_cloudfunctions2_function" "function" {
@@ -1020,7 +1020,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "function-source.zip"  # Add path to the zipped function source code
+  source = "/path/to/function-source.zip"  # Add path to the zipped function source code
 }
 
 resource "google_cloudfunctions2_function" "function" {

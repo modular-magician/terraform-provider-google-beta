@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -103,7 +104,7 @@ resource "google_api_gateway_api_config" "api_gw" {
   openapi_documents {
     document {
       path = "spec.yaml"
-      contents = filebase64("test-fixtures/openapi.yaml")
+      contents = filebase64("../../test-fixtures/openapi.yaml")
     }
   }
   lifecycle {
@@ -167,13 +168,84 @@ resource "google_api_gateway_api_config" "api_gw" {
   openapi_documents {
     document {
       path = "spec.yaml"
-      contents = filebase64("test-fixtures/openapi.yaml")
+      contents = filebase64("../../test-fixtures/openapi.yaml")
     }
   }
 }
 
 resource "google_api_gateway_gateway" "api_gw" {
   region     = "us-central1"
+  api_config = google_api_gateway_api_config.api_gw.id
+  gateway_id = "%{gateway_id}"
+  display_name = "MM Dev API Gateway"
+  labels = {
+    environment = "dev"
+  }
+}
+`, context)
+}
+
+func TestAccApiGatewayGateway_apigatewayGatewayBasicUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"api_id":        "tf-test-my-api" + randomSuffix,
+		"config_id":     "tf-test-my-config" + randomSuffix,
+		"gateway_id":    "tf-test-my-gateway" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"api_id":        "tf-test-my-api" + randomSuffix,
+		"config_id":     "tf-test-my-config" + randomSuffix,
+		"gateway_id":    "tf-test-my-gateway" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckApiGatewayGatewayDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccApiGatewayGateway_apigatewayGatewayBasicExample(context),
+			},
+			{
+				Config: testAccApiGatewayGateway_apigatewayGatewayBasicUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_api_gateway_gateway.api_gw", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+		},
+	})
+}
+
+func testAccApiGatewayGateway_apigatewayGatewayBasicUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_api_gateway_api" "api_gw" {
+  api_id = "%{api_id}"
+}
+
+resource "google_api_gateway_api_config" "api_gw" {
+  api = google_api_gateway_api.api_gw.api_id
+  api_config_id = "%{config_id}"
+
+  openapi_documents {
+    document {
+      path = "spec.yaml"
+      contents = filebase64("../../test-fixtures/openapi.yaml")
+    }
+  }
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+resource "google_api_gateway_gateway" "api_gw" {
   api_config = google_api_gateway_api_config.api_gw.id
   gateway_id = "%{gateway_id}"
   display_name = "MM Dev API Gateway"
