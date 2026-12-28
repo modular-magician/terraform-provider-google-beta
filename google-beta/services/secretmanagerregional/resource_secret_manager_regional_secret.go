@@ -800,7 +800,8 @@ func resourceSecretManagerRegionalRegionalSecretUpdate(d *schema.ResourceData, m
 	}
 
 	if d.HasChange("rotation") {
-		updateMask = append(updateMask, "rotation")
+		updateMask = append(updateMask, "rotation.nextRotationTime",
+			"rotation.rotationPeriod")
 	}
 
 	if d.HasChange("expire_time") {

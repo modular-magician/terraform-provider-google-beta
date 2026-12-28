@@ -323,8 +323,8 @@ resource "google_data_loss_prevention_job_trigger" "hybrid_trigger" {
 
 ```hcl
 resource "google_data_loss_prevention_job_trigger" "inspect" {
-  parent = "projects/my-project-name"
-  description = "Description"
+  parent       = "projects/my-project-name"
+  description  = "Description"
   display_name = "Displayname"
 
   triggers {
@@ -357,18 +357,38 @@ resource "google_data_loss_prevention_job_trigger" "inspect" {
         info_type {
           name = "MY_CUSTOM_TYPE"
         }
-  
+
         likelihood = "UNLIKELY"
-  
+
         regex {
           pattern = "test*"
         }
       }
-  
+
       info_types {
         name = "EMAIL_ADDRESS"
       }
-  
+
+      info_types {
+        name = "PERSON_NAME"
+      }
+
+      info_types {
+        name = "PHONE_NUMBER"
+      }
+
+      info_types {
+        name = "OBJECT_TYPE/PERSON"
+      }
+
+      info_types {
+        name = "OBJECT_TYPE/PERSON/PASSPORT"
+      }
+
+      info_types {
+        name = "OBJECT_TYPE/PERSON/FACE"
+      }
+
       min_likelihood = "UNLIKELY"
       rule_set {
         info_types {
@@ -382,8 +402,26 @@ resource "google_data_loss_prevention_job_trigger" "inspect" {
             matching_type = "MATCHING_TYPE_FULL_MATCH"
           }
         }
+        rules {
+          adjustment_rule {
+            adjust_by_matching_info_types {
+              info_types {
+                name    = "PERSON_NAME"
+                version = "latest"
+                sensitivity_score {
+                  score = "SENSITIVITY_LOW"
+                }
+              }
+              min_likelihood = "LIKELY"
+              matching_type  = "MATCHING_TYPE_PARTIAL_MATCH"
+            }
+            likelihood_adjustment {
+              fixed_likelihood = "VERY_LIKELY"
+            }
+          }
+        }
       }
-  
+
       rule_set {
         info_types {
           name = "MY_CUSTOM_TYPE"
@@ -402,7 +440,50 @@ resource "google_data_loss_prevention_job_trigger" "inspect" {
           }
         }
       }
-  
+
+      rule_set {
+        info_types {
+          name = "OBJECT_TYPE/PERSON"
+        }
+        rules {
+          adjustment_rule {
+            adjust_by_image_findings {
+              info_types {
+                name    = "OBJECT_TYPE/PERSON/PASSPORT"
+                version = "latest"
+                sensitivity_score {
+                  score = "SENSITIVITY_LOW"
+                }
+              }
+              min_likelihood = "LIKELY"
+              image_containment_type {
+                encloses {}
+              }
+            }
+            likelihood_adjustment {
+              relative_likelihood = 1
+            }
+          }
+        }
+        rules {
+          exclusion_rule {
+            matching_type = "MATCHING_TYPE_RULE_SPECIFIC"
+            exclude_by_image_findings {
+              info_types {
+                name    = "OBJECT_TYPE/PERSON/PASSPORT"
+                version = "latest"
+                sensitivity_score {
+                  score = "SENSITIVITY_LOW"
+                }
+              }
+              image_containment_type {
+                fully_inside {}
+              }
+            }
+          }
+        }
+      }
+
       limits {
         max_findings_per_item    = 10
         max_findings_per_request = 50
@@ -984,6 +1065,11 @@ The following arguments are supported:
   The rule that specifies conditions when findings of infoTypes specified in InspectionRuleSet are removed from results.
   Structure is [documented below](#nested_inspect_job_inspect_config_rule_set_rules_exclusion_rule).
 
+* `adjustment_rule` -
+  (Optional)
+  Rule that specifies conditions when a certain infoType's finding details should be adjusted.
+  Structure is [documented below](#nested_inspect_job_inspect_config_rule_set_rules_adjustment_rule).
+
 
 <a name="nested_inspect_job_inspect_config_rule_set_rules_hotword_rule"></a>The `hotword_rule` block supports:
 
@@ -1050,7 +1136,7 @@ The following arguments are supported:
 * `matching_type` -
   (Required)
   How the rule is applied. See the documentation for more information: https://cloud.google.com/dlp/docs/reference/rest/v2/InspectConfig#MatchingType
-  Possible values are: `MATCHING_TYPE_FULL_MATCH`, `MATCHING_TYPE_PARTIAL_MATCH`, `MATCHING_TYPE_INVERSE_MATCH`.
+  Possible values are: `MATCHING_TYPE_FULL_MATCH`, `MATCHING_TYPE_PARTIAL_MATCH`, `MATCHING_TYPE_INVERSE_MATCH`, `MATCHING_TYPE_RULE_SPECIFIC`.
 
 * `dictionary` -
   (Optional)
@@ -1071,6 +1157,11 @@ The following arguments are supported:
   (Optional)
   Drop if the hotword rule is contained in the proximate context.
   Structure is [documented below](#nested_inspect_job_inspect_config_rule_set_rules_exclusion_rule_exclude_by_hotword).
+
+* `exclude_by_image_findings` -
+  (Optional)
+  The rule to exclude image findings based on spatial relationships with other image findings.
+  Structure is [documented below](#nested_inspect_job_inspect_config_rule_set_rules_exclusion_rule_exclude_by_image_findings).
 
 
 <a name="nested_inspect_job_inspect_config_rule_set_rules_exclusion_rule_dictionary"></a>The `dictionary` block supports:
@@ -1180,6 +1271,193 @@ The following arguments are supported:
 * `window_after` -
   (Optional)
   Number of characters after the finding to consider. Either this or window_before must be specified
+
+<a name="nested_inspect_job_inspect_config_rule_set_rules_exclusion_rule_exclude_by_image_findings"></a>The `exclude_by_image_findings` block supports:
+
+* `info_types` -
+  (Required)
+  A list of image-supported infoTypes to be used as context for the exclusion rule.
+  Structure is [documented below](#nested_inspect_job_inspect_config_rule_set_rules_exclusion_rule_exclude_by_image_findings_info_types).
+
+* `image_containment_type` -
+  (Optional)
+  Specifies the required spatial relationship between the bounding boxes of the target finding and the context infoType findings.
+  Structure is [documented below](#nested_inspect_job_inspect_config_rule_set_rules_exclusion_rule_exclude_by_image_findings_image_containment_type).
+
+
+<a name="nested_inspect_job_inspect_config_rule_set_rules_exclusion_rule_exclude_by_image_findings_info_types"></a>The `info_types` block supports:
+
+* `name` -
+  (Required)
+  Name of the information type. Either a name of your choosing when creating a CustomInfoType, or one of the names listed
+  at https://cloud.google.com/dlp/docs/infotypes-reference when specifying a built-in type.
+
+* `version` -
+  (Optional)
+  Version of the information type to use. By default, the version is set to stable.
+
+* `sensitivity_score` -
+  (Optional)
+  Optional custom sensitivity for this InfoType. This only applies to data profiling.
+  Structure is [documented below](#nested_inspect_job_inspect_config_rule_set_rules_exclusion_rule_exclude_by_image_findings_info_types_sensitivity_score).
+
+
+<a name="nested_inspect_job_inspect_config_rule_set_rules_exclusion_rule_exclude_by_image_findings_info_types_sensitivity_score"></a>The `sensitivity_score` block supports:
+
+* `score` -
+  (Required)
+  The sensitivity score applied to the resource.
+  Possible values are: `SENSITIVITY_LOW`, `SENSITIVITY_MODERATE`, `SENSITIVITY_HIGH`.
+
+<a name="nested_inspect_job_inspect_config_rule_set_rules_exclusion_rule_exclude_by_image_findings_image_containment_type"></a>The `image_containment_type` block supports:
+
+* `encloses` -
+  (Optional)
+  Defines a condition where one bounding box encloses another.
+
+* `fully_inside` -
+  (Optional)
+  Defines a condition where one bounding box is fully inside another.
+
+* `overlaps` -
+  (Optional)
+  Defines a condition for overlapping bounding boxes.
+
+<a name="nested_inspect_job_inspect_config_rule_set_rules_adjustment_rule"></a>The `adjustment_rule` block supports:
+
+* `adjust_by_matching_info_types` -
+  (Optional)
+  AdjustmentRule condition for matching infoTypes.
+  Structure is [documented below](#nested_inspect_job_inspect_config_rule_set_rules_adjustment_rule_adjust_by_matching_info_types).
+
+* `adjust_by_image_findings` -
+  (Optional)
+  AdjustmentRule condition for image findings.
+  Structure is [documented below](#nested_inspect_job_inspect_config_rule_set_rules_adjustment_rule_adjust_by_image_findings).
+
+* `likelihood_adjustment` -
+  (Required)
+  Likelihood adjustment to apply to the infoType.
+  Structure is [documented below](#nested_inspect_job_inspect_config_rule_set_rules_adjustment_rule_likelihood_adjustment).
+
+
+<a name="nested_inspect_job_inspect_config_rule_set_rules_adjustment_rule_adjust_by_matching_info_types"></a>The `adjust_by_matching_info_types` block supports:
+
+* `info_types` -
+  (Required)
+  Sensitive Data Protection adjusts the likelihood of a finding if that finding also matches one of these infoTypes.
+  Structure is [documented below](#nested_inspect_job_inspect_config_rule_set_rules_adjustment_rule_adjust_by_matching_info_types_info_types).
+
+* `min_likelihood` -
+  (Required)
+  Minimum likelihood of the adjustByMatchingInfoTypes infoTypes finding. If the likelihood is lower than this value,
+  Sensitive Data Protection doesn't adjust the likelihood of the InspectionRuleSet infoTypes finding.
+  Possible values are: `VERY_UNLIKELY`, `UNLIKELY`, `POSSIBLE`, `LIKELY`, `VERY_LIKELY`.
+
+* `matching_type` -
+  (Required)
+  How the adjustment rule is applied. Only `MATCHING_TYPE_PARTIAL_MATCH` is supported: adjusts the findings of
+  infoTypes specified in the inspection rule when they have a nonempty intersection with a finding of an infoType
+  specified in this adjustment rule.
+  Possible values are: `MATCHING_TYPE_FULL_MATCH`, `MATCHING_TYPE_PARTIAL_MATCH`, `MATCHING_TYPE_INVERSE_MATCH`.
+
+
+<a name="nested_inspect_job_inspect_config_rule_set_rules_adjustment_rule_adjust_by_matching_info_types_info_types"></a>The `info_types` block supports:
+
+* `name` -
+  (Required)
+  Name of the information type. Either a name of your choosing when creating a CustomInfoType, or one of the names listed
+  at https://cloud.google.com/dlp/docs/infotypes-reference when specifying a built-in type.
+
+* `version` -
+  (Optional)
+  Version of the information type to use. By default, the version is set to stable.
+
+* `sensitivity_score` -
+  (Optional)
+  Optional custom sensitivity for this InfoType. This only applies to data profiling.
+  Structure is [documented below](#nested_inspect_job_inspect_config_rule_set_rules_adjustment_rule_adjust_by_matching_info_types_info_types_sensitivity_score).
+
+
+<a name="nested_inspect_job_inspect_config_rule_set_rules_adjustment_rule_adjust_by_matching_info_types_info_types_sensitivity_score"></a>The `sensitivity_score` block supports:
+
+* `score` -
+  (Required)
+  The sensitivity score applied to the resource.
+  Possible values are: `SENSITIVITY_LOW`, `SENSITIVITY_MODERATE`, `SENSITIVITY_HIGH`.
+
+<a name="nested_inspect_job_inspect_config_rule_set_rules_adjustment_rule_adjust_by_image_findings"></a>The `adjust_by_image_findings` block supports:
+
+* `info_types` -
+  (Required)
+  A list of image-supported infoTypes to be used as context for the adjustment rule.
+  Structure is [documented below](#nested_inspect_job_inspect_config_rule_set_rules_adjustment_rule_adjust_by_image_findings_info_types).
+
+* `min_likelihood` -
+  (Required)
+  Minimum likelihood of the adjustByImageFindings infoTypes finding. If the likelihood is lower than this value,
+  Sensitive Data Protection doesn't adjust the likelihood of the InspectionRuleSet infoTypes finding.
+  Possible values are: `VERY_UNLIKELY`, `UNLIKELY`, `POSSIBLE`, `LIKELY`, `VERY_LIKELY`.
+
+* `image_containment_type` -
+  (Optional)
+  Specifies the required spatial relationship between the bounding boxes of the target finding and the context infoType findings.
+  Structure is [documented below](#nested_inspect_job_inspect_config_rule_set_rules_adjustment_rule_adjust_by_image_findings_image_containment_type).
+
+
+<a name="nested_inspect_job_inspect_config_rule_set_rules_adjustment_rule_adjust_by_image_findings_info_types"></a>The `info_types` block supports:
+
+* `name` -
+  (Required)
+  Name of the information type. Either a name of your choosing when creating a CustomInfoType, or one of the names listed
+  at https://cloud.google.com/dlp/docs/infotypes-reference when specifying a built-in type.
+
+* `version` -
+  (Optional)
+  Version of the information type to use. By default, the version is set to stable.
+
+* `sensitivity_score` -
+  (Optional)
+  Optional custom sensitivity for this InfoType. This only applies to data profiling.
+  Structure is [documented below](#nested_inspect_job_inspect_config_rule_set_rules_adjustment_rule_adjust_by_image_findings_info_types_sensitivity_score).
+
+
+<a name="nested_inspect_job_inspect_config_rule_set_rules_adjustment_rule_adjust_by_image_findings_info_types_sensitivity_score"></a>The `sensitivity_score` block supports:
+
+* `score` -
+  (Required)
+  The sensitivity score applied to the resource.
+  Possible values are: `SENSITIVITY_LOW`, `SENSITIVITY_MODERATE`, `SENSITIVITY_HIGH`.
+
+<a name="nested_inspect_job_inspect_config_rule_set_rules_adjustment_rule_adjust_by_image_findings_image_containment_type"></a>The `image_containment_type` block supports:
+
+* `encloses` -
+  (Optional)
+  Defines a condition where one bounding box encloses another.
+
+* `fully_inside` -
+  (Optional)
+  Defines a condition where one bounding box is fully inside another.
+
+* `overlaps` -
+  (Optional)
+  Defines a condition for overlapping bounding boxes.
+
+<a name="nested_inspect_job_inspect_config_rule_set_rules_adjustment_rule_likelihood_adjustment"></a>The `likelihood_adjustment` block supports:
+
+* `fixed_likelihood` -
+  (Optional)
+  Set the likelihood of a finding to a fixed value. Either this or relative_likelihood can be set.
+  Possible values are: `VERY_UNLIKELY`, `UNLIKELY`, `POSSIBLE`, `LIKELY`, `VERY_LIKELY`.
+
+* `relative_likelihood` -
+  (Optional)
+  Increase or decrease the likelihood by the specified number of levels. For example,
+  if a finding would be POSSIBLE without the detection rule and relativeLikelihood is 1,
+  then it is upgraded to LIKELY, while a value of -1 would downgrade it to UNLIKELY.
+  Likelihood may never drop below VERY_UNLIKELY or exceed VERY_LIKELY, so applying an
+  adjustment of 1 followed by an adjustment of -1 when base likelihood is VERY_LIKELY
+  will result in a final likelihood of LIKELY. Either this or fixed_likelihood can be set.
 
 <a name="nested_inspect_job_inspect_config_custom_info_types"></a>The `custom_info_types` block supports:
 

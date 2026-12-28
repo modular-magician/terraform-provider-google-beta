@@ -60,12 +60,32 @@ fields:
     - api_field: inspectJob.inspectConfig.ruleSet.infoTypes.name
     - api_field: inspectJob.inspectConfig.ruleSet.infoTypes.sensitivityScore.score
     - api_field: inspectJob.inspectConfig.ruleSet.infoTypes.version
+    - api_field: inspectJob.inspectConfig.ruleSet.rules.adjustmentRule.adjustByImageFindings.imageContainmentType.encloses
+    - api_field: inspectJob.inspectConfig.ruleSet.rules.adjustmentRule.adjustByImageFindings.imageContainmentType.fullyInside
+    - api_field: inspectJob.inspectConfig.ruleSet.rules.adjustmentRule.adjustByImageFindings.imageContainmentType.overlaps
+    - api_field: inspectJob.inspectConfig.ruleSet.rules.adjustmentRule.adjustByImageFindings.infoTypes.name
+    - api_field: inspectJob.inspectConfig.ruleSet.rules.adjustmentRule.adjustByImageFindings.infoTypes.sensitivityScore.score
+    - api_field: inspectJob.inspectConfig.ruleSet.rules.adjustmentRule.adjustByImageFindings.infoTypes.version
+    - api_field: inspectJob.inspectConfig.ruleSet.rules.adjustmentRule.adjustByImageFindings.minLikelihood
+    - api_field: inspectJob.inspectConfig.ruleSet.rules.adjustmentRule.adjustByMatchingInfoTypes.infoTypes.name
+    - api_field: inspectJob.inspectConfig.ruleSet.rules.adjustmentRule.adjustByMatchingInfoTypes.infoTypes.sensitivityScore.score
+    - api_field: inspectJob.inspectConfig.ruleSet.rules.adjustmentRule.adjustByMatchingInfoTypes.infoTypes.version
+    - api_field: inspectJob.inspectConfig.ruleSet.rules.adjustmentRule.adjustByMatchingInfoTypes.matchingType
+    - api_field: inspectJob.inspectConfig.ruleSet.rules.adjustmentRule.adjustByMatchingInfoTypes.minLikelihood
+    - api_field: inspectJob.inspectConfig.ruleSet.rules.adjustmentRule.likelihoodAdjustment.fixedLikelihood
+    - api_field: inspectJob.inspectConfig.ruleSet.rules.adjustmentRule.likelihoodAdjustment.relativeLikelihood
     - api_field: inspectJob.inspectConfig.ruleSet.rules.exclusionRule.dictionary.cloudStoragePath.path
     - api_field: inspectJob.inspectConfig.ruleSet.rules.exclusionRule.dictionary.wordList.words
     - api_field: inspectJob.inspectConfig.ruleSet.rules.exclusionRule.excludeByHotword.hotwordRegex.groupIndexes
     - api_field: inspectJob.inspectConfig.ruleSet.rules.exclusionRule.excludeByHotword.hotwordRegex.pattern
     - api_field: inspectJob.inspectConfig.ruleSet.rules.exclusionRule.excludeByHotword.proximity.windowAfter
     - api_field: inspectJob.inspectConfig.ruleSet.rules.exclusionRule.excludeByHotword.proximity.windowBefore
+    - api_field: inspectJob.inspectConfig.ruleSet.rules.exclusionRule.excludeByImageFindings.imageContainmentType.encloses
+    - api_field: inspectJob.inspectConfig.ruleSet.rules.exclusionRule.excludeByImageFindings.imageContainmentType.fullyInside
+    - api_field: inspectJob.inspectConfig.ruleSet.rules.exclusionRule.excludeByImageFindings.imageContainmentType.overlaps
+    - api_field: inspectJob.inspectConfig.ruleSet.rules.exclusionRule.excludeByImageFindings.infoTypes.name
+    - api_field: inspectJob.inspectConfig.ruleSet.rules.exclusionRule.excludeByImageFindings.infoTypes.sensitivityScore.score
+    - api_field: inspectJob.inspectConfig.ruleSet.rules.exclusionRule.excludeByImageFindings.infoTypes.version
     - api_field: inspectJob.inspectConfig.ruleSet.rules.exclusionRule.excludeInfoTypes.infoTypes.name
     - api_field: inspectJob.inspectConfig.ruleSet.rules.exclusionRule.excludeInfoTypes.infoTypes.sensitivityScore.score
     - api_field: inspectJob.inspectConfig.ruleSet.rules.exclusionRule.excludeInfoTypes.infoTypes.version
