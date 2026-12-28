@@ -345,6 +345,7 @@ func subnetworkIpv6FieldValuesEquivalent(field, old, new string) bool {
 		return old == new
 	}
 }
+
 func ipEqual(old, new string) bool {
 	if old == "" || new == "" {
 		return old == new

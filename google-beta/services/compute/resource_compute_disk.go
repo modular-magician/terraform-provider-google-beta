@@ -357,45 +357,7 @@ func suppressWindowsFamilyDiff(imageName, familyName string) bool {
 	return strings.Contains(updatedImageName, updatedFamilyString)
 }
 
-// ExpandStoragePoolUrl returns a full self link from a partial self link.
-func ExpandStoragePoolUrl(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (string, error) {
-	// It does not try to construct anything from empty.
-	if v == nil || v.(string) == "" {
-		return "", nil
-	}
-
-	project, err := tpgresource.GetProject(d, config)
-	if err != nil {
-		return "", err
-	}
-
-	formattedStr := v.(string)
-	if strings.HasPrefix(v.(string), "/") {
-		formattedStr = formattedStr[1:]
-	}
-	replacedStr := ""
-
-	if strings.HasPrefix(formattedStr, "https://") {
-		// Anything that starts with a URL scheme is assumed to be a self link worth using.
-		return formattedStr, nil
-	} else if strings.HasPrefix(formattedStr, "projects/") {
-		// If the self link references a project, we'll just stuck the compute prefix on it
-		replacedStr = transport_tpg.BaseUrl(Product, config) + formattedStr
-	} else if strings.HasPrefix(formattedStr, "zones/") {
-		// For regional or zonal resources which include their region or zone, just put the project in front.
-		replacedStr = transport_tpg.BaseUrl(Product, config) + "projects/" + project + "/" + formattedStr
-	} else {
-		// Resources like instance template do not have a zone argument.
-		// In this case, run GetZone when it is strictly necessary.
-		zone, err := tpgresource.GetZone(d, config)
-		if err != nil {
-			return "", err
-		}
-		// Anything else is assumed to be a zonal resource, with a partial link that begins with the resource name.
-		replacedStr = transport_tpg.BaseUrl(Product, config) + "projects/" + project + "/zones/" + zone + "/storagePools/" + formattedStr
-	}
-	return replacedStr, nil
-}
+const ComputeDiskApiVersion = ""
 
 var (
 	_ = bytes.Clone
@@ -703,6 +665,16 @@ These images can be referred by family name here.`,
 **Note**: This field is non-authoritative, and will only manage the labels present in your configuration.
 Please refer to the field 'effective_labels' for all of the labels present on the resource.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
+			},
+			"license_codes": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Optional:    true,
+				ForceNew:    true,
+				Description: `Integer license codes indicating which licenses are attached to this disk.`,
+				Elem: &schema.Schema{
+					Type: schema.TypeString,
+				},
 			},
 			"licenses": {
 				Type:        schema.TypeList,
@@ -1331,6 +1303,12 @@ func resourceComputeDiskCreate(d *schema.ResourceData, meta interface{}) error {
 		return err
 	} else if v, ok := d.GetOkExists("licenses"); !tpgresource.IsEmptyValue(reflect.ValueOf(licensesProp)) && (ok || !reflect.DeepEqual(v, licensesProp)) {
 		obj["licenses"] = licensesProp
+	}
+	licenseCodesProp, err := expandComputeDiskLicenseCodes(d.Get("license_codes"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("license_codes"); !tpgresource.IsEmptyValue(reflect.ValueOf(licenseCodesProp)) && (ok || !reflect.DeepEqual(v, licenseCodesProp)) {
+		obj["licenseCodes"] = licenseCodesProp
 	}
 	storagePoolProp, err := expandComputeDiskStoragePool(d.Get("storage_pool"), d, config)
 	if err != nil {
@@ -2321,6 +2299,10 @@ func flattenComputeDiskLicenses(v interface{}, d *schema.ResourceData, config *t
 	return tpgresource.ConvertAndMapStringArr(v.([]interface{}), tpgresource.ConvertSelfLinkToV1)
 }
 
+func flattenComputeDiskLicenseCodes(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenComputeDiskStoragePool(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -2813,8 +2795,52 @@ func expandComputeDiskLicenses(v interface{}, d tpgresource.TerraformResourceDat
 	return req, nil
 }
 
+func expandComputeDiskLicenseCodes(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandComputeDiskStoragePool(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return ExpandStoragePoolUrl(v, d, config)
+}
+
+// ExpandStoragePoolUrl returns a full self link from a partial self link.
+func ExpandStoragePoolUrl(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (string, error) {
+	// It does not try to construct anything from empty.
+	if v == nil || v.(string) == "" {
+		return "", nil
+	}
+
+	project, err := tpgresource.GetProject(d, config)
+	if err != nil {
+		return "", err
+	}
+
+	formattedStr := v.(string)
+	if strings.HasPrefix(v.(string), "/") {
+		formattedStr = formattedStr[1:]
+	}
+	replacedStr := ""
+
+	if strings.HasPrefix(formattedStr, "https://") {
+		// Anything that starts with a URL scheme is assumed to be a self link worth using.
+		return formattedStr, nil
+	} else if strings.HasPrefix(formattedStr, "projects/") {
+		// If the self link references a project, we'll just stuck the compute prefix on it
+		replacedStr = transport_tpg.BaseUrl(Product, config) + formattedStr
+	} else if strings.HasPrefix(formattedStr, "zones/") {
+		// For regional or zonal resources which include their region or zone, just put the project in front.
+		replacedStr = transport_tpg.BaseUrl(Product, config) + "projects/" + project + "/" + formattedStr
+	} else {
+		// Resources like instance template do not have a zone argument.
+		// In this case, run GetZone when it is strictly necessary.
+		zone, err := tpgresource.GetZone(d, config)
+		if err != nil {
+			return "", err
+		}
+		// Anything else is assumed to be a zonal resource, with a partial link that begins with the resource name.
+		replacedStr = transport_tpg.BaseUrl(Product, config) + "projects/" + project + "/zones/" + zone + "/storagePools/" + formattedStr
+	}
+	return replacedStr, nil
 }
 
 func expandComputeDiskAccessMode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -3069,6 +3095,9 @@ func ResourceComputeDiskFlatten(d *schema.ResourceData, meta interface{}, res ma
 		return fmt.Errorf("Error reading Disk: %s", err)
 	}
 	if err = d.Set("licenses", flattenComputeDiskLicenses(res["licenses"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Disk: %s", err)
+	}
+	if err = d.Set("license_codes", flattenComputeDiskLicenseCodes(res["licenseCodes"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Disk: %s", err)
 	}
 	if err = d.Set("storage_pool", flattenComputeDiskStoragePool(res["storagePool"], d, config)); err != nil {

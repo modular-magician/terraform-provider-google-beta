@@ -107,6 +107,7 @@ func RemoveDatastoreMountConfigFieldFromUpdateMask(url string) string {
 
 	return url
 }
+
 func mountDatastores(mountsToAdd []interface{}, d *schema.ResourceData, config *transport_tpg.Config) error {
 	var project string
 	userAgent, err := tpgresource.GenerateUserAgentString(d, config.UserAgent)
@@ -169,6 +170,7 @@ func mountDatastores(mountsToAdd []interface{}, d *schema.ResourceData, config *
 	}
 	return nil
 }
+
 func unmountDatastores(mountsToRemove []interface{}, d *schema.ResourceData, config *transport_tpg.Config) error {
 	var project string
 	userAgent, err := tpgresource.GenerateUserAgentString(d, config.UserAgent)

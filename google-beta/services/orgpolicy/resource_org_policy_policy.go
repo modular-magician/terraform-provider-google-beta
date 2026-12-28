@@ -58,6 +58,7 @@ func resourceOrgpolicyPolicyRulesConditionExpressionDiffSuppress(_, old, new str
 	newReplaced := strings.ReplaceAll(strings.ReplaceAll(new, "Labels", "TagId"), "label", "tag")
 	return oldReplaced == newReplaced
 }
+
 func resourceOrgPolicyPolicySpecRulesDiffSuppress(k, o, n string, d *schema.ResourceData) bool {
 	oldCount, newCount := d.GetChange("spec.0.rules.#")
 	var count int

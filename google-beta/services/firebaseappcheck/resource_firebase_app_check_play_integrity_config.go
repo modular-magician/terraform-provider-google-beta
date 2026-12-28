@@ -141,6 +141,62 @@ func ResourceFirebaseAppCheckPlayIntegrityConfig() *schema.Resource {
 				Description: `The ID of an
 [Android App](https://firebase.google.com/docs/reference/firebase-management/rest/v1beta1/projects.androidApps#AndroidApp.FIELDS.app_id).`,
 			},
+			"account_details": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `Specifies account requirements for Android devices running your app. These settings correspond to requirements on the [**account details** field](https://developer.android.com/google/play/integrity/verdicts#account-details-field) obtained from the Play Integrity API. See the [default responses table](https://developer.android.com/google/play/integrity/setup#default) for a quick summary. The default values for these settings work for most apps, and are recommended.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"require_licensed": {
+							Type:     schema.TypeBool,
+							Optional: true,
+							Description: `Specifies whether the caller must have received the ['LICENSED' verdict](https://developer.android.com/google/play/integrity/verdicts#account-details-field). For additional details about scenarios where your users will receive this 'LICENSED' label, see [the default responses table](https://developer.android.com/google/play/integrity/setup#default).
+
+If set to 'true', apps without the 'LICENSED' app licensing verdict will be rejected. If set to 'false', any app licensing verdict is allowed. The default value is 'false'.`,
+						},
+					},
+				},
+			},
+			"app_integrity": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `Specifies application integrity requirements for Android devices running your app. These settings correspond to requirements on the [**application integrity** field](https://developer.android.com/google/play/integrity/verdicts#application-integrity-field) obtained from the Play Integrity API. See the [default responses table](https://developer.android.com/google/play/integrity/setup#default) for a quick summary. The default values for these settings work for most apps, and are recommended.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"allow_unrecognized_version": {
+							Type:     schema.TypeBool,
+							Optional: true,
+							Description: `Specifies whether your running app is allowed to have the 'UNRECOGNIZED_VERSION' [app recognition verdict](https://developer.android.com/google/play/integrity/verdicts#application-integrity-field). Note that the app recognition verdict 'PLAY_RECOGNIZED' is a strong, comprehensive integrity signal that takes into account various other signals, including conditional and optional device integrity responses that you have opted into.
+
+If your app is published off-Play, this field should be set to 'true' to allow instances of your app installed from off-Play sources to function.
+
+If set to 'false', only 'PLAY_RECOGNIZED' verdicts are allowed, and both 'UNRECOGNIZED_VERSION' and 'UNEVALUATED' will be rejected. If set to 'true', any app recognition verdict is allowed. The default value is 'false'.`,
+						},
+					},
+				},
+			},
+			"device_integrity": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Optional:    true,
+				Description: `Specifies device integrity requirements for Android devices running your app. These settings correspond to requirements on the [**device integrity** field](https://developer.android.com/google/play/integrity/verdicts#device-integrity-field) obtained from the Play Integrity API. See the [default responses table](https://developer.android.com/google/play/integrity/setup#default) for a quick summary. Warning: There are also [conditional](https://developer.android.com/google/play/integrity/setup#conditional) as well as [optional](https://developer.android.com/google/play/integrity/setup#optional_device_information) responses that you can receive, but requires additional explicit opt-in from you. The App Check API is **not** responsible for any such opt-ins. The default values for these settings work for most apps, and are recommended.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"min_device_recognition_level": {
+							Type:         schema.TypeString,
+							Computed:     true,
+							Optional:     true,
+							ValidateFunc: verify.ValidateEnum([]string{"NO_INTEGRITY", "MEETS_BASIC_INTEGRITY", "MEETS_DEVICE_INTEGRITY", "MEETS_STRONG_INTEGRITY", ""}),
+							Description: `Specifies the minimum device integrity level in order for the device to be considered valid. Any device with a device recognition verdict lower than this level will be rejected.
+
+If this is unspecified, the default level is 'NO_INTEGRITY'. Possible values: ["NO_INTEGRITY", "MEETS_BASIC_INTEGRITY", "MEETS_DEVICE_INTEGRITY", "MEETS_STRONG_INTEGRITY"]`,
+						},
+					},
+				},
+			},
 			"token_ttl": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -180,8 +236,26 @@ func resourceFirebaseAppCheckPlayIntegrityConfigCreate(d *schema.ResourceData, m
 	} else if v, ok := d.GetOkExists("token_ttl"); !tpgresource.IsEmptyValue(reflect.ValueOf(tokenTtlProp)) && (ok || !reflect.DeepEqual(v, tokenTtlProp)) {
 		obj["tokenTtl"] = tokenTtlProp
 	}
+	accountDetailsProp, err := expandFirebaseAppCheckPlayIntegrityConfigAccountDetails(d.Get("account_details"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("account_details"); !tpgresource.IsEmptyValue(reflect.ValueOf(accountDetailsProp)) && (ok || !reflect.DeepEqual(v, accountDetailsProp)) {
+		obj["accountDetails"] = accountDetailsProp
+	}
+	appIntegrityProp, err := expandFirebaseAppCheckPlayIntegrityConfigAppIntegrity(d.Get("app_integrity"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("app_integrity"); !tpgresource.IsEmptyValue(reflect.ValueOf(appIntegrityProp)) && (ok || !reflect.DeepEqual(v, appIntegrityProp)) {
+		obj["appIntegrity"] = appIntegrityProp
+	}
+	deviceIntegrityProp, err := expandFirebaseAppCheckPlayIntegrityConfigDeviceIntegrity(d.Get("device_integrity"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("device_integrity"); !tpgresource.IsEmptyValue(reflect.ValueOf(deviceIntegrityProp)) && (ok || !reflect.DeepEqual(v, deviceIntegrityProp)) {
+		obj["deviceIntegrity"] = deviceIntegrityProp
+	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/apps/{{app_id}}/playIntegrityConfig?updateMask=tokenTtl")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/apps/{{app_id}}/playIntegrityConfig?updateMask=tokenTtl,accountDetails,appIntegrity,deviceIntegrity")
 	if err != nil {
 		return err
 	}
@@ -351,6 +425,24 @@ func resourceFirebaseAppCheckPlayIntegrityConfigUpdate(d *schema.ResourceData, m
 	} else if v, ok := d.GetOkExists("token_ttl"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, tokenTtlProp)) {
 		obj["tokenTtl"] = tokenTtlProp
 	}
+	accountDetailsProp, err := expandFirebaseAppCheckPlayIntegrityConfigAccountDetails(d.Get("account_details"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("account_details"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, accountDetailsProp)) {
+		obj["accountDetails"] = accountDetailsProp
+	}
+	appIntegrityProp, err := expandFirebaseAppCheckPlayIntegrityConfigAppIntegrity(d.Get("app_integrity"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("app_integrity"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, appIntegrityProp)) {
+		obj["appIntegrity"] = appIntegrityProp
+	}
+	deviceIntegrityProp, err := expandFirebaseAppCheckPlayIntegrityConfigDeviceIntegrity(d.Get("device_integrity"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("device_integrity"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, deviceIntegrityProp)) {
+		obj["deviceIntegrity"] = deviceIntegrityProp
+	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/apps/{{app_id}}/playIntegrityConfig")
 	if err != nil {
@@ -363,6 +455,18 @@ func resourceFirebaseAppCheckPlayIntegrityConfigUpdate(d *schema.ResourceData, m
 
 	if d.HasChange("token_ttl") {
 		updateMask = append(updateMask, "tokenTtl")
+	}
+
+	if d.HasChange("account_details") {
+		updateMask = append(updateMask, "accountDetails")
+	}
+
+	if d.HasChange("app_integrity") {
+		updateMask = append(updateMask, "appIntegrity")
+	}
+
+	if d.HasChange("device_integrity") {
+		updateMask = append(updateMask, "deviceIntegrity")
 	}
 	// updateMask is a URL parameter but not present in the schema, so ReplaceVars
 	// won't set it
@@ -437,7 +541,140 @@ func flattenFirebaseAppCheckPlayIntegrityConfigTokenTtl(v interface{}, d *schema
 	return v
 }
 
+func flattenFirebaseAppCheckPlayIntegrityConfigAccountDetails(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	transformed := make(map[string]interface{})
+	transformed["require_licensed"] =
+		flattenFirebaseAppCheckPlayIntegrityConfigAccountDetailsRequireLicensed(original["requireLicensed"], d, config)
+	return []interface{}{transformed}
+}
+func flattenFirebaseAppCheckPlayIntegrityConfigAccountDetailsRequireLicensed(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseAppCheckPlayIntegrityConfigAppIntegrity(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	transformed := make(map[string]interface{})
+	transformed["allow_unrecognized_version"] =
+		flattenFirebaseAppCheckPlayIntegrityConfigAppIntegrityAllowUnrecognizedVersion(original["allowUnrecognizedVersion"], d, config)
+	return []interface{}{transformed}
+}
+func flattenFirebaseAppCheckPlayIntegrityConfigAppIntegrityAllowUnrecognizedVersion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseAppCheckPlayIntegrityConfigDeviceIntegrity(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["min_device_recognition_level"] =
+		flattenFirebaseAppCheckPlayIntegrityConfigDeviceIntegrityMinDeviceRecognitionLevel(original["minDeviceRecognitionLevel"], d, config)
+	return []interface{}{transformed}
+}
+func flattenFirebaseAppCheckPlayIntegrityConfigDeviceIntegrityMinDeviceRecognitionLevel(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandFirebaseAppCheckPlayIntegrityConfigTokenTtl(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseAppCheckPlayIntegrityConfigAccountDetails(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedRequireLicensed, err := expandFirebaseAppCheckPlayIntegrityConfigAccountDetailsRequireLicensed(original["require_licensed"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["requireLicensed"] = transformedRequireLicensed
+	}
+
+	return transformed, nil
+}
+
+func expandFirebaseAppCheckPlayIntegrityConfigAccountDetailsRequireLicensed(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseAppCheckPlayIntegrityConfigAppIntegrity(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedAllowUnrecognizedVersion, err := expandFirebaseAppCheckPlayIntegrityConfigAppIntegrityAllowUnrecognizedVersion(original["allow_unrecognized_version"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["allowUnrecognizedVersion"] = transformedAllowUnrecognizedVersion
+	}
+
+	return transformed, nil
+}
+
+func expandFirebaseAppCheckPlayIntegrityConfigAppIntegrityAllowUnrecognizedVersion(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseAppCheckPlayIntegrityConfigDeviceIntegrity(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedMinDeviceRecognitionLevel, err := expandFirebaseAppCheckPlayIntegrityConfigDeviceIntegrityMinDeviceRecognitionLevel(original["min_device_recognition_level"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMinDeviceRecognitionLevel); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["minDeviceRecognitionLevel"] = transformedMinDeviceRecognitionLevel
+	}
+
+	return transformed, nil
+}
+
+func expandFirebaseAppCheckPlayIntegrityConfigDeviceIntegrityMinDeviceRecognitionLevel(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -448,6 +685,15 @@ func ResourceFirebaseAppCheckPlayIntegrityConfigFlatten(d *schema.ResourceData, 
 		return fmt.Errorf("Error reading PlayIntegrityConfig: %s", err)
 	}
 	if err = d.Set("token_ttl", flattenFirebaseAppCheckPlayIntegrityConfigTokenTtl(res["tokenTtl"], d, config)); err != nil {
+		return fmt.Errorf("Error reading PlayIntegrityConfig: %s", err)
+	}
+	if err = d.Set("account_details", flattenFirebaseAppCheckPlayIntegrityConfigAccountDetails(res["accountDetails"], d, config)); err != nil {
+		return fmt.Errorf("Error reading PlayIntegrityConfig: %s", err)
+	}
+	if err = d.Set("app_integrity", flattenFirebaseAppCheckPlayIntegrityConfigAppIntegrity(res["appIntegrity"], d, config)); err != nil {
+		return fmt.Errorf("Error reading PlayIntegrityConfig: %s", err)
+	}
+	if err = d.Set("device_integrity", flattenFirebaseAppCheckPlayIntegrityConfigDeviceIntegrity(res["deviceIntegrity"], d, config)); err != nil {
 		return fmt.Errorf("Error reading PlayIntegrityConfig: %s", err)
 	}
 

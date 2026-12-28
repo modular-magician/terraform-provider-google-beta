@@ -196,6 +196,7 @@ func isTimeoutError(err error) bool {
 	var timeoutErr *retry.TimeoutError
 	return errors.As(err, &timeoutErr)
 }
+
 func transformServiceUsageV2ConsumerPolicyReadError(err error) error {
 	var gErr *googleapi.Error
 	if errors.As(err, &gErr) {
