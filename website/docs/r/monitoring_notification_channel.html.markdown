@@ -216,6 +216,34 @@ In addition to the arguments listed above, the following computed attributes are
 * `verification_status` -
   Indicates whether this channel has been verified or not. On a ListNotificationChannels or GetNotificationChannel operation, this field is expected to be populated.If the value is UNVERIFIED, then it indicates that the channel is non-functioning (it both requires verification and lacks verification); otherwise, it is assumed that the channel works.If the channel is neither VERIFIED nor UNVERIFIED, it implies that the channel is of a type that does not require verification or that this specific channel has been exempted from verification because it was created prior to verification being required for channels of this type.This field cannot be modified using a standard UpdateNotificationChannel operation. To change the value of this field, you must call VerifyNotificationChannel.
 
+* `creation_record` -
+  Record of the creation of this channel.
+  Structure is [documented below](#nested_creation_record).
+
+* `mutation_records` -
+  Records of the modification of this channel.
+  Structure is [documented below](#nested_mutation_records).
+
+
+<a name="nested_creation_record"></a>The `creation_record` block contains:
+
+* `mutate_time` -
+  (Output)
+  When the change occurred.
+
+* `mutated_by` -
+  (Output)
+  The email address of the user making the change.
+
+<a name="nested_mutation_records"></a>The `mutation_records` block contains:
+
+* `mutate_time` -
+  (Output)
+  When the change occurred.
+
+* `mutated_by` -
+  (Output)
+  The email address of the user making the change.
 
 ## Timeouts
 

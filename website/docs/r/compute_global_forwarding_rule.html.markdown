@@ -1198,6 +1198,83 @@ resource "google_compute_global_forwarding_rule" "default" {
   no_automate_dns_zone  = false
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=global_forwarding_rule_external_passthrough_all_ports&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Global Forwarding Rule External Passthrough All Ports
+
+
+```hcl
+resource "google_compute_global_forwarding_rule" "default" {
+  name                  = "fr-allports"
+  ip_protocol           = "TCP"
+  all_ports             = true
+  load_balancing_scheme = "EXTERNAL_PASSTHROUGH"
+  backend_service       = google_compute_backend_service.default.id
+  ip_addresses = [
+    google_compute_global_address.group0.address,
+    google_compute_global_address.group1.address,
+  ]
+}
+
+resource "google_compute_backend_service" "default" {
+  name                  = "bs-allports"
+  protocol              = "UNSPECIFIED"
+  load_balancing_scheme = "EXTERNAL_PASSTHROUGH"
+}
+
+resource "google_compute_global_address" "group0" {
+  name    = "addr0-allports"
+  purpose = "PASSTHROUGH_LOAD_BALANCER_AVAILABILITY_GROUP0"
+}
+
+resource "google_compute_global_address" "group1" {
+  name    = "addr1-allports"
+  purpose = "PASSTHROUGH_LOAD_BALANCER_AVAILABILITY_GROUP1"
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=global_forwarding_rule_external_passthrough_ports&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Global Forwarding Rule External Passthrough Ports
+
+
+```hcl
+resource "google_compute_global_forwarding_rule" "default" {
+  name                  = "fr-ports"
+  ip_protocol           = "TCP"
+  all_ports             = false
+  ports                 = ["80", "443"]
+  load_balancing_scheme = "EXTERNAL_PASSTHROUGH"
+  backend_service       = google_compute_backend_service.default.id
+  ip_addresses = [
+    google_compute_global_address.group0.address,
+    google_compute_global_address.group1.address,
+  ]
+}
+
+resource "google_compute_backend_service" "default" {
+  name                  = "bs-ports"
+  protocol              = "UNSPECIFIED"
+  load_balancing_scheme = "EXTERNAL_PASSTHROUGH"
+}
+
+resource "google_compute_global_address" "group0" {
+  name    = "addr0-ports"
+  purpose = "PASSTHROUGH_LOAD_BALANCER_AVAILABILITY_GROUP0"
+}
+
+resource "google_compute_global_address" "group1" {
+  name    = "addr1-ports"
+  purpose = "PASSTHROUGH_LOAD_BALANCER_AVAILABILITY_GROUP1"
+}
+```
 
 ## Argument Reference
 
@@ -1218,6 +1295,44 @@ The following arguments are supported:
   APIs, the forwarding rule name must be a 1-20 characters string with
   lowercase letters and numbers and must start with a letter.
 
+
+* `all_ports` -
+  (Optional)
+  The `ports`, `portRange`, and `allPorts` fields are mutually exclusive.
+  Only packets addressed to ports in the specified range will be forwarded
+  to the backends configured with this forwarding rule.
+  The `allPorts` field has the following limitations:
+  * It requires that the forwarding rule `IPProtocol` be TCP, UDP, SCTP, or
+  L3_DEFAULT.
+  * It's applicable only to the following products: internal passthrough
+  Network Load Balancers, backend service-based external passthrough Network
+  Load Balancers, and internal and external protocol forwarding.
+  * Set this field to true to allow packets addressed to any port or packets
+  lacking destination port information (for example, UDP fragments after the
+  first fragment) to be forwarded to the backends configured with this
+  forwarding rule. The L3_DEFAULT protocol requires `allPorts` be set to
+  true.
+
+* `ports` -
+  (Optional)
+  The `ports`, `portRange`, and `allPorts` fields are mutually exclusive.
+  Only packets addressed to ports in the specified range will be forwarded
+  to the backends configured with this forwarding rule.
+  The `ports` field has the following limitations:
+  * It requires that the forwarding rule `IPProtocol` be TCP, UDP, or SCTP,
+  and
+  * It's applicable only to the following products: internal passthrough
+  Network Load Balancers, backend service-based external passthrough Network
+  Load Balancers, and internal protocol forwarding.
+  * You can specify a list of up to five ports by number, separated by
+  commas. The ports can be contiguous or discontiguous.
+  For external forwarding rules, two or more forwarding rules cannot use the
+  same `[IPAddress, IPProtocol]` pair if they share at least one port
+  number.
+  For internal forwarding rules within the same VPC network, two or more
+  forwarding rules cannot use the same `[IPAddress, IPProtocol]` pair if
+  they share at least one port number.
+  @pattern: \d+(?:-\d+)?
 
 * `backend_service` -
   (Optional)
@@ -1420,8 +1535,10 @@ The following arguments are supported:
   If not empty, this Forwarding Rule will only forward the traffic when the source IP address matches one of the IP addresses or CIDR ranges set here. Note that a Forwarding Rule can only have up to 64 source IP ranges, and this field can only be used with a regional Forwarding Rule whose scheme is EXTERNAL. Each sourceIpRange entry should be either an IP address (for example, 1.2.3.4) or a CIDR range (for example, 1.2.3.0/24).
 
 * `allow_psc_global_access` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional, [Beta](../guides/provider_versions.html.markdown), Deprecated)
   This is used in PSC consumer ForwardingRule to control whether the PSC endpoint can be accessed from another region.
+
+  ~> **Warning:** `allow_psc_global_access` is deprecated and will be removed in a future major release. It has no effect on global forwarding rules and can be safely removed from your configurations; PSC global access is only supported on regional forwarding rules (`google_compute_forwarding_rule`).
 
 * `no_automate_dns_zone` -
   (Optional)
@@ -1489,6 +1606,16 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `id` - an identifier for the resource with format `projects/{{project}}/global/forwardingRules/{{name}}`
 
+* `creation_timestamp` -
+  Creation timestamp in RFC3339 text format.
+
+* `self_link_with_id` -
+  Server-defined URL with id for the resource.
+
+* `attached_extensions` -
+  The extensions that are attached to this ForwardingRule.
+  Structure is [documented below](#nested_attached_extensions).
+
 * `psc_connection_id` -
   The PSC connection id of the PSC Forwarding Rule.
 
@@ -1513,6 +1640,12 @@ In addition to the arguments listed above, the following computed attributes are
   All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.
 * `self_link` - The URI of the created resource.
 
+
+<a name="nested_attached_extensions"></a>The `attached_extensions` block contains:
+
+* `reference` -
+  (Output)
+  The resource name of the extension.
 
 ## Timeouts
 

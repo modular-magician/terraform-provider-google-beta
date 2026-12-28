@@ -8,15 +8,26 @@ api_version: beta
 api_resource_type_kind: MachineImage
 fields:
     - api_field: description
+    - field: effective_labels
+      provider_only: true
     - api_field: guestFlush
+    - api_field: labelFingerprint
+    - api_field: labels
     - api_field: machineImageEncryptionKey.kmsKeyName
     - api_field: machineImageEncryptionKey.kmsKeyServiceAccount
     - api_field: machineImageEncryptionKey.rawKey
     - api_field: machineImageEncryptionKey.sha256
     - api_field: name
+    - api_field: params.excludedDisks
+    - api_field: params.includedDisks
     - api_field: params.resourceManagerTags
+    - api_field: sourceDiskEncryptionKeys.diskEncryptionKey.kmsKeyName
+    - api_field: sourceDiskEncryptionKeys.diskEncryptionKey.kmsKeyServiceAccount
+    - api_field: sourceDiskEncryptionKeys.sourceDisk
     - api_field: sourceInstance
     - api_field: storageLocations
+    - field: terraform_labels
+      provider_only: true
     - api_field: selfLink
     - field: deletion_policy
       provider_only: true
