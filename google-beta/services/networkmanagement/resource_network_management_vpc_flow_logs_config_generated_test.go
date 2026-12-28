@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -245,6 +246,14 @@ func TestAccNetworkManagementVpcFlowLogsConfig_networkManagementVpcFlowLogsConfi
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
+		"connection_logging":      "CONNECTION_LOGGING_ENABLED",
+		"network_name":            "tf-test-basic-network-test-network" + randomSuffix,
+		"vpc_flow_logs_config_id": "tf-test-basic-network-test-id" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"connection_logging":      "CONNECTION_LOGGING_DISABLED",
 		"network_name":            "tf-test-basic-network-test-network" + randomSuffix,
 		"vpc_flow_logs_config_id": "tf-test-basic-network-test-id" + randomSuffix,
 		"random_suffix":           randomSuffix,
@@ -257,6 +266,26 @@ func TestAccNetworkManagementVpcFlowLogsConfig_networkManagementVpcFlowLogsConfi
 		Steps: []resource.TestStep{
 			{
 				Config: testAccNetworkManagementVpcFlowLogsConfig_networkManagementVpcFlowLogsConfigNetworkBasicExample(context),
+			},
+			{
+				ResourceName:            "google_network_management_vpc_flow_logs_config.network-test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels", "vpc_flow_logs_config_id"},
+			},
+			{
+				ResourceName:       "google_network_management_vpc_flow_logs_config.network-test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkManagementVpcFlowLogsConfig_networkManagementVpcFlowLogsConfigNetworkBasicExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_management_vpc_flow_logs_config.network-test", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_network_management_vpc_flow_logs_config.network-test",
@@ -283,6 +312,7 @@ resource "google_network_management_vpc_flow_logs_config" "network-test" {
   vpc_flow_logs_config_id = "%{vpc_flow_logs_config_id}"
   location                = "global"
   network                 = "projects/${data.google_project.project.number}/global/networks/${google_compute_network.network.name}"
+  connection_logging      = "%{connection_logging}"
 }
 
 resource "google_compute_network" "network" {
@@ -348,6 +378,559 @@ resource "google_compute_subnetwork" "subnetwork" {
   ip_cidr_range = "10.2.0.0/16"
   region        = "us-central1"
   network       = google_compute_network.network.id
+}
+`, context)
+}
+
+func TestAccNetworkManagementVpcFlowLogsConfig_networkManagementVpcFlowLogsConfigNetworkUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"flow_logs_network": "tf-test-flow-logs-network-" + randomSuffix,
+		"network_id":        "tf-test-network-id-" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"flow_logs_network":        "tf-test-flow-logs-network-" + randomSuffix,
+		"flow_logs_network_update": "tf-test-flow-logs-network-update-" + randomSuffix,
+		"network_id":               "tf-test-network-id-" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkManagementVpcFlowLogsConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkManagementVpcFlowLogsConfig_networkManagementVpcFlowLogsConfigNetworkUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_network_management_vpc_flow_logs_config.network-test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels", "vpc_flow_logs_config_id"},
+			},
+			{
+				ResourceName:       "google_network_management_vpc_flow_logs_config.network-test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkManagementVpcFlowLogsConfig_networkManagementVpcFlowLogsConfigNetworkUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_management_vpc_flow_logs_config.network-test", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_management_vpc_flow_logs_config.network-test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels", "vpc_flow_logs_config_id"},
+			},
+			{
+				ResourceName:       "google_network_management_vpc_flow_logs_config.network-test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkManagementVpcFlowLogsConfig_networkManagementVpcFlowLogsConfigNetworkUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+}
+
+resource "google_compute_network" "network" {
+	name     = "%{flow_logs_network}"
+}
+
+resource "google_network_management_vpc_flow_logs_config" "network-test" {
+	vpc_flow_logs_config_id = "%{network_id}"
+	location              = "global"
+	network               = "projects/${data.google_project.project.number}/global/networks/${google_compute_network.network.name}"
+	state                 = "ENABLED"
+}
+`, context)
+}
+
+func testAccNetworkManagementVpcFlowLogsConfig_networkManagementVpcFlowLogsConfigNetworkUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+}
+
+resource "google_compute_network" "network" {
+	name     = "%{flow_logs_network}"
+}
+
+resource "google_compute_network" "network_update" {
+	name     = "%{flow_logs_network_update}"
+}
+
+resource "google_network_management_vpc_flow_logs_config" "network-test" {
+	vpc_flow_logs_config_id   = "%{network_id}"
+	location                = "global"
+	network                 = "projects/${data.google_project.project.number}/global/networks/${google_compute_network.network_update.name}"
+	state                   = "DISABLED"
+	aggregation_interval    = "INTERVAL_10_MIN"
+	flow_sampling           = 0.05
+	metadata                = "INCLUDE_ALL_METADATA"
+	description             = "Updated description for network test"
+}
+`, context)
+}
+
+func TestAccNetworkManagementVpcFlowLogsConfig_networkManagementVpcFlowLogsConfigSubnetUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"flow_logs_subnet": "tf-test-flow-logs-subnet-" + randomSuffix,
+		"subnet_id":        "tf-test-subnet-id-" + randomSuffix,
+		"subnet_network":   "tf-test-subnet-network-" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"flow_logs_subnet":        "tf-test-flow-logs-subnet-" + randomSuffix,
+		"flow_logs_subnet_update": "tf-test-flow-logs-subnet-update-" + randomSuffix,
+		"subnet_id":               "tf-test-subnet-id-" + randomSuffix,
+		"subnet_network":          "tf-test-subnet-network-" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkManagementVpcFlowLogsConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkManagementVpcFlowLogsConfig_networkManagementVpcFlowLogsConfigSubnetUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_network_management_vpc_flow_logs_config.subnet-test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels", "vpc_flow_logs_config_id"},
+			},
+			{
+				ResourceName:       "google_network_management_vpc_flow_logs_config.subnet-test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkManagementVpcFlowLogsConfig_networkManagementVpcFlowLogsConfigSubnetUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_management_vpc_flow_logs_config.subnet-test", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_management_vpc_flow_logs_config.subnet-test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels", "vpc_flow_logs_config_id"},
+			},
+			{
+				ResourceName:       "google_network_management_vpc_flow_logs_config.subnet-test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkManagementVpcFlowLogsConfig_networkManagementVpcFlowLogsConfigSubnetUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+}
+
+resource "google_compute_network" "network" {
+	name                    = "%{subnet_network}"
+	auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "subnet" {
+	name          = "%{flow_logs_subnet}"
+	ip_cidr_range = "10.2.0.0/16"
+	region        = "us-central1"
+	network       = google_compute_network.network.id
+}
+
+resource "google_network_management_vpc_flow_logs_config" "subnet-test" {
+	vpc_flow_logs_config_id = "%{subnet_id}"
+	location              = "global"
+	subnet                = "projects/${data.google_project.project.number}/regions/${google_compute_subnetwork.subnet.region}/subnetworks/${google_compute_subnetwork.subnet.name}"
+}
+`, context)
+}
+
+func testAccNetworkManagementVpcFlowLogsConfig_networkManagementVpcFlowLogsConfigSubnetUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+}
+
+resource "google_compute_network" "network" {
+	name                    = "%{subnet_network}"
+	auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "subnet" {
+	name          = "%{flow_logs_subnet}"
+	ip_cidr_range = "10.2.0.0/16"
+	region        = "us-central1"
+	network       = google_compute_network.network.id
+}
+
+resource "google_compute_subnetwork" "subnet_update" {
+	name          = "%{flow_logs_subnet_update}"
+	ip_cidr_range = "10.3.0.0/16"
+	region        = "us-central1"
+	network       = google_compute_network.network.id
+}
+
+resource "google_network_management_vpc_flow_logs_config" "subnet-test" {
+	vpc_flow_logs_config_id = "%{subnet_id}"
+	location              = "global"
+	subnet                = "projects/${data.google_project.project.number}/regions/${google_compute_subnetwork.subnet_update.region}/subnetworks/${google_compute_subnetwork.subnet_update.name}"
+	state                 = "ENABLED"
+}
+`, context)
+}
+
+func TestAccNetworkManagementVpcFlowLogsConfig_networkManagementVpcFlowLogsConfigUpdateInterconnectExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"interconnect_attachment_name": "tf-test-full-interconnect-test-id" + randomSuffix,
+		"network_name":                 "tf-test-full-interconnect-test-network" + randomSuffix,
+		"router_name":                  "tf-test-full-interconnect-test-router" + randomSuffix,
+		"vpc_flow_logs_config_id":      "tf-test-full-interconnect-test-id" + randomSuffix,
+		"random_suffix":                randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"interconnect_attachment_name": "tf-test-full-interconnect-test-id" + randomSuffix,
+		"network_name":                 "tf-test-full-interconnect-test-network" + randomSuffix,
+		"router_name":                  "tf-test-full-interconnect-test-router" + randomSuffix,
+		"vpc_flow_logs_config_id":      "tf-test-full-interconnect-test-id" + randomSuffix,
+		"random_suffix":                randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkManagementVpcFlowLogsConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkManagementVpcFlowLogsConfig_networkManagementVpcFlowLogsConfigInterconnectBasicExample(context),
+			},
+			{
+				ResourceName:            "google_network_management_vpc_flow_logs_config.interconnect-test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels", "vpc_flow_logs_config_id"},
+			},
+			{
+				ResourceName:       "google_network_management_vpc_flow_logs_config.interconnect-test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkManagementVpcFlowLogsConfig_networkManagementVpcFlowLogsConfigUpdateInterconnectExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_management_vpc_flow_logs_config.interconnect-test", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_management_vpc_flow_logs_config.interconnect-test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels", "vpc_flow_logs_config_id"},
+			},
+			{
+				ResourceName:       "google_network_management_vpc_flow_logs_config.interconnect-test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkManagementVpcFlowLogsConfig_networkManagementVpcFlowLogsConfigUpdateInterconnectExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+}
+
+resource "google_network_management_vpc_flow_logs_config" "interconnect-test" {
+  vpc_flow_logs_config_id = "%{vpc_flow_logs_config_id}"
+  location                = "global"
+  interconnect_attachment = "projects/${data.google_project.project.number}/regions/us-east4/interconnectAttachments/${google_compute_interconnect_attachment.attachment.name}"
+  state                   = "DISABLED"
+  aggregation_interval    = "INTERVAL_30_SEC"
+  description             = "This is an updated description"
+  flow_sampling           = 0.5
+  metadata                = "EXCLUDE_ALL_METADATA"
+}
+
+resource "google_compute_network" "network" {
+  name     = "%{network_name}"
+}
+
+resource "google_compute_router" "router" {
+  name    = "%{router_name}"
+  network = google_compute_network.network.name
+  bgp {
+    asn = 16550
+  }
+}
+
+resource "google_compute_interconnect_attachment" "attachment" {
+  name                     = "%{interconnect_attachment_name}"
+  edge_availability_domain = "AVAILABILITY_DOMAIN_1"
+  type                     = "PARTNER"
+  router                   = google_compute_router.router.id
+  mtu                      = 1500
+}
+`, context)
+}
+
+func TestAccNetworkManagementVpcFlowLogsConfig_networkManagementVpcFlowLogsConfigUpdateVpnExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"address_name":                 "tf-test-example-address" + randomSuffix,
+		"esp_forwarding_rule_name":     "tf-test-example-fresp" + randomSuffix,
+		"network_name":                 "tf-test-example-network" + randomSuffix,
+		"route_name":                   "tf-test-example-route" + randomSuffix,
+		"target_vpn_gateway_name":      "tf-test-example-gateway" + randomSuffix,
+		"udp4500_forwarding_rule_name": "tf-test-example-fr4500" + randomSuffix,
+		"udp500_forwarding_rule_name":  "tf-test-example-fr500" + randomSuffix,
+		"vpc_flow_logs_config_id":      "tf-test-id-example-" + randomSuffix,
+		"vpn_tunnel_name":              "tf-test-example-tunnel" + randomSuffix,
+		"random_suffix":                randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"address_name":                 "tf-test-example-address" + randomSuffix,
+		"esp_forwarding_rule_name":     "tf-test-example-fresp" + randomSuffix,
+		"network_name":                 "tf-test-example-network" + randomSuffix,
+		"route_name":                   "tf-test-example-route" + randomSuffix,
+		"target_vpn_gateway_name":      "tf-test-example-gateway" + randomSuffix,
+		"udp4500_forwarding_rule_name": "tf-test-example-fr4500" + randomSuffix,
+		"udp500_forwarding_rule_name":  "tf-test-example-fr500" + randomSuffix,
+		"vpc_flow_logs_config_id":      "tf-test-id-example-" + randomSuffix,
+		"vpn_tunnel_name":              "tf-test-example-tunnel" + randomSuffix,
+		"random_suffix":                randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkManagementVpcFlowLogsConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkManagementVpcFlowLogsConfig_networkManagementVpcFlowLogsConfigUpdateVpnExample(context),
+			},
+			{
+				ResourceName:            "google_network_management_vpc_flow_logs_config.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels", "vpc_flow_logs_config_id"},
+			},
+			{
+				ResourceName:       "google_network_management_vpc_flow_logs_config.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkManagementVpcFlowLogsConfig_networkManagementVpcFlowLogsConfigUpdateVpnStep2Example(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_management_vpc_flow_logs_config.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_management_vpc_flow_logs_config.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels", "vpc_flow_logs_config_id"},
+			},
+			{
+				ResourceName:       "google_network_management_vpc_flow_logs_config.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkManagementVpcFlowLogsConfig_networkManagementVpcFlowLogsConfigUpdateVpnExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+}
+
+resource "google_network_management_vpc_flow_logs_config" "example" {
+  vpc_flow_logs_config_id = "%{vpc_flow_logs_config_id}"
+  location                = "global"
+  vpn_tunnel              = "projects/${data.google_project.project.number}/regions/us-central1/vpnTunnels/${google_compute_vpn_tunnel.tunnel.name}"
+}
+
+resource "google_compute_vpn_tunnel" "tunnel" {
+  name               = "%{vpn_tunnel_name}"
+  peer_ip            = "15.0.0.120"
+  shared_secret      = "a secret message"
+  target_vpn_gateway = google_compute_vpn_gateway.target_gateway.id
+
+  depends_on = [
+    google_compute_forwarding_rule.fr_esp,
+    google_compute_forwarding_rule.fr_udp500,
+    google_compute_forwarding_rule.fr_udp4500,
+  ]
+}
+
+resource "google_compute_vpn_gateway" "target_gateway" {
+  name     = "%{target_vpn_gateway_name}"
+  network  = google_compute_network.network.id
+}
+
+resource "google_compute_network" "network" {
+  name     = "%{network_name}"
+}
+
+resource "google_compute_address" "vpn_static_ip" {
+  name     = "%{address_name}"
+}
+
+resource "google_compute_forwarding_rule" "fr_esp" {
+  name        = "%{esp_forwarding_rule_name}"
+  ip_protocol = "ESP"
+  ip_address  = google_compute_address.vpn_static_ip.address
+  target      = google_compute_vpn_gateway.target_gateway.id
+}
+
+resource "google_compute_forwarding_rule" "fr_udp500" {
+  name        = "%{udp500_forwarding_rule_name}"
+  ip_protocol = "UDP"
+  port_range  = "500"
+  ip_address  = google_compute_address.vpn_static_ip.address
+  target      = google_compute_vpn_gateway.target_gateway.id
+}
+
+resource "google_compute_forwarding_rule" "fr_udp4500" {
+  name        = "%{udp4500_forwarding_rule_name}"
+  ip_protocol = "UDP"
+  port_range  = "4500"
+  ip_address  = google_compute_address.vpn_static_ip.address
+  target      = google_compute_vpn_gateway.target_gateway.id
+}
+
+resource "google_compute_route" "route" {
+  name                = "%{route_name}"
+  network             = google_compute_network.network.name
+  dest_range          = "15.0.0.0/24"
+  priority            = 1000
+  next_hop_vpn_tunnel = google_compute_vpn_tunnel.tunnel.id
+}
+`, context)
+}
+
+func testAccNetworkManagementVpcFlowLogsConfig_networkManagementVpcFlowLogsConfigUpdateVpnStep2Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+}
+
+resource "google_network_management_vpc_flow_logs_config" "example" {
+  vpc_flow_logs_config_id = "%{vpc_flow_logs_config_id}"
+  location                = "global"
+  vpn_tunnel              = "projects/${data.google_project.project.number}/regions/us-central1/vpnTunnels/${google_compute_vpn_tunnel.tunnel.name}"
+  state                   = "DISABLED"
+  aggregation_interval    = "INTERVAL_30_SEC"
+  description             = "This is an updated description"
+  flow_sampling           = 0.5
+  metadata                = "EXCLUDE_ALL_METADATA"
+}
+
+
+
+resource "google_compute_vpn_tunnel" "tunnel" {
+  name               = "%{vpn_tunnel_name}"
+  peer_ip            = "15.0.0.120"
+  shared_secret      = "a secret message"
+  target_vpn_gateway = google_compute_vpn_gateway.target_gateway.id
+
+  depends_on = [
+    google_compute_forwarding_rule.fr_esp,
+    google_compute_forwarding_rule.fr_udp500,
+    google_compute_forwarding_rule.fr_udp4500,
+  ]
+}
+
+resource "google_compute_vpn_gateway" "target_gateway" {
+  name     = "%{target_vpn_gateway_name}"
+  network  = google_compute_network.network.id
+}
+
+resource "google_compute_network" "network" {
+  name     = "%{network_name}"
+}
+
+resource "google_compute_address" "vpn_static_ip" {
+  name     = "%{address_name}"
+}
+
+resource "google_compute_forwarding_rule" "fr_esp" {
+  name        = "%{esp_forwarding_rule_name}"
+  ip_protocol = "ESP"
+  ip_address  = google_compute_address.vpn_static_ip.address
+  target      = google_compute_vpn_gateway.target_gateway.id
+}
+
+resource "google_compute_forwarding_rule" "fr_udp500" {
+  name        = "%{udp500_forwarding_rule_name}"
+  ip_protocol = "UDP"
+  port_range  = "500"
+  ip_address  = google_compute_address.vpn_static_ip.address
+  target      = google_compute_vpn_gateway.target_gateway.id
+}
+
+resource "google_compute_forwarding_rule" "fr_udp4500" {
+  name        = "%{udp4500_forwarding_rule_name}"
+  ip_protocol = "UDP"
+  port_range  = "4500"
+  ip_address  = google_compute_address.vpn_static_ip.address
+  target      = google_compute_vpn_gateway.target_gateway.id
+}
+
+resource "google_compute_route" "route" {
+  name                = "%{route_name}"
+  network             = google_compute_network.network.name
+  dest_range          = "15.0.0.0/24"
+  priority            = 1000
+  next_hop_vpn_tunnel = google_compute_vpn_tunnel.tunnel.id
 }
 `, context)
 }

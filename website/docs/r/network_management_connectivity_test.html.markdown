@@ -171,8 +171,12 @@ resource "google_compute_address" "dest-addr" {
 resource "google_network_management_connectivity_test" "endpoints-test" {
   name = "conn-test-endpoints"
   source {
-    gke_master_cluster =  "projects/test-project/locations/us-central1/clusters/name"
-    cloud_sql_instance = "projects/test-project/instances/name"
+    gke_master_cluster            = "projects/test-project/locations/us-central1/clusters/name"
+    cloud_sql_instance            = "projects/test-project/instances/name"
+    cloud_run_job                 = "projects/test-project/locations/us-central1/jobs/name"
+    datastream_private_connection = "projects/test-project/locations/us-central1/privateConnections/name"
+    dms_private_connection        = "projects/test-project/locations/us-central1/privateConnections/name"
+    gke_pod                       = "projects/test-project/locations/us-central1/clusters/cluster-name/namespaces/default/pods/pod-name"
     app_engine_version {
          uri = "apps/test-project/services/default/versions/name"
     }
@@ -313,13 +317,82 @@ The following arguments are supported:
   (Optional)
   A Compute Engine instance URI.
 
+* `forwarding_rule` -
+  (Optional)
+  A forwarding rule and its corresponding IP address represent the frontend
+  configuration of a Google Cloud load balancer. Forwarding rules are also
+  used for protocol forwarding, Private Service Connect and other network
+  services to provide forwarding information in the control plane. Applicable
+  only to destination endpoint. Format:
+  `projects/{project}/global/forwardingRules/{id}` or
+  `projects/{project}/regions/{region}/forwardingRules/{id}`
+
+* `forwarding_rule_target` -
+  (Output)
+  Specifies the type of the target of the forwarding rule.
+  See the [API documentation](https://cloud.google.com/network-intelligence-center/docs/connectivity-tests/reference/networkmanagement/rest/v1/projects.locations.global.connectivityTests) for possible values, including:
+  - `FORWARDING_RULE_TARGET_UNSPECIFIED`: Forwarding rule target is unknown.
+  - `INSTANCE`: Compute Engine instance for protocol forwarding.
+  - `LOAD_BALANCER`: Load Balancer. The specific type can be found from `load_balancer_type`.
+  - `VPN_GATEWAY`: Classic Cloud VPN Gateway.
+  - `PSC`: Forwarding Rule is a Private Service Connect endpoint.
+
+* `load_balancer_id` -
+  (Output)
+  ID of the load balancer the forwarding rule points to. Empty for
+  forwarding rules not related to load balancers.
+
+* `load_balancer_type` -
+  (Output)
+  Type of the load balancer the forwarding rule points to.
+  See the [API documentation](https://cloud.google.com/network-intelligence-center/docs/connectivity-tests/reference/networkmanagement/rest/v1/projects.locations.global.connectivityTests) for possible values, including:
+  - `LOAD_BALANCER_TYPE_UNSPECIFIED`: Forwarding rule points to a different target than a load balancer or a load balancer type is unknown.
+  - `HTTPS_ADVANCED_LOAD_BALANCER`: Global external HTTP(S) load balancer.
+  - `HTTPS_LOAD_BALANCER`: Global external HTTP(S) load balancer (classic).
+  - `REGIONAL_HTTPS_LOAD_BALANCER`: Regional external HTTP(S) load balancer.
+  - `INTERNAL_HTTPS_LOAD_BALANCER`: Internal HTTP(S) load balancer.
+  - `SSL_PROXY_LOAD_BALANCER`: External SSL proxy load balancer.
+  - `TCP_PROXY_LOAD_BALANCER`: External TCP proxy load balancer.
+  - `INTERNAL_TCP_PROXY_LOAD_BALANCER`: Internal regional TCP proxy load balancer.
+  - `NETWORK_LOAD_BALANCER`: External TCP/UDP Network load balancer.
+  - `LEGACY_NETWORK_LOAD_BALANCER`: Target-pool based external TCP/UDP Network load balancer.
+  - `TCP_UDP_INTERNAL_LOAD_BALANCER`: Internal TCP/UDP load balancer.
+
 * `gke_master_cluster` -
   (Optional)
   A cluster URI for Google Kubernetes Engine cluster control plane.
 
+* `fqdn` -
+  (Optional)
+  DNS endpoint of Google Kubernetes Engine cluster control plane.
+  Requires `gke_master_cluster` to be set, can't be used simultaneously with
+  `ip_address` or `network`. Applicable only to destination endpoint.
+
 * `cloud_sql_instance` -
   (Optional)
   A Cloud SQL instance URI.
+
+* `redis_instance` -
+  (Optional)
+  A Redis Instance URI. Applicable only to destination endpoint.
+
+* `redis_cluster` -
+  (Optional)
+  A Redis Cluster URI. Applicable only to destination endpoint.
+
+* `gke_pod` -
+  (Optional)
+  A [GKE Pod](https://cloud.google.com/kubernetes-engine/docs/concepts/pod) URI.
+
+* `dms_private_connection` -
+  (Optional)
+  A [DMS Private Connection](https://docs.cloud.google.com/database-migration/docs/reference/rest/v1/projects.locations.privateConnections)
+  name format: `projects/{project}/locations/{location}/privateConnections/{privateConnection}`.
+
+* `datastream_private_connection` -
+  (Optional)
+  A [Datastream Private Connection](https://docs.cloud.google.com/datastream/docs/reference/rest/v1/projects.locations.privateConnections)
+  name format: `projects/{project}/locations/{location}/privateConnections/{privateConnection}`.
 
 * `cloud_function` -
   (Optional)
@@ -335,6 +408,12 @@ The following arguments are supported:
   (Optional)
   A Cloud Run revision.
   Structure is [documented below](#nested_source_cloud_run_revision).
+
+* `cloud_run_job` -
+  (Optional)
+  A [Cloud Run](https://cloud.google.com/run) [job](https://docs.cloud.google.com/run/docs/reference/rest/v2/projects.locations.jobs#Job) URI.
+  Applicable only to source endpoint.
+  The format is: `projects/{project}/locations/{location}/jobs/{job}`.
 
 * `network` -
   (Optional)
@@ -375,6 +454,11 @@ The following arguments are supported:
 * `uri` -
   (Optional)
   A Cloud Run revision URI.
+
+* `service_uri` -
+  (Output)
+  The URI of the Cloud Run service that the revision belongs to.
+  The format is: `projects/{project}/locations/{location}/services/{service}`.
 
 <a name="nested_destination"></a>The `destination` block supports:
 

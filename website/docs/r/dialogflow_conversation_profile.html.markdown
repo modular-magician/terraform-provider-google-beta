@@ -127,6 +127,166 @@ resource "google_ces_app" "ces_app_for_agent" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=dialogflow_conversation_profile_salesforce_live_agent&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Dialogflow Conversation Profile Salesforce Live Agent
+
+
+```hcl
+resource "google_dialogflow_conversation_profile" "salesforce_profile" {
+  display_name  = "dialogflow-profile-salesforce"
+  location      = "global"
+  language_code = "en-US"
+  human_agent_handoff_config {
+    salesforce_live_agent_config {
+      organization_id = "00Df1234561XY2Z"
+      deployment_id   = "572f4123456XXXX"
+      button_id       = "573f4123456XXXX"
+      endpoint_domain = "d.la4-c2-phx.salesforceliveagent.com"
+    }
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=dialogflow_conversation_profile_human_agent_assistant&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Dialogflow Conversation Profile Human Agent Assistant
+
+
+```hcl
+data "google_project" "project" {}
+
+resource "google_dialogflow_companion_agent" "companion_1" {
+  location           = "global"
+  companion_agent_id = "companion-agent-1"
+  display_name       = "companion-agent-1"
+}
+
+resource "google_dialogflow_conversation_profile" "assistant_profile" {
+  display_name  = "dialogflow-profile-assistant"
+  location      = "global"
+  language_code = "en-US"
+
+  human_agent_assistant_config {
+    message_analysis_config {
+      enable_entity_extraction     = true
+      enable_sentiment_analysis_v3 = true
+    }
+
+    human_agent_suggestion_config {
+      skip_empty_event_based_suggestion = true
+      use_unredacted_conversation_data  = true
+      companion_agent                   = google_dialogflow_companion_agent.companion_1.name
+
+      feature_configs {
+        suggestion_feature {
+          type = "KNOWLEDGE_ASSIST"
+        }
+        enable_response_debug_info   = true
+        suggestion_trigger_event     = "END_OF_UTTERANCE"
+        disable_query_search_context = true
+        rai_settings {
+          rai_category_configs {
+            category          = "DANGEROUS_CONTENT"
+            sensitivity_level = "BLOCK_SOME"
+          }
+          rai_category_configs {
+            category          = "HATE_SPEECH"
+            sensitivity_level = "BLOCK_MOST"
+          }
+        }
+        suggestion_trigger_settings {
+          no_small_talk = true
+          only_end_user = true
+        }
+        query_config {
+          context_size = 5
+          context_filter_settings {
+            drop_handoff_messages       = false
+            drop_ivr_messages           = false
+            drop_virtual_agent_messages = false
+          }
+          dialogflow_query_source {
+            agent = "projects/${data.google_project.project.project_id}/locations/global/agent"
+          }
+        }
+        conversation_model_config {
+          baseline_model_version = "2.0"
+        }
+      }
+
+      feature_configs {
+        suggestion_feature {
+          type = "CONVERSATION_SUMMARIZATION"
+        }
+        suggestion_trigger_settings {
+          no_small_talk = true
+          only_end_user = false
+        }
+        query_config {
+          context_filter_settings {
+            drop_handoff_messages       = false
+            drop_ivr_messages           = false
+            drop_virtual_agent_messages = false
+          }
+          knowledge_base_query_source {
+            knowledge_bases = ["projects/${data.google_project.project.project_id}/locations/global/knowledgeBases/kb1"]
+          }
+        }
+      }
+    }
+
+    end_user_suggestion_config {
+      skip_empty_event_based_suggestion = true
+      use_unredacted_conversation_data  = true
+
+      feature_configs {
+        suggestion_feature {
+          type = "KNOWLEDGE_ASSIST"
+        }
+        enable_response_debug_info   = true
+        suggestion_trigger_event     = "END_OF_UTTERANCE"
+        disable_query_search_context = true
+        rai_settings {
+          rai_category_configs {
+            category          = "DANGEROUS_CONTENT"
+            sensitivity_level = "BLOCK_SOME"
+          }
+          rai_category_configs {
+            category          = "HATE_SPEECH"
+            sensitivity_level = "BLOCK_MOST"
+          }
+        }
+        suggestion_trigger_settings {
+          no_small_talk = true
+          only_end_user = true
+        }
+        query_config {
+          context_size = 5
+          context_filter_settings {
+            drop_handoff_messages       = false
+            drop_ivr_messages           = false
+            drop_virtual_agent_messages = false
+          }
+          dialogflow_query_source {
+            agent = "projects/${data.google_project.project.project_id}/locations/global/agent"
+          }
+        }
+        conversation_model_config {
+          baseline_model_version = "2.0"
+        }
+      }
+    }
+  }
+}
+```
 
 ## Argument Reference
 
@@ -201,7 +361,7 @@ The following arguments are supported:
   Structure is [documented below](#nested_tts_config).
 
 * `sip_config` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   Configuration for SIP.
   Structure is [documented below](#nested_sip_config).
 
@@ -287,6 +447,20 @@ The following arguments are supported:
   (Optional)
   When disableHighLatencyFeaturesSyncDelivery is true and using the AnalyzeContent API, we will not deliver the responses from high latency features in the API response. The humanAgentAssistantConfig.notification_config must be configured and enableEventBasedSuggestion must be set to true to receive the responses from high latency features in Pub/Sub. High latency feature(s): KNOWLEDGE_ASSIST
 
+* `skip_empty_event_based_suggestion` -
+  (Optional)
+  Enable skipping event based suggestion if the suggestion is empty.
+  For example, with this field disabled, Knowledge Assist feature sends a Pub/Sub message when there are no suggestions. Enabling this field will change the behavior to skip the Pub/Sub message in this situation.
+
+* `use_unredacted_conversation_data` -
+  (Optional)
+  If true, use unredacted transcript data (Supported features: AI_COACH) and use unredacted ingested context (Supported features: All Agent Assist features).
+
+* `companion_agent` -
+  (Optional)
+  The resource name of the companion agent to link.
+  Format: `projects/{project}/locations/{location}/companionAgents/{companion_agent}`
+
 
 <a name="nested_human_agent_assistant_config_human_agent_suggestion_config_feature_configs"></a>The `feature_configs` block supports:
 
@@ -320,6 +494,30 @@ The following arguments are supported:
   Enable query suggestion only.
   This feature is only supported for types: KNOWLEDGE_ASSIST
 
+* `enable_response_debug_info` -
+  (Optional)
+  Enable returning detailed reasons for suggestion results.
+  For example, with this field disabled, Knowledge Search feature returns NotFound error when no answer is found for the input query. Enabling this field will change the behavior to return an OK response with detailed information indicating the lack of results.
+  Supported features: KNOWLEDGE_SEARCH, KNOWLEDGE_ASSIST.
+
+* `rai_settings` -
+  (Optional)
+  Settings for Responsible AI checks.
+  Supported features: KNOWLEDGE_ASSIST.
+  Structure is [documented below](#nested_human_agent_assistant_config_human_agent_suggestion_config_feature_configs_rai_settings).
+
+* `suggestion_trigger_event` -
+  (Optional)
+  The trigger event for suggestion.
+  If unspecified, it will be `CUSTOMER_MESSAGE`.
+  Supported features: KNOWLEDGE_ASSIST.
+  Possible values are: `END_OF_UTTERANCE`, `MANUAL_CALL`, `CUSTOMER_MESSAGE`, `AGENT_MESSAGE`.
+
+* `disable_query_search_context` -
+  (Optional)
+  If true, disable appending available search context to the search query.
+  Supported features: KNOWLEDGE_ASSIST.
+
 * `suggestion_trigger_settings` -
   (Optional)
   Settings of suggestion trigger.
@@ -347,6 +545,26 @@ The following arguments are supported:
 * `type` -
   (Optional)
   Type of Human Agent Assistant API feature to request.
+
+<a name="nested_human_agent_assistant_config_human_agent_suggestion_config_feature_configs_rai_settings"></a>The `rai_settings` block supports:
+
+* `rai_category_configs` -
+  (Optional)
+  Configuration for a set of RAI categories.
+  Structure is [documented below](#nested_human_agent_assistant_config_human_agent_suggestion_config_feature_configs_rai_settings_rai_category_configs).
+
+
+<a name="nested_human_agent_assistant_config_human_agent_suggestion_config_feature_configs_rai_settings_rai_category_configs"></a>The `rai_category_configs` block supports:
+
+* `category` -
+  (Optional)
+  The RAI category.
+  Possible values are: `DANGEROUS_CONTENT`, `SEXUALLY_EXPLICIT`, `HARASSMENT`, `HATE_SPEECH`.
+
+* `sensitivity_level` -
+  (Optional)
+  The sensitivity level for this category.
+  Possible values are: `BLOCK_MOST`, `BLOCK_SOME`, `BLOCK_FEW`, `BLOCK_NONE`.
 
 <a name="nested_human_agent_assistant_config_human_agent_suggestion_config_feature_configs_suggestion_trigger_settings"></a>The `suggestion_trigger_settings` block supports:
 
@@ -379,11 +597,28 @@ The following arguments are supported:
   The customized sections chosen to return when requesting a summary of a conversation.
   Structure is [documented below](#nested_human_agent_assistant_config_human_agent_suggestion_config_feature_configs_query_config_sections).
 
+* `knowledge_base_query_source` -
+  (Optional)
+  Query from knowledgebase.
+  This feature is only supported for types: ARTICLE_SUGGESTION, FAQ.
+  Structure is [documented below](#nested_human_agent_assistant_config_human_agent_suggestion_config_feature_configs_query_config_knowledge_base_query_source).
+
+* `document_query_source` -
+  (Optional)
+  Query from knowledge base document.
+  This feature is supported for types: SMART_REPLY, SMART_COMPOSE.
+  Structure is [documented below](#nested_human_agent_assistant_config_human_agent_suggestion_config_feature_configs_query_config_document_query_source).
+
 * `dialogflow_query_source` -
   (Optional)
   Query from Dialogflow agent.
   This feature is supported for types: DIALOGFLOW_ASSIST.
   Structure is [documented below](#nested_human_agent_assistant_config_human_agent_suggestion_config_feature_configs_query_config_dialogflow_query_source).
+
+* `context_size` -
+  (Optional)
+  The number of recent messages to include in the context.
+  Supported features: KNOWLEDGE_ASSIST.
 
 
 <a name="nested_human_agent_assistant_config_human_agent_suggestion_config_feature_configs_query_config_context_filter_settings"></a>The `context_filter_settings` block supports:
@@ -407,6 +642,18 @@ The following arguments are supported:
   The selected sections chosen to return when requesting a summary of a conversation
   If not provided the default selection will be "{SITUATION, ACTION, RESULT}".
   Each value may be one of: `SECTION_TYPE_UNSPECIFIED`, `SITUATION`, `ACTION`, `RESOLUTION`, `REASON_FOR_CANCELLATION`, `CUSTOMER_SATISFACTION`, `ENTITIES`.
+
+<a name="nested_human_agent_assistant_config_human_agent_suggestion_config_feature_configs_query_config_knowledge_base_query_source"></a>The `knowledge_base_query_source` block supports:
+
+* `knowledge_bases` -
+  (Required)
+  Knowledge bases to query. Format: `projects/<Project ID>/locations/<Location ID>/knowledgeBases/<Knowledge Base ID>`.
+
+<a name="nested_human_agent_assistant_config_human_agent_suggestion_config_feature_configs_query_config_document_query_source"></a>The `document_query_source` block supports:
+
+* `documents` -
+  (Required)
+  Knowledge documents to query from. Format: `projects/<Project ID>/locations/<Location ID>/knowledgeBases/<KnowledgeBase ID>/documents/<Document ID>`.
 
 <a name="nested_human_agent_assistant_config_human_agent_suggestion_config_feature_configs_query_config_dialogflow_query_source"></a>The `dialogflow_query_source` block supports:
 
@@ -462,6 +709,15 @@ The following arguments are supported:
   (Optional)
   When disableHighLatencyFeaturesSyncDelivery is true and using the AnalyzeContent API, we will not deliver the responses from high latency features in the API response. The humanAgentAssistantConfig.notification_config must be configured and enableEventBasedSuggestion must be set to true to receive the responses from high latency features in Pub/Sub. High latency feature(s): KNOWLEDGE_ASSIST
 
+* `skip_empty_event_based_suggestion` -
+  (Optional)
+  Enable skipping event based suggestion if the suggestion is empty.
+  For example, with this field disabled, Knowledge Assist feature sends a Pub/Sub message when there are no suggestions. Enabling this field will change the behavior to skip the Pub/Sub message in this situation.
+
+* `use_unredacted_conversation_data` -
+  (Optional)
+  If true, use unredacted transcript data (Supported features: AI_COACH) and use unredacted ingested context (Supported features: All Agent Assist features).
+
 
 <a name="nested_human_agent_assistant_config_end_user_suggestion_config_feature_configs"></a>The `feature_configs` block supports:
 
@@ -495,6 +751,30 @@ The following arguments are supported:
   Enable query suggestion only.
   This feature is only supported for types: KNOWLEDGE_ASSIST
 
+* `enable_response_debug_info` -
+  (Optional)
+  Enable returning detailed reasons for suggestion results.
+  For example, with this field disabled, Knowledge Search feature returns NotFound error when no answer is found for the input query. Enabling this field will change the behavior to return an OK response with detailed information indicating the lack of results.
+  Supported features: KNOWLEDGE_SEARCH, KNOWLEDGE_ASSIST.
+
+* `rai_settings` -
+  (Optional)
+  Settings for Responsible AI checks.
+  Supported features: KNOWLEDGE_ASSIST.
+  Structure is [documented below](#nested_human_agent_assistant_config_end_user_suggestion_config_feature_configs_rai_settings).
+
+* `suggestion_trigger_event` -
+  (Optional)
+  The trigger event for suggestion.
+  If unspecified, it will be `CUSTOMER_MESSAGE`.
+  Supported features: KNOWLEDGE_ASSIST.
+  Possible values are: `END_OF_UTTERANCE`, `MANUAL_CALL`, `CUSTOMER_MESSAGE`, `AGENT_MESSAGE`.
+
+* `disable_query_search_context` -
+  (Optional)
+  If true, disable appending available search context to the search query.
+  Supported features: KNOWLEDGE_ASSIST.
+
 * `suggestion_trigger_settings` -
   (Optional)
   Settings of suggestion trigger.
@@ -522,6 +802,26 @@ The following arguments are supported:
 * `type` -
   (Optional)
   Type of Human Agent Assistant API feature to request.
+
+<a name="nested_human_agent_assistant_config_end_user_suggestion_config_feature_configs_rai_settings"></a>The `rai_settings` block supports:
+
+* `rai_category_configs` -
+  (Optional)
+  Configuration for a set of RAI categories.
+  Structure is [documented below](#nested_human_agent_assistant_config_end_user_suggestion_config_feature_configs_rai_settings_rai_category_configs).
+
+
+<a name="nested_human_agent_assistant_config_end_user_suggestion_config_feature_configs_rai_settings_rai_category_configs"></a>The `rai_category_configs` block supports:
+
+* `category` -
+  (Optional)
+  The RAI category.
+  Possible values are: `DANGEROUS_CONTENT`, `SEXUALLY_EXPLICIT`, `HARASSMENT`, `HATE_SPEECH`.
+
+* `sensitivity_level` -
+  (Optional)
+  The sensitivity level for this category.
+  Possible values are: `BLOCK_MOST`, `BLOCK_SOME`, `BLOCK_FEW`, `BLOCK_NONE`.
 
 <a name="nested_human_agent_assistant_config_end_user_suggestion_config_feature_configs_suggestion_trigger_settings"></a>The `suggestion_trigger_settings` block supports:
 
@@ -571,6 +871,11 @@ The following arguments are supported:
   Query from Dialogflow agent.
   This feature is supported for types: DIALOGFLOW_ASSIST.
   Structure is [documented below](#nested_human_agent_assistant_config_end_user_suggestion_config_feature_configs_query_config_dialogflow_query_source).
+
+* `context_size` -
+  (Optional)
+  The number of recent messages to include in the context.
+  Supported features: KNOWLEDGE_ASSIST.
 
 
 <a name="nested_human_agent_assistant_config_end_user_suggestion_config_feature_configs_query_config_context_filter_settings"></a>The `context_filter_settings` block supports:
@@ -651,12 +956,21 @@ The following arguments are supported:
   (Optional)
   Enable sentiment analysis in conversation messages on agent assist stage. Sentiment analysis inspects user input and identifies the prevailing subjective opinion, especially to determine a user's attitude as positive, negative, or neutral.
 
+* `enable_sentiment_analysis_v3` -
+  (Optional)
+  Enables sentiment analysis for audio input and conversation messages. If unspecified, defaults to false. If this flag is set to true, other enable_sentiment_analysis fields will be ignored.
+
 <a name="nested_human_agent_handoff_config"></a>The `human_agent_handoff_config` block supports:
 
 * `live_person_config` -
   (Optional)
-  Config for using LivePerson.
+  Config for using LivePerson. Mutually exclusive with `salesforce_live_agent_config`.
   Structure is [documented below](#nested_human_agent_handoff_config_live_person_config).
+
+* `salesforce_live_agent_config` -
+  (Optional)
+  Config for using Salesforce Live Agent. Mutually exclusive with `live_person_config`.
+  Structure is [documented below](#nested_human_agent_handoff_config_salesforce_live_agent_config).
 
 
 <a name="nested_human_agent_handoff_config_live_person_config"></a>The `live_person_config` block supports:
@@ -664,6 +978,27 @@ The following arguments are supported:
 * `account_number` -
   (Required)
   Account number of the LivePerson account to connect.
+
+<a name="nested_human_agent_handoff_config_salesforce_live_agent_config"></a>The `salesforce_live_agent_config` block supports:
+
+* `organization_id` -
+  (Required)
+  The organization ID of the Salesforce account.
+
+* `deployment_id` -
+  (Required)
+  Live Agent deployment ID.
+
+* `button_id` -
+  (Required)
+  Live Agent chat button ID.
+
+* `endpoint_domain` -
+  (Required)
+  Domain of the Live Agent endpoint for this agent. You can find
+  the endpoint URL in the `Live Agent settings` page. For example if the URL
+  has the form `https://d.la4-c2-phx.salesforceliveagent.com/...`,
+  you should fill in `d.la4-c2-phx.salesforceliveagent.com`.
 
 <a name="nested_notification_config"></a>The `notification_config` block supports:
 
