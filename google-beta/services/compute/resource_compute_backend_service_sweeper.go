@@ -38,6 +38,14 @@ func init() {
 		ListAndAction:  listAndActionComputeBackendService,
 		DeleteFunction: testSweepComputeBackendService,
 	}
+	// Add dependencies
+	s.Dependencies = []string{
+		"google_compute_url_map",
+		"google_compute_global_forwarding_rule",
+		"google_compute_forwarding_rule",
+		"google_compute_target_tcp_proxy",
+		"google_compute_target_ssl_proxy",
+	}
 
 	// Register the sweeper
 	sweeper.AddTestSweepers(s)

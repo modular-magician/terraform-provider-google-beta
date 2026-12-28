@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -163,6 +164,91 @@ resource "google_network_security_authorization_policy" "default" {
         header_name = ":method"
         regex_match = "GET"
       }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccNetworkSecurityAuthorizationPolicy_networkSecurityAuthorizationPolicyUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"action":        "ALLOW",
+		"description":   "my description",
+		"name":          "tf-test-authorization-policy-" + randomSuffix,
+		"principal":     "namespace/*",
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"action":        "DENY",
+		"description":   "updated description",
+		"name":          "tf-test-authorization-policy-" + randomSuffix,
+		"principal":     "namespace1/*",
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkSecurityAuthorizationPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkSecurityAuthorizationPolicy_networkSecurityAuthorizationPolicyUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_network_security_authorization_policy.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_security_authorization_policy.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkSecurityAuthorizationPolicy_networkSecurityAuthorizationPolicyUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_security_authorization_policy.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_security_authorization_policy.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_security_authorization_policy.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkSecurityAuthorizationPolicy_networkSecurityAuthorizationPolicyUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_security_authorization_policy" "foobar" {
+  name     = "%{name}"
+  location = "global"
+  labels = {
+    foo = "bar"
+  }
+  description = "%{description}"
+  action      = "%{action}"
+  rules {
+    sources {
+      principals = ["%{principal}"]
+      ip_blocks  = ["1.2.3.0/24"]
     }
   }
 }
