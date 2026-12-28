@@ -73,6 +73,60 @@ func waitForAttachmentToBeProvisioned(d *schema.ResourceData, config *transport_
 }
 
 var (
+	// Matches the project and the name or numeric ID in a full or partial
+	// Interconnect URL, e.g. projects/my-project/global/interconnects/my-interconnect.
+	computeInterconnectAttachmentInterconnectRegex = regexp.MustCompile(`projects/([^/]+)/global/interconnects/([^/]+)$`)
+	// Interconnect names must start with a letter, so a numeric value is an ID.
+	computeInterconnectAttachmentInterconnectIdRegex = regexp.MustCompile(`^[0-9]+$`)
+)
+
+// computeInterconnectAttachmentIsNameIdSwitch reports whether two values of
+// `interconnect` reference an Interconnect in the same project, one by name and
+// the other by numeric ID. Values without a project use defaultProject.
+func computeInterconnectAttachmentIsNameIdSwitch(oldV, newV, defaultProject string) bool {
+	if oldV == "" || newV == "" {
+		return false
+	}
+	parse := func(v string) (string, string) {
+		if m := computeInterconnectAttachmentInterconnectRegex.FindStringSubmatch(v); m != nil {
+			return m[1], m[2]
+		}
+		return defaultProject, tpgresource.GetResourceNameFromSelfLink(v)
+	}
+	oldProject, oldNameOrId := parse(oldV)
+	newProject, newNameOrId := parse(newV)
+	return oldProject == newProject &&
+		computeInterconnectAttachmentInterconnectIdRegex.MatchString(oldNameOrId) != computeInterconnectAttachmentInterconnectIdRegex.MatchString(newNameOrId)
+}
+
+// computeInterconnectAttachmentInterconnectForceNew forces replacement when
+// `interconnect` changes, unless a DEDICATED attachment switches between
+// referencing an Interconnect by name and by ID. The API allows that switch as
+// an in-place update for the same Interconnect, and rejects it otherwise.
+func computeInterconnectAttachmentInterconnectForceNew(_ context.Context, d *schema.ResourceDiff, meta interface{}) error {
+	if d.Id() == "" || !d.HasChange("interconnect") {
+		return nil
+	}
+	o, n := d.GetChange("interconnect")
+	known := d.NewValueKnown("interconnect")
+	// HasChange ignores DiffSuppressFunc, so skip values that only differ in URL
+	// format. Forcing replacement would also bypass the suppression.
+	if known && tpgresource.CompareSelfLinkOrResourceName("interconnect", o.(string), n.(string), nil) {
+		return nil
+	}
+	if t, _ := d.Get("type").(string); t == "DEDICATED" && known {
+		project, err := tpgresource.GetProjectFromDiff(d, meta.(*transport_tpg.Config))
+		if err != nil {
+			return err
+		}
+		if computeInterconnectAttachmentIsNameIdSwitch(o.(string), n.(string), project) {
+			return nil
+		}
+	}
+	return d.ForceNew("interconnect")
+}
+
+var (
 	_ = bytes.Clone
 	_ = context.WithCancel
 	_ = base64.NewDecoder
@@ -130,6 +184,7 @@ func ResourceComputeInterconnectAttachment() *schema.Resource {
 		},
 
 		CustomizeDiff: customdiff.All(
+			computeInterconnectAttachmentInterconnectForceNew,
 			tpgresource.SetLabelsDiff,
 			tpgresource.DefaultProviderProject,
 			tpgresource.DefaultProviderDeletionPolicy("DELETE"),
@@ -270,11 +325,15 @@ attachment must be created with this option. Default value: "NONE" Possible valu
 			"interconnect": {
 				Type:             schema.TypeString,
 				Optional:         true,
-				ForceNew:         true,
 				DiffSuppressFunc: tpgresource.CompareSelfLinkOrResourceName,
 				Description: `URL of the underlying Interconnect object that this attachment's
 traffic will traverse through. Required if type is DEDICATED, must not
-be set if type is PARTNER.`,
+be set if type is PARTNER.
+
+For DEDICATED attachments, switching between the name-based URL
+('selfLink') and the ID-based URL ('selfLinkWithId') of the Interconnect
+updates the attachment in place; the API rejects the update if the two
+URLs reference different Interconnects. Other changes force replacement.`,
 			},
 			"ipsec_internal_addresses": {
 				Type:     schema.TypeList,
@@ -496,6 +555,49 @@ Interface for this interconnect attachment.`,
 				Description: `IPv6 address + prefix length to be configured on Cloud Router
 Interface for this interconnect attachment.`,
 			},
+			"configuration_constraints": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Description: `Constraints for this attachment, if any. The attachment does not work if
+these constraints are not met.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"bgp_md5": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `Whether the attachment's BGP session requires/allows/disallows BGP MD5
+authentication. This can take one of the following values:
+  - MD5_OPTIONAL: BGP MD5 authentication is supported and can optionally be configured.
+  - MD5_REQUIRED: BGP MD5 authentication must be configured.
+  - MD5_UNSUPPORTED: BGP MD5 authentication must not be configured.`,
+						},
+						"bgp_peer_asn_ranges": {
+							Type:     schema.TypeList,
+							Computed: true,
+							Description: `List of ASN ranges that the remote location is known to support.
+Formatted as an array of inclusive ranges {min: min-value, max: max-value}.
+For example, [{min: 123, max: 123}, {min: 64512, max: 65534}] allows the
+peer ASN to be 123 or anything in the range 64512-65534.
+This field is only advisory. Although the API accepts other ranges,
+these are the ranges that we recommend.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"max": {
+										Type:        schema.TypeInt,
+										Computed:    true,
+										Description: `Maximum ASN value (inclusive).`,
+									},
+									"min": {
+										Type:        schema.TypeInt,
+										Computed:    true,
+										Description: `Minimum ASN value (inclusive).`,
+									},
+								},
+							},
+						},
+					},
+				},
+			},
 			"creation_timestamp": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -512,6 +614,13 @@ router subinterface for this interconnect attachment.`,
 				Computed: true,
 				Description: `IPv6 address + prefix length to be configured on the customer
 router subinterface for this interconnect attachment.`,
+			},
+			"dataplane_version": {
+				Type:     schema.TypeInt,
+				Computed: true,
+				Description: `Dataplane version for this InterconnectAttachment. This field is only present
+for Dataplane version 2 and higher. Absence of this field in the API output
+indicates that the Dataplane is version 1.`,
 			},
 			"effective_labels": {
 				Type:        schema.TypeMap,
@@ -534,19 +643,54 @@ Compute Engine and changes after every request to modify or update labels.
 You must always provide an up-to-date fingerprint hash in order to update or change labels,
 otherwise the request will fail with error 412 conditionNotMet.`,
 			},
+			"operational_status": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The current status of whether or not this interconnect attachment is functional,
+which can take one of the following values:
+  - OS_ACTIVE: The attachment has been turned up and is ready to use.
+  - OS_UNPROVISIONED: The attachment is not ready to use yet, because turnup is not complete.`,
+			},
 			"pairing_key": {
 				Type:     schema.TypeString,
 				Computed: true,
-				Description: `[Output only for type PARTNER. Not present for DEDICATED]. The opaque
-identifier of an PARTNER attachment used to initiate provisioning with
-a selected partner. Of the form "XXXXX/region/domain"`,
+				Description: `The opaque identifier of an PARTNER attachment used to initiate
+provisioning with a selected partner. Of the form "XXXXX/region/domain".
+Only populated for type 'PARTNER'; not present for 'DEDICATED'.`,
 			},
 			"partner_asn": {
 				Type:     schema.TypeString,
 				Computed: true,
-				Description: `[Output only for type PARTNER. Not present for DEDICATED]. Optional
-BGP ASN for the router that should be supplied by a layer 3 Partner if
-they configured BGP on behalf of the customer.`,
+				Description: `Optional BGP ASN for the router that should be supplied by a layer 3
+Partner if they configured BGP on behalf of the customer. Only populated
+for type 'PARTNER'; not present for 'DEDICATED'.`,
+			},
+			"partner_metadata": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Description: `Informational metadata about Partner attachments from Partners to display
+to customers. Output only for PARTNER type, not available for DEDICATED.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"interconnect_name": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `Plain text name of the Interconnect this attachment is connected to, as
+displayed in the Partner's portal. For instance "Chicago 1".`,
+						},
+						"partner_name": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Plain text name of the Partner providing this attachment.`,
+						},
+						"portal_url": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `URL of the Partner's portal for this Attachment. Partners may customise
+this to be a deep link to the specific resource on the Partner portal.`,
+						},
+					},
+				},
 			},
 			"private_interconnect_info": {
 				Type:     schema.TypeList,
@@ -563,6 +707,21 @@ Google and the customer, going to and from this network and region.`,
 						},
 					},
 				},
+			},
+			"remote_service": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `If the attachment is on a Cross-Cloud Interconnect connection, this field
+contains the interconnect's remote location service provider. Example
+values: "Amazon Web Services" "Microsoft Azure".
+The field is set only for attachments on Cross-Cloud Interconnect
+connections. Its value is copied from the InterconnectRemoteLocation
+remoteService field.`,
+			},
+			"satisfies_pzs": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Reserved for future use.`,
 			},
 			"state": {
 				Type:        schema.TypeString,
@@ -1168,6 +1327,51 @@ func resourceComputeInterconnectAttachmentUpdate(d *schema.ResourceData, meta in
 			return err
 		}
 	}
+	if d.HasChange("interconnect") {
+		obj := make(map[string]interface{})
+
+		interconnectProp, err := expandComputeInterconnectAttachmentInterconnect(d.Get("interconnect"), d, config)
+		if err != nil {
+			return err
+		} else if v, ok := d.GetOkExists("interconnect"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, interconnectProp)) {
+			obj["interconnect"] = interconnectProp
+		}
+
+		url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/interconnectAttachments/{{name}}")
+		if err != nil {
+			return err
+		}
+
+		headers := make(http.Header)
+
+		// err == nil indicates that the billing_project value was found
+		if bp, err := tpgresource.GetBillingProject(d, config); err == nil {
+			billingProject = bp
+		}
+
+		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+			Config:    config,
+			Method:    "PATCH",
+			Project:   billingProject,
+			RawURL:    url,
+			UserAgent: userAgent,
+			Body:      obj,
+			Timeout:   d.Timeout(schema.TimeoutUpdate),
+			Headers:   headers,
+		})
+		if err != nil {
+			return fmt.Errorf("Error updating InterconnectAttachment %q: %s", d.Id(), err)
+		} else {
+			log.Printf("[DEBUG] Finished updating InterconnectAttachment %q: %#v", d.Id(), res)
+		}
+
+		err = ComputeOperationWaitTime(
+			config, res, project, "Updating InterconnectAttachment", userAgent,
+			d.Timeout(schema.TimeoutUpdate))
+		if err != nil {
+			return err
+		}
+	}
 
 	d.Partial(false)
 
@@ -1302,6 +1506,137 @@ func flattenComputeInterconnectAttachmentPairingKey(v interface{}, d *schema.Res
 
 func flattenComputeInterconnectAttachmentPartnerAsn(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
+}
+
+func flattenComputeInterconnectAttachmentPartnerMetadata(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["partner_name"] =
+		flattenComputeInterconnectAttachmentPartnerMetadataPartnerName(original["partnerName"], d, config)
+	transformed["interconnect_name"] =
+		flattenComputeInterconnectAttachmentPartnerMetadataInterconnectName(original["interconnectName"], d, config)
+	transformed["portal_url"] =
+		flattenComputeInterconnectAttachmentPartnerMetadataPortalUrl(original["portalUrl"], d, config)
+	return []interface{}{transformed}
+}
+func flattenComputeInterconnectAttachmentPartnerMetadataPartnerName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeInterconnectAttachmentPartnerMetadataInterconnectName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeInterconnectAttachmentPartnerMetadataPortalUrl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeInterconnectAttachmentOperationalStatus(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeInterconnectAttachmentDataplaneVersion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenComputeInterconnectAttachmentSatisfiesPzs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeInterconnectAttachmentRemoteService(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeInterconnectAttachmentConfigurationConstraints(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["bgp_md5"] =
+		flattenComputeInterconnectAttachmentConfigurationConstraintsBgpMd5(original["bgpMd5"], d, config)
+	transformed["bgp_peer_asn_ranges"] =
+		flattenComputeInterconnectAttachmentConfigurationConstraintsBgpPeerAsnRanges(original["bgpPeerAsnRanges"], d, config)
+	return []interface{}{transformed}
+}
+func flattenComputeInterconnectAttachmentConfigurationConstraintsBgpMd5(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeInterconnectAttachmentConfigurationConstraintsBgpPeerAsnRanges(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"min": flattenComputeInterconnectAttachmentConfigurationConstraintsBgpPeerAsnRangesMin(original["min"], d, config),
+			"max": flattenComputeInterconnectAttachmentConfigurationConstraintsBgpPeerAsnRangesMax(original["max"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenComputeInterconnectAttachmentConfigurationConstraintsBgpPeerAsnRangesMin(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenComputeInterconnectAttachmentConfigurationConstraintsBgpPeerAsnRangesMax(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
 }
 
 func flattenComputeInterconnectAttachmentPrivateInterconnectInfo(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1905,6 +2240,24 @@ func ResourceComputeInterconnectAttachmentFlatten(d *schema.ResourceData, meta i
 		return fmt.Errorf("Error reading InterconnectAttachment: %s", err)
 	}
 	if err = d.Set("partner_asn", flattenComputeInterconnectAttachmentPartnerAsn(res["partnerAsn"], d, config)); err != nil {
+		return fmt.Errorf("Error reading InterconnectAttachment: %s", err)
+	}
+	if err = d.Set("partner_metadata", flattenComputeInterconnectAttachmentPartnerMetadata(res["partnerMetadata"], d, config)); err != nil {
+		return fmt.Errorf("Error reading InterconnectAttachment: %s", err)
+	}
+	if err = d.Set("operational_status", flattenComputeInterconnectAttachmentOperationalStatus(res["operationalStatus"], d, config)); err != nil {
+		return fmt.Errorf("Error reading InterconnectAttachment: %s", err)
+	}
+	if err = d.Set("dataplane_version", flattenComputeInterconnectAttachmentDataplaneVersion(res["dataplaneVersion"], d, config)); err != nil {
+		return fmt.Errorf("Error reading InterconnectAttachment: %s", err)
+	}
+	if err = d.Set("satisfies_pzs", flattenComputeInterconnectAttachmentSatisfiesPzs(res["satisfiesPzs"], d, config)); err != nil {
+		return fmt.Errorf("Error reading InterconnectAttachment: %s", err)
+	}
+	if err = d.Set("remote_service", flattenComputeInterconnectAttachmentRemoteService(res["remoteService"], d, config)); err != nil {
+		return fmt.Errorf("Error reading InterconnectAttachment: %s", err)
+	}
+	if err = d.Set("configuration_constraints", flattenComputeInterconnectAttachmentConfigurationConstraints(res["configurationConstraints"], d, config)); err != nil {
 		return fmt.Errorf("Error reading InterconnectAttachment: %s", err)
 	}
 	if err = d.Set("private_interconnect_info", flattenComputeInterconnectAttachmentPrivateInterconnectInfo(res["privateInterconnectInfo"], d, config)); err != nil {

@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -64,6 +65,8 @@ func TestAccComputeInterconnectGroup_interconnectGroupBasicExample(t *testing.T)
 		"random_suffix":           randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/interconnectGroups", compute.ComputeInterconnectGroupApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -98,6 +101,134 @@ resource "google_compute_interconnect_group" "example-interconnect-group" {
 `, context)
 }
 
+func TestAccComputeInterconnectGroup_interconnectGroupBasicTestExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"interconnect_group_name": "tf-test-example-interconnect-group" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/interconnectGroups", compute.ComputeInterconnectGroupApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeInterconnectGroupDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeInterconnectGroup_interconnectGroupBasicTestExample(context),
+			},
+			{
+				ResourceName:      "google_compute_interconnect_group.example-interconnect-group",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_compute_interconnect_group.example-interconnect-group",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeInterconnectGroup_interconnectGroupBasicTestExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_interconnect_group" "example-interconnect-group" {
+  name   = "%{interconnect_group_name}"
+  intent {
+    topology_capability = "NO_SLA"
+  }
+}
+`, context)
+}
+
+func TestAccComputeInterconnectGroup_interconnectGroupUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"interconnect_group_name": "tf-test-example-interconnect-group" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"interconnect_group_name": "tf-test-example-interconnect-group" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/interconnectGroups", compute.ComputeInterconnectGroupApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeInterconnectGroupDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeInterconnectGroup_interconnectGroupUpdateBasicExample(context),
+			},
+			{
+				ResourceName:      "google_compute_interconnect_group.example-interconnect-group",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_compute_interconnect_group.example-interconnect-group",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeInterconnectGroup_interconnectGroupUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_interconnect_group.example-interconnect-group", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_compute_interconnect_group.example-interconnect-group",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_compute_interconnect_group.example-interconnect-group",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeInterconnectGroup_interconnectGroupUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_interconnect_group" "example-interconnect-group" {
+  name   = "%{interconnect_group_name}"
+  intent {
+    topology_capability = "NO_SLA"
+  }
+}
+`, context)
+}
+
+func testAccComputeInterconnectGroup_interconnectGroupUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_interconnect_group" "example-interconnect-group" {
+  name = "%{interconnect_group_name}"
+  intent {
+    topology_capability = "NO_SLA"
+  }
+  description = "New description"
+}
+`, context)
+}
+
 func testAccCheckComputeInterconnectGroupDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -109,7 +240,7 @@ func testAccCheckComputeInterconnectGroupDestroyProducer(t *testing.T) func(s *t
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/global/interconnectGroups/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/global/interconnectGroups/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -121,11 +252,12 @@ func testAccCheckComputeInterconnectGroupDestroyProducer(t *testing.T) func(s *t
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeInterconnectGroupApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeInterconnectGroup still exists at %s", url)
