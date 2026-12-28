@@ -564,6 +564,11 @@ In addition to the arguments listed above, the following computed attributes are
 * `update_time` -
   The time when the entry was last updated in Dataplex.
 
+* `entry_group_type` -
+  The type of the EntryGroup that this entry belongs to. The default value is an empty string.
+  Recognized values include:
+  * `context-set`: EntryGroup containing context set data assets.
+
 
 ## Timeouts
 

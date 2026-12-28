@@ -172,11 +172,68 @@ func ResourceVertexAIDeploymentResourcePool() *schema.Resource {
 										ForceNew:    true,
 										Description: `The type of accelerator(s) that may be attached to the machine as per accelerator_count. See possible values [here](https://cloud.google.com/vertex-ai/docs/reference/rest/v1/MachineSpec#AcceleratorType).`,
 									},
+									"gpu_partition_size": {
+										Type:     schema.TypeString,
+										Optional: true,
+										ForceNew: true,
+										Description: `The Nvidia GPU partition size.
+When specified, the requested accelerators will be partitioned into smaller GPU partitions.
+For example, if the request is for 8 units of NVIDIA A100 GPUs, and 'gpu_partition_size="1g.10gb"',
+the service will create 8 * 7 = 56 partitioned MIG instances.
+The partition size must be a value supported by the requested accelerator.
+Refer to [Nvidia GPU Partitioning](https://cloud.google.com/kubernetes-engine/docs/how-to/gpus-multi#multi-instance_gpu_partitions)
+for the available partition sizes.
+If set, the 'accelerator_count' should be set to 1.`,
+									},
 									"machine_type": {
 										Type:        schema.TypeString,
 										Optional:    true,
 										ForceNew:    true,
 										Description: `The type of the machine. See the [list of machine types supported for prediction](https://cloud.google.com/vertex-ai/docs/predictions/configure-compute#machine-types).`,
+									},
+									"reservation_affinity": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										ForceNew:    true,
+										Description: `Configuration controlling how this resource pool consumes reservation.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"reservation_affinity_type": {
+													Type:     schema.TypeString,
+													Required: true,
+													ForceNew: true,
+													Description: `Specifies the reservation affinity type.
+Possible values: 'NO_RESERVATION', 'ANY_RESERVATION', 'SPECIFIC_RESERVATION'.
+See the [ReservationAffinity API documentation](https://cloud.google.com/vertex-ai/docs/reference/rest/v1/MachineSpec#type) for more details.`,
+												},
+												"key": {
+													Type:     schema.TypeString,
+													Optional: true,
+													ForceNew: true,
+													Description: `Corresponds to the label key of a reservation resource. To target a 'SPECIFIC_RESERVATION'
+by name, use 'compute.googleapis.com/reservation-name' as the key and specify the name
+of your reservation as its value.`,
+												},
+												"values": {
+													Type:     schema.TypeList,
+													Optional: true,
+													ForceNew: true,
+													Description: `Corresponds to the label values of a reservation resource. This must be the resource
+name of the reservation, reservation block, or reservation sub-block.`,
+													Elem: &schema.Schema{
+														Type: schema.TypeString,
+													},
+												},
+											},
+										},
+									},
+									"tpu_topology": {
+										Type:     schema.TypeString,
+										Optional: true,
+										ForceNew: true,
+										Description: `The topology of the TPUs. Corresponds to the TPU topologies available from GKE.
+(Example: 'tpu_topology: "2x2x1"').`,
 									},
 								},
 							},
@@ -215,6 +272,54 @@ func ResourceVertexAIDeploymentResourcePool() *schema.Resource {
 							ForceNew:    true,
 							Description: `The maximum number of replicas this DeployedModel may be deployed on when the traffic against it increases. If the requested value is too large, the deployment will error, but if deployment succeeds then the ability to scale the model to that many replicas is guaranteed (barring service outages). If traffic against the DeployedModel increases beyond what its replicas at maximum may handle, a portion of the traffic will be dropped. If this value is not provided, will use min_replica_count as the default value. The value of this field impacts the charge against Vertex CPU and GPU quotas. Specifically, you will be charged for max_replica_count * number of cores in the selected machine type) and (max_replica_count * number of GPUs per replica in the selected machine type).`,
 						},
+						"required_replica_count": {
+							Type:     schema.TypeInt,
+							Optional: true,
+							ForceNew: true,
+							Description: `Number of required available replicas for the deployment to succeed. This field is only
+needed when partial deployment/mutation is desired. If set, the deploy/mutate operation
+will succeed once 'available_replica_count' reaches 'required_replica_count', and the rest
+of the replicas will be retried. If not set, the default 'required_replica_count' will be
+'min_replica_count'.`,
+						},
+						"spot": {
+							Type:     schema.TypeBool,
+							Optional: true,
+							ForceNew: true,
+							Description: `If true, schedule the deployment workload on
+[spot VMs](https://cloud.google.com/kubernetes-engine/docs/concepts/spot-vms).`,
+						},
+					},
+				},
+			},
+			"disable_container_logging": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				ForceNew: true,
+				Description: `If the DeploymentResourcePool is deployed with custom-trained Models or AutoML Tabular Models,
+the container(s) of the DeploymentResourcePool will send 'stderr' and 'stdout' streams to
+Cloud Logging by default. Please note that the logs incur cost, which are subject to
+[Cloud Logging pricing](https://cloud.google.com/logging/pricing).
+User can disable container logging by setting this flag to true.`,
+			},
+			"encryption_spec": {
+				Type:     schema.TypeList,
+				Optional: true,
+				ForceNew: true,
+				Description: `Customer-managed encryption key spec for a DeploymentResourcePool. If set, this
+DeploymentResourcePool will be secured by this key. Endpoints and the DeploymentResourcePool
+they deploy in need to have the same EncryptionSpec.`,
+				MaxItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"kms_key_name": {
+							Type:     schema.TypeString,
+							Required: true,
+							ForceNew: true,
+							Description: `Resource name of the Cloud KMS key used to protect the resource. The Cloud KMS key must be
+in the same region as the resource. It must have the format
+'projects/{project}/locations/{location}/keyRings/{key_ring}/cryptoKeys/{crypto_key}'.`,
+						},
 					},
 				},
 			},
@@ -224,10 +329,30 @@ func ResourceVertexAIDeploymentResourcePool() *schema.Resource {
 				ForceNew:    true,
 				Description: `The region of deployment resource pool. eg us-central1`,
 			},
+			"service_account": {
+				Type:     schema.TypeString,
+				Optional: true,
+				ForceNew: true,
+				Description: `The service account that the DeploymentResourcePool's container(s) run as. Specify the email
+address of the service account. If this service account is not specified, the container(s)
+run as a service account that doesn't have access to the resource project.
+Users deploying the Models to this DeploymentResourcePool must have the
+'iam.serviceAccounts.actAs' permission on this service account.`,
+			},
 			"create_time": {
 				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `A timestamp in RFC3339 UTC "Zulu" format, with nanosecond resolution and up to nine fractional digits.`,
+			},
+			"satisfies_pzi": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Reserved for future use.`,
+			},
+			"satisfies_pzs": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Reserved for future use.`,
 			},
 			"project": {
 				Type:     schema.TypeString,
@@ -271,6 +396,24 @@ func resourceVertexAIDeploymentResourcePoolCreate(d *schema.ResourceData, meta i
 		return err
 	} else if v, ok := d.GetOkExists("dedicated_resources"); !tpgresource.IsEmptyValue(reflect.ValueOf(dedicatedResourcesProp)) && (ok || !reflect.DeepEqual(v, dedicatedResourcesProp)) {
 		obj["dedicatedResources"] = dedicatedResourcesProp
+	}
+	encryptionSpecProp, err := expandVertexAIDeploymentResourcePoolEncryptionSpec(d.Get("encryption_spec"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("encryption_spec"); !tpgresource.IsEmptyValue(reflect.ValueOf(encryptionSpecProp)) && (ok || !reflect.DeepEqual(v, encryptionSpecProp)) {
+		obj["encryptionSpec"] = encryptionSpecProp
+	}
+	serviceAccountProp, err := expandVertexAIDeploymentResourcePoolServiceAccount(d.Get("service_account"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("service_account"); !tpgresource.IsEmptyValue(reflect.ValueOf(serviceAccountProp)) && (ok || !reflect.DeepEqual(v, serviceAccountProp)) {
+		obj["serviceAccount"] = serviceAccountProp
+	}
+	disableContainerLoggingProp, err := expandVertexAIDeploymentResourcePoolDisableContainerLogging(d.Get("disable_container_logging"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("disable_container_logging"); !tpgresource.IsEmptyValue(reflect.ValueOf(disableContainerLoggingProp)) && (ok || !reflect.DeepEqual(v, disableContainerLoggingProp)) {
+		obj["disableContainerLogging"] = disableContainerLoggingProp
 	}
 
 	obj, err = resourceVertexAIDeploymentResourcePoolEncoder(d, meta, obj)
@@ -567,8 +710,12 @@ func flattenVertexAIDeploymentResourcePoolDedicatedResources(v interface{}, d *s
 		flattenVertexAIDeploymentResourcePoolDedicatedResourcesMinReplicaCount(original["minReplicaCount"], d, config)
 	transformed["max_replica_count"] =
 		flattenVertexAIDeploymentResourcePoolDedicatedResourcesMaxReplicaCount(original["maxReplicaCount"], d, config)
+	transformed["required_replica_count"] =
+		flattenVertexAIDeploymentResourcePoolDedicatedResourcesRequiredReplicaCount(original["requiredReplicaCount"], d, config)
 	transformed["autoscaling_metric_specs"] =
 		flattenVertexAIDeploymentResourcePoolDedicatedResourcesAutoscalingMetricSpecs(original["autoscalingMetricSpecs"], d, config)
+	transformed["spot"] =
+		flattenVertexAIDeploymentResourcePoolDedicatedResourcesSpot(original["spot"], d, config)
 	return []interface{}{transformed}
 }
 func flattenVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpec(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -586,6 +733,12 @@ func flattenVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpec(v interf
 		flattenVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecAcceleratorType(original["acceleratorType"], d, config)
 	transformed["accelerator_count"] =
 		flattenVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecAcceleratorCount(original["acceleratorCount"], d, config)
+	transformed["gpu_partition_size"] =
+		flattenVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecGpuPartitionSize(original["gpuPartitionSize"], d, config)
+	transformed["tpu_topology"] =
+		flattenVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecTpuTopology(original["tpuTopology"], d, config)
+	transformed["reservation_affinity"] =
+		flattenVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecReservationAffinity(original["reservationAffinity"], d, config)
 	return []interface{}{transformed}
 }
 func flattenVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecMachineType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -613,6 +766,43 @@ func flattenVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecAccelerat
 	return v // let terraform core handle it otherwise
 }
 
+func flattenVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecGpuPartitionSize(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecTpuTopology(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecReservationAffinity(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["reservation_affinity_type"] =
+		flattenVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecReservationAffinityReservationAffinityType(original["reservationAffinityType"], d, config)
+	transformed["key"] =
+		flattenVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecReservationAffinityKey(original["key"], d, config)
+	transformed["values"] =
+		flattenVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecReservationAffinityValues(original["values"], d, config)
+	return []interface{}{transformed}
+}
+func flattenVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecReservationAffinityReservationAffinityType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecReservationAffinityKey(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecReservationAffinityValues(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenVertexAIDeploymentResourcePoolDedicatedResourcesMinReplicaCount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	// Handles the string fixed64 format
 	if strVal, ok := v.(string); ok {
@@ -631,6 +821,23 @@ func flattenVertexAIDeploymentResourcePoolDedicatedResourcesMinReplicaCount(v in
 }
 
 func flattenVertexAIDeploymentResourcePoolDedicatedResourcesMaxReplicaCount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenVertexAIDeploymentResourcePoolDedicatedResourcesRequiredReplicaCount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	// Handles the string fixed64 format
 	if strVal, ok := v.(string); ok {
 		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
@@ -688,7 +895,44 @@ func flattenVertexAIDeploymentResourcePoolDedicatedResourcesAutoscalingMetricSpe
 	return v // let terraform core handle it otherwise
 }
 
+func flattenVertexAIDeploymentResourcePoolDedicatedResourcesSpot(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIDeploymentResourcePoolEncryptionSpec(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["kms_key_name"] =
+		flattenVertexAIDeploymentResourcePoolEncryptionSpecKmsKeyName(original["kmsKeyName"], d, config)
+	return []interface{}{transformed}
+}
+func flattenVertexAIDeploymentResourcePoolEncryptionSpecKmsKeyName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIDeploymentResourcePoolServiceAccount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIDeploymentResourcePoolDisableContainerLogging(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenVertexAIDeploymentResourcePoolCreateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIDeploymentResourcePoolSatisfiesPzs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIDeploymentResourcePoolSatisfiesPzi(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -729,11 +973,25 @@ func expandVertexAIDeploymentResourcePoolDedicatedResources(v interface{}, d tpg
 		transformed["maxReplicaCount"] = transformedMaxReplicaCount
 	}
 
+	transformedRequiredReplicaCount, err := expandVertexAIDeploymentResourcePoolDedicatedResourcesRequiredReplicaCount(original["required_replica_count"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRequiredReplicaCount); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["requiredReplicaCount"] = transformedRequiredReplicaCount
+	}
+
 	transformedAutoscalingMetricSpecs, err := expandVertexAIDeploymentResourcePoolDedicatedResourcesAutoscalingMetricSpecs(original["autoscaling_metric_specs"], d, config)
 	if err != nil {
 		return nil, err
 	} else if val := reflect.ValueOf(transformedAutoscalingMetricSpecs); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 		transformed["autoscalingMetricSpecs"] = transformedAutoscalingMetricSpecs
+	}
+
+	transformedSpot, err := expandVertexAIDeploymentResourcePoolDedicatedResourcesSpot(original["spot"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSpot); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["spot"] = transformedSpot
 	}
 
 	return transformed, nil
@@ -772,6 +1030,27 @@ func expandVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpec(v interfa
 		transformed["acceleratorCount"] = transformedAcceleratorCount
 	}
 
+	transformedGpuPartitionSize, err := expandVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecGpuPartitionSize(original["gpu_partition_size"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGpuPartitionSize); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["gpuPartitionSize"] = transformedGpuPartitionSize
+	}
+
+	transformedTpuTopology, err := expandVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecTpuTopology(original["tpu_topology"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTpuTopology); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["tpuTopology"] = transformedTpuTopology
+	}
+
+	transformedReservationAffinity, err := expandVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecReservationAffinity(original["reservation_affinity"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedReservationAffinity); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["reservationAffinity"] = transformedReservationAffinity
+	}
+
 	return transformed, nil
 }
 
@@ -787,11 +1066,71 @@ func expandVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecAccelerato
 	return v, nil
 }
 
+func expandVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecGpuPartitionSize(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecTpuTopology(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecReservationAffinity(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedReservationAffinityType, err := expandVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecReservationAffinityReservationAffinityType(original["reservation_affinity_type"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedReservationAffinityType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["reservationAffinityType"] = transformedReservationAffinityType
+	}
+
+	transformedKey, err := expandVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecReservationAffinityKey(original["key"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedKey); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["key"] = transformedKey
+	}
+
+	transformedValues, err := expandVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecReservationAffinityValues(original["values"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedValues); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["values"] = transformedValues
+	}
+
+	return transformed, nil
+}
+
+func expandVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecReservationAffinityReservationAffinityType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecReservationAffinityKey(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAIDeploymentResourcePoolDedicatedResourcesMachineSpecReservationAffinityValues(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandVertexAIDeploymentResourcePoolDedicatedResourcesMinReplicaCount(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
 func expandVertexAIDeploymentResourcePoolDedicatedResourcesMaxReplicaCount(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAIDeploymentResourcePoolDedicatedResourcesRequiredReplicaCount(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -835,6 +1174,44 @@ func expandVertexAIDeploymentResourcePoolDedicatedResourcesAutoscalingMetricSpec
 	return v, nil
 }
 
+func expandVertexAIDeploymentResourcePoolDedicatedResourcesSpot(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAIDeploymentResourcePoolEncryptionSpec(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedKmsKeyName, err := expandVertexAIDeploymentResourcePoolEncryptionSpecKmsKeyName(original["kms_key_name"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedKmsKeyName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["kmsKeyName"] = transformedKmsKeyName
+	}
+
+	return transformed, nil
+}
+
+func expandVertexAIDeploymentResourcePoolEncryptionSpecKmsKeyName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAIDeploymentResourcePoolServiceAccount(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAIDeploymentResourcePoolDisableContainerLogging(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func resourceVertexAIDeploymentResourcePoolEncoder(d *schema.ResourceData, meta interface{}, obj map[string]interface{}) (map[string]interface{}, error) {
 	newObj := make(map[string]interface{})
 	newObj["deploymentResourcePool"] = obj
@@ -854,7 +1231,22 @@ func ResourceVertexAIDeploymentResourcePoolFlatten(d *schema.ResourceData, meta 
 	if err = d.Set("dedicated_resources", flattenVertexAIDeploymentResourcePoolDedicatedResources(res["dedicatedResources"], d, config)); err != nil {
 		return fmt.Errorf("Error reading DeploymentResourcePool: %s", err)
 	}
+	if err = d.Set("encryption_spec", flattenVertexAIDeploymentResourcePoolEncryptionSpec(res["encryptionSpec"], d, config)); err != nil {
+		return fmt.Errorf("Error reading DeploymentResourcePool: %s", err)
+	}
+	if err = d.Set("service_account", flattenVertexAIDeploymentResourcePoolServiceAccount(res["serviceAccount"], d, config)); err != nil {
+		return fmt.Errorf("Error reading DeploymentResourcePool: %s", err)
+	}
+	if err = d.Set("disable_container_logging", flattenVertexAIDeploymentResourcePoolDisableContainerLogging(res["disableContainerLogging"], d, config)); err != nil {
+		return fmt.Errorf("Error reading DeploymentResourcePool: %s", err)
+	}
 	if err = d.Set("create_time", flattenVertexAIDeploymentResourcePoolCreateTime(res["createTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading DeploymentResourcePool: %s", err)
+	}
+	if err = d.Set("satisfies_pzs", flattenVertexAIDeploymentResourcePoolSatisfiesPzs(res["satisfiesPzs"], d, config)); err != nil {
+		return fmt.Errorf("Error reading DeploymentResourcePool: %s", err)
+	}
+	if err = d.Set("satisfies_pzi", flattenVertexAIDeploymentResourcePoolSatisfiesPzi(res["satisfiesPzi"], d, config)); err != nil {
 		return fmt.Errorf("Error reading DeploymentResourcePool: %s", err)
 	}
 

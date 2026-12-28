@@ -1,0 +1,21 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_healthcare_attribute_definition
+generation_type: mmv1
+source_file: products/healthcare/AttributeDefinition.yaml
+api_service_name: healthcare.googleapis.com
+api_version: v1beta1
+api_resource_type_kind: AttributeDefinition
+fields:
+    - api_field: allowedValues
+    - field: attribute_definition_id
+      provider_only: true
+    - api_field: category
+    - api_field: consentDefaultValues
+    - field: consent_store
+      provider_only: true
+    - api_field: dataMappingDefaultValue
+    - api_field: description
+    - api_field: name
+    - field: deletion_policy
+      provider_only: true
