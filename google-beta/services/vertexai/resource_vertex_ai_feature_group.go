@@ -163,12 +163,39 @@ func ResourceVertexAIFeatureGroup() *schema.Resource {
 								},
 							},
 						},
+						"dense": {
+							Type:        schema.TypeBool,
+							Optional:    true,
+							Description: `If set, all feature values will be fetched from a single row per unique entityId including nulls. If not set, will collapse all rows for each unique entityId into a single row with any non-null values if present, if no non-null values are present will sync null.`,
+						},
 						"entity_id_columns": {
 							Type:        schema.TypeList,
 							Optional:    true,
 							Description: `Columns to construct entityId / row keys. If not provided defaults to entityId.`,
 							Elem: &schema.Schema{
 								Type: schema.TypeString,
+							},
+						},
+						"static_data_source": {
+							Type:        schema.TypeBool,
+							Optional:    true,
+							Description: `Set if the data source is not a time-series.`,
+						},
+						"time_series": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Optional:    true,
+							Description: `If the source is a time-series source, this can be set to control how downstream sources (ex: FeatureView ) will treat time-series sources. If not set, will treat the source as a time-series source with 'feature_timestamp' as timestamp column and no scan boundary.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"timestamp_column": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Optional:    true,
+										Description: `Column hosting timestamp values for a time-series source. Will be used to determine the latest 'feature_values' for each entity. Optional. If not provided, column named 'feature_timestamp' of type 'TIMESTAMP' will be used.`,
+									},
+								},
 							},
 						},
 					},
@@ -200,6 +227,13 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 				ForceNew:    true,
 				Description: `The region of feature group. eg us-central1`,
 			},
+			"service_agent_type": {
+				Type:         schema.TypeString,
+				Computed:     true,
+				Optional:     true,
+				ValidateFunc: verify.ValidateEnum([]string{"SERVICE_AGENT_TYPE_PROJECT", "SERVICE_AGENT_TYPE_FEATURE_GROUP", ""}),
+				Description:  `Service agent type used during jobs under a FeatureGroup. By default, the Vertex AI Service Agent is used. When using an IAM Policy to isolate this FeatureGroup within a project, a separate service account should be provisioned by setting this field to 'SERVICE_AGENT_TYPE_FEATURE_GROUP'. This will generate a separate service account to access the BigQuery source table. Possible values: ["SERVICE_AGENT_TYPE_PROJECT", "SERVICE_AGENT_TYPE_FEATURE_GROUP"]`,
+			},
 			"create_time": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -215,6 +249,11 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `Used to perform consistent read-modify-write updates.`,
+			},
+			"service_account_email": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `A Service Account unique to this FeatureGroup. The role bigquery.dataViewer should be granted to this service account to allow Vertex AI Feature Store to access source data while running jobs under this FeatureGroup.`,
 			},
 			"terraform_labels": {
 				Type:     schema.TypeMap,
@@ -276,6 +315,12 @@ func resourceVertexAIFeatureGroupCreate(d *schema.ResourceData, meta interface{}
 		return err
 	} else if v, ok := d.GetOkExists("big_query"); !tpgresource.IsEmptyValue(reflect.ValueOf(bigQueryProp)) && (ok || !reflect.DeepEqual(v, bigQueryProp)) {
 		obj["bigQuery"] = bigQueryProp
+	}
+	serviceAgentTypeProp, err := expandVertexAIFeatureGroupServiceAgentType(d.Get("service_agent_type"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("service_agent_type"); !tpgresource.IsEmptyValue(reflect.ValueOf(serviceAgentTypeProp)) && (ok || !reflect.DeepEqual(v, serviceAgentTypeProp)) {
+		obj["serviceAgentType"] = serviceAgentTypeProp
 	}
 	effectiveLabelsProp, err := expandVertexAIFeatureGroupEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
@@ -525,6 +570,12 @@ func resourceVertexAIFeatureGroupUpdate(d *schema.ResourceData, meta interface{}
 	} else if v, ok := d.GetOkExists("big_query"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, bigQueryProp)) {
 		obj["bigQuery"] = bigQueryProp
 	}
+	serviceAgentTypeProp, err := expandVertexAIFeatureGroupServiceAgentType(d.Get("service_agent_type"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("service_agent_type"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, serviceAgentTypeProp)) {
+		obj["serviceAgentType"] = serviceAgentTypeProp
+	}
 	effectiveLabelsProp, err := expandVertexAIFeatureGroupEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
 		return err
@@ -556,6 +607,10 @@ func resourceVertexAIFeatureGroupUpdate(d *schema.ResourceData, meta interface{}
 		updateMask = append(updateMask, "bigQuery.entityIdColumns")
 	}
 
+	if d.HasChange("service_agent_type") {
+		updateMask = append(updateMask, "serviceAgentType")
+	}
+
 	if d.HasChange("effective_labels") {
 		updateMask = append(updateMask, "labels")
 	}
@@ -564,6 +619,81 @@ func resourceVertexAIFeatureGroupUpdate(d *schema.ResourceData, meta interface{}
 	url, err = transport_tpg.AddQueryParams(url, map[string]string{"updateMask": strings.Join(updateMask, ",")})
 	if err != nil {
 		return err
+	}
+
+	// The Vertex AI FeatureGroup UpdateFeatureGroup API overwrites bigQuery subfields
+	// from the pre-update resource state when multiple bigQuery.* paths are supplied in
+	// a single updateMask, so each changed bigQuery subfield must be patched sequentially.
+	if d.HasChange("big_query") {
+		newUpdateMask := []string{}
+		for _, mask := range updateMask {
+			if mask == "bigQuery.entityIdColumns" {
+				continue
+			}
+			newUpdateMask = append(newUpdateMask, mask)
+		}
+
+		bqMasks := []string{}
+		if d.HasChange("big_query.0.entity_id_columns") {
+			bqMasks = append(bqMasks, "bigQuery.entityIdColumns")
+		}
+		if d.HasChange("big_query.0.dense") {
+			bqMasks = append(bqMasks, "bigQuery.dense")
+		}
+		if d.HasChange("big_query.0.static_data_source") {
+			bqMasks = append(bqMasks, "bigQuery.staticDataSource")
+		}
+		if d.HasChange("big_query.0.time_series.0.timestamp_column") {
+			bqMasks = append(bqMasks, "bigQuery.timeSeries.timestampColumn")
+		}
+
+		if len(bqMasks) > 1 {
+			if bp, err := tpgresource.GetBillingProject(d, config); err == nil {
+				billingProject = bp
+			}
+			// Scope intermediate bigQuery PATCH requests to bigQuery only so other
+			// top-level fields (such as serviceAgentType) do not trigger side effects
+			// before the final PATCH.
+			stepObj := make(map[string]interface{})
+			if bq, ok := obj["bigQuery"]; ok {
+				stepObj["bigQuery"] = bq
+			}
+			for _, bqMask := range bqMasks[:len(bqMasks)-1] {
+				stepUrl, err := transport_tpg.AddQueryParams(url, map[string]string{"updateMask": bqMask})
+				if err != nil {
+					return err
+				}
+				res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+					Config:    config,
+					Method:    "PATCH",
+					Project:   billingProject,
+					RawURL:    stepUrl,
+					UserAgent: userAgent,
+					Body:      stepObj,
+					Timeout:   d.Timeout(schema.TimeoutUpdate),
+					Headers:   headers,
+				})
+				if err != nil {
+					return fmt.Errorf("Error updating FeatureGroup %q (%s): %s", d.Id(), bqMask, err)
+				}
+				endpointLocation := tpgresource.LocationFromId(d.Id())
+				err = VertexAIOperationWaitTime(
+					config, res, project, endpointLocation, "Updating FeatureGroup", userAgent,
+					d.Timeout(schema.TimeoutUpdate))
+				if err != nil {
+					return err
+				}
+			}
+		}
+		if len(bqMasks) > 0 {
+			newUpdateMask = append(newUpdateMask, bqMasks[len(bqMasks)-1])
+		}
+
+		updateMask = newUpdateMask
+		url, err = transport_tpg.AddQueryParams(url, map[string]string{"updateMask": strings.Join(updateMask, ",")})
+		if err != nil {
+			return err
+		}
 	}
 
 	// err == nil indicates that the billing_project value was found
@@ -739,6 +869,12 @@ func flattenVertexAIFeatureGroupBigQuery(v interface{}, d *schema.ResourceData, 
 		flattenVertexAIFeatureGroupBigQueryBigQuerySource(original["bigQuerySource"], d, config)
 	transformed["entity_id_columns"] =
 		flattenVertexAIFeatureGroupBigQueryEntityIdColumns(original["entityIdColumns"], d, config)
+	transformed["static_data_source"] =
+		flattenVertexAIFeatureGroupBigQueryStaticDataSource(original["staticDataSource"], d, config)
+	transformed["time_series"] =
+		flattenVertexAIFeatureGroupBigQueryTimeSeries(original["timeSeries"], d, config)
+	transformed["dense"] =
+		flattenVertexAIFeatureGroupBigQueryDense(original["dense"], d, config)
 	return []interface{}{transformed}
 }
 func flattenVertexAIFeatureGroupBigQueryBigQuerySource(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -759,6 +895,39 @@ func flattenVertexAIFeatureGroupBigQueryBigQuerySourceInputUri(v interface{}, d 
 }
 
 func flattenVertexAIFeatureGroupBigQueryEntityIdColumns(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIFeatureGroupBigQueryStaticDataSource(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIFeatureGroupBigQueryTimeSeries(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["timestamp_column"] =
+		flattenVertexAIFeatureGroupBigQueryTimeSeriesTimestampColumn(original["timestampColumn"], d, config)
+	return []interface{}{transformed}
+}
+func flattenVertexAIFeatureGroupBigQueryTimeSeriesTimestampColumn(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIFeatureGroupBigQueryDense(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIFeatureGroupServiceAgentType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenVertexAIFeatureGroupServiceAccountEmail(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -815,6 +984,27 @@ func expandVertexAIFeatureGroupBigQuery(v interface{}, d tpgresource.TerraformRe
 		transformed["entityIdColumns"] = transformedEntityIdColumns
 	}
 
+	transformedStaticDataSource, err := expandVertexAIFeatureGroupBigQueryStaticDataSource(original["static_data_source"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["staticDataSource"] = transformedStaticDataSource
+	}
+
+	transformedTimeSeries, err := expandVertexAIFeatureGroupBigQueryTimeSeries(original["time_series"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTimeSeries); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["timeSeries"] = transformedTimeSeries
+	}
+
+	transformedDense, err := expandVertexAIFeatureGroupBigQueryDense(original["dense"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["dense"] = transformedDense
+	}
+
 	return transformed, nil
 }
 
@@ -848,6 +1038,44 @@ func expandVertexAIFeatureGroupBigQueryEntityIdColumns(v interface{}, d tpgresou
 	return v, nil
 }
 
+func expandVertexAIFeatureGroupBigQueryStaticDataSource(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAIFeatureGroupBigQueryTimeSeries(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedTimestampColumn, err := expandVertexAIFeatureGroupBigQueryTimeSeriesTimestampColumn(original["timestamp_column"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTimestampColumn); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["timestampColumn"] = transformedTimestampColumn
+	}
+
+	return transformed, nil
+}
+
+func expandVertexAIFeatureGroupBigQueryTimeSeriesTimestampColumn(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAIFeatureGroupBigQueryDense(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandVertexAIFeatureGroupServiceAgentType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandVertexAIFeatureGroupEffectiveLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
 	if v == nil {
 		return map[string]string{}, nil
@@ -878,6 +1106,12 @@ func ResourceVertexAIFeatureGroupFlatten(d *schema.ResourceData, meta interface{
 		return fmt.Errorf("Error reading FeatureGroup: %s", err)
 	}
 	if err = d.Set("big_query", flattenVertexAIFeatureGroupBigQuery(res["bigQuery"], d, config)); err != nil {
+		return fmt.Errorf("Error reading FeatureGroup: %s", err)
+	}
+	if err = d.Set("service_agent_type", flattenVertexAIFeatureGroupServiceAgentType(res["serviceAgentType"], d, config)); err != nil {
+		return fmt.Errorf("Error reading FeatureGroup: %s", err)
+	}
+	if err = d.Set("service_account_email", flattenVertexAIFeatureGroupServiceAccountEmail(res["serviceAccountEmail"], d, config)); err != nil {
 		return fmt.Errorf("Error reading FeatureGroup: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenVertexAIFeatureGroupTerraformLabels(res["labels"], d, config)); err != nil {

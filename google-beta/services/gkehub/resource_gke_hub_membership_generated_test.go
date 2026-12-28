@@ -82,7 +82,7 @@ func TestAccGKEHubMembership_gkehubMembershipRegionalExample(t *testing.T) {
 				ResourceName:            "google_gke_hub_membership.membership",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"labels", "location", "membership_id", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"endpoint.0.kubernetes_metadata", "labels", "location", "membership_id", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_gke_hub_membership.membership",
@@ -143,7 +143,7 @@ func TestAccGKEHubMembership_gkehubMembershipBasicExample(t *testing.T) {
 				ResourceName:            "google_gke_hub_membership.membership",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"labels", "location", "membership_id", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"endpoint.0.kubernetes_metadata", "labels", "location", "membership_id", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_gke_hub_membership.membership",
@@ -208,7 +208,7 @@ func TestAccGKEHubMembership_gkehubMembershipIssuerExample(t *testing.T) {
 				ResourceName:            "google_gke_hub_membership.membership",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"labels", "location", "membership_id", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"endpoint.0.kubernetes_metadata", "labels", "location", "membership_id", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_gke_hub_membership.membership",

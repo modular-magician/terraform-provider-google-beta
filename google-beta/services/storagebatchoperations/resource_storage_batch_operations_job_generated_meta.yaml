@@ -21,6 +21,19 @@ fields:
       provider_only: true
     - api_field: loggingConfig.logActionStates
     - api_field: loggingConfig.logActions
+    - api_field: projectSource.bucketFilters.description
+    - api_field: projectSource.bucketFilters.expression
+    - api_field: projectSource.bucketFilters.location
+    - api_field: projectSource.bucketFilters.title
+    - api_field: projectSource.insightsDatasetConfig
+    - api_field: projectSource.objectFilters.description
+    - api_field: projectSource.objectFilters.expression
+    - api_field: projectSource.objectFilters.location
+    - api_field: projectSource.objectFilters.title
+    - api_field: projectSource.project
+    - api_field: projectSource.snapshotTime
+    - api_field: projectSource.targetLocations.locations
+    - api_field: projectSource.targetLocations.snapshotTime
     - api_field: putMetadata.cacheControl
     - api_field: putMetadata.contentDisposition
     - api_field: putMetadata.contentEncoding
@@ -28,12 +41,22 @@ fields:
     - api_field: putMetadata.contentType
     - api_field: putMetadata.customMetadata
     - api_field: putMetadata.customTime
+    - api_field: putMetadata.objectRetention.retainUntilTime
+    - api_field: putMetadata.objectRetention.retentionMode
     - api_field: putObjectHold.eventBasedHold
     - api_field: putObjectHold.temporaryHold
     - api_field: rewriteObject.kmsKey
     - api_field: rewriteObject.storageClass
     - api_field: scheduleTime
+    - api_field: setObjectAcls.accessControlsUpdates.grants.entity
+    - api_field: setObjectAcls.accessControlsUpdates.grants.role
+    - api_field: setObjectAcls.accessControlsUpdates.removeEntities
     - api_field: state
+    - api_field: updateObjectCustomContext.clearAll
+    - api_field: updateObjectCustomContext.customContextUpdates.keysToClear
+    - api_field: updateObjectCustomContext.customContextUpdates.updates.key
+    - api_field: updateObjectCustomContext.customContextUpdates.updates.value.value
+      field: update_object_custom_context.custom_context_updates.updates.value
     - api_field: updateTime
     - field: deletion_policy
       provider_only: true

@@ -112,6 +112,173 @@ resource "google_storage_batch_operations_job" "tf-job" {
   delete_protection = false
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=storage_batch_operations_project_source_basic&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Storage Batch Operations Project Source Basic
+
+
+```hcl
+data "google_project" "project" {}
+
+resource "google_storage_insights_dataset_config" "dataset_config" {
+  location              = "us-central1"
+  dataset_config_id     = "tf_sample_dc_basic"
+  retention_period_days = 1
+  source_projects {
+    project_numbers = [data.google_project.project.number]
+  }
+  identity {
+    type = "IDENTITY_TYPE_PER_CONFIG"
+  }
+}
+
+resource "google_storage_batch_operations_job" "tf-job" {
+  job_id  = "tf-job"
+  dry_run = true
+  project_source {
+    project                 = "projects/${data.google_project.project.project_id}"
+    insights_dataset_config = google_storage_insights_dataset_config.dataset_config.name
+  }
+  put_metadata {
+    custom_metadata = {
+      "key" = "value"
+    }
+  }
+  delete_protection = false
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=storage_batch_operations_object_retention&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Storage Batch Operations Object Retention
+
+
+```hcl
+resource "google_storage_bucket" "bucket" {
+  name                        = "tf-sample-bucket"
+  location                    = "us-central1"
+  uniform_bucket_level_access = true
+  force_destroy               = true
+}
+
+resource "google_storage_batch_operations_job" "tf-job" {
+  job_id = "tf-job"
+  bucket_list {
+    buckets {
+      bucket = google_storage_bucket.bucket.name
+      prefix_list {
+        included_object_prefixes = [
+          "bkt"
+        ]
+      }
+    }
+  }
+  put_metadata {
+    object_retention {
+      retain_until_time = "2030-01-01T00:00:00Z"
+      retention_mode    = "UNLOCKED"
+    }
+  }
+  delete_protection = false
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=storage_batch_operations_set_object_acls&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Storage Batch Operations Set Object Acls
+
+
+```hcl
+data "google_project" "project" {}
+
+resource "google_storage_bucket" "bucket" {
+  name                        = "tf-sample-bucket"
+  location                    = "us-central1"
+  uniform_bucket_level_access = false
+  force_destroy               = true
+}
+
+resource "google_storage_bucket_iam_member" "object_admin" {
+  bucket = google_storage_bucket.bucket.name
+  role   = "roles/storage.objectAdmin"
+  member = "projectEditor:${data.google_project.project.project_id}"
+}
+
+resource "google_storage_batch_operations_job" "tf-job" {
+  job_id = "tf-job"
+  bucket_list {
+    buckets {
+      bucket = google_storage_bucket.bucket.name
+      prefix_list {
+        included_object_prefixes = [
+          "bkt"
+        ]
+      }
+    }
+  }
+  set_object_acls {
+    access_controls_updates {
+      grants {
+        entity = "allAuthenticatedUsers"
+        role   = "READER"
+      }
+    }
+  }
+  delete_protection = false
+
+  depends_on = [google_storage_bucket_iam_member.object_admin]
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=storage_batch_operations_update_object_custom_context&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Storage Batch Operations Update Object Custom Context
+
+
+```hcl
+resource "google_storage_bucket" "bucket" {
+  name                        = "tf-sample-bucket"
+  location                    = "us-central1"
+  uniform_bucket_level_access = true
+  force_destroy               = true
+}
+
+resource "google_storage_batch_operations_job" "tf-job" {
+  job_id = "tf-job"
+  bucket_list {
+    buckets {
+      bucket = google_storage_bucket.bucket.name
+      prefix_list {
+        included_object_prefixes = [
+          "bkt"
+        ]
+      }
+    }
+  }
+  update_object_custom_context {
+    custom_context_updates {
+      updates {
+        key   = "context-key"
+        value = "context-value"
+      }
+    }
+  }
+  delete_protection = false
+}
+```
 
 ## Argument Reference
 
@@ -123,6 +290,11 @@ The following arguments are supported:
   (Optional)
   List of buckets and their objects to be transformed. Currently, only one bucket configuration is supported. If multiple buckets are specified, an error will be returned
   Structure is [documented below](#nested_bucket_list).
+
+* `project_source` -
+  (Optional)
+  Specifies a project source and filters to identify objects to be transformed.
+  Structure is [documented below](#nested_project_source).
 
 * `delete_object` -
   (Optional)
@@ -143,6 +315,16 @@ The following arguments are supported:
   (Optional)
   allows to update temporary hold or eventBased hold for objects in bucket.
   Structure is [documented below](#nested_put_object_hold).
+
+* `update_object_custom_context` -
+  (Optional)
+  Updates object custom contexts.
+  Structure is [documented below](#nested_update_object_custom_context).
+
+* `set_object_acls` -
+  (Optional)
+  Updates object ACLs. Only supported on buckets with uniform bucket-level access disabled.
+  Structure is [documented below](#nested_set_object_acls).
 
 * `description` -
   (Optional)
@@ -210,6 +392,107 @@ The following arguments are supported:
   (Optional)
   Specifies objects in a manifest file.
 
+<a name="nested_project_source"></a>The `project_source` block supports:
+
+* `project` -
+  (Required)
+  Project name of the objects to be transformed. e.g. `projects/my-project` or `projects/123456`.
+
+* `insights_dataset_config` -
+  (Required)
+  The resource identifier of the Storage Insights dataset configuration.
+  Storage batch operations uses the latest snapshot from this dataset as the
+  source to list and filter target objects. Format:
+  `projects/{project_id}/locations/{location}/datasetConfigs/{dataset_config}`.
+
+* `bucket_filters` -
+  (Optional)
+  Filters expressed in Common Expression Language (CEL) to apply to buckets
+  to identify buckets with objects to be transformed.
+  Structure is [documented below](#nested_project_source_bucket_filters).
+
+* `object_filters` -
+  (Optional)
+  Filters expressed in Common Expression Language (CEL) to apply to objects
+  to identify objects to be transformed.
+  Structure is [documented below](#nested_project_source_object_filters).
+
+* `target_locations` -
+  (Optional)
+  Specifies the Cloud Storage locations to include in the job.
+  If provided, only buckets and objects within these locations will be
+  discovered from the Storage Insights dataset as configured in the
+  `insights_dataset_config`.
+  If omitted, the job will discover buckets and objects from all locations
+  configured in the `insights_dataset_config`.
+  Structure is [documented below](#nested_project_source_target_locations).
+
+* `snapshot_time` -
+  (Output)
+  The snapshot time used by the job to read the Storage Insights dataset for bucket
+  and object discovery. This field is populated by the service and reflects the exact
+  timestamp of the dataset snapshot used.
+
+
+<a name="nested_project_source_bucket_filters"></a>The `bucket_filters` block supports:
+
+* `expression` -
+  (Required)
+  Textual representation of an expression in Common Expression Language syntax.
+
+* `title` -
+  (Optional)
+  Title for the expression, i.e. a short string describing its purpose.
+  This can be used e.g. in UIs which allow to enter the expression.
+
+* `description` -
+  (Optional)
+  Description of the expression. This is a longer text which describes the expression,
+  e.g. when hovered over it in a UI.
+
+* `location` -
+  (Optional)
+  String indicating the location of the expression for error reporting, e.g. a file
+  name and a position in the file.
+
+<a name="nested_project_source_object_filters"></a>The `object_filters` block supports:
+
+* `expression` -
+  (Required)
+  Textual representation of an expression in Common Expression Language syntax.
+
+* `title` -
+  (Optional)
+  Title for the expression, i.e. a short string describing its purpose.
+  This can be used e.g. in UIs which allow to enter the expression.
+
+* `description` -
+  (Optional)
+  Description of the expression. This is a longer text which describes the expression,
+  e.g. when hovered over it in a UI.
+
+* `location` -
+  (Optional)
+  String indicating the location of the expression for error reporting, e.g. a file
+  name and a position in the file.
+
+<a name="nested_project_source_target_locations"></a>The `target_locations` block supports:
+
+* `locations` -
+  (Required)
+  A list of Cloud Storage locations (e.g., `us-central1`) to include in the job.
+  If `snapshot_time` is omitted, the job automatically defaults to the most recent
+  snapshot timestamp that is successfully populated in both the `object_attributes_view`
+  and `bucket_attributes_view` across all specified locations.
+
+* `snapshot_time` -
+  (Optional)
+  The exact Storage Insights snapshot timestamp to use for the job compatible
+  with the RFC 3339 format (e.g., `2024-01-02T03:04:05Z`).
+  If specified, this exact snapshot must exist in both the `object_attributes_view`
+  and `bucket_attributes_view` for every location listed in `locations`. If the
+  snapshot is missing from either view in any of the locations, the job fails.
+
 <a name="nested_delete_object"></a>The `delete_object` block supports:
 
 * `permanent_object_deletion_enabled` -
@@ -246,6 +529,33 @@ The following arguments are supported:
   (Optional)
   User-provided metadata, in key/value pairs.
 
+* `object_retention` -
+  (Optional)
+  Updates objects' retention configuration. To clear an object's retention,
+  both `retention_mode` and `retain_until_time` must be left unset (omitted).
+  An object with `LOCKED` retention mode cannot have its retention cleared or
+  its `retain_until_time` reduced.
+  Structure is [documented below](#nested_put_metadata_object_retention).
+
+
+<a name="nested_put_metadata_object_retention"></a>The `object_retention` block supports:
+
+* `retain_until_time` -
+  (Optional)
+  The object's retention expiration time, during which the object is
+  protected from being deleted or overwritten. Must be specified in
+  RFC 3339 format (for example, `2026-12-31T23:59:59Z`).
+  To clear an object's retention, leave both `retention_mode` and
+  `retain_until_time` unset.
+
+* `retention_mode` -
+  (Optional)
+  The retention mode of the object.
+  When the retention mode is `LOCKED`, `retain_until_time` cannot be removed or reduced.
+  When the retention mode is `UNLOCKED`, `retain_until_time` can be removed or modified.
+  To clear an object's retention, leave both `retention_mode` and `retain_until_time` unset.
+  Possible values are: `LOCKED`, `UNLOCKED`.
+
 <a name="nested_rewrite_object"></a>The `rewrite_object` block supports:
 
 * `kms_key` -
@@ -268,6 +578,83 @@ The following arguments are supported:
 * `temporary_hold` -
   (Optional)
   set/unset to update temporary based hold for objects.
+
+<a name="nested_update_object_custom_context"></a>The `update_object_custom_context` block supports:
+
+* `custom_context_updates` -
+  (Optional)
+  A collection of updates to apply to specific custom contexts.
+  Use this to add, update, or delete individual contexts by key.
+  Cannot be set when `clear_all` is `true`.
+  Structure is [documented below](#nested_update_object_custom_context_custom_context_updates).
+
+* `clear_all` -
+  (Optional)
+  If set to `true`, all existing object custom contexts are deleted.
+  Cannot be set to `true` together with `custom_context_updates`.
+
+
+<a name="nested_update_object_custom_context_custom_context_updates"></a>The `custom_context_updates` block supports:
+
+* `updates` -
+  (Optional)
+  Insert or update the existing custom contexts.
+  A key cannot be present in both `updates` and `keys_to_clear`.
+  Structure is [documented below](#nested_update_object_custom_context_custom_context_updates_updates).
+
+* `keys_to_clear` -
+  (Optional)
+  Custom contexts to clear by key.
+  A key cannot be present in both `updates` and `keys_to_clear`.
+
+
+<a name="nested_update_object_custom_context_custom_context_updates_updates"></a>The `updates` block supports:
+
+* `key` - (Required) The identifier for this object. Format specified above.
+
+* `value` -
+  (Optional)
+  The value of the object custom context.
+  If set, `value` cannot be an empty string.
+  If unset, `value` is ignored and no changes are made to the `value` field of the custom context payload.
+
+<a name="nested_set_object_acls"></a>The `set_object_acls` block supports:
+
+* `access_controls_updates` -
+  (Required)
+  Add, update, or remove grants from the object's existing ACLs.
+  Structure is [documented below](#nested_set_object_acls_access_controls_updates).
+
+
+<a name="nested_set_object_acls_access_controls_updates"></a>The `access_controls_updates` block supports:
+
+* `grants` -
+  (Optional)
+  Grants to add or update. If a grant for the same entity exists, its role is updated.
+  An entity cannot be in both `grants` and `remove_entities`.
+  Structure is [documented below](#nested_set_object_acls_access_controls_updates_grants).
+
+* `remove_entities` -
+  (Optional)
+  Entities for which all grants should be removed.
+  Possible values include `allUsers` and `allAuthenticatedUsers`.
+  An entity cannot be in both `grants` and `remove_entities`.
+  See [AccessControlsUpdates](https://cloud.google.com/storage/docs/storagebatchoperations/reference/rest/v1/SetObjectAcls#AccessControlsUpdates) for allowed values.
+
+
+<a name="nested_set_object_acls_access_controls_updates_grants"></a>The `grants` block supports:
+
+* `entity` -
+  (Required)
+  The entity holding the permission.
+  Possible values include `allUsers` and `allAuthenticatedUsers`.
+  See [ObjectAccessControl](https://cloud.google.com/storage/docs/storagebatchoperations/reference/rest/v1/SetObjectAcls#ObjectAccessControl) for allowed values.
+
+* `role` -
+  (Required)
+  The role to grant.
+  Possible values include `READER` and `OWNER`.
+  See [ObjectAccessControl](https://cloud.google.com/storage/docs/storagebatchoperations/reference/rest/v1/SetObjectAcls#ObjectAccessControl) for allowed values.
 
 <a name="nested_logging_config"></a>The `logging_config` block supports:
 
