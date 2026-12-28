@@ -56,12 +56,12 @@ func listAndActionNetworkSecurityMirroringEndpoint(action sweeper.ResourceAction
 	var configs []*tpgresource.ResourceDataMock
 	t := &testing.T{}
 	billingId := envvar.GetTestBillingAccountFromEnv(t)
-	// Default single config
-	intermediateValues := []map[string]string{
-		{
-			"region": "us-central1",
-		},
-	}
+	// Build URL substitution maps individually to ensure proper formatting
+	intermediateValues := make([]map[string]string, 2)
+	intermediateValues[0] = map[string]string{}
+	intermediateValues[0]["location"] = "us-central1-a"
+	intermediateValues[1] = map[string]string{}
+	intermediateValues[1]["location"] = "us-west2-a"
 
 	// Create configs from intermediate values
 	for _, values := range intermediateValues {

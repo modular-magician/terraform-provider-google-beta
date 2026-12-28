@@ -63,6 +63,8 @@ resource "google_discovery_engine_search_engine" "basic" {
 resource "google_discovery_engine_widget_config" "basic" {
   location                            = google_discovery_engine_search_engine.basic.location
   engine_id                           = google_discovery_engine_search_engine.basic.engine_id
+  display_name                        = "default-widget-config"
+  enable_result_score                 = false
   access_settings {
     enable_web_app                    = true
     workforce_identity_pool_provider  = "locations/global/workforcePools/workforce-pool-id/providers/workforce-pool-provider"
@@ -96,6 +98,16 @@ The following arguments are supported:
   (Required)
   The engine ID.
 
+
+* `display_name` -
+  (Optional)
+  The human readable widget config display name. Used in Discovery UI.
+  This field must be a UTF-8 encoded string with a length limit of 128
+  characters. Otherwise, an INVALID_ARGUMENT error is returned.
+
+* `enable_result_score` -
+  (Optional)
+  Whether to show the result score.
 
 * `access_settings` -
   (Optional)
@@ -411,6 +423,15 @@ In addition to the arguments listed above, the following computed attributes are
 * `config_id` -
   Output only. Unique obfuscated identifier of a WidgetConfig.
 
+* `solution_type` -
+  Specifies the solution type that this WidgetConfig can be used for.
+  This is set by the API based on the parent engine and cannot be modified.
+  Possible values include, but are not limited to: `SOLUTION_TYPE_RECOMMENDATION`,
+  `SOLUTION_TYPE_SEARCH`, `SOLUTION_TYPE_CHAT`, `SOLUTION_TYPE_GENERATIVE_CHAT`,
+  and `SOLUTION_TYPE_AI_MODE`.
+  See the [API documentation](https://cloud.google.com/generative-ai-app-builder/docs/reference/rest/v1/SolutionType)
+  for the full list of supported values.
+
 
 ## Timeouts
 
@@ -419,7 +440,7 @@ This resource provides the following
 
 - `create` - Default is 5 minutes.
 - `update` - Default is 5 minutes.
-- `delete` - Default is 0 minutes.
+- `delete` - Default is 5 minutes.
 
 ## Import
 
