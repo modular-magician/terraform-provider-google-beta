@@ -203,7 +203,7 @@ Check all [available regions](https://firebase.google.com/docs/projects/location
 				Description: `The database type.
 Each project can create one default Firebase Realtime Database, which cannot be deleted once created.
 Creating user Databases is only available for projects on the Blaze plan.
-Projects can be upgraded using the Cloud Billing API https://cloud.google.com/billing/reference/rest/v1/projects/updateBillingInfo. Default value: "USER_DATABASE" Possible values: ["DEFAULT_DATABASE", "USER_DATABASE"]`,
+Projects can be upgraded using the Cloud Billing API https://docs.cloud.google.com/billing/reference/rest/v1/projects/updateBillingInfo. Default value: "USER_DATABASE" Possible values: ["DEFAULT_DATABASE", "USER_DATABASE"]`,
 				Default: "USER_DATABASE",
 			},
 			"database_url": {
