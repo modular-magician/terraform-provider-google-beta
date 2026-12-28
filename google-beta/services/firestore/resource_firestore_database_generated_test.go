@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -34,6 +35,7 @@ import (
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/firestore"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/kms"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/tags"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -424,6 +426,321 @@ resource "google_firestore_database" "firestore_access_database_test" {
   mongodb_compatible_data_access_mode = "DATA_ACCESS_MODE_DISABLED"
   realtime_updates_mode               = "REALTIME_UPDATES_MODE_DISABLED"
   deletion_policy                     = "%{deletion_policy}"
+}
+`, context)
+}
+
+func TestAccFirestoreDatabase_firestoreDatabaseTagsTestExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_id":              envvar.GetTestProjectFromEnv(),
+		"database_id":             "tf-test-database-" + randomSuffix,
+		"delete_protection_state": "DELETE_PROTECTION_DISABLED",
+		"tag_key_id":              envvar.GetTestProjectFromEnv() + "/" + tags.BootstrapSharedTestProjectTagKey(t, "firestore-databases-tagkey", map[string]interface{}{}),
+		"tag_value_id":            tags.BootstrapSharedTestProjectTagValue(t, "firestore-databases-tagvalue", tags.BootstrapSharedTestProjectTagKey(t, "firestore-databases-tagkey", map[string]interface{}{})),
+		"random_suffix":           randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckFirestoreDatabaseDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccFirestoreDatabase_firestoreDatabaseTagsTestExample(context),
+			},
+			{
+				ResourceName:            "google_firestore_database.database",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"deletion_policy", "etag", "project", "tags"},
+			},
+			{
+				ResourceName:       "google_firestore_database.database",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccFirestoreDatabase_firestoreDatabaseTagsTestExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_firestore_database" "database" {
+  project                           = "%{project_id}"
+  name                              = "%{database_id}"
+  location_id                       = "nam5"
+  type                              = "FIRESTORE_NATIVE"
+  delete_protection_state           = "%{delete_protection_state}"
+  deletion_policy                   = "DELETE"
+  tags = {
+    "%{tag_key_id}" = "%{tag_value_id}"
+  }
+}
+`, context)
+}
+
+func TestAccFirestoreDatabase_firestoreDatabaseUpdateConcurrencyModeExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_id":       envvar.GetTestProjectFromEnv(),
+		"concurrency_mode": "OPTIMISTIC",
+		"database_id":      "tf-test-" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_id":       envvar.GetTestProjectFromEnv(),
+		"concurrency_mode": "PESSIMISTIC",
+		"database_id":      "tf-test-" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckFirestoreDatabaseDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccFirestoreDatabase_firestoreDatabaseUpdateConcurrencyModeOptimisticExample(context),
+			},
+			{
+				ResourceName:            "google_firestore_database.database",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"etag", "project", "tags"},
+			},
+			{
+				ResourceName:       "google_firestore_database.database",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccFirestoreDatabase_firestoreDatabaseUpdateConcurrencyModePessimisticExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_firestore_database.database", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_firestore_database.database",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"etag", "project", "tags"},
+			},
+			{
+				ResourceName:       "google_firestore_database.database",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccFirestoreDatabase_firestoreDatabaseUpdateConcurrencyModeOptimisticExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_firestore_database" "database" {
+  project          = "%{project_id}"
+  name             = "%{database_id}"
+  type             = "DATASTORE_MODE"
+  location_id      = "nam5"
+  concurrency_mode = "%{concurrency_mode}"
+}
+`, context)
+}
+
+func testAccFirestoreDatabase_firestoreDatabaseUpdateConcurrencyModePessimisticExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_firestore_database" "database" {
+  project          = "%{project_id}"
+  name             = "%{database_id}"
+  type             = "DATASTORE_MODE"
+  location_id      = "nam5"
+  concurrency_mode = "%{concurrency_mode}"
+}
+`, context)
+}
+
+func TestAccFirestoreDatabase_firestoreDatabaseUpdatePitrEnablementExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_id":                        envvar.GetTestProjectFromEnv(),
+		"database_id":                       "tf-test-" + randomSuffix,
+		"point_in_time_recovery_enablement": "POINT_IN_TIME_RECOVERY_ENABLED",
+		"random_suffix":                     randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_id":                        envvar.GetTestProjectFromEnv(),
+		"database_id":                       "tf-test-" + randomSuffix,
+		"point_in_time_recovery_enablement": "POINT_IN_TIME_RECOVERY_DISABLED",
+		"random_suffix":                     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckFirestoreDatabaseDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccFirestoreDatabase_firestoreDatabaseUpdatePitrEnablementEnabledExample(context),
+			},
+			{
+				ResourceName:            "google_firestore_database.database",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"etag", "project", "tags"},
+			},
+			{
+				ResourceName:       "google_firestore_database.database",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccFirestoreDatabase_firestoreDatabaseUpdatePitrEnablementDisabledExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_firestore_database.database", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_firestore_database.database",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"etag", "project", "tags"},
+			},
+			{
+				ResourceName:       "google_firestore_database.database",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccFirestoreDatabase_firestoreDatabaseUpdatePitrEnablementEnabledExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_firestore_database" "database" {
+  project                           = "%{project_id}"
+  name                              = "%{database_id}"
+  type                              = "DATASTORE_MODE"
+  location_id                       = "nam5"
+  point_in_time_recovery_enablement = "%{point_in_time_recovery_enablement}"
+}
+`, context)
+}
+
+func testAccFirestoreDatabase_firestoreDatabaseUpdatePitrEnablementDisabledExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_firestore_database" "database" {
+  project                           = "%{project_id}"
+  name                              = "%{database_id}"
+  type                              = "DATASTORE_MODE"
+  location_id                       = "nam5"
+  point_in_time_recovery_enablement = "%{point_in_time_recovery_enablement}"
+}
+`, context)
+}
+
+func TestAccFirestoreDatabase_firestoreDatabaseUpdateDeleteProtectionStateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_id":              envvar.GetTestProjectFromEnv(),
+		"database_id":             "tf-test-" + randomSuffix,
+		"delete_protection_state": "DELETE_PROTECTION_ENABLED",
+		"random_suffix":           randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_id":              envvar.GetTestProjectFromEnv(),
+		"database_id":             "tf-test-" + randomSuffix,
+		"delete_protection_state": "DELETE_PROTECTION_DISABLED",
+		"random_suffix":           randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckFirestoreDatabaseDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccFirestoreDatabase_firestoreDatabaseUpdateDeleteProtectionStateEnabledExample(context),
+			},
+			{
+				ResourceName:            "google_firestore_database.database",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"etag", "project", "tags"},
+			},
+			{
+				ResourceName:       "google_firestore_database.database",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccFirestoreDatabase_firestoreDatabaseUpdateDeleteProtectionStateDisabledExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_firestore_database.database", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_firestore_database.database",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"etag", "project", "tags"},
+			},
+			{
+				ResourceName:       "google_firestore_database.database",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccFirestoreDatabase_firestoreDatabaseUpdateDeleteProtectionStateEnabledExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_firestore_database" "database" {
+  project                 = "%{project_id}"
+  name                    = "%{database_id}"
+  type                    = "DATASTORE_MODE"
+  location_id             = "nam5"
+  delete_protection_state = "%{delete_protection_state}"
+}
+`, context)
+}
+
+func testAccFirestoreDatabase_firestoreDatabaseUpdateDeleteProtectionStateDisabledExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_firestore_database" "database" {
+  project                 = "%{project_id}"
+  name                    = "%{database_id}"
+  type                    = "DATASTORE_MODE"
+  location_id             = "nam5"
+  delete_protection_state = "%{delete_protection_state}"
 }
 `, context)
 }
