@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -786,6 +787,1325 @@ data "google_project" "project" {
 `, context)
 }
 
+func TestAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentFullExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent-ef" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent-ef" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent-ef" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent-ef" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent-ef" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_5 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent-ef" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_6 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent-ef" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_7 := map[string]interface{}{
+		"agent_name":    "tf-test-dialogflowcx-agent-ef" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDialogflowCXPageDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentFullExample(context),
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_page.basic_page",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"knowledge_connector_settings.0.trigger_fulfillment.0.advanced_settings.0.logging_settings", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_page.basic_page",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_page.basic_page", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_page.basic_page",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"knowledge_connector_settings.0.trigger_fulfillment.0.advanced_settings.0.logging_settings", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_page.basic_page",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentFullExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_page.basic_page", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_page.basic_page",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"knowledge_connector_settings.0.trigger_fulfillment.0.advanced_settings.0.logging_settings", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_page.basic_page",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentUnsetLeavesAExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_page.basic_page", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_page.basic_page",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"knowledge_connector_settings.0.trigger_fulfillment.0.advanced_settings.0.logging_settings", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_page.basic_page",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentUnsetLeavesBExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_page.basic_page", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_page.basic_page",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"knowledge_connector_settings.0.trigger_fulfillment.0.advanced_settings.0.logging_settings", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_page.basic_page",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentUnsetDtmfExample(context_5),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_page.basic_page", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_page.basic_page",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"knowledge_connector_settings.0.trigger_fulfillment.0.advanced_settings.0.logging_settings", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_page.basic_page",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentUnsetSpeechExample(context_6),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_page.basic_page", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_page.basic_page",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"knowledge_connector_settings.0.trigger_fulfillment.0.advanced_settings.0.logging_settings", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_page.basic_page",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentUnsetAdvancedExample(context_7),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_page.basic_page", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_page.basic_page",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"knowledge_connector_settings.0.trigger_fulfillment.0.advanced_settings.0.logging_settings", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_page.basic_page",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name          = "%{agent_name}"
+  location              = "global"
+  default_language_code = "en"
+  time_zone             = "America/New_York"
+}
+
+resource "google_dialogflow_cx_generator" "generator_1" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 1"
+  prompt_text {
+    text = "Hello $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_generator" "generator_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 2"
+  prompt_text {
+    text = "Goodbye $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_page" "basic_page" {
+  parent       = google_dialogflow_cx_agent.agent.start_flow
+  display_name = "MyEntryFulfillmentPage"
+
+  entry_fulfillment {
+    messages {
+      channel = "some-channel"
+      knowledge_info_card {}
+    }
+
+    code_block_function        = "my_func_1"
+    enable_generative_fallback = true
+
+    generators {
+      generator = google_dialogflow_cx_generator.generator_1.id
+      input_parameters = {
+        city = "destination_city_1"
+      }
+      output_parameter = "$session.params.out1"
+    }
+
+    advanced_settings {
+      speech_settings {
+        endpointer_sensitivity        = 30
+        no_speech_timeout             = "3.500s"
+        use_timeout_based_endpointing = true
+        models = {
+          en = "latest_short"
+        }
+      }
+      dtmf_settings {
+        enabled                      = true
+        max_digits                   = 4
+        finish_digit                 = "#"
+        interdigit_timeout_duration  = "3.500s"
+        endpointing_timeout_duration = "4.500s"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name          = "%{agent_name}"
+  location              = "global"
+  default_language_code = "en"
+  time_zone             = "America/New_York"
+}
+
+resource "google_dialogflow_cx_generator" "generator_1" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 1"
+  prompt_text {
+    text = "Hello $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_generator" "generator_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 2"
+  prompt_text {
+    text = "Goodbye $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_page" "basic_page" {
+  parent       = google_dialogflow_cx_agent.agent.start_flow
+  display_name = "MyEntryFulfillmentPage"
+
+  entry_fulfillment {
+    messages {
+      channel = "some-channel"
+      text {
+        text = ["Updated welcome message"]
+      }
+    }
+
+    code_block_function        = "my_func_2"
+    enable_generative_fallback = false
+
+    generators {
+      generator = google_dialogflow_cx_generator.generator_2.id
+      input_parameters = {
+        city = "destination_city_2"
+      }
+      output_parameter = "$session.params.out2"
+    }
+
+    advanced_settings {
+      speech_settings {
+        endpointer_sensitivity        = 50
+        no_speech_timeout             = "5.500s"
+        use_timeout_based_endpointing = false
+        models = {
+          en = "latest_long"
+        }
+      }
+      dtmf_settings {
+        enabled                      = false
+        max_digits                   = 6
+        finish_digit                 = "*"
+        interdigit_timeout_duration  = "4.500s"
+        endpointing_timeout_duration = "5.500s"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentUnsetLeavesAExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name          = "%{agent_name}"
+  location              = "global"
+  default_language_code = "en"
+  time_zone             = "America/New_York"
+}
+
+resource "google_dialogflow_cx_generator" "generator_1" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 1"
+  prompt_text {
+    text = "Hello $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_generator" "generator_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 2"
+  prompt_text {
+    text = "Goodbye $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_page" "basic_page" {
+  parent       = google_dialogflow_cx_agent.agent.start_flow
+  display_name = "MyEntryFulfillmentPage"
+
+  entry_fulfillment {
+    messages {
+      channel = "some-channel"
+      knowledge_info_card {}
+    }
+
+    generators {
+      generator        = google_dialogflow_cx_generator.generator_2.id
+      output_parameter = "$session.params.out2"
+    }
+
+    advanced_settings {
+      speech_settings {
+        endpointer_sensitivity = 50
+      }
+      dtmf_settings {
+        max_digits = 6
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentUnsetLeavesBExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name          = "%{agent_name}"
+  location              = "global"
+  default_language_code = "en"
+  time_zone             = "America/New_York"
+}
+
+resource "google_dialogflow_cx_generator" "generator_1" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 1"
+  prompt_text {
+    text = "Hello $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_generator" "generator_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 2"
+  prompt_text {
+    text = "Goodbye $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_page" "basic_page" {
+  parent       = google_dialogflow_cx_agent.agent.start_flow
+  display_name = "MyEntryFulfillmentPage"
+
+  entry_fulfillment {
+    messages {
+      channel = "some-channel"
+      text {
+        text = ["Welcome message"]
+      }
+    }
+
+    advanced_settings {
+      speech_settings {
+        no_speech_timeout = "5.500s"
+      }
+      dtmf_settings {
+        finish_digit = "*"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentUnsetDtmfExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name          = "%{agent_name}"
+  location              = "global"
+  default_language_code = "en"
+  time_zone             = "America/New_York"
+}
+
+resource "google_dialogflow_cx_generator" "generator_1" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 1"
+  prompt_text {
+    text = "Hello $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_generator" "generator_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 2"
+  prompt_text {
+    text = "Goodbye $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_page" "basic_page" {
+  parent       = google_dialogflow_cx_agent.agent.start_flow
+  display_name = "MyEntryFulfillmentPage"
+
+  entry_fulfillment {
+    messages {
+      channel = "some-channel"
+      text {
+        text = ["Welcome message"]
+      }
+    }
+
+    advanced_settings {
+      speech_settings {
+        no_speech_timeout = "5.500s"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentUnsetSpeechExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name          = "%{agent_name}"
+  location              = "global"
+  default_language_code = "en"
+  time_zone             = "America/New_York"
+}
+
+resource "google_dialogflow_cx_generator" "generator_1" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 1"
+  prompt_text {
+    text = "Hello $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_generator" "generator_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 2"
+  prompt_text {
+    text = "Goodbye $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_page" "basic_page" {
+  parent       = google_dialogflow_cx_agent.agent.start_flow
+  display_name = "MyEntryFulfillmentPage"
+
+  entry_fulfillment {
+    messages {
+      channel = "some-channel"
+      text {
+        text = ["Welcome message"]
+      }
+    }
+
+    advanced_settings {
+      dtmf_settings {
+        finish_digit = "*"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXPage_dialogflowcxPageEntryFulfillmentUnsetAdvancedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name          = "%{agent_name}"
+  location              = "global"
+  default_language_code = "en"
+  time_zone             = "America/New_York"
+}
+
+resource "google_dialogflow_cx_generator" "generator_1" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 1"
+  prompt_text {
+    text = "Hello $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_generator" "generator_2" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "TF Generator 2"
+  prompt_text {
+    text = "Goodbye $city"
+  }
+  placeholders {
+    id   = "city"
+    name = "city"
+  }
+}
+
+resource "google_dialogflow_cx_page" "basic_page" {
+  parent       = google_dialogflow_cx_agent.agent.start_flow
+  display_name = "MyEntryFulfillmentPage"
+
+  entry_fulfillment {
+    messages {
+      channel = "some-channel"
+      text {
+        text = ["Welcome message"]
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccDialogflowCXPage_dialogflowcxPageUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"agent_name":    "tf-test-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"agent_name":    "tf-test-" + randomSuffix,
+		"data_store_id": "tf-test-datastore-page-update" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDialogflowCXPageDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDialogflowCXPage_dialogflowcxPageUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_page.my_page",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"knowledge_connector_settings.0.trigger_fulfillment.0.advanced_settings.0.logging_settings", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_page.my_page",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXPage_dialogflowcxPageUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_page.my_page", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_page.my_page",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"knowledge_connector_settings.0.trigger_fulfillment.0.advanced_settings.0.logging_settings", "parent"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_page.my_page",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDialogflowCXPage_dialogflowcxPageUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent_page" {
+  display_name             = "%{agent_name}"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["fr", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Description 1."
+  avatar_uri               = "https://storage.cloud.google.com/dialogflow-test-host-image/cloud-logo.png"
+}
+
+resource "google_dialogflow_cx_page" "my_page" {
+  parent       = google_dialogflow_cx_agent.agent_page.start_flow
+  display_name = "MyPage"
+}
+`, context)
+}
+
+func testAccDialogflowCXPage_dialogflowcxPageUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent_page" {
+  display_name               = "%{agent_name}update"
+  location                   = "global"
+  default_language_code      = "en"
+  supported_language_codes   = ["no"]
+  time_zone                  = "Europe/London"
+  description                = "Description 2!"
+  avatar_uri                 = "https://storage.cloud.google.com/dialogflow-test-host-image/cloud-logo-2.png"
+  enable_stackdriver_logging = true
+  enable_spell_correction    = true
+  speech_to_text_settings {
+    enable_speech_adaptation = true
+  }
+}
+
+resource "google_dialogflow_cx_page" "my_page" {
+  parent       = google_dialogflow_cx_agent.agent_page.start_flow
+  display_name = "MyPage"
+
+  entry_fulfillment {
+    messages {
+      channel = "some-channel"
+      text {
+        text = ["Welcome to page"]
+      }
+    }
+    messages {
+      payload = <<EOF
+          {"some-key": "some-value", "other-key": ["other-value"]}
+        EOF
+    }
+    messages {
+      conversation_success {
+        metadata = <<EOF
+            {"some-metadata-key": "some-value", "other-metadata-key": 1234}
+          EOF
+      }
+    }
+    messages {
+      output_audio_text {
+        text = "some output text"
+      }
+    }
+    messages {
+      output_audio_text {
+        ssml = <<EOF
+            <speak>Some example <say-as interpret-as="characters">SSML XML</say-as></speak>
+          EOF
+      }
+    }
+    messages {
+      live_agent_handoff {
+        metadata = <<EOF
+            {"some-metadata-key": "some-value", "other-metadata-key": 1234}
+          EOF
+      }
+    }
+    messages {
+      play_audio {
+        audio_uri = "http://example.com/some-audio-file.mp3"
+      }
+    }
+    messages {
+      telephony_transfer_call {
+        phone_number = "1-234-567-8901"
+      }
+    }
+
+    set_parameter_actions {
+      parameter = "some-param"
+      value     = "123.45"
+    }
+    set_parameter_actions {
+      parameter = "another-param"
+      value     = jsonencode("abc")
+    }
+    set_parameter_actions {
+      parameter = "other-param"
+      value     = jsonencode(["foo"])
+    }
+
+    conditional_cases {
+      cases = jsonencode([
+        {
+          condition = "$sys.func.RAND() < 0.5",
+          caseContent = [
+            {
+              message = { text = { text = ["First case"] } }
+            },
+            {
+              additionalCases = {
+                cases = [
+                  {
+                    condition = "$sys.func.RAND() < 0.2"
+                    caseContent = [
+                      {
+                        message = { text = { text = ["Nested case"] } }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          caseContent = [
+            {
+              message = { text = { text = ["Final case"] } }
+            }
+          ]
+        },
+      ])
+    }
+  }
+
+  event_handlers {
+    event = "some-event"
+    trigger_fulfillment {
+      return_partial_responses = true
+      messages {
+        channel = "some-channel"
+        text {
+          text = ["Some text"]
+        }
+      }
+      messages {
+        payload = <<EOF
+            {"some-key": "some-value", "other-key": ["other-value"]}
+          EOF
+      }
+      messages {
+        conversation_success {
+          metadata = <<EOF
+              {"some-metadata-key": "some-value", "other-metadata-key": 1234}
+            EOF
+        }
+      }
+      messages {
+        output_audio_text {
+          text = "some output text"
+        }
+      }
+      messages {
+        output_audio_text {
+          ssml = <<EOF
+              <speak>Some example <say-as interpret-as="characters">SSML XML</say-as></speak>
+            EOF
+        }
+      }
+      messages {
+        live_agent_handoff {
+          metadata = <<EOF
+              {"some-metadata-key": "some-value", "other-metadata-key": 1234}
+            EOF
+        }
+      }
+      messages {
+        play_audio {
+          audio_uri = "http://example.com/some-audio-file.mp3"
+        }
+      }
+      messages {
+        telephony_transfer_call {
+          phone_number = "1-234-567-8901"
+        }
+      }
+
+      set_parameter_actions {
+        parameter = "some-param"
+        value     = "123.45"
+      }
+      set_parameter_actions {
+        parameter = "another-param"
+        value     = jsonencode("abc")
+      }
+      set_parameter_actions {
+        parameter = "other-param"
+        value     = jsonencode(["foo"])
+      }
+
+      conditional_cases {
+        cases = jsonencode([
+          {
+            condition = "$sys.func.RAND() < 0.5",
+            caseContent = [
+              {
+                message = { text = { text = ["First case"] } }
+              },
+              {
+                additionalCases = {
+                  cases = [
+                    {
+                      condition = "$sys.func.RAND() < 0.2"
+                      caseContent = [
+                        {
+                          message = { text = { text = ["Nested case"] } }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            caseContent = [
+              {
+                message = { text = { text = ["Final case"] } }
+              }
+            ]
+          },
+        ])
+      }
+    }
+  }
+
+  form {
+    parameters {
+      display_name  = "param1"
+      entity_type   = "projects/-/locations/-/agents/-/entityTypes/sys.date"
+      default_value = jsonencode("2000-01-01")
+      fill_behavior {
+        initial_prompt_fulfillment {
+          messages {
+            channel = "some-channel"
+            text {
+              text = ["Please provide param1"]
+            }
+          }
+          messages {
+            payload = <<EOF
+                {"some-key": "some-value", "other-key": ["other-value"]}
+              EOF
+          }
+          messages {
+            conversation_success {
+              metadata = <<EOF
+                  {"some-metadata-key": "some-value", "other-metadata-key": 1234}
+                EOF
+            }
+          }
+          messages {
+            output_audio_text {
+              text = "some output text"
+            }
+          }
+          messages {
+            output_audio_text {
+              ssml = <<EOF
+                  <speak>Some example <say-as interpret-as="characters">SSML XML</say-as></speak>
+                EOF
+            }
+          }
+          messages {
+            live_agent_handoff {
+              metadata = <<EOF
+                  {"some-metadata-key": "some-value", "other-metadata-key": 1234}
+                EOF
+            }
+          }
+          messages {
+            play_audio {
+              audio_uri = "http://example.com/some-audio-file.mp3"
+            }
+          }
+          messages {
+            telephony_transfer_call {
+              phone_number = "1-234-567-8901"
+            }
+          }
+
+          set_parameter_actions {
+            parameter = "some-param"
+            value     = "123.45"
+          }
+          set_parameter_actions {
+            parameter = "another-param"
+            value     = jsonencode("abc")
+          }
+          set_parameter_actions {
+            parameter = "other-param"
+            value     = jsonencode(["foo"])
+          }
+
+          conditional_cases {
+            cases = jsonencode([
+              {
+                condition = "$sys.func.RAND() < 0.5",
+                caseContent = [
+                  {
+                    message = { text = { text = ["First case"] } }
+                  },
+                  {
+                    additionalCases = {
+                      cases = [
+                        {
+                          condition = "$sys.func.RAND() < 0.2"
+                          caseContent = [
+                            {
+                              message = { text = { text = ["Nested case"] } }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                caseContent = [
+                  {
+                    message = { text = { text = ["Final case"] } }
+                  }
+                ]
+              },
+            ])
+          }
+        }
+        reprompt_event_handlers {
+          event = "sys.no-match-1"
+          trigger_fulfillment {
+            return_partial_responses = true
+            webhook                  = google_dialogflow_cx_webhook.my_webhook.id
+            tag                      = "some-tag"
+
+            messages {
+              channel = "some-channel"
+              text {
+                text = ["Please provide param1"]
+              }
+            }
+            messages {
+              payload = <<EOF
+                  {"some-key": "some-value", "other-key": ["other-value"]}
+                EOF
+            }
+            messages {
+              conversation_success {
+                metadata = <<EOF
+                    {"some-metadata-key": "some-value", "other-metadata-key": 1234}
+                  EOF
+              }
+            }
+            messages {
+              output_audio_text {
+                text = "some output text"
+              }
+            }
+            messages {
+              output_audio_text {
+                ssml = <<EOF
+                    <speak>Some example <say-as interpret-as="characters">SSML XML</say-as></speak>
+                  EOF
+              }
+            }
+            messages {
+              live_agent_handoff {
+                metadata = <<EOF
+                    {"some-metadata-key": "some-value", "other-metadata-key": 1234}
+                  EOF
+              }
+            }
+            messages {
+              play_audio {
+                audio_uri = "http://example.com/some-audio-file.mp3"
+              }
+            }
+            messages {
+              telephony_transfer_call {
+                phone_number = "1-234-567-8901"
+              }
+            }
+
+            set_parameter_actions {
+              parameter = "some-param"
+              value     = "123.45"
+            }
+            set_parameter_actions {
+              parameter = "another-param"
+              value     = jsonencode("abc")
+            }
+            set_parameter_actions {
+              parameter = "other-param"
+              value     = jsonencode(["foo"])
+            }
+
+            conditional_cases {
+              cases = jsonencode([
+                {
+                  condition = "$sys.func.RAND() < 0.5",
+                  caseContent = [
+                    {
+                      message = { text = { text = ["First case"] } }
+                    },
+                    {
+                      additionalCases = {
+                        cases = [
+                          {
+                            condition = "$sys.func.RAND() < 0.2"
+                            caseContent = [
+                              {
+                                message = { text = { text = ["Nested case"] } }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  caseContent = [
+                    {
+                      message = { text = { text = ["Final case"] } }
+                    }
+                  ]
+                },
+              ])
+            }
+          }
+        }
+        reprompt_event_handlers {
+          event       = "sys.no-match-2"
+          target_flow = google_dialogflow_cx_agent.agent_page.start_flow
+        }
+        reprompt_event_handlers {
+          event       = "sys.no-match-3"
+          target_page = google_dialogflow_cx_page.my_page2.id
+        }
+      }
+      required = "true"
+      redact   = "true"
+      advanced_settings {
+        dtmf_settings {
+          enabled      = true
+          max_digits   = 1
+          finish_digit = "#"
+        }
+      }
+    }
+  }
+
+  transition_routes {
+    condition = "$page.params.status = 'FINAL'"
+    trigger_fulfillment {
+      messages {
+        channel = "some-channel"
+        text {
+          text = ["information completed, navigating to page 2"]
+        }
+      }
+      messages {
+        payload = <<EOF
+            {"some-key": "some-value", "other-key": ["other-value"]}
+          EOF
+      }
+      messages {
+        conversation_success {
+          metadata = <<EOF
+              {"some-metadata-key": "some-value", "other-metadata-key": 1234}
+            EOF
+        }
+      }
+      messages {
+        output_audio_text {
+          text = "some output text"
+        }
+      }
+      messages {
+        output_audio_text {
+          ssml = <<EOF
+              <speak>Some example <say-as interpret-as="characters">SSML XML</say-as></speak>
+            EOF
+        }
+      }
+      messages {
+        live_agent_handoff {
+          metadata = <<EOF
+              {"some-metadata-key": "some-value", "other-metadata-key": 1234}
+            EOF
+        }
+      }
+      messages {
+        play_audio {
+          audio_uri = "http://example.com/some-audio-file.mp3"
+        }
+      }
+      messages {
+        telephony_transfer_call {
+          phone_number = "1-234-567-8901"
+        }
+      }
+
+      set_parameter_actions {
+        parameter = "some-param"
+        value     = "123.45"
+      }
+      set_parameter_actions {
+        parameter = "another-param"
+        value     = jsonencode("abc")
+      }
+      set_parameter_actions {
+        parameter = "other-param"
+        value     = jsonencode(["foo"])
+      }
+
+      conditional_cases {
+        cases = jsonencode([
+          {
+            condition = "$sys.func.RAND() < 0.5",
+            caseContent = [
+              {
+                message = { text = { text = ["First case"] } }
+              },
+              {
+                additionalCases = {
+                  cases = [
+                    {
+                      condition = "$sys.func.RAND() < 0.2"
+                      caseContent = [
+                        {
+                          message = { text = { text = ["Nested case"] } }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            caseContent = [
+              {
+                message = { text = { text = ["Final case"] } }
+              }
+            ]
+          },
+        ])
+      }
+    }
+    target_page = google_dialogflow_cx_page.my_page2.id
+  }
+
+  advanced_settings {
+    dtmf_settings {
+      enabled      = true
+      max_digits   = 1
+      finish_digit = "#"
+    }
+  }
+
+  knowledge_connector_settings {
+    enabled = true
+    trigger_fulfillment {
+      messages {
+        channel = "some-channel"
+        output_audio_text {
+          text = "some output text"
+        }
+      }
+    }
+    data_store_connections {
+      data_store_type          = "UNSTRUCTURED"
+      data_store               = "projects/${data.google_project.project.number}/locations/${google_dialogflow_cx_agent.agent_page.location}/collections/default_collection/dataStores/datastore-page-update"
+      document_processing_mode = "DOCUMENTS"
+    }
+    target_page = google_dialogflow_cx_page.my_page2.id
+  }
+}
+
+resource "google_dialogflow_cx_page" "my_page2" {
+  parent       = google_dialogflow_cx_agent.agent_page.start_flow
+  display_name = "MyPage2"
+}
+
+resource "google_discovery_engine_data_store" "my_datastore" {
+  location          = "global"
+  data_store_id     = "%{data_store_id}"
+  display_name      = "datastore-page-update"
+  industry_vertical = "GENERIC"
+  content_config    = "NO_CONTENT"
+}
+
+resource "google_dialogflow_cx_webhook" "my_webhook" {
+  parent       = google_dialogflow_cx_agent.agent_page.id
+  display_name = "MyWebhook"
+  generic_web_service {
+    uri = "https://example.com"
+  }
+}
+
+data "google_project" "project" {
+}
+`, context)
+}
+
 func testAccCheckDialogflowCXPageDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -801,12 +2121,26 @@ func testAccCheckDialogflowCXPageDestroyProducer(t *testing.T) func(s *terraform
 			if err != nil {
 				return err
 			}
-			if strings.Contains(url, "{{location}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
+
+			location := ""
+			if parts := regexp.MustCompile(`locations\/([^\/]+)\/`).FindStringSubmatch(rs.Primary.Attributes["parent"]); parts != nil {
+				location = parts[1]
+			} else {
+				return fmt.Errorf(
+					"Saw %s when the parent is expected to contain location %s",
+					rs.Primary.Attributes["parent"],
+					"projects/{{project}}/locations/{{location}}/...",
+				)
+			}
+
+			if strings.HasPrefix(url, "https://-dialogflow.googleapis.com/v3/") ||
+				strings.HasPrefix(url, "https://-dialogflow."+config.UniverseDomain+"/v3/") ||
+				strings.HasPrefix(url, "https://-dialogflow.googleapis.com/v3beta1/") ||
+				strings.HasPrefix(url, "https://-dialogflow."+config.UniverseDomain+"/v3beta1/") {
+				url = strings.Replace(url, "https://-dialogflow", fmt.Sprintf("https://%s-dialogflow", location), 1)
 			}
 
 			billingProject := ""
-
 			if config.BillingProject != "" {
 				billingProject = config.BillingProject
 			}
