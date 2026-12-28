@@ -63,6 +63,26 @@ resource "google_monitoring_service" "my_service" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=monitoring_service_cloud_run&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Monitoring Service Cloud Run
+
+
+```hcl
+resource "google_monitoring_service" "cloud_run_service" {
+  service_id   = "my-cloud-run-service"
+  display_name = "My Cloud Run Service"
+
+  cloud_run {
+    service_name = "my-cloud-run-service"
+    location     = "us-central1"
+  }
+}
+```
 
 ## Argument Reference
 
@@ -95,6 +115,11 @@ The following arguments are supported:
   https://cloud.google.com/stackdriver/docs/solutions/slo-monitoring/api/api-structures#basic-svc-w-basic-sli
   Structure is [documented below](#nested_basic_service).
 
+* `cloud_run` -
+  (Optional)
+  Type used for Cloud Run services.
+  Structure is [documented below](#nested_cloud_run).
+
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
 
@@ -117,6 +142,20 @@ The following arguments are supported:
   (Optional)
   Labels that specify the resource that emits the monitoring data
   which is used for SLO reporting of this `Service`.
+
+<a name="nested_cloud_run"></a>The `cloud_run` block supports:
+
+* `service_name` -
+  (Required)
+  The name of the Cloud Run service. Corresponds to the `service_name`
+  resource label in the [`cloud_run_revision` monitored
+  resource](https://cloud.google.com/monitoring/api/resources#tag_cloud_run_revision).
+
+* `location` -
+  (Required)
+  The location the service is run. Corresponds to the `location`
+  resource label in the [`cloud_run_revision` monitored
+  resource](https://cloud.google.com/monitoring/api/resources#tag_cloud_run_revision).
 
 ## Attributes Reference
 
