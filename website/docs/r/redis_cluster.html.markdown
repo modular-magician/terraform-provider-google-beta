@@ -768,6 +768,90 @@ resource "google_compute_network" "consumer_net" {
   auto_create_subnetworks = false
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=redis_cluster_automated_backup_config&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Redis Cluster Automated Backup Config
+
+
+```hcl
+resource "google_redis_cluster" "cluster-abc" {
+  name                        = "abc-cluster"
+  shard_count                 = 1
+  node_type                   = "REDIS_SHARED_CORE_NANO"
+  region                      = "northamerica-south1"
+  deletion_protection_enabled = true
+
+  automated_backup_config {
+    automated_backup_mode = "ENABLED"
+    retention             = "259200s"
+    fixed_frequency_schedule {
+      start_time {
+        hours = 20
+      }
+    }
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=redis_cluster_cluster_endpoints&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Redis Cluster Cluster Endpoints
+
+
+```hcl
+data "google_project" "project" {}
+
+resource "google_redis_cluster" "cluster-endpoints" {
+  name                        = "endpoints-cluster"
+  shard_count                 = 1
+  region                      = "northamerica-south1"
+  node_type                   = "REDIS_SHARED_CORE_NANO"
+  deletion_protection_enabled = true
+
+  cluster_endpoints {
+    connections {
+      psc_auto_connection {
+        network    = google_compute_network.consumer_net.id
+        project_id = data.google_project.project.project_id
+      }
+    }
+  }
+
+  depends_on = [
+    google_network_connectivity_service_connection_policy.default,
+  ]
+}
+
+resource "google_network_connectivity_service_connection_policy" "default" {
+  name          = "endpoints-policy"
+  location      = "northamerica-south1"
+  service_class = "gcp-memorystore-redis"
+  description   = "my basic service connection policy"
+  network       = google_compute_network.consumer_net.id
+  psc_config {
+    subnetworks = [google_compute_subnetwork.consumer_subnet.id]
+  }
+}
+
+resource "google_compute_subnetwork" "consumer_subnet" {
+  name          = "endpoints-subnet"
+  ip_cidr_range = "10.0.0.248/29"
+  region        = "northamerica-south1"
+  network       = google_compute_network.consumer_net.id
+}
+
+resource "google_compute_network" "consumer_net" {
+  name                    = "endpoints-network"
+  auto_create_subnetworks = false
+}
+```
 
 ## Argument Reference
 
@@ -887,6 +971,17 @@ The following arguments are supported:
   as the server_ca_mode.
   Format: projects/{project}/locations/{region}/caPools/{caPoolId}
 
+* `cluster_endpoints` -
+  (Optional)
+  A list of cluster endpoints for configuring auto-created Private Service Connect (PSC)
+  connections during cluster creation. Mutually exclusive with `psc_configs`.
+  For user-registered PSC connections, use the `google_redis_cluster_user_created_connections` resource.
+  This field is non-authoritative on read: only auto-created (`psc_auto_connection`) endpoints are
+  read (user-created `psc_connection` entries are ignored), API-expanded duplicate connection pairs
+  (discovery and port-mapping) are deduplicated per `(network, project_id)`, and when configured,
+  only the configured endpoints are tracked in state.
+  Structure is [documented below](#nested_cluster_endpoints).
+
 * `name` -
   (Optional)
   Unique name of the resource in this scope including project and location using the form:
@@ -921,13 +1016,19 @@ The following arguments are supported:
 
 <a name="nested_automated_backup_config"></a>The `automated_backup_config` block supports:
 
+* `automated_backup_mode` -
+  (Optional)
+  The automated backup mode. If the mode is disabled, the other fields will be ignored.
+  Default value is `ENABLED`.
+  Possible values are: `DISABLED`, `ENABLED`.
+
 * `fixed_frequency_schedule` -
-  (Required)
+  (Optional)
   Trigger automated backups at a fixed frequency.
   Structure is [documented below](#nested_automated_backup_config_fixed_frequency_schedule).
 
 * `retention` -
-  (Required)
+  (Optional)
   How long to keep automated backups before the backups are deleted.
   The value should be between 1 day and 365 days. If not specified, the default value is 35 days.
   A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.5s".
@@ -1179,6 +1280,33 @@ The following arguments are supported:
 * `uid` -
   (Output)
   The unique id of the secondary cluster.
+
+<a name="nested_cluster_endpoints"></a>The `cluster_endpoints` block supports:
+
+* `connections` -
+  (Required)
+  A group of PSC connections. They are created in the same VPC network, one for each service attachment in the cluster.
+  Structure is [documented below](#nested_cluster_endpoints_connections).
+
+
+<a name="nested_cluster_endpoints_connections"></a>The `connections` block supports:
+
+* `psc_auto_connection` -
+  (Required)
+  Detailed information of a PSC connection that is created through service connectivity automation.
+  Structure is [documented below](#nested_cluster_endpoints_connections_psc_auto_connection).
+
+
+<a name="nested_cluster_endpoints_connections_psc_auto_connection"></a>The `psc_auto_connection` block supports:
+
+* `network` -
+  (Required)
+  The consumer network where the IP address resides, in the form of
+  projects/{project_id}/global/networks/{network_id}.
+
+* `project_id` -
+  (Required)
+  The consumer project_id where the forwarding rule is created from.
 
 ## Attributes Reference
 
