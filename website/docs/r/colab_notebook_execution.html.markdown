@@ -805,6 +805,23 @@ The following arguments are supported:
   (Optional)
   The service account to run the execution as.
 
+* `schedule_resource_name` -
+  (Optional)
+  The Schedule resource name if this job is triggered by one. Format: `projects/{project_id}/locations/{location}/schedules/{schedule_id}`.
+
+* `encryption_spec` -
+  (Optional)
+  Customer-managed encryption key spec for the notebook execution job. This field is auto-populated if the NotebookRuntimeTemplate has an encryption spec.
+  Structure is [documented below](#nested_encryption_spec).
+
+* `labels` -
+  (Optional)
+  The labels with user-defined metadata to organize NotebookExecutionJobs.
+  System reserved label keys are prefixed with `aiplatform.googleapis.com/` and are immutable. Note that user-defined labels on a NotebookExecutionJob are inherited from the referenced NotebookRuntimeTemplate; non-system labels specified directly in the request are not persisted by the API.
+
+  **Note**: This field is non-authoritative, and will only manage the labels present in your configuration.
+  Please refer to the field `effective_labels` for all of the labels present on the resource.
+
 * `notebook_execution_job_id` -
   (Optional)
   User specified ID for the Notebook Execution Job
@@ -883,6 +900,36 @@ The following arguments are supported:
   (Optional)
   The number of accelerators used by the runtime.
 
+* `gpu_partition_size` -
+  (Optional)
+  The Nvidia GPU partition size. When specified, the requested accelerators will be partitioned into smaller GPU partitions. The partition size must be a value supported by the requested accelerator. Refer to [Nvidia GPU Partitioning](https://cloud.google.com/kubernetes-engine/docs/how-to/gpus-multi#multi-instance_gpu_partitions) for the available partition sizes.
+
+* `tpu_topology` -
+  (Optional)
+  The topology of the TPUs. Corresponds to the TPU topologies available from GKE. (Example: `tpu_topology: "2x2x1"`).
+
+* `reservation_affinity` -
+  (Optional)
+  Configuration controlling how this resource consumes reservation capacity.
+  Structure is [documented below](#nested_custom_environment_spec_machine_spec_reservation_affinity).
+
+
+<a name="nested_custom_environment_spec_machine_spec_reservation_affinity"></a>The `reservation_affinity` block supports:
+
+* `reservation_affinity_type` -
+  (Required)
+  Specifies the reservation affinity type.
+  Possible values are: `NO_RESERVATION`, `ANY_RESERVATION`, `SPECIFIC_RESERVATION`.
+  See [ReservationAffinity](https://cloud.google.com/vertex-ai/docs/reference/rest/v1/ReservationAffinity) for details.
+
+* `key` -
+  (Optional)
+  Corresponds to the label key of a reservation resource. To target a `SPECIFIC_RESERVATION` by name, use `compute.googleapis.com/reservation-name` as the key and specify the name of your reservation as its value.
+
+* `values` -
+  (Optional)
+  Corresponds to the label values of a reservation resource. This must be the full resource name of the reservation or reservation block.
+
 <a name="nested_custom_environment_spec_persistent_disk_spec"></a>The `persistent_disk_spec` block supports:
 
 * `disk_type` -
@@ -959,12 +1006,52 @@ The following arguments are supported:
   (Optional)
   The tag of the container image. If not specified, this defaults to the latest tag.
 
+<a name="nested_encryption_spec"></a>The `encryption_spec` block supports:
+
+* `kms_key_name` -
+  (Required)
+  The Cloud KMS resource identifier of the customer managed encryption key used to protect a resource. Has the form: `projects/my-project/locations/my-region/keyRings/my-kr/cryptoKeys/my-key`. The key needs to be in the same region as where the compute resource is created.
+
 ## Attributes Reference
 
 In addition to the arguments listed above, the following computed attributes are exported:
 
 * `id` - an identifier for the resource with format `projects/{{project}}/locations/{{location}}/notebookExecutionJobs/{{notebook_execution_job_id}}`
 
+* `job_state` -
+  The state of the NotebookExecutionJob.
+
+* `status` -
+  Populated when the NotebookExecutionJob is completed. When there is an error during notebook execution, the error details are populated.
+  Structure is [documented below](#nested_status).
+
+* `create_time` -
+  Timestamp when this NotebookExecutionJob was created.
+
+* `update_time` -
+  Timestamp when this NotebookExecutionJob was most recently updated.
+
+* `terraform_labels` -
+  The combination of labels configured directly on the resource
+   and default labels configured on the provider.
+
+* `effective_labels` -
+  All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.
+
+
+<a name="nested_status"></a>The `status` block contains:
+
+* `code` -
+  (Output)
+  The status code, which should be an enum value of `google.rpc.Code`.
+
+* `message` -
+  (Output)
+  A developer-facing error message, which should be in English. Any user-facing error message should be localized and sent in the `google.rpc.Status.details` field, or localized by the client.
+
+* `details` -
+  (Output)
+  A list of messages that carry the error details. There is a common set of message types for APIs to use.
 
 ## Timeouts
 
@@ -972,6 +1059,7 @@ This resource provides the following
 [Timeouts](https://developer.hashicorp.com/terraform/plugin/sdkv2/resources/retries-and-customizable-timeouts) configuration options:
 
 - `create` - Default is 20 minutes.
+- `update` - Default is 20 minutes.
 - `delete` - Default is 20 minutes.
 
 ## Import
