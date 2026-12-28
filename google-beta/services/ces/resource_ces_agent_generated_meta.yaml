@@ -76,6 +76,7 @@ fields:
     - api_field: remoteA2aAgent.a2aConfig.apiAuthentication.oauthConfig.tokenEndpoint
     - api_field: remoteA2aAgent.a2aConfig.apiAuthentication.serviceAccountAuthConfig.scopes
     - api_field: remoteA2aAgent.a2aConfig.apiAuthentication.serviceAccountAuthConfig.serviceAccount
+    - api_field: remoteA2aAgent.a2aConfig.apiAuthentication.serviceAgentIdTokenAuthConfig
     - api_field: remoteA2aAgent.a2aConfig.contextId
     - api_field: remoteA2aAgent.a2aConfig.inputVariableMapping
     - api_field: remoteA2aAgent.a2aConfig.outputVariableMapping
@@ -96,5 +97,6 @@ fields:
     - api_field: transferRules.direction
     - api_field: transferRules.disablePlannerTransfer.expressionCondition.expression
     - api_field: updateTime
+    - api_field: validationErrors
     - field: deletion_policy
       provider_only: true

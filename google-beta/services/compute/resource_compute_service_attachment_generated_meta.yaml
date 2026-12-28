@@ -9,6 +9,7 @@ api_resource_type_kind: ServiceAttachment
 fields:
     - api_field: connectedEndpoints.consumerNetwork
     - api_field: connectedEndpoints.endpoint
+    - api_field: connectedEndpoints.endpointWithId
     - api_field: connectedEndpoints.natIps
     - api_field: connectedEndpoints.propagatedConnectionCount
     - api_field: connectedEndpoints.pscConnectionId
@@ -19,10 +20,12 @@ fields:
     - api_field: consumerAcceptLists.networkUrl
     - api_field: consumerAcceptLists.projectIdOrNum
     - api_field: consumerRejectLists
+    - api_field: creationTimestamp
     - api_field: description
     - api_field: domainNames
     - api_field: enableProxyProtocol
     - api_field: fingerprint
+    - api_field: metadata
     - api_field: name
     - api_field: natIpsPerEndpoint
     - api_field: natSubnets

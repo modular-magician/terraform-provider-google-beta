@@ -51,7 +51,7 @@ resource "google_storage_bucket" "default" {
 
 resource "google_storage_bucket_object" "example_mp4" {
   name   = "example.mp4"
-  source = "./test-fixtures/example.mp4"
+  source = "/path/to/example.mp4"
   bucket = google_storage_bucket.default.name
 }
 
@@ -170,7 +170,7 @@ resource "google_storage_bucket" "default" {
 
 resource "google_storage_bucket_object" "example_mp4" {
   name   = "example.mp4"
-  source = "./test-fixtures/example.mp4"
+  source = "/path/to/example.mp4"
   bucket = google_storage_bucket.default.name
 }
 
@@ -291,7 +291,7 @@ resource "google_storage_bucket" "default" {
 
 resource "google_storage_bucket_object" "example_mp4" {
   name   = "example.mp4"
-  source = "./test-fixtures/example.mp4"
+  source = "/path/to/example.mp4"
   bucket = google_storage_bucket.default.name
   provider = google-beta
 }
@@ -482,13 +482,13 @@ resource "google_storage_bucket" "default" {
 
 resource "google_storage_bucket_object" "example_mp4" {
   name   = "example.mp4"
-  source = "./test-fixtures/example.mp4"
+  source = "/path/to/example.mp4"
   bucket = google_storage_bucket.default.name
 }
 
 resource "google_storage_bucket_object" "overlay_png" {
   name   = "overlay.png"
-  source = "./test-fixtures/overlay.png"
+  source = "/path/to/overlay.png"
   bucket = google_storage_bucket.default.name
 }
 
@@ -617,7 +617,7 @@ resource "google_storage_bucket" "default" {
 
 resource "google_storage_bucket_object" "example_mp4" {
   name   = "example.mp4"
-  source = "./test-fixtures/example.mp4"
+  source = "/path/to/example.mp4"
   bucket = google_storage_bucket.default.name
 }
 
@@ -764,6 +764,147 @@ resource "google_transcoder_job" "default" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=transcoder_job_h265&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Transcoder Job H265
+
+
+```hcl
+resource "google_storage_bucket" "default" {
+  name          = "transcoder-job"
+  location      = "US"
+  force_destroy = true
+
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+}
+
+resource "google_storage_bucket_object" "example_mp4" {
+  name   = "example.mp4"
+  source = "/path/to/example.mp4"
+  bucket = google_storage_bucket.default.name
+}
+
+resource "google_transcoder_job" "default" {
+  location = "us-central1"
+
+  config {
+    inputs {
+      key = "input0"
+      uri = "gs://${google_storage_bucket.default.name}/${google_storage_bucket_object.example_mp4.name}"
+    }
+
+    edit_list {
+      key               = "atom0"
+      start_time_offset = "0s"
+      inputs            = ["input0"]
+    }
+
+    elementary_streams {
+      key = "video-stream0"
+      video_stream {
+        h265 {
+          width_pixels                   = 640
+          height_pixels                  = 360
+          frame_rate                     = 30
+          frame_rate_conversion_strategy = "DOWNSAMPLE"
+          bitrate_bps                    = 550000
+          pixel_format                   = "yuv420p"
+          rate_control_mode              = "vbr"
+          crf_level                      = 21
+          allow_open_gop                 = true
+          gop_duration                   = "3s"
+          enable_two_pass                = true
+          vbv_size_bits                  = 550000
+          vbv_fullness_bits              = 495000
+          b_pyramid                      = true
+          b_frame_count                  = 3
+          aq_strength                    = 0.5
+          profile                        = "main"
+          tune                           = "film"
+          preset                         = "veryfast"
+          sdr {}
+        }
+      }
+    }
+
+    elementary_streams {
+      key = "video-stream1"
+      video_stream {
+        h265 {
+          width_pixels      = 1280
+          height_pixels     = 720
+          frame_rate        = 29.97
+          bitrate_bps       = 1000000
+          rate_control_mode = "crf"
+          crf_level         = 25
+          allow_open_gop    = false
+          gop_frame_count   = 60
+          enable_two_pass   = false
+          b_pyramid         = false
+          b_frame_count     = 2
+          hlg {}
+        }
+      }
+    }
+
+    elementary_streams {
+      key = "video-stream2"
+      video_stream {
+        h265 {
+          width_pixels  = 1280
+          height_pixels = 720
+          frame_rate    = 60
+          bitrate_bps   = 2500000
+          pixel_format  = "yuv420p10"
+          profile       = "main10"
+          hdr10 {}
+        }
+      }
+    }
+
+    elementary_streams {
+      key = "audio-stream0"
+      audio_stream {
+        codec             = "aac"
+        bitrate_bps       = 64000
+        channel_count     = 2
+        channel_layout    = ["fl", "fr"]
+        sample_rate_hertz = 48000
+      }
+    }
+
+    mux_streams {
+      key                = "sd"
+      file_name          = "sd.mp4"
+      container          = "mp4"
+      elementary_streams = ["video-stream0", "audio-stream0"]
+    }
+
+    mux_streams {
+      key                = "hd"
+      file_name          = "hd.mp4"
+      container          = "mp4"
+      elementary_streams = ["video-stream1", "audio-stream0"]
+    }
+
+    mux_streams {
+      key                = "hdr"
+      file_name          = "hdr.mp4"
+      container          = "mp4"
+      elementary_streams = ["video-stream2", "audio-stream0"]
+    }
+
+    output {
+      uri = "gs://${google_storage_bucket.default.name}/outputs/"
+    }
+  }
+}
+```
 
 ## Argument Reference
 
@@ -905,6 +1046,11 @@ The following arguments are supported:
   H264 codec settings
   Structure is [documented below](#nested_config_elementary_streams_video_stream_h264).
 
+* `h265` -
+  (Optional)
+  H265 codec settings.
+  Structure is [documented below](#nested_config_elementary_streams_video_stream_h265).
+
 
 <a name="nested_config_elementary_streams_video_stream_h264"></a>The `h264` block supports:
 
@@ -967,6 +1113,113 @@ The following arguments are supported:
 * `hlg` -
   (Optional)
   HLG color format setting for H264.
+
+<a name="nested_config_elementary_streams_video_stream_h265"></a>The `h265` block supports:
+
+* `width_pixels` -
+  (Optional)
+  The width of the video in pixels. Must be an even integer.
+  When not specified, the width is adjusted to match the specified height and input aspect ratio.
+  If both are omitted, the input width is used.
+
+* `height_pixels` -
+  (Optional)
+  The height of the video in pixels. Must be an even integer.
+  When not specified, the height is adjusted to match the specified width and input aspect ratio.
+  If both are omitted, the input height is used.
+
+* `frame_rate` -
+  (Required)
+  The target video frame rate in frames per second (FPS). Must be less than or equal to 120.
+
+* `frame_rate_conversion_strategy` -
+  (Optional)
+  Frame rate conversion strategy for desired frame rate. The default is `DOWNSAMPLE`.
+  Possible values are: `DOWNSAMPLE`, `DROP_DUPLICATE`.
+
+* `bitrate_bps` -
+  (Required)
+  The video bitrate in bits per second. The minimum value is 1,000.
+  The maximum value is 800,000,000.
+
+* `pixel_format` -
+  (Optional)
+  Pixel format to use. The default is `yuv420p`.
+  Supported pixel formats: `yuv420p`, `yuv422p`, `yuv444p`, `yuv420p10`, `yuv422p10`, `yuv444p10`, `yuv420p12`, `yuv422p12`, `yuv444p12`.
+
+* `rate_control_mode` -
+  (Optional)
+  Specify the mode. The default is `vbr`.
+  Supported rate control modes: `vbr` (variable bitrate), `crf` (constant rate factor).
+
+* `crf_level` -
+  (Optional)
+  Target CRF level. Must be between 10 and 36, where 10 is the highest quality and 36 is the most efficient compression. The default is 21.
+
+* `allow_open_gop` -
+  (Optional)
+  Specifies whether an open Group of Pictures (GOP) structure should be allowed or not. The default is `false`.
+
+* `gop_frame_count` -
+  (Optional)
+  Select the GOP size based on the specified frame count. Must be greater than zero.
+  Cannot be set together with `gop_duration`.
+
+* `gop_duration` -
+  (Optional)
+  Select the GOP size based on the specified duration. The default is `3s`.
+  Cannot be set together with `gop_frame_count`.
+
+* `enable_two_pass` -
+  (Optional)
+  Use two-pass encoding strategy to achieve better video quality. `rate_control_mode` must be `vbr`. The default is `false`.
+
+* `vbv_size_bits` -
+  (Optional)
+  Size of the Video Buffering Verifier (VBV) buffer in bits. Must be greater than zero. The default is equal to `bitrate_bps`.
+
+* `vbv_fullness_bits` -
+  (Optional)
+  Initial fullness of the Video Buffering Verifier (VBV) buffer in bits. Must be greater than zero. The default is equal to 90% of `vbv_size_bits`.
+
+* `b_pyramid` -
+  (Optional)
+  Allow B-pyramid for reference frame selection. This may not be supported on all decoders. The default is `false`.
+
+* `b_frame_count` -
+  (Optional)
+  The number of consecutive B-frames. Must be greater than or equal to zero. Must be less than `gop_frame_count` if set. The default is 0.
+
+* `aq_strength` -
+  (Optional)
+  Specify the intensity of the adaptive quantizer (AQ). Must be between 0 and 1, where 0 disables the quantizer and 1 maximizes the quantizer. The default is 0.
+
+* `profile` -
+  (Optional)
+  Enforces the specified codec profile.
+  Supported 8-bit profiles: `main` (default), `main-intra`, `mainstillpicture`.
+  Supported 10-bit profiles: `main10` (default), `main10-intra`, `main422-10`, `main422-10-intra`, `main444-10`, `main444-10-intra`.
+  Supported 12-bit profiles: `main12` (default), `main12-intra`, `main422-12`, `main422-12-intra`, `main444-12`, `main444-12-intra`.
+
+* `tune` -
+  (Optional)
+  Enforces the specified codec tune. The available options are FFmpeg-compatible.
+
+* `preset` -
+  (Optional)
+  Enforces the specified codec preset. The default is `veryfast`. The available options are FFmpeg-compatible.
+
+* `sdr` -
+  (Optional)
+  SDR color format setting for H265.
+
+* `hlg` -
+  (Optional)
+  HLG color format setting for H265.
+
+* `hdr10` -
+  (Optional)
+  HDR10 color format setting for H265.
 
 <a name="nested_config_elementary_streams_audio_stream"></a>The `audio_stream` block supports:
 

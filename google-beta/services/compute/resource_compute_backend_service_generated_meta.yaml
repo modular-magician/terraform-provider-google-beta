@@ -6,6 +6,8 @@ source_file: products/compute/BackendService.yaml
 api_service_name: compute.googleapis.com
 api_version: beta
 api_resource_type_kind: BackendService
+api_variant_patterns:
+    - projects/{project}/global/backendServices/{backendService}
 fields:
     - api_field: affinityCookieTtlSec
     - api_field: backends.balancingMode
@@ -74,6 +76,9 @@ fields:
     - api_field: compressionMode
     - api_field: connectionDraining.drainingTimeoutSec
       field: connection_draining_timeout_sec
+    - api_field: connectionTrackingPolicy.connectionPersistenceOnUnhealthyBackends
+    - api_field: connectionTrackingPolicy.idleTimeoutSec
+    - api_field: connectionTrackingPolicy.trackingMode
     - api_field: consistentHash.httpCookie.name
     - api_field: consistentHash.httpCookie.path
     - api_field: consistentHash.httpCookie.ttl.nanos
@@ -125,6 +130,7 @@ fields:
     - api_field: logConfig.sampleRate
     - api_field: maxStreamDuration.nanos
     - api_field: maxStreamDuration.seconds
+    - api_field: metadatas
     - api_field: name
     - api_field: networkPassThroughLbTrafficPolicy.zonalAffinity.spillover
     - api_field: networkPassThroughLbTrafficPolicy.zonalAffinity.spilloverRatio
