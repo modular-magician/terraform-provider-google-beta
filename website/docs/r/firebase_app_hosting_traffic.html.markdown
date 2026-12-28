@@ -159,6 +159,14 @@ resource "google_firebase_app_hosting_traffic" "example" {
   location = google_firebase_app_hosting_backend.example.location
   backend  = google_firebase_app_hosting_backend.example.backend_id
 
+  annotations = {
+    "key" = "value"
+  }
+
+  labels = {
+    "key" = "value"
+  }
+
   rollout_policy {
     codebase_branch = "main"
     required_paths {
@@ -283,6 +291,21 @@ The following arguments are supported:
   (Required)
   Id of the backend that this Traffic config applies to
 
+
+* `annotations` -
+  (Optional)
+  Unstructured key value map that may be set by external tools to
+  store arbitrary metadata. They are not queryable and should be
+  preserved when modifying objects.
+  **Note**: This field is non-authoritative, and will only manage the annotations present in your configuration.
+  Please refer to the field `effective_annotations` for all of the annotations present on the resource.
+
+* `labels` -
+  (Optional)
+  Unstructured key value map that can be used to organize and categorize
+  objects.
+  **Note**: This field is non-authoritative, and will only manage the labels present in your configuration.
+  Please refer to the field `effective_labels` for all of the labels present on the resource.
 
 * `target` -
   (Optional)
@@ -411,6 +434,16 @@ In addition to the arguments listed above, the following computed attributes are
   Current state of traffic allocation for the backend.
   When setting `target`, this field may differ for some time until the desired state is reached.
   Structure is [documented below](#nested_current).
+
+* `effective_annotations` -
+  All of annotations (key/value pairs) present on the resource in GCP, including the annotations configured through Terraform, other clients and services.
+
+* `terraform_labels` -
+  The combination of labels configured directly on the resource
+   and default labels configured on the provider.
+
+* `effective_labels` -
+  All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.
 
 
 <a name="nested_current"></a>The `current` block contains:

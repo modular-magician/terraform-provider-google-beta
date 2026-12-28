@@ -679,6 +679,127 @@ resource "google_data_loss_prevention_job_trigger" "min_likelihood_per_info_type
 }
 ```
 
+## Example Usage - Dlp Job Trigger Custom Info Types
+
+
+```hcl
+resource "google_data_loss_prevention_job_trigger" "custom_info_types" {
+  parent       = "projects/my-project-name"
+  description  = "Description"
+  display_name = "Displayname"
+
+  triggers {
+    schedule {
+      recurrence_period_duration = "86400s"
+    }
+  }
+
+  inspect_job {
+    inspect_template_name = "fake"
+    actions {
+      save_findings {
+        output_config {
+          table {
+            project_id = "project"
+            dataset_id = "dataset"
+          }
+        }
+      }
+    }
+    storage_config {
+      cloud_storage_options {
+        file_set {
+          url = "gs://mybucket/directory/"
+        }
+      }
+    }
+    inspect_config {
+      content_options = ["CONTENT_TEXT"]
+
+      info_types {
+        name = "EMAIL_ADDRESS"
+      }
+
+      custom_info_types {
+        info_type {
+          name = "MY_REGEX_TYPE"
+        }
+        likelihood = "UNLIKELY"
+        regex {
+          pattern = "([0-9]{3})-([0-9]{4})"
+        }
+        detection_rules {
+          hotword_rule {
+            hotword_regex {
+              pattern       = "(patient|member) id"
+              group_indexes = [1]
+            }
+            proximity {
+              window_before = 50
+              window_after  = 20
+            }
+            likelihood_adjustment {
+              fixed_likelihood = "VERY_LIKELY"
+            }
+          }
+        }
+        detection_rules {
+          hotword_rule {
+            hotword_regex {
+              pattern       = "(internal|test)"
+              group_indexes = [1]
+            }
+            proximity {
+              window_before = 30
+              window_after  = 10
+            }
+            likelihood_adjustment {
+              relative_likelihood = -1
+            }
+          }
+        }
+      }
+
+      custom_info_types {
+        info_type {
+          name = "MY_DRIVE_LABEL_TYPE"
+        }
+        file_label_info_type {
+          google_drive_label {
+            label_id = "label-id-1"
+            label_fields_to_match {
+              id    = "field-id-1"
+              value = "confidential"
+            }
+          }
+        }
+      }
+
+      custom_info_types {
+        info_type {
+          name = "MY_SENSITIVITY_LABEL_TYPE"
+        }
+        file_label_info_type {
+          sensitivity_label {
+            guid = "12345678-1234-1234-1234-1234567890ab"
+          }
+        }
+      }
+
+      custom_info_types {
+        info_type {
+          name = "MY_METADATA_TYPE"
+        }
+        metadata_key_value_expression {
+          key_regex   = "env.*"
+          value_regex = "prod.*"
+        }
+      }
+    }
+  }
+}
+```
+
 ## Argument Reference
 
 The following arguments are supported:
@@ -806,6 +927,11 @@ The following arguments are supported:
   When no InfoTypes or CustomInfoTypes are specified in a request, the system may automatically choose what detectors to run.
   By default this may be all types, but may change over time as detectors are updated.
   Structure is [documented below](#nested_inspect_job_inspect_config_info_types).
+
+* `content_options` -
+  (Optional)
+  List of options defining data content to scan. If empty, text, images, and other content will be included.
+  Each value may be one of: `CONTENT_TEXT`, `CONTENT_IMAGE`.
 
 * `rule_set` -
   (Optional)
@@ -1227,6 +1353,22 @@ The following arguments are supported:
   (Optional)
   Message for detecting output from deidentification transformations that support reversing.
 
+* `detection_rules` -
+  (Optional)
+  Set of detection rules to apply to all findings of this CustomInfoType. Rules are applied in the order
+  that they are specified. Only supported for the `dictionary`, `regex`, and `stored_type` CustomInfoTypes.
+  Structure is [documented below](#nested_inspect_job_inspect_config_custom_info_types_detection_rules).
+
+* `file_label_info_type` -
+  (Optional)
+  Configuration for a custom infoType that detects file labels.
+  Structure is [documented below](#nested_inspect_job_inspect_config_custom_info_types_file_label_info_type).
+
+* `metadata_key_value_expression` -
+  (Optional)
+  Configuration for a custom infoType that detects key-value pairs in the metadata matching the specified regular expressions.
+  Structure is [documented below](#nested_inspect_job_inspect_config_custom_info_types_metadata_key_value_expression).
+
 
 <a name="nested_inspect_job_inspect_config_custom_info_types_info_type"></a>The `info_type` block supports:
 
@@ -1306,6 +1448,125 @@ The following arguments are supported:
 * `create_time` -
   (Output)
   The creation timestamp of an inspectTemplate. Set by the server.
+
+<a name="nested_inspect_job_inspect_config_custom_info_types_detection_rules"></a>The `detection_rules` block supports:
+
+* `hotword_rule` -
+  (Optional)
+  Hotword-based detection rule.
+  Structure is [documented below](#nested_inspect_job_inspect_config_custom_info_types_detection_rules_hotword_rule).
+
+
+<a name="nested_inspect_job_inspect_config_custom_info_types_detection_rules_hotword_rule"></a>The `hotword_rule` block supports:
+
+* `hotword_regex` -
+  (Required)
+  Regular expression pattern defining what qualifies as a hotword.
+  Structure is [documented below](#nested_inspect_job_inspect_config_custom_info_types_detection_rules_hotword_rule_hotword_regex).
+
+* `proximity` -
+  (Required)
+  Proximity of the finding within which the entire hotword must reside. The total length of the window cannot
+  exceed 1000 characters. Note that the finding itself will be included in the window, so that hotwords may be
+  used to match substrings of the finding itself. For example, the certainty of a phone number regex
+  `(\d{3}) \d{3}-\d{4}` could be adjusted upwards if the area code is known to be the local area code of a company
+  office using the hotword regex `(xxx)`, where `xxx` is the area code in question.
+  Structure is [documented below](#nested_inspect_job_inspect_config_custom_info_types_detection_rules_hotword_rule_proximity).
+
+* `likelihood_adjustment` -
+  (Required)
+  Likelihood adjustment to apply to all matching findings.
+  Structure is [documented below](#nested_inspect_job_inspect_config_custom_info_types_detection_rules_hotword_rule_likelihood_adjustment).
+
+
+<a name="nested_inspect_job_inspect_config_custom_info_types_detection_rules_hotword_rule_hotword_regex"></a>The `hotword_regex` block supports:
+
+* `pattern` -
+  (Required)
+  Pattern defining the regular expression. Its syntax
+  (https://github.com/google/re2/wiki/Syntax) can be found under the google/re2 repository on GitHub.
+
+* `group_indexes` -
+  (Optional)
+  The index of the submatch to extract as findings. When not specified,
+  the entire match is returned. No more than 3 may be included.
+
+<a name="nested_inspect_job_inspect_config_custom_info_types_detection_rules_hotword_rule_proximity"></a>The `proximity` block supports:
+
+* `window_before` -
+  (Optional)
+  Number of characters before the finding to consider. Either this or window_after must be specified.
+
+* `window_after` -
+  (Optional)
+  Number of characters after the finding to consider. Either this or window_before must be specified.
+
+<a name="nested_inspect_job_inspect_config_custom_info_types_detection_rules_hotword_rule_likelihood_adjustment"></a>The `likelihood_adjustment` block supports:
+
+* `fixed_likelihood` -
+  (Optional)
+  Set the likelihood of a finding to a fixed value. Either this or relative_likelihood can be set.
+  Possible values are: `VERY_UNLIKELY`, `UNLIKELY`, `POSSIBLE`, `LIKELY`, `VERY_LIKELY`.
+
+* `relative_likelihood` -
+  (Optional)
+  Increase or decrease the likelihood by the specified number of levels. For example,
+  if a finding would be POSSIBLE without the detection rule and relativeLikelihood is 1,
+  then it is upgraded to LIKELY, while a value of -1 would downgrade it to UNLIKELY.
+  Likelihood may never drop below VERY_UNLIKELY or exceed VERY_LIKELY, so applying an
+  adjustment of 1 followed by an adjustment of -1 when base likelihood is VERY_LIKELY
+  will result in a final likelihood of LIKELY. Either this or fixed_likelihood can be set.
+
+<a name="nested_inspect_job_inspect_config_custom_info_types_file_label_info_type"></a>The `file_label_info_type` block supports:
+
+* `google_drive_label` -
+  (Optional)
+  Google Drive labels published by Google.
+  Structure is [documented below](#nested_inspect_job_inspect_config_custom_info_types_file_label_info_type_google_drive_label).
+
+* `sensitivity_label` -
+  (Optional)
+  Sensitivity labels published by Microsoft.
+  Structure is [documented below](#nested_inspect_job_inspect_config_custom_info_types_file_label_info_type_sensitivity_label).
+
+
+<a name="nested_inspect_job_inspect_config_custom_info_types_file_label_info_type_google_drive_label"></a>The `google_drive_label` block supports:
+
+* `label_id` -
+  (Required)
+  The label ID of the Google Drive label.
+
+* `label_fields_to_match` -
+  (Optional)
+  The field values of the Google Drive label to match.
+  Structure is [documented below](#nested_inspect_job_inspect_config_custom_info_types_file_label_info_type_google_drive_label_label_fields_to_match).
+
+
+<a name="nested_inspect_job_inspect_config_custom_info_types_file_label_info_type_google_drive_label_label_fields_to_match"></a>The `label_fields_to_match` block supports:
+
+* `id` -
+  (Required)
+  The identifier of the Label Field.
+
+* `value` -
+  (Required)
+  The value of the Label Field to match.
+
+<a name="nested_inspect_job_inspect_config_custom_info_types_file_label_info_type_sensitivity_label"></a>The `sensitivity_label` block supports:
+
+* `guid` -
+  (Required)
+  The GUID of the sensitivity label.
+
+<a name="nested_inspect_job_inspect_config_custom_info_types_metadata_key_value_expression"></a>The `metadata_key_value_expression` block supports:
+
+* `key_regex` -
+  (Required)
+  The regular expression for the key.
+
+* `value_regex` -
+  (Required)
+  The regular expression for the value.
 
 <a name="nested_inspect_job_storage_config"></a>The `storage_config` block supports:
 

@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -114,6 +115,94 @@ resource "google_netapp_active_directory" "test_active_directory_full" {
     security_operators     = ["test1", "test2"]
     site                   = "test-site"
   }
+`, context)
+}
+
+func TestAccNetappActiveDirectory_netappActiveDirectoryFullUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"active_directory_full_name": "tf-test-test-active-directory-full" + randomSuffix,
+		"random_suffix":              randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"active_directory_full_name": "tf-test-test-active-directory-full" + randomSuffix,
+		"random_suffix":              randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetappActiveDirectoryDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetappActiveDirectory_netappActiveDirectoryFullExample(context),
+			},
+			{
+				ResourceName:            "google_netapp_active_directory.test_active_directory_full",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "password", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_active_directory.test_active_directory_full",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetappActiveDirectory_netappActiveDirectoryFullUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_netapp_active_directory.test_active_directory_full", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_netapp_active_directory.test_active_directory_full",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "password", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_netapp_active_directory.test_active_directory_full",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetappActiveDirectory_netappActiveDirectoryFullUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_netapp_active_directory" "test_active_directory_full" {
+  name                   = "%{active_directory_full_name}"
+  location               = "us-central1"
+  domain                 = "ad.internal"
+  dns                    = "172.30.64.3"
+  net_bios_prefix        = "smbup"
+  username               = "user"
+  password               = "pass"
+  aes_encryption         = false
+  backup_operators       = ["test1", "test2"]
+  administrators         = ["test1", "test2"]
+  description            = "ActiveDirectory is the public representation of the active directory config."
+  encrypt_dc_connections = false
+  kdc_hostname           = "hostname"
+  kdc_ip                 = "10.10.0.11"
+  labels = {
+    "foo" : "bar"
+  }
+  ldap_signing        = true
+  nfs_users_with_ldap = true
+  organizational_unit = "CN=Computers"
+  security_operators  = ["test1", "test2"]
+  site                = "test-site"
+}
 `, context)
 }
 

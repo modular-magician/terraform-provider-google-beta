@@ -54,6 +54,10 @@ func dataSourceGoogleStorageInsightsDatasetConfigRead(d *schema.ResourceData, me
 		return fmt.Errorf("%s not found", id)
 	}
 
+	if err := tpgresource.SetDataSourceLabels(d); err != nil {
+		return err
+	}
+
 	return nil
 }
 

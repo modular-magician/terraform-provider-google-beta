@@ -215,6 +215,11 @@ func ResourceColabRuntimeTemplate() *schema.Resource {
 							DiffSuppressFunc: tpgresource.EmptyOrDefaultStringSuppress("false"),
 							Description:      `Disable end user credential access for the runtime.`,
 						},
+						"bypass_actas_check": {
+							Type:        schema.TypeBool,
+							Computed:    true,
+							Description: `Whether ActAs check is bypassed for service account attached to the VM.`,
+						},
 					},
 				},
 			},
@@ -227,6 +232,12 @@ func ResourceColabRuntimeTemplate() *schema.Resource {
 				MaxItems:    1,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
+						"idle_shutdown_disabled": {
+							Type:        schema.TypeBool,
+							Optional:    true,
+							ForceNew:    true,
+							Description: `Whether Idle Shutdown is disabled in this NotebookRuntimeTemplate.`,
+						},
 						"idle_timeout": {
 							Type:        schema.TypeString,
 							Computed:    true,
@@ -268,12 +279,28 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 							ForceNew:    true,
 							Description: `The type of hardware accelerator used by the runtime. If specified, acceleratorCount must also be specified.`,
 						},
+						"gpu_partition_size": {
+							Type:     schema.TypeString,
+							Optional: true,
+							ForceNew: true,
+							Description: `The Nvidia GPU partition size. When specified, the requested accelerators will be partitioned into smaller GPU partitions.
+For example, if the request is for 8 units of NVIDIA A100 GPUs, and gpu_partition_size="1g.10gb", the service will create 8 * 7 = 56 partitioned MIG instances.
+The partition size must be a value supported by the requested accelerator.
+Refer to [Nvidia GPU Partitioning](https://cloud.google.com/kubernetes-engine/docs/how-to/gpus-multi#multi-instance_gpu_partitions) for the available partition sizes.
+If set, the accelerator_count should be set to 1.`,
+						},
 						"machine_type": {
 							Type:        schema.TypeString,
 							Computed:    true,
 							Optional:    true,
 							ForceNew:    true,
 							Description: `The Compute Engine machine type selected for the runtime.`,
+						},
+						"tpu_topology": {
+							Type:        schema.TypeString,
+							Optional:    true,
+							ForceNew:    true,
+							Description: `The topology of the TPUs. Corresponds to the TPU topologies available from GKE. (Example: tpu_topology: "2x2x1").`,
 						},
 					},
 				},
@@ -327,6 +354,52 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 					Type: schema.TypeString,
 				},
 			},
+			"notebook_runtime_type": {
+				Type:         schema.TypeString,
+				Computed:     true,
+				Optional:     true,
+				ForceNew:     true,
+				ValidateFunc: verify.ValidateEnum([]string{"USER_DEFINED", "ONE_CLICK", ""}),
+				Description:  `The type of the notebook runtime template. Possible values: ["USER_DEFINED", "ONE_CLICK"]`,
+			},
+			"reservation_affinity": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Optional:    true,
+				ForceNew:    true,
+				Description: `Reservation Affinity of the notebook runtime template.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"consume_reservation_type": {
+							Type:         schema.TypeString,
+							Required:     true,
+							ForceNew:     true,
+							ValidateFunc: verify.ValidateEnum([]string{"RESERVATION_NONE", "RESERVATION_ANY", "RESERVATION_SPECIFIC"}),
+							Description: `Specifies the type of reservation from which this instance can consume resources:
+RESERVATION_NONE, RESERVATION_ANY, or RESERVATION_SPECIFIC. Possible values: ["RESERVATION_NONE", "RESERVATION_ANY", "RESERVATION_SPECIFIC"]`,
+						},
+						"key": {
+							Type:     schema.TypeString,
+							Optional: true,
+							ForceNew: true,
+							Description: `Corresponds to the label key of a reservation resource. To target a
+RESERVATION_SPECIFIC by name, use compute.googleapis.com/reservation-name
+as the key and specify the name of your reservation as its value.`,
+						},
+						"values": {
+							Type:     schema.TypeList,
+							Optional: true,
+							ForceNew: true,
+							Description: `Corresponds to the label values of a reservation resource. This must be the
+full path name of Reservation.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
+					},
+				},
+			},
 			"shielded_vm_config": {
 				Type:             schema.TypeList,
 				Computed:         true,
@@ -368,6 +441,11 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 										Computed:    true,
 										Optional:    true,
 										Description: `The release name of the NotebookRuntime Colab image, e.g. "py310". If not specified, detault to the latest release.`,
+									},
+									"description": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `A human-readable description of the specified colab image release, populated by the system. Example: "Python 3.10", "Latest - current Python 3.11".`,
 									},
 								},
 							},
@@ -420,6 +498,11 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 					},
 				},
 			},
+			"create_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Timestamp when this NotebookRuntimeTemplate was created.`,
+			},
 			"effective_labels": {
 				Type:        schema.TypeMap,
 				Computed:    true,
@@ -433,6 +516,11 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 				Description: `The combination of labels configured directly on the resource
  and default labels configured on the provider.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
+			},
+			"update_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Timestamp when this NotebookRuntimeTemplate was most recently updated.`,
 			},
 			"project": {
 				Type:     schema.TypeString,
@@ -513,6 +601,12 @@ func resourceColabRuntimeTemplateCreate(d *schema.ResourceData, meta interface{}
 	} else if v, ok := d.GetOkExists("euc_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(eucConfigProp)) && (ok || !reflect.DeepEqual(v, eucConfigProp)) {
 		obj["eucConfig"] = eucConfigProp
 	}
+	notebookRuntimeTypeProp, err := expandColabRuntimeTemplateNotebookRuntimeType(d.Get("notebook_runtime_type"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("notebook_runtime_type"); !tpgresource.IsEmptyValue(reflect.ValueOf(notebookRuntimeTypeProp)) && (ok || !reflect.DeepEqual(v, notebookRuntimeTypeProp)) {
+		obj["notebookRuntimeType"] = notebookRuntimeTypeProp
+	}
 	shieldedVmConfigProp, err := expandColabRuntimeTemplateShieldedVmConfig(d.Get("shielded_vm_config"), d, config)
 	if err != nil {
 		return err
@@ -524,6 +618,12 @@ func resourceColabRuntimeTemplateCreate(d *schema.ResourceData, meta interface{}
 		return err
 	} else if v, ok := d.GetOkExists("network_tags"); !tpgresource.IsEmptyValue(reflect.ValueOf(networkTagsProp)) && (ok || !reflect.DeepEqual(v, networkTagsProp)) {
 		obj["networkTags"] = networkTagsProp
+	}
+	reservationAffinityProp, err := expandColabRuntimeTemplateReservationAffinity(d.Get("reservation_affinity"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("reservation_affinity"); !tpgresource.IsEmptyValue(reflect.ValueOf(reservationAffinityProp)) && (ok || !reflect.DeepEqual(v, reservationAffinityProp)) {
+		obj["reservationAffinity"] = reservationAffinityProp
 	}
 	encryptionSpecProp, err := expandColabRuntimeTemplateEncryptionSpec(d.Get("encryption_spec"), d, config)
 	if err != nil {
@@ -983,6 +1083,10 @@ func flattenColabRuntimeTemplateMachineSpec(v interface{}, d *schema.ResourceDat
 		flattenColabRuntimeTemplateMachineSpecAcceleratorType(original["acceleratorType"], d, config)
 	transformed["accelerator_count"] =
 		flattenColabRuntimeTemplateMachineSpecAcceleratorCount(original["acceleratorCount"], d, config)
+	transformed["gpu_partition_size"] =
+		flattenColabRuntimeTemplateMachineSpecGpuPartitionSize(original["gpuPartitionSize"], d, config)
+	transformed["tpu_topology"] =
+		flattenColabRuntimeTemplateMachineSpecTpuTopology(original["tpuTopology"], d, config)
 	return []interface{}{transformed}
 }
 func flattenColabRuntimeTemplateMachineSpecMachineType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1008,6 +1112,14 @@ func flattenColabRuntimeTemplateMachineSpecAcceleratorCount(v interface{}, d *sc
 	}
 
 	return v // let terraform core handle it otherwise
+}
+
+func flattenColabRuntimeTemplateMachineSpecGpuPartitionSize(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabRuntimeTemplateMachineSpecTpuTopology(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
 }
 
 func flattenColabRuntimeTemplateDataPersistentDiskSpec(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1088,9 +1200,15 @@ func flattenColabRuntimeTemplateIdleShutdownConfig(v interface{}, d *schema.Reso
 	transformed := make(map[string]interface{})
 	transformed["idle_timeout"] =
 		flattenColabRuntimeTemplateIdleShutdownConfigIdleTimeout(original["idleTimeout"], d, config)
+	transformed["idle_shutdown_disabled"] =
+		flattenColabRuntimeTemplateIdleShutdownConfigIdleShutdownDisabled(original["idleShutdownDisabled"], d, config)
 	return []interface{}{transformed}
 }
 func flattenColabRuntimeTemplateIdleShutdownConfigIdleTimeout(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabRuntimeTemplateIdleShutdownConfigIdleShutdownDisabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1105,9 +1223,27 @@ func flattenColabRuntimeTemplateEucConfig(v interface{}, d *schema.ResourceData,
 	transformed := make(map[string]interface{})
 	transformed["euc_disabled"] =
 		flattenColabRuntimeTemplateEucConfigEucDisabled(original["eucDisabled"], d, config)
+	transformed["bypass_actas_check"] =
+		flattenColabRuntimeTemplateEucConfigBypassActasCheck(original["bypassActasCheck"], d, config)
 	return []interface{}{transformed}
 }
 func flattenColabRuntimeTemplateEucConfigEucDisabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabRuntimeTemplateEucConfigBypassActasCheck(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabRuntimeTemplateCreateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabRuntimeTemplateUpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabRuntimeTemplateNotebookRuntimeType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1129,6 +1265,35 @@ func flattenColabRuntimeTemplateShieldedVmConfigEnableSecureBoot(v interface{}, 
 }
 
 func flattenColabRuntimeTemplateNetworkTags(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabRuntimeTemplateReservationAffinity(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["consume_reservation_type"] =
+		flattenColabRuntimeTemplateReservationAffinityConsumeReservationType(original["consumeReservationType"], d, config)
+	transformed["key"] =
+		flattenColabRuntimeTemplateReservationAffinityKey(original["key"], d, config)
+	transformed["values"] =
+		flattenColabRuntimeTemplateReservationAffinityValues(original["values"], d, config)
+	return []interface{}{transformed}
+}
+func flattenColabRuntimeTemplateReservationAffinityConsumeReservationType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabRuntimeTemplateReservationAffinityKey(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabRuntimeTemplateReservationAffinityValues(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1234,9 +1399,15 @@ func flattenColabRuntimeTemplateSoftwareConfigColabImage(v interface{}, d *schem
 	transformed := make(map[string]interface{})
 	transformed["release_name"] =
 		flattenColabRuntimeTemplateSoftwareConfigColabImageReleaseName(original["releaseName"], d, config)
+	transformed["description"] =
+		flattenColabRuntimeTemplateSoftwareConfigColabImageDescription(original["description"], d, config)
 	return []interface{}{transformed}
 }
 func flattenColabRuntimeTemplateSoftwareConfigColabImageReleaseName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenColabRuntimeTemplateSoftwareConfigColabImageDescription(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1304,6 +1475,20 @@ func expandColabRuntimeTemplateMachineSpec(v interface{}, d tpgresource.Terrafor
 		transformed["acceleratorCount"] = transformedAcceleratorCount
 	}
 
+	transformedGpuPartitionSize, err := expandColabRuntimeTemplateMachineSpecGpuPartitionSize(original["gpu_partition_size"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGpuPartitionSize); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["gpuPartitionSize"] = transformedGpuPartitionSize
+	}
+
+	transformedTpuTopology, err := expandColabRuntimeTemplateMachineSpecTpuTopology(original["tpu_topology"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTpuTopology); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["tpuTopology"] = transformedTpuTopology
+	}
+
 	return transformed, nil
 }
 
@@ -1316,6 +1501,14 @@ func expandColabRuntimeTemplateMachineSpecAcceleratorType(v interface{}, d tpgre
 }
 
 func expandColabRuntimeTemplateMachineSpecAcceleratorCount(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandColabRuntimeTemplateMachineSpecGpuPartitionSize(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandColabRuntimeTemplateMachineSpecTpuTopology(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1423,10 +1616,21 @@ func expandColabRuntimeTemplateIdleShutdownConfig(v interface{}, d tpgresource.T
 		transformed["idleTimeout"] = transformedIdleTimeout
 	}
 
+	transformedIdleShutdownDisabled, err := expandColabRuntimeTemplateIdleShutdownConfigIdleShutdownDisabled(original["idle_shutdown_disabled"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedIdleShutdownDisabled); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["idleShutdownDisabled"] = transformedIdleShutdownDisabled
+	}
+
 	return transformed, nil
 }
 
 func expandColabRuntimeTemplateIdleShutdownConfigIdleTimeout(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandColabRuntimeTemplateIdleShutdownConfigIdleShutdownDisabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1449,10 +1653,25 @@ func expandColabRuntimeTemplateEucConfig(v interface{}, d tpgresource.TerraformR
 		transformed["eucDisabled"] = transformedEucDisabled
 	}
 
+	transformedBypassActasCheck, err := expandColabRuntimeTemplateEucConfigBypassActasCheck(original["bypass_actas_check"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedBypassActasCheck); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["bypassActasCheck"] = transformedBypassActasCheck
+	}
+
 	return transformed, nil
 }
 
 func expandColabRuntimeTemplateEucConfigEucDisabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandColabRuntimeTemplateEucConfigBypassActasCheck(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandColabRuntimeTemplateNotebookRuntimeType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1483,6 +1702,54 @@ func expandColabRuntimeTemplateShieldedVmConfigEnableSecureBoot(v interface{}, d
 }
 
 func expandColabRuntimeTemplateNetworkTags(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandColabRuntimeTemplateReservationAffinity(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedConsumeReservationType, err := expandColabRuntimeTemplateReservationAffinityConsumeReservationType(original["consume_reservation_type"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedConsumeReservationType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["consumeReservationType"] = transformedConsumeReservationType
+	}
+
+	transformedKey, err := expandColabRuntimeTemplateReservationAffinityKey(original["key"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedKey); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["key"] = transformedKey
+	}
+
+	transformedValues, err := expandColabRuntimeTemplateReservationAffinityValues(original["values"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedValues); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["values"] = transformedValues
+	}
+
+	return transformed, nil
+}
+
+func expandColabRuntimeTemplateReservationAffinityConsumeReservationType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandColabRuntimeTemplateReservationAffinityKey(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandColabRuntimeTemplateReservationAffinityValues(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1655,10 +1922,21 @@ func expandColabRuntimeTemplateSoftwareConfigColabImage(v interface{}, d tpgreso
 		transformed["releaseName"] = transformedReleaseName
 	}
 
+	transformedDescription, err := expandColabRuntimeTemplateSoftwareConfigColabImageDescription(original["description"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDescription); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["description"] = transformedDescription
+	}
+
 	return transformed, nil
 }
 
 func expandColabRuntimeTemplateSoftwareConfigColabImageReleaseName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandColabRuntimeTemplateSoftwareConfigColabImageDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1703,10 +1981,22 @@ func ResourceColabRuntimeTemplateFlatten(d *schema.ResourceData, meta interface{
 	if err = d.Set("euc_config", flattenColabRuntimeTemplateEucConfig(res["eucConfig"], d, config)); err != nil {
 		return fmt.Errorf("Error reading RuntimeTemplate: %s", err)
 	}
+	if err = d.Set("create_time", flattenColabRuntimeTemplateCreateTime(res["createTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading RuntimeTemplate: %s", err)
+	}
+	if err = d.Set("update_time", flattenColabRuntimeTemplateUpdateTime(res["updateTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading RuntimeTemplate: %s", err)
+	}
+	if err = d.Set("notebook_runtime_type", flattenColabRuntimeTemplateNotebookRuntimeType(res["notebookRuntimeType"], d, config)); err != nil {
+		return fmt.Errorf("Error reading RuntimeTemplate: %s", err)
+	}
 	if err = d.Set("shielded_vm_config", flattenColabRuntimeTemplateShieldedVmConfig(res["shieldedVmConfig"], d, config)); err != nil {
 		return fmt.Errorf("Error reading RuntimeTemplate: %s", err)
 	}
 	if err = d.Set("network_tags", flattenColabRuntimeTemplateNetworkTags(res["networkTags"], d, config)); err != nil {
+		return fmt.Errorf("Error reading RuntimeTemplate: %s", err)
+	}
+	if err = d.Set("reservation_affinity", flattenColabRuntimeTemplateReservationAffinity(res["reservationAffinity"], d, config)); err != nil {
 		return fmt.Errorf("Error reading RuntimeTemplate: %s", err)
 	}
 	if err = d.Set("encryption_spec", flattenColabRuntimeTemplateEncryptionSpec(res["encryptionSpec"], d, config)); err != nil {

@@ -98,6 +98,42 @@ resource "google_storage_insights_dataset_config" "config_excludes" {
     }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=storage_insights_dataset_config_object_path&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Storage Insights Dataset Config Object Path
+
+
+```hcl
+resource "google_storage_bucket" "source_projects_bucket" {
+  name                        = "my-source-projects-bucket"
+  location                    = "US"
+  force_destroy               = true
+  uniform_bucket_level_access = true
+}
+
+resource "google_storage_bucket_object" "source_projects_file" {
+  name    = "source_projects.txt"
+  bucket  = google_storage_bucket.source_projects_bucket.name
+  content = "projects/123\nprojects/456\n"
+}
+
+resource "google_storage_insights_dataset_config" "config_object_path" {
+  location                  = "us-central1"
+  dataset_config_id         = "my_config_object_path"
+  retention_period_days     = 1
+  cloud_storage_object_path = "gs://${google_storage_bucket.source_projects_bucket.name}/${google_storage_bucket_object.source_projects_file.name}"
+  identity {
+    type = "IDENTITY_TYPE_PER_CONFIG"
+  }
+  labels = {
+    env = "test"
+  }
+}
+```
 
 ## Argument Reference
 
@@ -121,6 +157,13 @@ The following arguments are supported:
   (Required)
   The user-defined ID of the DatasetConfig
 
+
+* `labels` -
+  (Optional)
+  Labels as key value pairs.
+
+  **Note**: This field is non-authoritative, and will only manage the labels present in your configuration.
+  Please refer to the field `effective_labels` for all of the labels present on the resource.
 
 * `organization_number` -
   (Optional)
@@ -152,6 +195,15 @@ The following arguments are supported:
 * `organization_scope` -
   (Optional)
   Defines the options for providing a source organization for the DatasetConfig.
+
+* `cloud_storage_object_path` -
+  (Optional)
+  Cloud Storage object path containing a list of project or folder numbers to include in the dataset;
+  it cannot contain a mix of project and folders.
+  The object must be a text file where each line has one of the following entries:
+  - Project number, formatted as `projects/{project_number}`, for example, `projects/1234567890`.
+  - Folder identifier, formatted as `folders/{folder_number}`, for example, `folders/9876543210`.
+  Path must be in the format `gs://{bucket_name}/{object_name}`.
 
 * `include_cloud_storage_locations` -
   (Optional)
@@ -285,6 +337,10 @@ In addition to the arguments listed above, the following computed attributes are
 * `uid` -
   System generated unique identifier for the resource.
 
+* `status` -
+  Status of the DatasetConfig.
+  Structure is [documented below](#nested_status).
+
 * `link` -
   Details of the linked DatasetConfig.
   Structure is [documented below](#nested_link).
@@ -292,6 +348,29 @@ In addition to the arguments listed above, the following computed attributes are
 * `dataset_config_state` -
   State of the DatasetConfig.
 
+* `terraform_labels` -
+  The combination of labels configured directly on the resource
+   and default labels configured on the provider.
+
+* `effective_labels` -
+  All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.
+
+
+<a name="nested_status"></a>The `status` block contains:
+
+* `code` -
+  (Output)
+  The status code, which should be an enum value of google.rpc.Code.
+
+* `message` -
+  (Output)
+  A developer-facing error message, which should be in English. Any
+  user-facing error message should be localized and sent in the
+  google.rpc.Status.details field, or localized by the client.
+
+* `details` -
+  (Output)
+  A list of messages that carry the error details. Each message is a JSON-encoded string.
 
 <a name="nested_link"></a>The `link` block contains:
 
