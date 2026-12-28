@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -155,6 +156,102 @@ resource "google_dataplex_glossary_term" "term_test_id_full" {
   labels = { "tag": "test-tf" }
   display_name = "terraform term"
   description = "term created by Terraform"
+}
+`, context)
+}
+
+func TestAccDataplexGlossaryTerm_dataplexGlossaryTermUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"glossary_id":   "tf-test-glossary" + randomSuffix,
+		"term_id":       "tf-test-term-full" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"glossary_id":   "tf-test-glossary" + randomSuffix,
+		"term_id":       "tf-test-term-full" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataplexGlossaryTermDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataplexGlossaryTerm_dataplexGlossaryTermUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_dataplex_glossary_term.term_test_id_full",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"glossary_id", "labels", "location", "term_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataplex_glossary_term.term_test_id_full",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataplexGlossaryTerm_dataplexGlossaryTermUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataplex_glossary_term.term_test_id_full", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataplex_glossary_term.term_test_id_full",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"glossary_id", "labels", "location", "term_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataplex_glossary_term.term_test_id_full",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataplexGlossaryTerm_dataplexGlossaryTermUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataplex_glossary" "term_test_id_full" {
+  glossary_id = "%{glossary_id}"
+  location    = "us-central1"
+}
+resource "google_dataplex_glossary_term" "term_test_id_full" {
+  parent = "projects/${google_dataplex_glossary.term_test_id_full.project}/locations/us-central1/glossaries/${google_dataplex_glossary.term_test_id_full.glossary_id}"
+  glossary_id = google_dataplex_glossary.term_test_id_full.glossary_id
+  location = "us-central1"
+  term_id = "%{term_id}"
+  labels = { "tag": "test-tf" }
+  display_name = "terraform term"
+  description = "term created by Terraform"
+}
+`, context)
+}
+
+func testAccDataplexGlossaryTerm_dataplexGlossaryTermUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataplex_glossary" "term_test_id_full" {
+  glossary_id = "%{glossary_id}"
+  location = "us-central1"
+}
+resource "google_dataplex_glossary_term" "term_test_id_full" {
+  parent = "projects/${google_dataplex_glossary.term_test_id_full.project}/locations/us-central1/glossaries/${google_dataplex_glossary.term_test_id_full.glossary_id}"
+  glossary_id = google_dataplex_glossary.term_test_id_full.glossary_id 
+  location = "us-central1"
+  term_id = "%{term_id}"
+  display_name = "terraform term updated"
+  description = "term created by Terraform updated"
 }
 `, context)
 }

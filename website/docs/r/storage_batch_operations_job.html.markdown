@@ -112,6 +112,45 @@ resource "google_storage_batch_operations_job" "tf-job" {
   delete_protection = false
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=storage_batch_operations_project_source_basic&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Storage Batch Operations Project Source Basic
+
+
+```hcl
+data "google_project" "project" {}
+
+resource "google_storage_insights_dataset_config" "dataset_config" {
+  location              = "us-central1"
+  dataset_config_id     = "tf_sample_dc_basic"
+  retention_period_days = 1
+  source_projects {
+    project_numbers = [data.google_project.project.number]
+  }
+  identity {
+    type = "IDENTITY_TYPE_PER_CONFIG"
+  }
+}
+
+resource "google_storage_batch_operations_job" "tf-job" {
+  job_id  = "tf-job"
+  dry_run = true
+  project_source {
+    project                 = "projects/${data.google_project.project.project_id}"
+    insights_dataset_config = google_storage_insights_dataset_config.dataset_config.name
+  }
+  put_metadata {
+    custom_metadata = {
+      "key" = "value"
+    }
+  }
+  delete_protection = false
+}
+```
 
 ## Argument Reference
 
@@ -123,6 +162,11 @@ The following arguments are supported:
   (Optional)
   List of buckets and their objects to be transformed. Currently, only one bucket configuration is supported. If multiple buckets are specified, an error will be returned
   Structure is [documented below](#nested_bucket_list).
+
+* `project_source` -
+  (Optional)
+  Specifies a project source and filters to identify objects to be transformed.
+  Structure is [documented below](#nested_project_source).
 
 * `delete_object` -
   (Optional)
@@ -209,6 +253,107 @@ The following arguments are supported:
 * `manifest_location` -
   (Optional)
   Specifies objects in a manifest file.
+
+<a name="nested_project_source"></a>The `project_source` block supports:
+
+* `project` -
+  (Required)
+  Project name of the objects to be transformed. e.g. `projects/my-project` or `projects/123456`.
+
+* `insights_dataset_config` -
+  (Required)
+  The resource identifier of the Storage Insights dataset configuration.
+  Storage batch operations uses the latest snapshot from this dataset as the
+  source to list and filter target objects. Format:
+  `projects/{project_id}/locations/{location}/datasetConfigs/{dataset_config}`.
+
+* `bucket_filters` -
+  (Optional)
+  Filters expressed in Common Expression Language (CEL) to apply to buckets
+  to identify buckets with objects to be transformed.
+  Structure is [documented below](#nested_project_source_bucket_filters).
+
+* `object_filters` -
+  (Optional)
+  Filters expressed in Common Expression Language (CEL) to apply to objects
+  to identify objects to be transformed.
+  Structure is [documented below](#nested_project_source_object_filters).
+
+* `target_locations` -
+  (Optional)
+  Specifies the Cloud Storage locations to include in the job.
+  If provided, only buckets and objects within these locations will be
+  discovered from the Storage Insights dataset as configured in the
+  `insights_dataset_config`.
+  If omitted, the job will discover buckets and objects from all locations
+  configured in the `insights_dataset_config`.
+  Structure is [documented below](#nested_project_source_target_locations).
+
+* `snapshot_time` -
+  (Output)
+  The snapshot time used by the job to read the Storage Insights dataset for bucket
+  and object discovery. This field is populated by the service and reflects the exact
+  timestamp of the dataset snapshot used.
+
+
+<a name="nested_project_source_bucket_filters"></a>The `bucket_filters` block supports:
+
+* `expression` -
+  (Required)
+  Textual representation of an expression in Common Expression Language syntax.
+
+* `title` -
+  (Optional)
+  Title for the expression, i.e. a short string describing its purpose.
+  This can be used e.g. in UIs which allow to enter the expression.
+
+* `description` -
+  (Optional)
+  Description of the expression. This is a longer text which describes the expression,
+  e.g. when hovered over it in a UI.
+
+* `location` -
+  (Optional)
+  String indicating the location of the expression for error reporting, e.g. a file
+  name and a position in the file.
+
+<a name="nested_project_source_object_filters"></a>The `object_filters` block supports:
+
+* `expression` -
+  (Required)
+  Textual representation of an expression in Common Expression Language syntax.
+
+* `title` -
+  (Optional)
+  Title for the expression, i.e. a short string describing its purpose.
+  This can be used e.g. in UIs which allow to enter the expression.
+
+* `description` -
+  (Optional)
+  Description of the expression. This is a longer text which describes the expression,
+  e.g. when hovered over it in a UI.
+
+* `location` -
+  (Optional)
+  String indicating the location of the expression for error reporting, e.g. a file
+  name and a position in the file.
+
+<a name="nested_project_source_target_locations"></a>The `target_locations` block supports:
+
+* `locations` -
+  (Required)
+  A list of Cloud Storage locations (e.g., `us-central1`) to include in the job.
+  If `snapshot_time` is omitted, the job automatically defaults to the most recent
+  snapshot timestamp that is successfully populated in both the `object_attributes_view`
+  and `bucket_attributes_view` across all specified locations.
+
+* `snapshot_time` -
+  (Optional)
+  The exact Storage Insights snapshot timestamp to use for the job compatible
+  with the RFC 3339 format (e.g., `2024-01-02T03:04:05Z`).
+  If specified, this exact snapshot must exist in both the `object_attributes_view`
+  and `bucket_attributes_view` for every location listed in `locations`. If the
+  snapshot is missing from either view in any of the locations, the job fails.
 
 <a name="nested_delete_object"></a>The `delete_object` block supports:
 

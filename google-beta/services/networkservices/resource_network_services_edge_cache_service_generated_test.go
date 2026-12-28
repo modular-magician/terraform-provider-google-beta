@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -521,6 +522,262 @@ resource "google_network_services_edge_cache_service" "instance" {
 	      actions = ["PROPAGATE_TOKEN_HLS_COOKIELESS"]
 	      token_query_parameter = "hdntl"
 	    }
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccNetworkServicesEdgeCacheService_networkServicesEdgeCacheServiceDashCookielessExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"keyset_name":   "tf-test-keyset-" + randomSuffix,
+		"origin_name":   "tf-test-origin-" + randomSuffix,
+		"secret_name":   "tf-test-secret-" + randomSuffix,
+		"service_name":  "tf-test-service-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"keyset_name":   "tf-test-keyset-" + randomSuffix,
+		"origin_name":   "tf-test-origin-" + randomSuffix,
+		"secret_name":   "tf-test-secret-" + randomSuffix,
+		"service_name":  "tf-test-service-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkServicesEdgeCacheServiceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkServicesEdgeCacheService_networkServicesEdgeCacheServiceDashCookielessStartExample(context),
+			},
+			{
+				ResourceName:            "google_network_services_edge_cache_service.served",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_edge_cache_service.served",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkServicesEdgeCacheService_networkServicesEdgeCacheServiceDashCookielessExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_services_edge_cache_service.served", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_services_edge_cache_service.served",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_edge_cache_service.served",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkServicesEdgeCacheService_networkServicesEdgeCacheServiceDashCookielessStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_secret" "secret" {
+  secret_id = "%{secret_name}"
+
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version" {
+  secret      = google_secret_manager_secret.secret.id
+  secret_data = "secret-data"
+}
+
+resource "google_network_services_edge_cache_keyset" "keyset" {
+  name        = "%{keyset_name}"
+  description = "The default keyset"
+  public_key {
+    id      = "my-public-key"
+    managed = true
+  }
+  validation_shared_keys {
+    secret_version = google_secret_manager_secret_version.secret_version.id
+  }
+}
+
+resource "google_network_services_edge_cache_origin" "instance" {
+  name           = "%{origin_name}"
+  origin_address = "gs://media-edge-default"
+  description    = "The default bucket for media edge test"
+}
+
+resource "google_network_services_edge_cache_service" "served" {
+  name        = "%{service_name}"
+  description = "DASH cookieless dual token test"
+  routing {
+    host_rule {
+      description  = "host rule description"
+      hosts        = ["sslcert.tf-test.club"]
+      path_matcher = "routes"
+    }
+    path_matcher {
+      name = "routes"
+      route_rule {
+        description = "a route rule to generate cookieless DASH tokens"
+        priority    = 1
+        match_rule {
+          path_template_match = "/**.mpd"
+        }
+        origin = google_network_services_edge_cache_origin.instance.name
+        route_action {
+          cdn_policy {
+            signed_request_mode   = "REQUIRE_TOKENS"
+            signed_request_keyset = google_network_services_edge_cache_keyset.keyset.id
+            signed_token_options {
+              token_query_parameter        = "hdnts"
+              allowed_signature_algorithms = ["ED25519", "HMAC_SHA_256", "HMAC_SHA1"]
+            }
+            add_signatures {
+              actions               = ["GENERATE_TOKEN_DASH_COOKIELESS"]
+              keyset                = google_network_services_edge_cache_keyset.keyset.id
+              token_ttl             = "1200s"
+              token_query_parameter = "edge-cache-token"
+              copied_parameters     = ["PathGlobs", "SessionID"]
+            }
+          }
+        }
+      }
+      route_rule {
+        description = "a route rule to propagate cookieless DASH tokens"
+        priority    = 2
+        match_rule {
+          path_template_match = "/propagate/**.mpd"
+        }
+        origin = google_network_services_edge_cache_origin.instance.name
+        route_action {
+          cdn_policy {
+            signed_request_mode   = "REQUIRE_TOKENS"
+            signed_request_keyset = google_network_services_edge_cache_keyset.keyset.id
+            signed_token_options {
+              token_query_parameter = "hdntl"
+            }
+            add_signatures {
+              actions               = ["PROPAGATE_TOKEN_DASH_COOKIELESS"]
+              token_query_parameter = "hdntl"
+            }
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccNetworkServicesEdgeCacheService_networkServicesEdgeCacheServiceDashCookielessExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_secret" "secret" {
+  secret_id = "%{secret_name}"
+
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version" {
+  secret      = google_secret_manager_secret.secret.id
+  secret_data = "secret-data"
+}
+
+resource "google_network_services_edge_cache_keyset" "keyset" {
+  name        = "%{keyset_name}"
+  description = "The default keyset"
+  public_key {
+    id      = "my-public-key"
+    managed = true
+  }
+  validation_shared_keys {
+    secret_version = google_secret_manager_secret_version.secret_version.id
+  }
+}
+
+resource "google_network_services_edge_cache_origin" "instance" {
+  name           = "%{origin_name}"
+  origin_address = "gs://media-edge-default"
+  description    = "The default bucket for media edge test"
+}
+
+resource "google_network_services_edge_cache_service" "served" {
+  name        = "%{service_name}"
+  description = "DASH cookieless dual token test updated"
+  routing {
+    host_rule {
+      description  = "host rule description"
+      hosts        = ["sslcert.tf-test.club"]
+      path_matcher = "routes"
+    }
+    path_matcher {
+      name = "routes"
+      route_rule {
+        description = "a route rule updated to propagate cookieless DASH tokens"
+        priority    = 1
+        match_rule {
+          path_template_match = "/**.mpd"
+        }
+        origin = google_network_services_edge_cache_origin.instance.name
+        route_action {
+          cdn_policy {
+            signed_request_mode   = "REQUIRE_TOKENS"
+            signed_request_keyset = google_network_services_edge_cache_keyset.keyset.id
+            signed_token_options {
+              token_query_parameter = "edge-cache-token"
+            }
+            add_signatures {
+              actions = ["PROPAGATE_TOKEN_DASH_COOKIELESS"]
+            }
+          }
+        }
+      }
+      route_rule {
+        description = "a route rule updated to generate cookieless DASH tokens"
+        priority    = 2
+        match_rule {
+          path_template_match = "/propagate/**.mpd"
+        }
+        origin = google_network_services_edge_cache_origin.instance.name
+        route_action {
+          cdn_policy {
+            signed_request_mode   = "REQUIRE_TOKENS"
+            signed_request_keyset = google_network_services_edge_cache_keyset.keyset.id
+            signed_token_options {
+              token_query_parameter        = "hdnts"
+              allowed_signature_algorithms = ["ED25519", "HMAC_SHA_256"]
+            }
+            add_signatures {
+              actions               = ["GENERATE_TOKEN_DASH_COOKIELESS"]
+              keyset                = google_network_services_edge_cache_keyset.keyset.id
+              token_ttl             = "600s"
+              token_query_parameter = "hdntl"
+              copied_parameters     = ["URLPrefix"]
+            }
           }
         }
       }

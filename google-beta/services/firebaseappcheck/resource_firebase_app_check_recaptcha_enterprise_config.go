@@ -148,6 +148,25 @@ func ResourceFirebaseAppCheckRecaptchaEnterpriseConfig() *schema.Resource {
 
 **Important**: This is not the siteSecret (as it is in reCAPTCHA v3), but rather your score-based reCAPTCHA Enterprise site key.`,
 			},
+			"risk_analysis": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Optional:    true,
+				Description: `Specifies risk tolerance and requirements for your application. These settings correspond to requirements on the [**'riskAnalysis'**](https://cloud.google.com/recaptcha/docs/interpret-assessment-website#interpret_assessment) tuple in the assessment obtained from reCAPTCHA Enterprise. The default values for these settings work for most apps, and are recommended.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"min_valid_score": {
+							Type:     schema.TypeFloat,
+							Optional: true,
+							Description: `Specifies a minimum score required for a reCAPTCHA token to be considered valid. If its score is greater than or equal to this value, it will be accepted; otherwise, it will be rejected.
+
+The value must be between 0.0 and 1.0. The default value is 0.5.`,
+							Default: 0.5,
+						},
+					},
+				},
+			},
 			"token_ttl": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -193,8 +212,14 @@ func resourceFirebaseAppCheckRecaptchaEnterpriseConfigCreate(d *schema.ResourceD
 	} else if v, ok := d.GetOkExists("site_key"); !tpgresource.IsEmptyValue(reflect.ValueOf(siteKeyProp)) && (ok || !reflect.DeepEqual(v, siteKeyProp)) {
 		obj["siteKey"] = siteKeyProp
 	}
+	riskAnalysisProp, err := expandFirebaseAppCheckRecaptchaEnterpriseConfigRiskAnalysis(d.Get("risk_analysis"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("risk_analysis"); !tpgresource.IsEmptyValue(reflect.ValueOf(riskAnalysisProp)) && (ok || !reflect.DeepEqual(v, riskAnalysisProp)) {
+		obj["riskAnalysis"] = riskAnalysisProp
+	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/apps/{{app_id}}/recaptchaEnterpriseConfig?updateMask=tokenTtl,siteKey")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/apps/{{app_id}}/recaptchaEnterpriseConfig?updateMask=tokenTtl,siteKey,riskAnalysis")
 	if err != nil {
 		return err
 	}
@@ -370,6 +395,12 @@ func resourceFirebaseAppCheckRecaptchaEnterpriseConfigUpdate(d *schema.ResourceD
 	} else if v, ok := d.GetOkExists("site_key"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, siteKeyProp)) {
 		obj["siteKey"] = siteKeyProp
 	}
+	riskAnalysisProp, err := expandFirebaseAppCheckRecaptchaEnterpriseConfigRiskAnalysis(d.Get("risk_analysis"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("risk_analysis"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, riskAnalysisProp)) {
+		obj["riskAnalysis"] = riskAnalysisProp
+	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/apps/{{app_id}}/recaptchaEnterpriseConfig")
 	if err != nil {
@@ -386,6 +417,10 @@ func resourceFirebaseAppCheckRecaptchaEnterpriseConfigUpdate(d *schema.ResourceD
 
 	if d.HasChange("site_key") {
 		updateMask = append(updateMask, "siteKey")
+	}
+
+	if d.HasChange("risk_analysis") {
+		updateMask = append(updateMask, "riskAnalysis")
 	}
 	// updateMask is a URL parameter but not present in the schema, so ReplaceVars
 	// won't set it
@@ -464,11 +499,54 @@ func flattenFirebaseAppCheckRecaptchaEnterpriseConfigSiteKey(v interface{}, d *s
 	return v
 }
 
+func flattenFirebaseAppCheckRecaptchaEnterpriseConfigRiskAnalysis(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["min_valid_score"] =
+		flattenFirebaseAppCheckRecaptchaEnterpriseConfigRiskAnalysisMinValidScore(original["minValidScore"], d, config)
+	return []interface{}{transformed}
+}
+func flattenFirebaseAppCheckRecaptchaEnterpriseConfigRiskAnalysisMinValidScore(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandFirebaseAppCheckRecaptchaEnterpriseConfigTokenTtl(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
 func expandFirebaseAppCheckRecaptchaEnterpriseConfigSiteKey(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseAppCheckRecaptchaEnterpriseConfigRiskAnalysis(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedMinValidScore, err := expandFirebaseAppCheckRecaptchaEnterpriseConfigRiskAnalysisMinValidScore(original["min_valid_score"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["minValidScore"] = transformedMinValidScore
+	}
+
+	return transformed, nil
+}
+
+func expandFirebaseAppCheckRecaptchaEnterpriseConfigRiskAnalysisMinValidScore(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -482,6 +560,9 @@ func ResourceFirebaseAppCheckRecaptchaEnterpriseConfigFlatten(d *schema.Resource
 		return fmt.Errorf("Error reading RecaptchaEnterpriseConfig: %s", err)
 	}
 	if err = d.Set("site_key", flattenFirebaseAppCheckRecaptchaEnterpriseConfigSiteKey(res["siteKey"], d, config)); err != nil {
+		return fmt.Errorf("Error reading RecaptchaEnterpriseConfig: %s", err)
+	}
+	if err = d.Set("risk_analysis", flattenFirebaseAppCheckRecaptchaEnterpriseConfigRiskAnalysis(res["riskAnalysis"], d, config)); err != nil {
 		return fmt.Errorf("Error reading RecaptchaEnterpriseConfig: %s", err)
 	}
 

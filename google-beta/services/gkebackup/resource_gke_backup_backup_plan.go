@@ -462,7 +462,7 @@ from being created via this BackupPlan (including scheduled Backups).`,
 			"labels": {
 				Type:     schema.TypeMap,
 				Optional: true,
-				Description: `Description: A set of custom labels supplied by the user.
+				Description: `A set of custom labels supplied by the user.
 A list of key->value pairs.
 Example: { "name": "wrench", "mass": "1.3kg", "count": "3" }.
 
