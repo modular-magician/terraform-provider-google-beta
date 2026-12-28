@@ -136,8 +136,65 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `shared_secret` -
   Output Only. The shared secret to be used for reverse DNS verification.
+
+* `byoip_api_version` -
+  The version of BYOIP API. Possible values:
+  * `V1`: This public advertised prefix can be used to create both regional and
+  global public delegated prefixes. It usually takes 4 weeks to create or
+  delete a public delegated prefix. The BGP status cannot be changed.
+  * `V2`: This public advertised prefix can only be used to create regional
+  public delegated prefixes. Public delegated prefix creation and deletion
+  takes minutes and the BGP status can be modified.
+  See the [API documentation](https://cloud.google.com/compute/docs/reference/rest/v1/publicAdvertisedPrefixes) for details.
+
+* `creation_timestamp` -
+  Creation timestamp in RFC3339 text format.
+
+* `status` -
+  The status of the public advertised prefix. Possible values include:
+  * `INITIAL`: RPKI validation is complete.
+  * `PTR_CONFIGURED`: User has configured the PTR.
+  * `VALIDATED`: Reverse DNS lookup is successful.
+  * `REVERSE_DNS_LOOKUP_FAILED`: Reverse DNS lookup failed.
+  * `PREFIX_CONFIGURATION_IN_PROGRESS`: The prefix is being configured.
+  * `PREFIX_CONFIGURATION_COMPLETE`: The prefix is fully configured.
+  * `PREFIX_REMOVAL_IN_PROGRESS`: The prefix is being removed.
+  * `READY_TO_ANNOUNCE`: The prefix is currently withdrawn but ready to be announced.
+  * `ANNOUNCED_TO_INTERNET`: The prefix is announced to Internet.
+  See the [API documentation](https://cloud.google.com/compute/docs/reference/rest/v1/publicAdvertisedPrefixes) for details.
+
+* `public_delegated_prefixs` -
+  The list of public delegated prefixes that exist for this public advertised prefix.
+  Structure is [documented below](#nested_public_delegated_prefixs).
 * `self_link` - The URI of the created resource.
 
+
+<a name="nested_public_delegated_prefixs"></a>The `public_delegated_prefixs` block contains:
+
+* `ip_range` -
+  (Output)
+  The IP address range of the public delegated prefix.
+
+* `name` -
+  (Output)
+  The name of the public delegated prefix.
+
+* `project` -
+  (Output)
+  The project number of the public delegated prefix.
+
+* `region` -
+  (Output)
+  The region of the public delegated prefix if it is regional. If absent,
+  the prefix is global.
+
+* `status` -
+  (Output)
+  The status of the public delegated prefix. Possible values include:
+  * `INITIALIZING`: The public delegated prefix is being initialized and
+  addresses cannot be created yet.
+  * `ANNOUNCED`: The public delegated prefix is active.
+  See the [API documentation](https://cloud.google.com/compute/docs/reference/rest/v1/publicAdvertisedPrefixes) for details.
 
 ## Timeouts
 
