@@ -196,12 +196,19 @@ func testAccCheckVertexAIEvaluationMetricDestroyProducer(t *testing.T) func(s *t
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(vertexai.Product, config)+"projects/{{project}}/locations/{{region}}/evaluationMetrics/{{name}}")
+			baseUrl := transport_tpg.BaseUrl(vertexai.Product, config)
+			if strings.Contains(baseUrl, "{{region}}") {
+				regionalVal, err := tpgresource.ReplaceVarsForTest(config, rs, "{{region}}")
+				if err != nil {
+					return err
+				}
+				if regionalVal == "" {
+					return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", baseUrl)
+				}
+			}
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, baseUrl+"projects/{{project}}/locations/{{region}}/evaluationMetrics/{{name}}")
 			if err != nil {
 				return err
-			}
-			if strings.Contains(url, "{{region}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 			}
 
 			billingProject := ""
