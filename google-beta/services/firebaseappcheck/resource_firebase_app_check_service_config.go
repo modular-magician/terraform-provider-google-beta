@@ -143,7 +143,8 @@ func ResourceFirebaseAppCheckServiceConfig() *schema.Resource {
   firebasestorage.googleapis.com (Cloud Storage for Firebase)
   firebasedatabase.googleapis.com (Firebase Realtime Database)
   firestore.googleapis.com (Cloud Firestore)
-  identitytoolkit.googleapis.com (Authentication)`,
+  identitytoolkit.googleapis.com (Authentication)
+  firebaseml.googleapis.com (Firebase AI Logic)`,
 			},
 			"enforcement_mode": {
 				Type:         schema.TypeString,
@@ -179,6 +180,32 @@ Check on your Firebase services.
 
 If your app has not launched yet, you should enable enforcement immediately, since there are no outdated
 clients in use. Possible values: ["UNENFORCED", "ENFORCED"]`,
+			},
+			"replay_protection": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ValidateFunc: verify.ValidateEnum([]string{"UNENFORCED", "ENFORCED", ""}),
+				Description: `The App Check replay protection enforcement mode for a service supported by App Check.
+Note that this field cannot be set to a level higher than that of baseline protection ('enforcement_mode').
+For example, if 'enforcement_mode' is set to 'UNENFORCED', this field cannot be set to 'ENFORCED'.
+Currently, replay protection is only supported for 'firebaseml.googleapis.com'.
+Valid values are:
+
+(Unset)
+Replay protection is not applied for the service, nor are metrics related to replay protection collected.
+An unconfigured service is in this mode by default. This is equivalent to 'OFF' in the REST API.
+Deleting the Terraform resource will also switch replay protection to 'OFF' for this service.
+
+UNENFORCED
+Replay protection is not enforced for the service, but metrics related to replay protection are collected
+to help you decide when to turn on enforcement. Setting this field to 'UNENFORCED' is considered opting
+into replay protection, which can impact your requests by adding latency and potentially cost depending on
+your attestation provider.
+
+ENFORCED
+Replay protection is enforced for the service. The service will reject traffic that fails replay protection
+checks. Setting this field to 'ENFORCED' is considered opting into replay protection, which can impact your
+requests by adding latency and potentially cost depending on your attestation provider. Possible values: ["UNENFORCED", "ENFORCED"]`,
 			},
 			"name": {
 				Type:        schema.TypeString,
@@ -222,8 +249,14 @@ func resourceFirebaseAppCheckServiceConfigCreate(d *schema.ResourceData, meta in
 	} else if v, ok := d.GetOkExists("enforcement_mode"); !tpgresource.IsEmptyValue(reflect.ValueOf(enforcementModeProp)) && (ok || !reflect.DeepEqual(v, enforcementModeProp)) {
 		obj["enforcementMode"] = enforcementModeProp
 	}
+	replayProtectionProp, err := expandFirebaseAppCheckServiceConfigReplayProtection(d.Get("replay_protection"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("replay_protection"); !tpgresource.IsEmptyValue(reflect.ValueOf(replayProtectionProp)) && (ok || !reflect.DeepEqual(v, replayProtectionProp)) {
+		obj["replayProtection"] = replayProtectionProp
+	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/services/{{service_id}}?updateMask=enforcementMode")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/services/{{service_id}}?updateMask=enforcementMode,replayProtection")
 	if err != nil {
 		return err
 	}
@@ -418,6 +451,12 @@ func resourceFirebaseAppCheckServiceConfigUpdate(d *schema.ResourceData, meta in
 	} else if v, ok := d.GetOkExists("enforcement_mode"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, enforcementModeProp)) {
 		obj["enforcementMode"] = enforcementModeProp
 	}
+	replayProtectionProp, err := expandFirebaseAppCheckServiceConfigReplayProtection(d.Get("replay_protection"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("replay_protection"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, replayProtectionProp)) {
+		obj["replayProtection"] = replayProtectionProp
+	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/services/{{service_id}}")
 	if err != nil {
@@ -430,6 +469,10 @@ func resourceFirebaseAppCheckServiceConfigUpdate(d *schema.ResourceData, meta in
 
 	if d.HasChange("enforcement_mode") {
 		updateMask = append(updateMask, "enforcementMode")
+	}
+
+	if d.HasChange("replay_protection") {
+		updateMask = append(updateMask, "replayProtection")
 	}
 	// updateMask is a URL parameter but not present in the schema, so ReplaceVars
 	// won't set it
@@ -488,7 +531,7 @@ func resourceFirebaseAppCheckServiceConfigDelete(d *schema.ResourceData, meta in
 		return fmt.Errorf("Error fetching project for ServiceConfig: %s", err)
 	}
 	billingProject = project
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/services/{{service_id}}?updateMask=enforcementMode")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/services/{{service_id}}?updateMask=enforcementMode,replayProtection")
 	if err != nil {
 		return err
 	}
@@ -549,7 +592,15 @@ func flattenFirebaseAppCheckServiceConfigEnforcementMode(v interface{}, d *schem
 	return v
 }
 
+func flattenFirebaseAppCheckServiceConfigReplayProtection(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandFirebaseAppCheckServiceConfigEnforcementMode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseAppCheckServiceConfigReplayProtection(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -560,6 +611,9 @@ func ResourceFirebaseAppCheckServiceConfigFlatten(d *schema.ResourceData, meta i
 		return fmt.Errorf("Error reading ServiceConfig: %s", err)
 	}
 	if err = d.Set("enforcement_mode", flattenFirebaseAppCheckServiceConfigEnforcementMode(res["enforcementMode"], d, config)); err != nil {
+		return fmt.Errorf("Error reading ServiceConfig: %s", err)
+	}
+	if err = d.Set("replay_protection", flattenFirebaseAppCheckServiceConfigReplayProtection(res["replayProtection"], d, config)); err != nil {
 		return fmt.Errorf("Error reading ServiceConfig: %s", err)
 	}
 

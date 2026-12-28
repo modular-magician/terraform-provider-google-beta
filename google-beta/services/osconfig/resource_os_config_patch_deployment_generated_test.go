@@ -223,6 +223,69 @@ resource "google_os_config_patch_deployment" "patch" {
 `, context)
 }
 
+func TestAccOSConfigPatchDeployment_osConfigPatchDeploymentWeeklyExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"patch_deployment_id": "tf-test-patch-deploy" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckOSConfigPatchDeploymentDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccOSConfigPatchDeployment_osConfigPatchDeploymentWeeklyExample(context),
+			},
+			{
+				ResourceName:            "google_os_config_patch_deployment.patch",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"patch_deployment_id"},
+			},
+			{
+				ResourceName:       "google_os_config_patch_deployment.patch",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccOSConfigPatchDeployment_osConfigPatchDeploymentWeeklyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_os_config_patch_deployment" "patch" {
+  patch_deployment_id = "%{patch_deployment_id}"
+
+  instance_filter {
+    all = true
+  }
+
+  recurring_schedule {
+    time_zone {
+      id = "America/New_York"
+    }
+
+    time_of_day {
+      hours   = 0
+      minutes = 30
+      seconds = 30
+      nanos   = 20
+    }
+
+    weekly {
+      day_of_week = "TUESDAY"
+    }
+  }
+}
+`, context)
+}
+
 func TestAccOSConfigPatchDeployment_osConfigPatchDeploymentInstanceExample(t *testing.T) {
 	t.Parallel()
 

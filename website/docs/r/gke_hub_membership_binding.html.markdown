@@ -26,7 +26,7 @@ MembershipBinding is a subresource of a Membership, representing what Fleet Scop
 
 To get more information about MembershipBinding, see:
 
-* [API documentation](https://cloud.google.com/anthos/fleet-management/docs/reference/rest/v1/projects.locations.memberships.bindings)
+* [API documentation](https://docs.cloud.google.com/anthos/fleet-management/docs/reference/rest/v1/projects.locations.memberships.bindings)
 * How-to Guides
     * [Registering a Cluster](https://cloud.google.com/anthos/multicluster-management/connect/registering-a-cluster#register_cluster)
 
