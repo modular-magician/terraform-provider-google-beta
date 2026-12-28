@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -54,13 +55,20 @@ var (
 	_ = compute.Product
 )
 
-func TestAccComputeOrganizationSecurityPolicyRule_organizationSecurityPolicyRuleBasicExample(t *testing.T) {
-	t.Parallel()
-
+func testAccComputeOrganizationSecurityPolicyRule_organizationSecurityPolicyRuleBasicExampleTest(t *testing.T) {
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
 		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
+		"description":   nil,
+		"src_ip_range":  "192.168.0.0/16",
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
+		"description":   "Updated description",
+		"src_ip_range":  "172.16.0.0/12",
 		"random_suffix": randomSuffix,
 	}
 
@@ -71,6 +79,26 @@ func TestAccComputeOrganizationSecurityPolicyRule_organizationSecurityPolicyRule
 		Steps: []resource.TestStep{
 			{
 				Config: testAccComputeOrganizationSecurityPolicyRule_organizationSecurityPolicyRuleBasicExample(context),
+			},
+			{
+				ResourceName:            "google_compute_organization_security_policy_rule.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"policy_id"},
+			},
+			{
+				ResourceName:       "google_compute_organization_security_policy_rule.policy",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeOrganizationSecurityPolicyRule_organizationSecurityPolicyRuleBasicExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_organization_security_policy_rule.policy", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_compute_organization_security_policy_rule.policy",
@@ -99,13 +127,493 @@ resource "google_compute_organization_security_policy" "policy" {
 resource "google_compute_organization_security_policy_rule" "policy" {
   policy_id = google_compute_organization_security_policy.policy.id
   action = "allow"
+  description = "%{description}"
 
   match {
     config {
-      src_ip_ranges = ["192.168.0.0/16"]
+      src_ip_ranges = ["%{src_ip_range}"]
     }
     versioned_expr = "SRC_IPS_V1"
   }
+  priority = 100
+}
+`, context)
+}
+
+func testAccComputeOrganizationSecurityPolicyRule_organizationSecurityPolicyRuleExpressionExampleTest(t *testing.T) {
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
+		"expression":    "request.path.contains('/folder/test/')",
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
+		"expression":    "request.path.contains('/folder/')",
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeOrganizationSecurityPolicyRuleDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeOrganizationSecurityPolicyRule_organizationSecurityPolicyRuleExpressionExample(context),
+			},
+			{
+				ResourceName:            "google_compute_organization_security_policy_rule.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"policy_id"},
+			},
+			{
+				ResourceName:       "google_compute_organization_security_policy_rule.policy",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeOrganizationSecurityPolicyRule_organizationSecurityPolicyRuleExpressionExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_organization_security_policy_rule.policy", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_organization_security_policy_rule.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"policy_id"},
+			},
+			{
+				ResourceName:       "google_compute_organization_security_policy_rule.policy",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeOrganizationSecurityPolicyRule_organizationSecurityPolicyRuleExpressionExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_organization_security_policy" "policy" {
+  short_name = "tf-test%{random_suffix}"
+  parent     = "organizations/%{org_id}"
+  type       = "CLOUD_ARMOR"
+}
+
+resource "google_compute_organization_security_policy_rule" "policy" {
+  policy_id = google_compute_organization_security_policy.policy.id
+  action = "allow"
+
+  match {
+    expr {
+      expression = "%{expression}"
+    }
+		versioned_expr = ""
+  }
+  priority = 100
+}
+`, context)
+}
+
+func testAccComputeOrganizationSecurityPolicyRule_organizationSecurityPolicyRuleWithPreconfiguredWafConfigExampleTest(t *testing.T) {
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeOrganizationSecurityPolicyRuleDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeOrganizationSecurityPolicyRule_organizationSecurityPolicyRuleWithPreconfiguredWafConfigExample(context),
+			},
+			{
+				ResourceName:            "google_compute_organization_security_policy_rule.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"policy_id"},
+			},
+			{
+				ResourceName:       "google_compute_organization_security_policy_rule.policy",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeOrganizationSecurityPolicyRule_organizationSecurityPolicyRulePreconfiguredWafConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_organization_security_policy_rule.policy", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_organization_security_policy_rule.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"policy_id"},
+			},
+			{
+				ResourceName:       "google_compute_organization_security_policy_rule.policy",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeOrganizationSecurityPolicyRule_organizationSecurityPolicyRulePreconfiguredWafConfigClearExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_organization_security_policy_rule.policy", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_organization_security_policy_rule.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"policy_id"},
+			},
+			{
+				ResourceName:       "google_compute_organization_security_policy_rule.policy",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeOrganizationSecurityPolicyRule_organizationSecurityPolicyRuleWithPreconfiguredWafConfigExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_organization_security_policy" "policy" {
+  short_name = "tf-test%{random_suffix}"
+  parent     = "organizations/%{org_id}"
+  type       = "CLOUD_ARMOR"
+}
+
+resource "google_compute_organization_security_policy_rule" "policy" {
+  policy_id = google_compute_organization_security_policy.policy.id
+  action    = "allow"
+
+  match {
+    expr {
+      expression = "evaluatePreconfiguredWaf('sqli-stable', {'sensitivity': 2})"
+    }
+    versioned_expr = ""
+  }
+
+  preconfigured_waf_config {
+    exclusion {
+      request_header {
+        operator = "STARTS_WITH"
+        value    = "User-Agent"
+      }
+      request_uri {
+        operator = "CONTAINS"
+        value    = "/admin/"
+      }
+      target_rule_set = "sqli-stable"
+    }
+    exclusion {
+      request_query_param {
+        operator = "EQUALS"
+        value    = "user_input"
+      }
+      target_rule_set = "sqli-stable"
+    }
+  }
+
+  priority = 100
+}
+`, context)
+}
+
+func testAccComputeOrganizationSecurityPolicyRule_organizationSecurityPolicyRulePreconfiguredWafConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_organization_security_policy" "policy" {
+  short_name = "tf-test%{random_suffix}"
+  parent     = "organizations/%{org_id}"
+  type       = "CLOUD_ARMOR"
+}
+
+resource "google_compute_organization_security_policy_rule" "policy" {
+  policy_id   = google_compute_organization_security_policy.policy.id
+  action      = "allow"
+  description = "Rule with preconfiguredWafConfig - update"
+
+  match {
+    expr {
+      expression = "evaluatePreconfiguredWaf('xss-stable', {'sensitivity': 2})"
+    }
+    versioned_expr = ""
+  }
+
+  preconfigured_waf_config {
+    exclusion {
+      request_cookie {
+        operator = "EQUALS_ANY"
+      }
+      request_uri {
+        operator = "STARTS_WITH"
+        value    = "/admin"
+      }
+      target_rule_set = "xss-stable"
+    }
+    exclusion {
+      request_query_param {
+        operator = "CONTAINS"
+        value    = "password"
+      }
+      request_query_param {
+        operator = "STARTS_WITH"
+        value    = "freeform"
+      }
+      request_query_param {
+        operator = "EQUALS"
+        value    = "description"
+      }
+      request_cookie {
+        operator = "CONTAINS"
+        value    = "TokenExpired"
+      }
+      target_rule_set = "xss-stable"
+    }
+  }
+  priority = 100
+}
+`, context)
+}
+
+func testAccComputeOrganizationSecurityPolicyRule_organizationSecurityPolicyRulePreconfiguredWafConfigClearExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_organization_security_policy" "policy" {
+  short_name = "tf-test%{random_suffix}"
+  parent     = "organizations/%{org_id}"
+  type       = "CLOUD_ARMOR"
+}
+
+resource "google_compute_organization_security_policy_rule" "policy" {
+  policy_id   = google_compute_organization_security_policy.policy.id
+  action      = "allow"
+  description = "Rule with preconfiguredWafConfig - clear"
+
+  match {
+    expr {
+      expression = "evaluatePreconfiguredWaf('xss-stable', {'sensitivity': 2})"
+    }
+    versioned_expr = ""
+  }
+  priority = 100
+}
+`, context)
+}
+
+func testAccComputeOrganizationSecurityPolicyRule_organizationSecurityPolicyRuleWithHeaderActionExampleTest(t *testing.T) {
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":         envvar.GetTestOrgTargetFromEnv(t),
+		"header_name_1":  "X-Forwarded-For",
+		"header_name_2":  "X-Custom-Header",
+		"header_value_1": true,
+		"header_value_2": "custom-value",
+		"random_suffix":  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":         envvar.GetTestOrgTargetFromEnv(t),
+		"header_name_1":  "X-Custom-Header",
+		"header_name_2":  "X-Extra-Header",
+		"header_value_1": "updated-value",
+		"header_value_2": "extra",
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeOrganizationSecurityPolicyRuleDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeOrganizationSecurityPolicyRule_organizationSecurityPolicyRuleWithHeaderActionExample(context),
+			},
+			{
+				ResourceName:            "google_compute_organization_security_policy_rule.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"policy_id"},
+			},
+			{
+				ResourceName:       "google_compute_organization_security_policy_rule.policy",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeOrganizationSecurityPolicyRule_organizationSecurityPolicyRuleWithHeaderActionExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_organization_security_policy_rule.policy", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_organization_security_policy_rule.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"policy_id"},
+			},
+			{
+				ResourceName:       "google_compute_organization_security_policy_rule.policy",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeOrganizationSecurityPolicyRule_organizationSecurityPolicyRuleWithHeaderActionExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_organization_security_policy" "policy" {
+  short_name = "tf-test%{random_suffix}"
+  parent     = "organizations/%{org_id}"
+  type       = "CLOUD_ARMOR"
+}
+
+resource "google_compute_organization_security_policy_rule" "policy" {
+  policy_id = google_compute_organization_security_policy.policy.id
+  action    = "allow"
+
+  match {
+    expr {
+      expression = "request.path.contains('/login/')"
+    }
+    versioned_expr = ""
+  }
+
+  header_action {
+    request_headers_to_adds {
+      header_name  = "%{header_name_1}"
+      header_value = "%{header_value_1}"
+    }
+    request_headers_to_adds {
+      header_name  = "%{header_name_2}"
+      header_value = "%{header_value_2}"
+    }
+  }
+
+  priority = 100
+}
+`, context)
+}
+
+func testAccComputeOrganizationSecurityPolicyRule_organizationSecurityPolicyRuleWithRedirectExampleTest(t *testing.T) {
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
+		"src_ip_range":  "10.0.1.0/24",
+		"target":        "https://www.example.com/blocked",
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
+		"src_ip_range":  "172.16.1.0/24",
+		"target":        "https://www.example.com/new-blocked",
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeOrganizationSecurityPolicyRuleDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeOrganizationSecurityPolicyRule_organizationSecurityPolicyRuleWithRedirectExample(context),
+			},
+			{
+				ResourceName:            "google_compute_organization_security_policy_rule.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"policy_id"},
+			},
+			{
+				ResourceName:       "google_compute_organization_security_policy_rule.policy",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeOrganizationSecurityPolicyRule_organizationSecurityPolicyRuleWithRedirectExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_organization_security_policy_rule.policy", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_organization_security_policy_rule.policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"policy_id"},
+			},
+			{
+				ResourceName:       "google_compute_organization_security_policy_rule.policy",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeOrganizationSecurityPolicyRule_organizationSecurityPolicyRuleWithRedirectExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_organization_security_policy" "policy" {
+  short_name = "tf-test%{random_suffix}"
+  parent     = "organizations/%{org_id}"
+  type       = "CLOUD_ARMOR"
+}
+
+resource "google_compute_organization_security_policy_rule" "policy" {
+  policy_id = google_compute_organization_security_policy.policy.id
+  action    = "redirect"
+
+  match {
+    config {
+      src_ip_ranges = ["%{src_ip_range}"]
+    }
+    versioned_expr = "SRC_IPS_V1"
+  }
+
+  redirect_options {
+    type   = "EXTERNAL_302"
+    target = "%{target}"
+  }
+
   priority = 100
 }
 `, context)

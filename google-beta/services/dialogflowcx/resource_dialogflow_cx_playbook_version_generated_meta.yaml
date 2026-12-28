@@ -1,0 +1,183 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_dialogflow_cx_playbook_version
+generation_type: mmv1
+source_file: products/dialogflowcx/PlaybookVersion.yaml
+api_service_name: dialogflow.googleapis.com
+api_version: v3beta1
+api_resource_type_kind: PlaybookVersion
+fields:
+    - api_field: description
+    - api_field: examples.actions.agentUtterance.text
+    - api_field: examples.actions.flowInvocation.displayName
+    - api_field: examples.actions.flowInvocation.flow
+    - api_field: examples.actions.flowInvocation.flowState
+    - api_field: examples.actions.flowTransition.displayName
+    - api_field: examples.actions.flowTransition.flow
+    - api_field: examples.actions.playbookInvocation.displayName
+    - api_field: examples.actions.playbookInvocation.playbook
+    - api_field: examples.actions.playbookInvocation.playbookInput.precedingConversationSummary
+    - api_field: examples.actions.playbookInvocation.playbookOutput.executionSummary
+    - api_field: examples.actions.playbookInvocation.playbookState
+    - api_field: examples.actions.playbookTransition.displayName
+    - api_field: examples.actions.playbookTransition.playbook
+    - api_field: examples.actions.toolUse.action
+    - api_field: examples.actions.toolUse.displayName
+    - api_field: examples.actions.toolUse.inputActionParameters
+      json: true
+    - api_field: examples.actions.toolUse.outputActionParameters
+      json: true
+    - api_field: examples.actions.toolUse.tool
+    - api_field: examples.actions.userUtterance.text
+    - api_field: examples.conversationState
+    - api_field: examples.createTime
+    - api_field: examples.description
+    - api_field: examples.displayName
+    - api_field: examples.languageCode
+    - api_field: examples.name
+    - api_field: examples.playbookInput.precedingConversationSummary
+    - api_field: examples.playbookOutput.executionSummary
+    - api_field: examples.tokenCount
+    - api_field: examples.updateTime
+    - api_field: name
+    - field: parent
+      provider_only: true
+    - api_field: playbook.codeBlock.code
+    - api_field: playbook.createTime
+    - api_field: playbook.displayName
+    - api_field: playbook.goal
+    - api_field: playbook.handlers.eventHandler.condition
+    - api_field: playbook.handlers.eventHandler.event
+    - api_field: playbook.handlers.eventHandler.fulfillment.advancedSettings.audioExportGcsDestination.uri
+    - api_field: playbook.handlers.eventHandler.fulfillment.advancedSettings.dtmfSettings.enabled
+    - api_field: playbook.handlers.eventHandler.fulfillment.advancedSettings.dtmfSettings.endpointingTimeoutDuration
+    - api_field: playbook.handlers.eventHandler.fulfillment.advancedSettings.dtmfSettings.finishDigit
+    - api_field: playbook.handlers.eventHandler.fulfillment.advancedSettings.dtmfSettings.interdigitTimeoutDuration
+    - api_field: playbook.handlers.eventHandler.fulfillment.advancedSettings.dtmfSettings.maxDigits
+    - api_field: playbook.handlers.eventHandler.fulfillment.advancedSettings.loggingSettings.enableConsentBasedRedaction
+    - api_field: playbook.handlers.eventHandler.fulfillment.advancedSettings.loggingSettings.enableInteractionLogging
+    - api_field: playbook.handlers.eventHandler.fulfillment.advancedSettings.loggingSettings.enableStackdriverLogging
+    - api_field: playbook.handlers.eventHandler.fulfillment.advancedSettings.speechSettings.endpointerSensitivity
+    - api_field: playbook.handlers.eventHandler.fulfillment.advancedSettings.speechSettings.models
+    - api_field: playbook.handlers.eventHandler.fulfillment.advancedSettings.speechSettings.noSpeechTimeout
+    - api_field: playbook.handlers.eventHandler.fulfillment.advancedSettings.speechSettings.useTimeoutBasedEndpointing
+    - api_field: playbook.handlers.eventHandler.fulfillment.codeBlockFunction
+    - api_field: playbook.handlers.eventHandler.fulfillment.conditionalCases.cases
+      json: true
+    - api_field: playbook.handlers.eventHandler.fulfillment.enableGenerativeFallback
+    - api_field: playbook.handlers.eventHandler.fulfillment.generators.generator
+    - api_field: playbook.handlers.eventHandler.fulfillment.generators.inputParameters
+    - api_field: playbook.handlers.eventHandler.fulfillment.generators.outputParameter
+    - api_field: playbook.handlers.eventHandler.fulfillment.messages.channel
+    - api_field: playbook.handlers.eventHandler.fulfillment.messages.conversationSuccess.metadata
+      json: true
+    - api_field: playbook.handlers.eventHandler.fulfillment.messages.endInteraction
+    - api_field: playbook.handlers.eventHandler.fulfillment.messages.knowledgeInfoCard
+    - api_field: playbook.handlers.eventHandler.fulfillment.messages.liveAgentHandoff.metadata
+      json: true
+    - api_field: playbook.handlers.eventHandler.fulfillment.messages.mixedAudio.segments.allowPlaybackInterruption
+    - api_field: playbook.handlers.eventHandler.fulfillment.messages.mixedAudio.segments.audio
+    - api_field: playbook.handlers.eventHandler.fulfillment.messages.mixedAudio.segments.uri
+    - api_field: playbook.handlers.eventHandler.fulfillment.messages.outputAudioText.allowPlaybackInterruption
+    - api_field: playbook.handlers.eventHandler.fulfillment.messages.outputAudioText.ssml
+    - api_field: playbook.handlers.eventHandler.fulfillment.messages.outputAudioText.text
+    - api_field: playbook.handlers.eventHandler.fulfillment.messages.payload
+      json: true
+    - api_field: playbook.handlers.eventHandler.fulfillment.messages.playAudio.allowPlaybackInterruption
+    - api_field: playbook.handlers.eventHandler.fulfillment.messages.playAudio.audioUri
+    - api_field: playbook.handlers.eventHandler.fulfillment.messages.telephonyTransferCall.phoneNumber
+    - api_field: playbook.handlers.eventHandler.fulfillment.messages.text.allowPlaybackInterruption
+    - api_field: playbook.handlers.eventHandler.fulfillment.messages.text.text
+    - api_field: playbook.handlers.eventHandler.fulfillment.messages.toolCall.action
+    - api_field: playbook.handlers.eventHandler.fulfillment.messages.toolCall.inputParameters
+      json: true
+    - api_field: playbook.handlers.eventHandler.fulfillment.messages.toolCall.tool
+    - api_field: playbook.handlers.eventHandler.fulfillment.returnPartialResponses
+    - api_field: playbook.handlers.eventHandler.fulfillment.setParameterActions.parameter
+    - api_field: playbook.handlers.eventHandler.fulfillment.setParameterActions.value
+      json: true
+    - api_field: playbook.handlers.eventHandler.fulfillment.tag
+    - api_field: playbook.handlers.eventHandler.fulfillment.webhook
+    - api_field: playbook.handlers.lifecycleHandler.condition
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.advancedSettings.audioExportGcsDestination.uri
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.advancedSettings.dtmfSettings.enabled
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.advancedSettings.dtmfSettings.endpointingTimeoutDuration
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.advancedSettings.dtmfSettings.finishDigit
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.advancedSettings.dtmfSettings.interdigitTimeoutDuration
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.advancedSettings.dtmfSettings.maxDigits
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.advancedSettings.loggingSettings.enableConsentBasedRedaction
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.advancedSettings.loggingSettings.enableInteractionLogging
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.advancedSettings.loggingSettings.enableStackdriverLogging
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.advancedSettings.speechSettings.endpointerSensitivity
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.advancedSettings.speechSettings.models
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.advancedSettings.speechSettings.noSpeechTimeout
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.advancedSettings.speechSettings.useTimeoutBasedEndpointing
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.codeBlockFunction
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.conditionalCases.cases
+      json: true
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.enableGenerativeFallback
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.generators.generator
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.generators.inputParameters
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.generators.outputParameter
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.messages.channel
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.messages.conversationSuccess.metadata
+      json: true
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.messages.endInteraction
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.messages.knowledgeInfoCard
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.messages.liveAgentHandoff.metadata
+      json: true
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.messages.mixedAudio.segments.allowPlaybackInterruption
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.messages.mixedAudio.segments.audio
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.messages.mixedAudio.segments.uri
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.messages.outputAudioText.allowPlaybackInterruption
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.messages.outputAudioText.ssml
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.messages.outputAudioText.text
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.messages.payload
+      json: true
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.messages.playAudio.allowPlaybackInterruption
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.messages.playAudio.audioUri
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.messages.telephonyTransferCall.phoneNumber
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.messages.text.allowPlaybackInterruption
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.messages.text.text
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.messages.toolCall.action
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.messages.toolCall.inputParameters
+      json: true
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.messages.toolCall.tool
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.returnPartialResponses
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.setParameterActions.parameter
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.setParameterActions.value
+      json: true
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.tag
+    - api_field: playbook.handlers.lifecycleHandler.fulfillment.webhook
+    - api_field: playbook.handlers.lifecycleHandler.lifecycleStage
+    - api_field: playbook.inlineActions
+    - api_field: playbook.inputParameterDefinitions.description
+    - api_field: playbook.inputParameterDefinitions.name
+    - api_field: playbook.inputParameterDefinitions.typeSchema.inlineSchema.items
+      json: true
+    - api_field: playbook.inputParameterDefinitions.typeSchema.inlineSchema.type
+    - api_field: playbook.inputParameterDefinitions.typeSchema.schemaReference.schema
+    - api_field: playbook.inputParameterDefinitions.typeSchema.schemaReference.tool
+    - api_field: playbook.instruction.guidelines
+    - api_field: playbook.instruction.steps.steps
+      json: true
+    - api_field: playbook.instruction.steps.text
+    - api_field: playbook.llmModelSettings.model
+    - api_field: playbook.llmModelSettings.promptText
+    - api_field: playbook.name
+    - api_field: playbook.outputParameterDefinitions.description
+    - api_field: playbook.outputParameterDefinitions.name
+    - api_field: playbook.outputParameterDefinitions.typeSchema.inlineSchema.items
+      json: true
+    - api_field: playbook.outputParameterDefinitions.typeSchema.inlineSchema.type
+    - api_field: playbook.outputParameterDefinitions.typeSchema.schemaReference.schema
+    - api_field: playbook.outputParameterDefinitions.typeSchema.schemaReference.tool
+    - api_field: playbook.playbookType
+    - api_field: playbook.referencedFlows
+    - api_field: playbook.referencedPlaybooks
+    - api_field: playbook.referencedTools
+    - api_field: playbook.tokenCount
+    - api_field: playbook.updateTime
+    - api_field: updateTime
+    - field: deletion_policy
+      provider_only: true
