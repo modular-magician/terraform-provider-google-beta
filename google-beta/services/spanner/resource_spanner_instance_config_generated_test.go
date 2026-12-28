@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -101,6 +102,102 @@ resource "google_spanner_instance_config" "example" {
  }
  labels = {
     "foo" = "bar"
+  }
+}
+`, context)
+}
+
+func TestAccSpannerInstanceConfig_spannerInstanceConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"display_name":         "display name-dname",
+		"instance_config_name": "custom-tf-test-config-" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"display_name":         "display name updated-dname",
+		"instance_config_name": "custom-tf-test-config-" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSpannerInstanceConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSpannerInstanceConfig_spannerInstanceConfigUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_spanner_instance_config.updater",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_spanner_instance_config.updater",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSpannerInstanceConfig_spannerInstanceConfigUpdateSecondExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_spanner_instance_config.updater", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_spanner_instance_config.updater",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_spanner_instance_config.updater",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSpannerInstanceConfig_spannerInstanceConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_spanner_instance_config" "updater" {
+  name         = "%{instance_config_name}"
+  display_name = "%{display_name}"
+  base_config  = "nam11"
+  replicas {
+    location = "us-west1"
+    type     = "READ_ONLY"
+  }
+  labels = {
+    "key1" = "value1"
+  }
+}
+`, context)
+}
+
+func testAccSpannerInstanceConfig_spannerInstanceConfigUpdateSecondExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_spanner_instance_config" "updater" {
+  name         = "%{instance_config_name}"
+  display_name = "%{display_name}"
+  base_config  = "nam11"
+  replicas {
+    location = "us-west1"
+    type     = "READ_ONLY"
+  }
+  labels = {
+    "key1" = "value1"
+    "key2" = "value2"
   }
 }
 `, context)

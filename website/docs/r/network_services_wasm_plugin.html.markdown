@@ -126,6 +126,12 @@ The following arguments are supported:
   **Note**: This field is non-authoritative, and will only manage the labels present in your configuration.
   Please refer to the field `effective_labels` for all of the labels present on the resource.
 
+* `kms_key_name` -
+  (Optional)
+  The name of the customer-managed CryptoKey to be used to encrypt the `WasmPlugin` image and configuration that are stored by the Service Extensions product at rest.
+  Format: `projects/{project}/locations/{location}/keyRings/{keyring}/cryptoKeys/{key}`.
+  By default, Google Cloud automatically encrypts all data at rest using Google-owned and Google-managed encryption keys.
+
 * `log_config` -
   (Optional)
   Optional. Specifies the logging options for the activity performed by this plugin. If logging is enabled, plugin logs are exported to Cloud Logging.
@@ -226,6 +232,10 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `update_time` -
   Output only. The timestamp when the resource was updated.
+
+* `kms_key_version` -
+  The name of the specific CryptoKeyVersion used to encrypt the `WasmPlugin` data, if the `kms_key_name` field is set.
+  Format: `projects/{project}/locations/{location}/keyRings/{keyring}/cryptoKeys/{key}/cryptoKeyVersions/{version}`.
 
 * `used_by` -
   Output only. List of all extensions that use this WasmPlugin resource.
