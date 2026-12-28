@@ -53,20 +53,6 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
-// alloydbClusterExpressConfigCustomizeDiff forces a new cluster when express_config.0.enabled
-// changes from false to true. AlloyDB can upgrade an Express cluster to a standard cluster in
-// place, but it can't convert a standard cluster to an Express cluster.
-func alloydbClusterExpressConfigCustomizeDiff(_ context.Context, diff *schema.ResourceDiff, meta interface{}) error {
-	if diff.Id() == "" || !diff.HasChange("express_config.0.enabled") {
-		return nil
-	}
-	oldEnabled, newEnabled := diff.GetChange("express_config.0.enabled")
-	if !oldEnabled.(bool) && newEnabled.(bool) {
-		return diff.ForceNew("express_config.0.enabled")
-	}
-	return nil
-}
-
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -125,7 +111,6 @@ func ResourceAlloydbCluster() *schema.Resource {
 		},
 
 		CustomizeDiff: customdiff.All(
-			alloydbClusterExpressConfigCustomizeDiff,
 			tpgresource.SetLabelsDiff,
 			tpgresource.SetAnnotationsDiff,
 			tpgresource.DefaultProviderProject,
@@ -414,26 +399,6 @@ Note: Changing this field to a higer version results in upgrading the AlloyDB cl
 				Optional:    true,
 				Description: `For Resource freshness validation (https://google.aip.dev/154)`,
 			},
-			"express_config": {
-				Type:     schema.TypeList,
-				Computed: true,
-				Optional: true,
-				Description: `Configuration for AlloyDB Express. Setting 'enabled' to 'true' when the cluster is
-created provisions an AlloyDB Express cluster. Changing 'enabled' from 'true' to 'false'
-upgrades the Express cluster to a standard AlloyDB cluster in place. The upgrade can't be
-undone, and a standard cluster can't be converted to an Express cluster. Removing the
-'express_config' block doesn't upgrade the cluster; set 'enabled' to 'false' to upgrade.`,
-				MaxItems: 1,
-				Elem: &schema.Resource{
-					Schema: map[string]*schema.Schema{
-						"enabled": {
-							Type:        schema.TypeBool,
-							Required:    true,
-							Description: `Whether the cluster is an AlloyDB Express cluster.`,
-						},
-					},
-				},
-			},
 			"initial_user": {
 				Type:        schema.TypeList,
 				Optional:    true,
@@ -489,6 +454,103 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 				MaxItems:    1,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
+						"deny_maintenance_periods": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `Periods to deny maintenance. Currently limited to 1.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"end_date": {
+										Type:     schema.TypeList,
+										Required: true,
+										Description: `Deny period end date.
+This can be:
+* A full date, with non-zero year, month and day values OR
+* A month and day value, with a zero year for recurring`,
+										MaxItems: 1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"day": {
+													Type:        schema.TypeInt,
+													Required:    true,
+													Description: `Day of a month. Must be from 1 to 31 and valid for the year and month.`,
+												},
+												"month": {
+													Type:        schema.TypeInt,
+													Required:    true,
+													Description: `Month of a year. Must be from 1 to 12.`,
+												},
+												"year": {
+													Type:        schema.TypeInt,
+													Optional:    true,
+													Description: `Year of the date. Must be from 1 to 9999, or 0 to specify a date without a year.`,
+												},
+											},
+										},
+									},
+									"start_date": {
+										Type:     schema.TypeList,
+										Required: true,
+										Description: `Deny period start date.
+This can be:
+* A full date, with non-zero year, month and day values OR
+* A month and day value, with a zero year for recurring`,
+										MaxItems: 1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"day": {
+													Type:        schema.TypeInt,
+													Required:    true,
+													Description: `Day of a month. Must be from 1 to 31 and valid for the year and month.`,
+												},
+												"month": {
+													Type:        schema.TypeInt,
+													Required:    true,
+													Description: `Month of a year. Must be from 1 to 12.`,
+												},
+												"year": {
+													Type:        schema.TypeInt,
+													Optional:    true,
+													Description: `Year of the date. Must be from 1 to 9999, or 0 to specify a date without a year.`,
+												},
+											},
+										},
+									},
+									"time": {
+										Type:     schema.TypeList,
+										Required: true,
+										Description: `Time in UTC when the deny period starts on start_date and ends on end_date. This can be:
+* Full time OR
+* All zeros for 00:00:00 UTC`,
+										MaxItems: 1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"hours": {
+													Type:        schema.TypeInt,
+													Optional:    true,
+													Description: `Hours of day in 24 hour format. Should be from 0 to 23.`,
+												},
+												"minutes": {
+													Type:        schema.TypeInt,
+													Optional:    true,
+													Description: `Minutes of hour of day. Must be from 0 to 59.`,
+												},
+												"nanos": {
+													Type:        schema.TypeInt,
+													Optional:    true,
+													Description: `Fractions of seconds in nanoseconds. Must be from 0 to 999,999,999.`,
+												},
+												"seconds": {
+													Type:        schema.TypeInt,
+													Optional:    true,
+													Description: `Seconds of minutes of the time. Must be from 0 to 59.`,
+												},
+											},
+										},
+									},
+								},
+							},
+						},
 						"maintenance_windows": {
 							Type:        schema.TypeList,
 							Optional:    true,
@@ -689,6 +751,19 @@ In case the network attachment is configured to ACCEPT_AUTOMATIC, this project n
 				Optional:     true,
 				ValidateFunc: verify.ValidateEnum([]string{"TRIAL", "STANDARD", ""}),
 				Description:  `The subscrition type of cluster. Possible values: ["TRIAL", "STANDARD"]`,
+			},
+			"tags": {
+				Type:     schema.TypeMap,
+				Optional: true,
+				ForceNew: true,
+				Description: `Input only. Resource manager tags to be bound to the cluster. Tag keys and
+values have the same definition as resource manager tags. Keys must be in
+the format 'tagKeys/{tag_key_id}' or '{project_id_or_number}/{tag_key_short_name}',
+and values are in the format 'tagValues/{tag_value_id}' or '{tag_value_short_name}'.
+The field is ignored when empty. The field is immutable and causes resource
+replacement when mutated. To apply tags to an existing resource, see the
+'google_tags_location_tag_binding' resource.`,
+				Elem: &schema.Schema{Type: schema.TypeString},
 			},
 			"backup_source": {
 				Type:        schema.TypeList,
@@ -1021,6 +1096,12 @@ func resourceAlloydbClusterCreate(d *schema.ResourceData, meta interface{}) erro
 	} else if v, ok := d.GetOkExists("maintenance_update_policy"); !tpgresource.IsEmptyValue(reflect.ValueOf(maintenanceUpdatePolicyProp)) && (ok || !reflect.DeepEqual(v, maintenanceUpdatePolicyProp)) {
 		obj["maintenanceUpdatePolicy"] = maintenanceUpdatePolicyProp
 	}
+	tagsProp, err := expandAlloydbClusterTags(d.Get("tags"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("tags"); !tpgresource.IsEmptyValue(reflect.ValueOf(tagsProp)) && (ok || !reflect.DeepEqual(v, tagsProp)) {
+		obj["tags"] = tagsProp
+	}
 	subscriptionTypeProp, err := expandAlloydbClusterSubscriptionType(d.Get("subscription_type"), d, config)
 	if err != nil {
 		return err
@@ -1032,12 +1113,6 @@ func resourceAlloydbClusterCreate(d *schema.ResourceData, meta interface{}) erro
 		return err
 	} else if v, ok := d.GetOkExists("dataplex_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(dataplexConfigProp)) && (ok || !reflect.DeepEqual(v, dataplexConfigProp)) {
 		obj["dataplexConfig"] = dataplexConfigProp
-	}
-	expressConfigProp, err := expandAlloydbClusterExpressConfig(d.Get("express_config"), d, config)
-	if err != nil {
-		return err
-	} else if v, ok := d.GetOkExists("express_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(expressConfigProp)) && (ok || !reflect.DeepEqual(v, expressConfigProp)) {
-		obj["expressConfig"] = expressConfigProp
 	}
 	effectiveLabelsProp, err := expandAlloydbClusterEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
@@ -1448,12 +1523,6 @@ func resourceAlloydbClusterUpdate(d *schema.ResourceData, meta interface{}) erro
 	} else if v, ok := d.GetOkExists("dataplex_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, dataplexConfigProp)) {
 		obj["dataplexConfig"] = dataplexConfigProp
 	}
-	expressConfigProp, err := expandAlloydbClusterExpressConfig(d.Get("express_config"), d, config)
-	if err != nil {
-		return err
-	} else if v, ok := d.GetOkExists("express_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, expressConfigProp)) {
-		obj["expressConfig"] = expressConfigProp
-	}
 	effectiveLabelsProp, err := expandAlloydbClusterEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
 		return err
@@ -1539,10 +1608,6 @@ func resourceAlloydbClusterUpdate(d *schema.ResourceData, meta interface{}) erro
 		updateMask = append(updateMask, "dataplexConfig")
 	}
 
-	if d.HasChange("express_config") {
-		updateMask = append(updateMask, "expressConfig")
-	}
-
 	if d.HasChange("effective_labels") {
 		updateMask = append(updateMask, "labels")
 	}
@@ -1557,61 +1622,6 @@ func resourceAlloydbClusterUpdate(d *schema.ResourceData, meta interface{}) erro
 		return err
 	}
 
-	// AlloyDB requires express_config to be the only field in the update mask, so the Express
-	// upgrade is sent as its own request before any other update in this function.
-	if d.HasChange("express_config") {
-		expressConfig, ok := obj["expressConfig"]
-		if !ok || expressConfig == nil {
-			return fmt.Errorf("Error updating Cluster %q: express_config is missing from the update request", d.Id())
-		}
-		expressUrl, err := transport_tpg.AddQueryParams(strings.Split(url, "?updateMask=")[0], map[string]string{"updateMask": "expressConfig.enabled"})
-		if err != nil {
-			return err
-		}
-		if bp, err := tpgresource.GetBillingProject(d, config); err == nil {
-			billingProject = bp
-		}
-
-		// Keep the prior state if the upgrade fails.
-		d.Partial(true)
-		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-			Config:               config,
-			Method:               "PATCH",
-			Project:              billingProject,
-			RawURL:               expressUrl,
-			UserAgent:            userAgent,
-			Body:                 map[string]interface{}{"expressConfig": expressConfig},
-			Timeout:              d.Timeout(schema.TimeoutUpdate),
-			Headers:              headers,
-			ErrorRetryPredicates: []transport_tpg.RetryErrorPredicateFunc{IsAlloyDbInstanceUpdatingError},
-		})
-		if err != nil {
-			return fmt.Errorf("Error updating express_config for Cluster %q: %w", d.Id(), err)
-		}
-		err = AlloydbOperationWaitTime(
-			config, res, project, "Updating Cluster express_config", userAgent,
-			d.Timeout(schema.TimeoutUpdate))
-		if err != nil {
-			return fmt.Errorf("Error waiting to update express_config for Cluster %q: %w", d.Id(), err)
-		}
-		d.Partial(false)
-
-		// Remove expressConfig from the main update request.
-		delete(obj, "expressConfig")
-		index := 0
-		for _, label := range updateMask {
-			if label != "expressConfig" {
-				updateMask[index] = label
-				index++
-			}
-		}
-		updateMask = updateMask[:index]
-		url = strings.Split(url, "?updateMask=")[0]
-		url, err = transport_tpg.AddQueryParams(url, map[string]string{"updateMask": strings.Join(updateMask, ",")})
-		if err != nil {
-			return err
-		}
-	}
 	// Implementation for cluster upgrade
 	if d.HasChange("database_version") && !tpgresource.IsEmptyValue(reflect.ValueOf(d.Get("database_version"))) {
 		upgradeUrl := strings.Split(url, "?updateMask")[0] + ":upgrade"
@@ -2454,6 +2464,8 @@ func flattenAlloydbClusterMaintenanceUpdatePolicy(v interface{}, d *schema.Resou
 	transformed := make(map[string]interface{})
 	transformed["maintenance_windows"] =
 		flattenAlloydbClusterMaintenanceUpdatePolicyMaintenanceWindows(original["maintenanceWindows"], d, config)
+	transformed["deny_maintenance_periods"] =
+		flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriods(original["denyMaintenancePeriods"], d, config)
 	return []interface{}{transformed}
 }
 func flattenAlloydbClusterMaintenanceUpdatePolicyMaintenanceWindows(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2567,6 +2579,247 @@ func flattenAlloydbClusterMaintenanceUpdatePolicyMaintenanceWindowsStartTimeNano
 	return v // let terraform core handle it otherwise
 }
 
+func flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriods(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"start_date": flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsStartDate(original["startDate"], d, config),
+			"end_date":   flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsEndDate(original["endDate"], d, config),
+			"time":       flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsTime(original["time"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsStartDate(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["year"] =
+		flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsStartDateYear(original["year"], d, config)
+	transformed["month"] =
+		flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsStartDateMonth(original["month"], d, config)
+	transformed["day"] =
+		flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsStartDateDay(original["day"], d, config)
+	return []interface{}{transformed}
+}
+func flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsStartDateYear(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsStartDateMonth(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsStartDateDay(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsEndDate(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["year"] =
+		flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsEndDateYear(original["year"], d, config)
+	transformed["month"] =
+		flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsEndDateMonth(original["month"], d, config)
+	transformed["day"] =
+		flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsEndDateDay(original["day"], d, config)
+	return []interface{}{transformed}
+}
+func flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsEndDateYear(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsEndDateMonth(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsEndDateDay(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	transformed := make(map[string]interface{})
+	transformed["hours"] =
+		flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsTimeHours(original["hours"], d, config)
+	transformed["minutes"] =
+		flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsTimeMinutes(original["minutes"], d, config)
+	transformed["seconds"] =
+		flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsTimeSeconds(original["seconds"], d, config)
+	transformed["nanos"] =
+		flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsTimeNanos(original["nanos"], d, config)
+	return []interface{}{transformed}
+}
+func flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsTimeHours(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsTimeMinutes(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsTimeSeconds(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsTimeNanos(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
 func flattenAlloydbClusterSubscriptionType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -2637,18 +2890,6 @@ func flattenAlloydbClusterDataplexConfig(v interface{}, d *schema.ResourceData, 
 	}
 
 	return []interface{}{transformed}
-}
-
-func flattenAlloydbClusterExpressConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	enabled := false
-	if original, ok := v.(map[string]interface{}); ok {
-		enabled, _ = original["enabled"].(bool)
-	}
-	return []interface{}{
-		map[string]interface{}{
-			"enabled": enabled,
-		},
-	}
 }
 
 func flattenAlloydbClusterTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -3350,6 +3591,13 @@ func expandAlloydbClusterMaintenanceUpdatePolicy(v interface{}, d tpgresource.Te
 		transformed["maintenanceWindows"] = transformedMaintenanceWindows
 	}
 
+	transformedDenyMaintenancePeriods, err := expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriods(original["deny_maintenance_periods"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDenyMaintenancePeriods); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["denyMaintenancePeriods"] = transformedDenyMaintenancePeriods
+	}
+
 	return transformed, nil
 }
 
@@ -3448,6 +3696,216 @@ func expandAlloydbClusterMaintenanceUpdatePolicyMaintenanceWindowsStartTimeNanos
 	return v, nil
 }
 
+func expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriods(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedStartDate, err := expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsStartDate(original["start_date"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedStartDate); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["startDate"] = transformedStartDate
+		}
+
+		transformedEndDate, err := expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsEndDate(original["end_date"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedEndDate); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["endDate"] = transformedEndDate
+		}
+
+		transformedTime, err := expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsTime(original["time"], d, config)
+		if err != nil {
+			return nil, err
+		} else {
+			transformed["time"] = transformedTime
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsStartDate(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedYear, err := expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsStartDateYear(original["year"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedYear); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["year"] = transformedYear
+	}
+
+	transformedMonth, err := expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsStartDateMonth(original["month"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMonth); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["month"] = transformedMonth
+	}
+
+	transformedDay, err := expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsStartDateDay(original["day"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDay); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["day"] = transformedDay
+	}
+
+	return transformed, nil
+}
+
+func expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsStartDateYear(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsStartDateMonth(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsStartDateDay(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsEndDate(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedYear, err := expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsEndDateYear(original["year"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedYear); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["year"] = transformedYear
+	}
+
+	transformedMonth, err := expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsEndDateMonth(original["month"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMonth); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["month"] = transformedMonth
+	}
+
+	transformedDay, err := expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsEndDateDay(original["day"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDay); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["day"] = transformedDay
+	}
+
+	return transformed, nil
+}
+
+func expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsEndDateYear(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsEndDateMonth(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsEndDateDay(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsTime(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedHours, err := expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsTimeHours(original["hours"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedHours); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["hours"] = transformedHours
+	}
+
+	transformedMinutes, err := expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsTimeMinutes(original["minutes"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMinutes); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["minutes"] = transformedMinutes
+	}
+
+	transformedSeconds, err := expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsTimeSeconds(original["seconds"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSeconds); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["seconds"] = transformedSeconds
+	}
+
+	transformedNanos, err := expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsTimeNanos(original["nanos"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedNanos); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["nanos"] = transformedNanos
+	}
+
+	return transformed, nil
+}
+
+func expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsTimeHours(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsTimeMinutes(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsTimeSeconds(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandAlloydbClusterMaintenanceUpdatePolicyDenyMaintenancePeriodsTimeNanos(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandAlloydbClusterTags(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
 func expandAlloydbClusterSubscriptionType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -3475,32 +3933,6 @@ func expandAlloydbClusterDataplexConfig(v interface{}, d tpgresource.TerraformRe
 }
 
 func expandAlloydbClusterDataplexConfigEnabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
-	return v, nil
-}
-
-func expandAlloydbClusterExpressConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
-	if v == nil {
-		return nil, nil
-	}
-	l := v.([]interface{})
-	if len(l) == 0 || l[0] == nil {
-		return nil, nil
-	}
-	raw := l[0]
-	original := raw.(map[string]interface{})
-	transformed := make(map[string]interface{})
-
-	transformedEnabled, err := expandAlloydbClusterExpressConfigEnabled(original["enabled"], d, config)
-	if err != nil {
-		return nil, err
-	} else {
-		transformed["enabled"] = transformedEnabled
-	}
-
-	return transformed, nil
-}
-
-func expandAlloydbClusterExpressConfigEnabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -3602,9 +4034,6 @@ func ResourceAlloydbClusterFlatten(d *schema.ResourceData, meta interface{}, res
 		return fmt.Errorf("Error reading Cluster: %s", err)
 	}
 	if err = d.Set("dataplex_config", flattenAlloydbClusterDataplexConfig(res["dataplexConfig"], d, config)); err != nil {
-		return fmt.Errorf("Error reading Cluster: %s", err)
-	}
-	if err = d.Set("express_config", flattenAlloydbClusterExpressConfig(res["expressConfig"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Cluster: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenAlloydbClusterTerraformLabels(res["labels"], d, config)); err != nil {
