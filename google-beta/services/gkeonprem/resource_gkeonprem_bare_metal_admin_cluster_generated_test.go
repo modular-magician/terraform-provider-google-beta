@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -318,6 +319,809 @@ resource "google_gkeonprem_bare_metal_admin_cluster" "admin-cluster-basic" {
   }
   proxy {
     uri = "test proxy uri"
+    no_proxy = ["127.0.0.1"]
+  }
+  os_environment_config {
+    package_repo_excluded = true
+  }
+  binary_authorization {
+    evaluation_mode = "PROJECT_SINGLETON_POLICY_ENFORCE"
+  }
+}
+`, context)
+}
+
+func TestAccGkeonpremBareMetalAdminCluster_gkeonpremBareMetalAdminClusterBasicUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"name":          "tf-test-my-cluster" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"name":          "tf-test-my-cluster" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccGkeonpremBareMetalAdminCluster_gkeonpremBareMetalAdminClusterBasicUpdateFullExample(context),
+			},
+			{
+				ResourceName:            "google_gkeonprem_bare_metal_admin_cluster.admin-cluster-basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "location", "name"},
+			},
+			{
+				ResourceName:       "google_gkeonprem_bare_metal_admin_cluster.admin-cluster-basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGkeonpremBareMetalAdminCluster_gkeonpremBareMetalAdminClusterBasicExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gkeonprem_bare_metal_admin_cluster.admin-cluster-basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_gkeonprem_bare_metal_admin_cluster.admin-cluster-basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "location", "name"},
+			},
+			{
+				ResourceName:       "google_gkeonprem_bare_metal_admin_cluster.admin-cluster-basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccGkeonpremBareMetalAdminCluster_gkeonpremBareMetalAdminClusterBasicUpdateFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gkeonprem_bare_metal_admin_cluster" "admin-cluster-basic" {
+  name = "%{name}"
+  location = "us-west1"
+  bare_metal_version = "1.12.3"
+  network_config {
+    island_mode_cidr {
+      service_address_cidr_blocks = ["172.26.0.0/16"]
+      pod_address_cidr_blocks = ["10.240.0.0/13"]
+    }
+  }
+  node_config {
+      max_pods_per_node = 250
+  }
+  control_plane {
+    control_plane_node_pool_config {
+      node_pool_config {
+        labels = {}
+        operating_system = "LINUX"
+        node_configs {
+            labels  = {}
+            node_ip = "10.200.0.2"
+        }
+      }
+    }
+  }
+  load_balancer {
+    port_config {
+      control_plane_load_balancer_port = 443
+    }
+    vip_config {
+      control_plane_vip = "10.200.0.5"
+    }
+  }
+  storage {
+    lvp_share_config {
+      lvp_config {
+        path = "/mnt/localpv-share"
+        storage_class = "local-shared"
+      }
+      shared_path_pv_count = 5
+    }
+    lvp_node_mounts_config {
+      path = "/mnt/localpv-disk"
+      storage_class = "local-disks"
+    }
+  }
+  node_access_config {
+    login_user = "root"
+  }
+}
+`, context)
+}
+
+func TestAccGkeonpremBareMetalAdminCluster_gkeonpremBareMetalAdminClusterFullUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"name":          "tf-test-my-cluster" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"name":          "tf-test-my-cluster" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"name":          "tf-test-my-cluster" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"name":          "tf-test-my-cluster" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccGkeonpremBareMetalAdminCluster_gkeonpremBareMetalAdminClusterFullUpdateStartExample(context),
+			},
+			{
+				ResourceName:            "google_gkeonprem_bare_metal_admin_cluster.admin-cluster-basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "location", "name"},
+			},
+			{
+				ResourceName:       "google_gkeonprem_bare_metal_admin_cluster.admin-cluster-basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGkeonpremBareMetalAdminCluster_gkeonpremBareMetalAdminClusterFullUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gkeonprem_bare_metal_admin_cluster.admin-cluster-basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_gkeonprem_bare_metal_admin_cluster.admin-cluster-basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "location", "name"},
+			},
+			{
+				ResourceName:       "google_gkeonprem_bare_metal_admin_cluster.admin-cluster-basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGkeonpremBareMetalAdminCluster_gkeonpremBareMetalAdminClusterFullUpdateUnsetEvalExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gkeonprem_bare_metal_admin_cluster.admin-cluster-basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_gkeonprem_bare_metal_admin_cluster.admin-cluster-basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "location", "name"},
+			},
+			{
+				ResourceName:       "google_gkeonprem_bare_metal_admin_cluster.admin-cluster-basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGkeonpremBareMetalAdminCluster_gkeonpremBareMetalAdminClusterFullUpdateUnsetExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gkeonprem_bare_metal_admin_cluster.admin-cluster-basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_gkeonprem_bare_metal_admin_cluster.admin-cluster-basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "location", "name"},
+			},
+			{
+				ResourceName:       "google_gkeonprem_bare_metal_admin_cluster.admin-cluster-basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccGkeonpremBareMetalAdminCluster_gkeonpremBareMetalAdminClusterFullUpdateStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gkeonprem_bare_metal_admin_cluster" "admin-cluster-basic" {
+  name = "%{name}"
+  location = "us-west1"
+  description = "test description"
+  bare_metal_version = "1.13.4"
+  annotations = {
+    env = "test"
+  }
+  network_config {
+    island_mode_cidr {
+      service_address_cidr_blocks = ["172.26.0.0/16"]
+      pod_address_cidr_blocks = ["10.240.0.0/13"]
+    }
+    advanced_networking = true
+    multiple_network_interfaces_config {
+      enabled = true
+    }
+  }
+  node_config {
+    max_pods_per_node = 250
+  }
+  control_plane {
+    control_plane_node_pool_config {
+      node_pool_config {
+        labels = {}
+        operating_system = "LINUX"
+        node_configs {
+          labels  = {}
+          node_ip = "10.200.0.2"
+        }
+        node_configs {
+          labels  = {}
+          node_ip = "10.200.0.3"
+        }
+        node_configs {
+          labels  = {}
+          node_ip = "10.200.0.4"
+        }
+        taints {
+          key = "test-key"
+          value = "test-value"
+          effect = "NO_EXECUTE"
+        }
+      }
+    }
+    api_server_args {
+      argument = "test argument"
+      value = "test value"
+    }
+  }
+  load_balancer {
+    port_config {
+      control_plane_load_balancer_port = 443
+    }
+    vip_config {
+      control_plane_vip = "10.200.0.5"
+    }
+    bgp_lb_config {
+      asn = 123
+      bgp_peer_configs {
+        asn = 123457
+        ip_address = "10.0.0.1"
+        control_plane_nodes = ["test-node"]
+      }
+      address_pools {
+        pool = "loadBalancerAddressPool-1"
+        addresses = [
+          "10.200.0.14/32",
+          "10.200.0.15/32",
+          "10.200.0.16/32",
+          "10.200.0.17/32",
+          "10.200.0.18/32",
+        ]
+        manual_assign = true
+        avoid_buggy_ips = false
+      }
+      load_balancer_node_pool_config {
+        node_pool_config {
+          labels = {}
+          operating_system = "LINUX"
+          node_configs {
+            labels = {}
+            node_ip = "10.200.0.9"
+          }
+          kubelet_config {
+            registry_burst = 12
+            registry_pull_qps = 10
+            serialize_image_pulls_disabled = true
+          }
+          taints {
+            key = "test-key-1"
+            value = "test-value-1"
+            effect = "NO_EXECUTE"
+          }
+        }
+      }
+    }
+  }
+  storage {
+    lvp_share_config {
+      lvp_config {
+        path = "/mnt/localpv-share"
+        storage_class = "local-shared"
+      }
+      shared_path_pv_count = 5
+    }
+    lvp_node_mounts_config {
+      path = "/mnt/localpv-disk"
+      storage_class = "local-disks"
+    }
+  }
+  node_access_config {
+    login_user = "root"
+  }
+  security_config {
+    authorization {
+      admin_users {
+        username = "admin@hashicorptest.com"
+      }
+    }
+  }
+  maintenance_config {
+    maintenance_address_cidr_blocks = ["10.0.0.1/32", "10.0.0.2/32"]
+  }
+  cluster_operations {
+    enable_application_logs = true
+  }
+  proxy {
+    uri = "test proxy uri"
+    no_proxy = ["127.0.0.1"]
+  }
+  os_environment_config {
+    package_repo_excluded = true
+  }
+  binary_authorization {
+    evaluation_mode = "DISABLED"
+  }
+}
+`, context)
+}
+
+func testAccGkeonpremBareMetalAdminCluster_gkeonpremBareMetalAdminClusterFullUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gkeonprem_bare_metal_admin_cluster" "admin-cluster-basic" {
+  name = "%{name}"
+  location = "us-west1"
+  description = "test description"
+  bare_metal_version = "1.13.4"
+  annotations = {
+    env = "test-update"
+  }
+  network_config {
+    island_mode_cidr {
+      service_address_cidr_blocks = ["172.26.0.0/20"]
+      pod_address_cidr_blocks = ["10.240.0.0/14"]
+    }
+    advanced_networking = true
+    multiple_network_interfaces_config {
+      enabled = true
+    }
+  }
+  node_config {
+    max_pods_per_node = 250
+  }
+  control_plane {
+    control_plane_node_pool_config {
+      node_pool_config {
+        labels = {}
+        operating_system = "LINUX"
+        node_configs {
+          labels  = {}
+          node_ip = "10.200.0.2"
+        }
+        node_configs {
+          labels  = {}
+          node_ip = "10.200.0.3"
+        }
+        node_configs {
+          labels  = {}
+          node_ip = "10.200.0.4"
+        }
+        taints {
+          key = "test-key"
+          value = "test-value"
+          effect = "NO_EXECUTE"
+        }
+      }
+    }
+    api_server_args {
+      argument = "test argument"
+      value = "test value"
+    }
+  }
+  load_balancer {
+    port_config {
+      control_plane_load_balancer_port = 443
+    }
+    vip_config {
+      control_plane_vip = "10.200.0.5"
+    }
+    bgp_lb_config {
+      asn = 456
+      bgp_peer_configs {
+        asn = 123457
+        ip_address = "10.0.0.1"
+        control_plane_nodes = ["test-node"]
+      }
+      address_pools {
+        pool = "loadBalancerAddressPool-2"
+        addresses = [
+          "10.200.0.14/32",
+          "10.200.0.15/32",
+          "10.200.0.16/32",
+          "10.200.0.17/32",
+          "10.200.0.18/32",
+          "fd00:1::f/128",
+          "fd00:1::10/128",
+          "fd00:1::11/128",
+          "fd00:1::12/128"
+        ]
+        manual_assign = true
+        avoid_buggy_ips = true
+      }
+      load_balancer_node_pool_config {
+        node_pool_config {
+          labels = {}
+          operating_system = "LINUX"
+          node_configs {
+            labels = {}
+            node_ip = "10.200.0.9"
+          }
+          kubelet_config {
+            registry_burst = 12
+            registry_pull_qps = 10
+            serialize_image_pulls_disabled = true
+          }
+          taints {
+            key = "test-key-2"
+            value = "test-value-2"
+            effect = "NO_EXECUTE"
+          }
+        }
+      }
+    }
+  }
+  storage {
+    lvp_share_config {
+      lvp_config {
+        path = "/mnt/localpv-share"
+        storage_class = "local-shared"
+      }
+      shared_path_pv_count = 5
+    }
+    lvp_node_mounts_config {
+      path = "/mnt/localpv-disk"
+      storage_class = "local-disks"
+    }
+  }
+  node_access_config {
+    login_user = "root"
+  }
+  security_config {
+    authorization {
+      admin_users {
+        username = "admin@hashicorptest.com"
+      }
+    }
+  }
+  maintenance_config {
+    maintenance_address_cidr_blocks = ["10.0.0.1/32", "10.0.0.2/32"]
+  }
+  cluster_operations {
+    enable_application_logs = true
+  }
+  proxy {
+    uri = "test proxy uri 1"
+    no_proxy = ["127.0.0.1"]
+  }
+  os_environment_config {
+    package_repo_excluded = false
+  }
+  binary_authorization {
+    evaluation_mode = "PROJECT_SINGLETON_POLICY_ENFORCE"
+  }
+}
+`, context)
+}
+
+func testAccGkeonpremBareMetalAdminCluster_gkeonpremBareMetalAdminClusterFullUpdateUnsetEvalExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gkeonprem_bare_metal_admin_cluster" "admin-cluster-basic" {
+  name = "%{name}"
+  location = "us-west1"
+  description = "test description"
+  bare_metal_version = "1.13.4"
+  annotations = {
+    env = "test-update"
+  }
+  network_config {
+    island_mode_cidr {
+      service_address_cidr_blocks = ["172.26.0.0/20"]
+      pod_address_cidr_blocks = ["10.240.0.0/14"]
+    }
+    advanced_networking = true
+    multiple_network_interfaces_config {
+      enabled = true
+    }
+  }
+  node_config {
+    max_pods_per_node = 250
+  }
+  control_plane {
+    control_plane_node_pool_config {
+      node_pool_config {
+        labels = {}
+        operating_system = "LINUX"
+        node_configs {
+          labels  = {}
+          node_ip = "10.200.0.2"
+        }
+        node_configs {
+          labels  = {}
+          node_ip = "10.200.0.3"
+        }
+        node_configs {
+          labels  = {}
+          node_ip = "10.200.0.4"
+        }
+        taints {
+          key = "test-key"
+          value = "test-value"
+          effect = "NO_EXECUTE"
+        }
+      }
+    }
+    api_server_args {
+      argument = "test argument"
+      value = "test value"
+    }
+  }
+  load_balancer {
+    port_config {
+      control_plane_load_balancer_port = 443
+    }
+    vip_config {
+      control_plane_vip = "10.200.0.5"
+    }
+    bgp_lb_config {
+      asn = 456
+      bgp_peer_configs {
+        asn = 123457
+        ip_address = "10.0.0.1"
+        control_plane_nodes = ["test-node"]
+      }
+      address_pools {
+        pool = "loadBalancerAddressPool-2"
+        addresses = [
+          "10.200.0.14/32",
+          "10.200.0.15/32",
+          "10.200.0.16/32",
+          "10.200.0.17/32",
+          "10.200.0.18/32",
+          "fd00:1::f/128",
+          "fd00:1::10/128",
+          "fd00:1::11/128",
+          "fd00:1::12/128"
+        ]
+        manual_assign = true
+        avoid_buggy_ips = true
+      }
+      load_balancer_node_pool_config {
+        node_pool_config {
+          labels = {}
+          operating_system = "LINUX"
+          node_configs {
+            labels = {}
+            node_ip = "10.200.0.9"
+          }
+          kubelet_config {
+            registry_burst = 12
+            registry_pull_qps = 10
+            serialize_image_pulls_disabled = true
+          }
+          taints {
+            key = "test-key-2"
+            value = "test-value-2"
+            effect = "NO_EXECUTE"
+          }
+        }
+      }
+    }
+  }
+  storage {
+    lvp_share_config {
+      lvp_config {
+        path = "/mnt/localpv-share"
+        storage_class = "local-shared"
+      }
+      shared_path_pv_count = 5
+    }
+    lvp_node_mounts_config {
+      path = "/mnt/localpv-disk"
+      storage_class = "local-disks"
+    }
+  }
+  node_access_config {
+    login_user = "root"
+  }
+  security_config {
+    authorization {
+      admin_users {
+        username = "admin@hashicorptest.com"
+      }
+    }
+  }
+  maintenance_config {
+    maintenance_address_cidr_blocks = ["10.0.0.1/32", "10.0.0.2/32"]
+  }
+  cluster_operations {
+    enable_application_logs = true
+  }
+  proxy {
+    uri = "test proxy uri 1"
+    no_proxy = ["127.0.0.1"]
+  }
+  os_environment_config {
+    package_repo_excluded = false
+  }
+  binary_authorization {}
+}
+`, context)
+}
+
+func testAccGkeonpremBareMetalAdminCluster_gkeonpremBareMetalAdminClusterFullUpdateUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gkeonprem_bare_metal_admin_cluster" "admin-cluster-basic" {
+  name = "%{name}"
+  location = "us-west1"
+  description = "test description"
+  bare_metal_version = "1.13.4"
+  annotations = {
+    env = "test-update"
+  }
+  network_config {
+    island_mode_cidr {
+      service_address_cidr_blocks = ["172.26.0.0/20"]
+      pod_address_cidr_blocks = ["10.240.0.0/14"]
+    }
+    advanced_networking = true
+    multiple_network_interfaces_config {
+      enabled = true
+    }
+  }
+  node_config {
+    max_pods_per_node = 250
+  }
+  control_plane {
+    control_plane_node_pool_config {
+      node_pool_config {
+        labels = {}
+        operating_system = "LINUX"
+        node_configs {
+          labels  = {}
+          node_ip = "10.200.0.2"
+        }
+        node_configs {
+          labels  = {}
+          node_ip = "10.200.0.3"
+        }
+        node_configs {
+          labels  = {}
+          node_ip = "10.200.0.4"
+        }
+        taints {
+          key = "test-key"
+          value = "test-value"
+          effect = "NO_EXECUTE"
+        }
+      }
+    }
+    api_server_args {
+      argument = "test argument"
+      value = "test value"
+    }
+  }
+  load_balancer {
+    port_config {
+      control_plane_load_balancer_port = 443
+    }
+    vip_config {
+      control_plane_vip = "10.200.0.5"
+    }
+    bgp_lb_config {
+      asn = 456
+      bgp_peer_configs {
+        asn = 123457
+        ip_address = "10.0.0.1"
+        control_plane_nodes = ["test-node"]
+      }
+      address_pools {
+        pool = "loadBalancerAddressPool-2"
+        addresses = [
+          "10.200.0.14/32",
+          "10.200.0.15/32",
+          "10.200.0.16/32",
+          "10.200.0.17/32",
+          "10.200.0.18/32",
+          "fd00:1::f/128",
+          "fd00:1::10/128",
+          "fd00:1::11/128",
+          "fd00:1::12/128"
+        ]
+        manual_assign = true
+        avoid_buggy_ips = true
+      }
+      load_balancer_node_pool_config {
+        node_pool_config {
+          labels = {}
+          operating_system = "LINUX"
+          node_configs {
+            labels = {}
+            node_ip = "10.200.0.9"
+          }
+          kubelet_config {
+            registry_burst = 12
+            registry_pull_qps = 10
+            serialize_image_pulls_disabled = true
+          }
+          taints {
+            key = "test-key-2"
+            value = "test-value-2"
+            effect = "NO_EXECUTE"
+          }
+        }
+      }
+    }
+  }
+  storage {
+    lvp_share_config {
+      lvp_config {
+        path = "/mnt/localpv-share"
+        storage_class = "local-shared"
+      }
+      shared_path_pv_count = 5
+    }
+    lvp_node_mounts_config {
+      path = "/mnt/localpv-disk"
+      storage_class = "local-disks"
+    }
+  }
+  node_access_config {
+    login_user = "root"
+  }
+  security_config {
+    authorization {
+      admin_users {
+        username = "admin@hashicorptest.com"
+      }
+    }
+  }
+  maintenance_config {
+    maintenance_address_cidr_blocks = ["10.0.0.1/32", "10.0.0.2/32"]
+  }
+  cluster_operations {
+    enable_application_logs = true
+  }
+  proxy {
+    uri = "test proxy uri 1"
     no_proxy = ["127.0.0.1"]
   }
 }

@@ -611,6 +611,8 @@ resource "google_workstations_workstation_config" "default" {
     gce_pd {
       source_snapshot = google_compute_snapshot.my_source_snapshot.id
       reclaim_policy  = "DELETE"
+      archive_timeout = "3600s"
+      max_size_gb     = 500
     }
   }
 }
@@ -743,6 +745,8 @@ resource "google_workstations_workstation_config" "default" {
     gce_pd {
       source_snapshot = google_compute_snapshot.my_source_snapshot2.id
       reclaim_policy  = "RETAIN"
+      archive_timeout = "7200s"
+      max_size_gb     = 1000
     }
   }
 }
@@ -870,9 +874,12 @@ resource "google_workstations_workstation_config" "default" {
   persistent_directories {
     mount_path = "/home"
     gce_hd {
-      size_gb         = 200
-      reclaim_policy  = "DELETE"
-      archive_timeout = "3600s"
+      size_gb                = 200
+      reclaim_policy         = "DELETE"
+      archive_timeout        = "3600s"
+      max_size_gb            = 500
+      provisioned_iops       = 3000
+      provisioned_throughput = 140
     }
   }
 }
@@ -996,13 +1003,11 @@ resource "google_workstations_workstation_config" "default" {
 
 ```hcl
 resource "google_compute_network" "default" {
-  provider                = google-beta
   name                    = "workstation-cluster"
   auto_create_subnetworks = false
 }
 
 resource "google_compute_subnetwork" "default" {
-  provider      = google-beta
   name          = "workstation-cluster"
   ip_cidr_range = "10.0.0.0/24"
   region        = "us-west4"
@@ -1010,7 +1015,6 @@ resource "google_compute_subnetwork" "default" {
 }
 
 resource "google_workstations_workstation_cluster" "default" {
-  provider               = google-beta
   workstation_cluster_id = "workstation-cluster"
   network                = google_compute_network.default.id
   subnetwork             = google_compute_subnetwork.default.id
@@ -1018,13 +1022,12 @@ resource "google_workstations_workstation_cluster" "default" {
 }
 
 resource "google_workstations_workstation_config" "default" {
-  provider               = google-beta
   workstation_config_id  = "workstation-config"
   workstation_cluster_id = google_workstations_workstation_cluster.default.workstation_cluster_id
   location               = "us-west4"
 
-  idle_timeout = "600s"
-  idle_action  = "SUSPEND"
+  idle_timeout                           = "600s"
+  idle_action                            = "SUSPEND"
 
   host {
     gce_instance {
@@ -1157,7 +1160,7 @@ The following arguments are supported:
   A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.5s".
 
 * `idle_action` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   The action to take when the workstation has been idle for the duration specified in idle_timeout.
   Defaults to STOP.
   Default value is `STOP`.
@@ -1176,6 +1179,10 @@ The following arguments are supported:
 * `enable_audit_agent` -
   (Optional)
   Whether to enable Linux `auditd` logging on the workstation. When enabled, a service account must also be specified that has `logging.buckets.write` permission on the project. Operating system audit logging is distinct from Cloud Audit Logs.
+
+* `grant_workstation_admin_role_on_create` -
+  (Optional)
+  Grant creator of a workstation `roles/workstations.policyAdmin` role along with `roles/workstations.user` role on the workstation created by them. This allows workstation users to share access to either their entire workstation, or individual ports. Defaults to false.
 
 * `host` -
   (Optional)
@@ -1260,6 +1267,10 @@ The following arguments are supported:
   (Optional)
   Number of instances to pool for faster workstation startup.
 
+* `pooled_instances` -
+  (Output)
+  Number of instances currently available in the pool for faster workstation startup.
+
 * `boot_disk_size_gb` -
   (Optional)
   Size of the boot disk in GB.
@@ -1312,6 +1323,10 @@ The following arguments are supported:
 * `instance_metadata` -
   (Optional)
   Client-specified metadata key-value pairs, to be passed to the start-up script in the VM.
+
+* `startup_script_uri` -
+  (Optional)
+  Link to the startup script stored in Cloud Storage. This script will be run on the host workstation VM when the VM is created. The URI must be of the form `gs://{bucket-name}/{object-name}`. If specifying a startup script, the service account must have permission to access the bucket and script file in Cloud Storage. Otherwise, the script must be publicly accessible. Note that the service regularly updates the OS version of the host VM, and it is the responsibility of the user to ensure the script stays compatible with the OS version.
 
 * `reservation_affinity` -
   (Optional, [Beta](../guides/provider_versions.html.markdown))
@@ -1474,6 +1489,14 @@ The following arguments are supported:
   (Optional)
   Name of the snapshot to use as the source for the disk. This can be the snapshot's `self_link`, `id`, or a string in the format of `projects/{project}/global/snapshots/{snapshot}`. If set, `sizeGb` and `fsType` must be empty. Can only be updated if it has an existing value.
 
+* `archive_timeout` -
+  (Optional)
+  Number of seconds to wait after initially creating or subsequently shutting down the workstation before converting its disk into a snapshot. This generally saves costs at the expense of greater startup time on next workstation start, as the service will need to create a disk from the archival snapshot. A value of `"0s"` indicates that the disk will never be archived.
+
+* `max_size_gb` -
+  (Optional)
+  Maximum size in GB to which this persistent directory can be resized. Defaults to `0`, which indicates no maximum limit is enforced by this configuration. Resizing is still subject to the quotas and limits of the underlying disk type.
+
 <a name="nested_persistent_directories_gce_hd"></a>The `gce_hd` block supports:
 
 * `size_gb` -
@@ -1492,6 +1515,22 @@ The following arguments are supported:
 * `archive_timeout` -
   (Optional)
   How long to wait before converting the disk into a snapshot.
+
+* `max_size_gb` -
+  (Optional)
+  Maximum size in GB to which this persistent directory can be resized. Defaults to `0`, which indicates no maximum limit is enforced by this configuration. Resizing is still subject to the quotas and limits of the underlying disk type.
+
+* `provisioned_iops` -
+  (Optional)
+  Indicates how many IOPS to provision for the disk. This sets the number of
+  I/O operations per second that the disk can handle. Values must be between
+  3,000 and 100,000.
+
+* `provisioned_throughput` -
+  (Optional)
+  Indicates how much throughput to provision for the disk. This sets the number
+  of throughput MB per second that the disk can handle. Values must be between
+  1 and 2,400.
 
 <a name="nested_ephemeral_directories"></a>The `ephemeral_directories` block supports:
 
@@ -1603,6 +1642,15 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `create_time` -
   Time when this resource was created.
+
+* `update_time` -
+  Time when this resource was most recently updated.
+
+* `delete_time` -
+  Time when this resource was soft-deleted.
+
+* `reconciling` -
+  Indicates whether this workstation configuration is currently being updated to match its intended state.
 
 * `degraded` -
   Whether this resource is in degraded mode, in which case it may require user action to restore full functionality. Details can be found in the conditions field.
