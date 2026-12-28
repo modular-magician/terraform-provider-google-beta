@@ -132,7 +132,7 @@ func ListComputeRegionCompositeHealthChecks(config *transport_tpg.Config,
 		}
 	}
 
-	url, err := tpgresource.ReplaceVars(resourceData, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/compositeHealthChecks")
+	url, err := tpgresource.ReplaceVars(resourceData, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/compositeHealthChecks")
 	if err != nil {
 		return err
 	}
@@ -152,6 +152,7 @@ func ListComputeRegionCompositeHealthChecks(config *transport_tpg.Config,
 		ListURL:        url,
 		BillingProject: billingProject,
 		UserAgent:      userAgent,
+		ApiVersion:     ComputeRegionCompositeHealthCheckApiVersion,
 		ItemName:       "compositeHealthChecks",
 		Flattener: func(res map[string]interface{}, d *schema.ResourceData, config *transport_tpg.Config) error {
 			headers := make(http.Header)
