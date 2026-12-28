@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -404,6 +405,984 @@ resource "google_chronicle_dashboard_chart" "markdown_tile" {
 `, context)
 }
 
+func TestAccChronicleDashboardChart_chronicleDashboardchartUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"chronicle_id":  envvar.GetTestChronicleInstanceIdFromEnv(t),
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"chronicle_id":  envvar.GetTestChronicleInstanceIdFromEnv(t),
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"chronicle_id":  envvar.GetTestChronicleInstanceIdFromEnv(t),
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"chronicle_id":  envvar.GetTestChronicleInstanceIdFromEnv(t),
+		"random_suffix": randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"chronicle_id":  envvar.GetTestChronicleInstanceIdFromEnv(t),
+		"random_suffix": randomSuffix,
+	}
+
+	context_5 := map[string]interface{}{
+		"chronicle_id":  envvar.GetTestChronicleInstanceIdFromEnv(t),
+		"random_suffix": randomSuffix,
+	}
+
+	context_6 := map[string]interface{}{
+		"chronicle_id":  envvar.GetTestChronicleInstanceIdFromEnv(t),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckChronicleDashboardChartDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccChronicleDashboardChart_chronicleDashboardchartUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_chronicle_dashboard_chart.my_chart",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"chart_layout", "chart_layout", "dashboardUserData.0.lastViewedTime", "dashboard_query", "dashboard_query", "instance", "location", "native_dashboard"},
+			},
+			{
+				ResourceName:       "google_chronicle_dashboard_chart.my_chart",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccChronicleDashboardChart_chronicleDashboardchartUpdateLineChartExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_chronicle_dashboard_chart.my_chart", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_chronicle_dashboard_chart.my_chart",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"chart_layout", "chart_layout", "dashboardUserData.0.lastViewedTime", "dashboard_query", "dashboard_query", "instance", "location", "native_dashboard"},
+			},
+			{
+				ResourceName:       "google_chronicle_dashboard_chart.my_chart",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccChronicleDashboardChart_chronicleDashboardchartUpdateMapChartExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_chronicle_dashboard_chart.my_chart", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_chronicle_dashboard_chart.my_chart",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"chart_layout", "chart_layout", "dashboardUserData.0.lastViewedTime", "dashboard_query", "dashboard_query", "instance", "location", "native_dashboard"},
+			},
+			{
+				ResourceName:       "google_chronicle_dashboard_chart.my_chart",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccChronicleDashboardChart_chronicleDashboardchartUpdatePieChartExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_chronicle_dashboard_chart.my_chart", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_chronicle_dashboard_chart.my_chart",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"chart_layout", "chart_layout", "dashboardUserData.0.lastViewedTime", "dashboard_query", "dashboard_query", "instance", "location", "native_dashboard"},
+			},
+			{
+				ResourceName:       "google_chronicle_dashboard_chart.my_chart",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccChronicleDashboardChart_chronicleDashboardchartUpdateBarChartWithTableExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_chronicle_dashboard_chart.my_chart", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_chronicle_dashboard_chart.my_chart",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"chart_layout", "chart_layout", "dashboardUserData.0.lastViewedTime", "dashboard_query", "dashboard_query", "instance", "location", "native_dashboard"},
+			},
+			{
+				ResourceName:       "google_chronicle_dashboard_chart.my_chart",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccChronicleDashboardChart_chronicleDashboardchartUpdateGaugeChartExample(context_5),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_chronicle_dashboard_chart.my_chart", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_chronicle_dashboard_chart.my_chart",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"chart_layout", "chart_layout", "dashboardUserData.0.lastViewedTime", "dashboard_query", "dashboard_query", "instance", "location", "native_dashboard"},
+			},
+			{
+				ResourceName:       "google_chronicle_dashboard_chart.my_chart",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccChronicleDashboardChart_chronicleDashboardchartUpdateTextTileCompleteExample(context_6),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_chronicle_dashboard_chart.my_chart", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_chronicle_dashboard_chart.my_chart",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"chart_layout", "chart_layout", "dashboardUserData.0.lastViewedTime", "dashboard_query", "dashboard_query", "instance", "location", "native_dashboard"},
+			},
+			{
+				ResourceName:       "google_chronicle_dashboard_chart.my_chart",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccChronicleDashboardChart_chronicleDashboardchartUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_chronicle_native_dashboard" "my_dashboard" {
+  location     = "us"
+  instance     = "%{chronicle_id}"
+  display_name = "tf-test-dashboard-%{random_suffix}"
+  access       = "DASHBOARD_PRIVATE"
+  type         = "CUSTOM"
+
+  filters {
+    id                            = "GlobalTimeFilter"
+    display_name                  = "Global Time Filter"
+    data_source                   = "GLOBAL"
+    is_standard_time_range_filter = true
+
+    filter_operator_and_field_values {
+      filter_operator = "PAST"
+      field_values    = ["1", "DAY"]
+    }
+  }
+}
+
+resource "google_chronicle_dashboard_chart" "my_chart" {
+  location         = google_chronicle_native_dashboard.my_dashboard.location
+  instance         = google_chronicle_native_dashboard.my_dashboard.instance
+  native_dashboard = google_chronicle_native_dashboard.my_dashboard.name
+
+  chart_layout {
+    start_x = 0
+    span_x  = 24
+    start_y = 0
+    span_y  = 12
+  }
+
+  dashboard_chart {
+    display_name = "Initial Table Chart"
+    tile_type    = "TILE_TYPE_VISUALIZATION"
+
+    chart_datasource {
+      data_sources = ["RULE_DETECTIONS"]
+    }
+
+    visualization {
+      column_defs {
+        field  = "Rule_Name"
+        header = "Rule Name"
+      }
+    }
+  }
+
+  dashboard_query {
+    query = <<-EOT
+      detection.detection.rule_name = /ioc/ nocase
+      detection.collection_elements.references.entity.metadata.threat.associations.type = "THREAT_ACTOR"
+      
+      $Rule_Name = detection.detection.rule_name 
+      $Threat_Actor = detection.collection_elements.references.entity.metadata.threat.associations.name 
+      
+      $Threat_Actor != ""
+      
+      match:
+        $Threat_Actor, $Rule_Name
+      
+      outcome:
+        $Count = count(detection.id)
+      
+      order:
+        $Count desc
+    EOT
+
+    input {
+      relative_time {
+        time_unit      = "DAY"
+        start_time_val = "7"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccChronicleDashboardChart_chronicleDashboardchartUpdateLineChartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_chronicle_native_dashboard" "my_dashboard" {
+  location     = "us"
+  instance     = "%{chronicle_id}"
+  display_name = "tf-test-dashboard-%{random_suffix}"
+  access       = "DASHBOARD_PRIVATE"
+  type         = "CUSTOM"
+
+  filters {
+    id                            = "GlobalTimeFilter"
+    display_name                  = "Global Time Filter"
+    data_source                   = "GLOBAL"
+    is_standard_time_range_filter = true
+
+    filter_operator_and_field_values {
+      filter_operator = "PAST"
+      field_values    = ["1", "DAY"]
+    }
+  }
+}
+
+resource "google_chronicle_dashboard_chart" "my_chart" {
+  location         = google_chronicle_native_dashboard.my_dashboard.location
+  instance         = google_chronicle_native_dashboard.my_dashboard.instance
+  native_dashboard = google_chronicle_native_dashboard.my_dashboard.name
+
+  chart_layout {
+    start_x = 0
+    span_x  = 24
+    start_y = 0
+    span_y  = 12
+  }
+
+  dashboard_chart {
+    display_name = "Detections Line Chart"
+    tile_type    = "TILE_TYPE_VISUALIZATION"
+
+    chart_datasource {
+      data_sources = ["RULE_DETECTIONS"]
+    }
+
+    visualization {
+      series {
+        series_type           = "LINE"
+        series_name           = "Line Series"
+        show_symbol           = true
+        show_background       = true
+        stack                 = "total"
+        series_stack_strategy = "ALL"
+
+        encode {
+          x = "Date"
+          y = "Count"
+        }
+
+        area_style {
+          color           = "#1a73e8"
+          opacity         = 1
+          origin          = "auto"
+          shadow_blur     = 4
+          shadow_color    = "rgba(0, 0, 0, 0.2)"
+          shadow_offset_x = 0
+          shadow_offset_y = 2
+        }
+      }
+
+      series_column = ["IOC_Type"]
+      grouping_type = "GROUPING_TYPE_GROUPED"
+
+      x_axes {
+        axis_type    = "CATEGORY"
+        display_name = "Timeline"
+        min          = 0
+        max          = 100
+      }
+
+      y_axes {
+        axis_type    = "VALUE"
+        display_name = "Total"
+        min          = 0
+        max          = 100
+      }
+
+      legends {
+        legend_orient = "VERTICAL"
+        legend_align  = "RIGHT"
+      }
+    }
+  }
+
+  dashboard_query {
+    query = <<-EOT
+      detection.detection.rule_name = /ioc/ nocase
+      $Date = timestamp.get_date(detection.collection_elements.references.entity.metadata.event_metadata.event_timestamp.seconds)
+      $IOC_Type = detection.collection_elements.references.entity.metadata.entity_type
+      
+      match:
+        $Date, $IOC_Type
+      
+      outcome:
+        $Count = count(detection.id)
+      
+      order:
+        $Count desc
+    EOT
+
+    input {
+      relative_time {
+        time_unit      = "DAY"
+        start_time_val = "7"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccChronicleDashboardChart_chronicleDashboardchartUpdateMapChartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_chronicle_native_dashboard" "my_dashboard" {
+  location     = "us"
+  instance     = "%{chronicle_id}"
+  display_name = "tf-test-dashboard-%{random_suffix}"
+  access       = "DASHBOARD_PRIVATE"
+  type         = "CUSTOM"
+
+  filters {
+    id                            = "GlobalTimeFilter"
+    display_name                  = "Global Time Filter"
+    data_source                   = "GLOBAL"
+    is_standard_time_range_filter = true
+
+    filter_operator_and_field_values {
+      filter_operator = "PAST"
+      field_values    = ["1", "DAY"]
+    }
+  }
+}
+
+resource "google_chronicle_dashboard_chart" "my_chart" {
+  location         = google_chronicle_native_dashboard.my_dashboard.location
+  instance         = google_chronicle_native_dashboard.my_dashboard.instance
+  native_dashboard = google_chronicle_native_dashboard.my_dashboard.name
+
+  chart_layout {
+    start_x = 0
+    span_x  = 50
+    start_y = 12
+    span_y  = 18
+  }
+
+  dashboard_chart {
+    display_name = "Geographic Heatmap"
+    tile_type    = "TILE_TYPE_VISUALIZATION"
+
+    chart_datasource {
+      data_sources = ["IOC_MATCHES"]
+    }
+
+    visualization {
+      series {
+        series_type = "MAP"
+      }
+
+      google_maps_config {
+        plot_mode = "PLOT_MODE_BOTH"
+
+        data_settings {
+          latitude_column  = "Latitude"
+          longitude_column = "Longitude"
+          count_column     = "Weight"
+        }
+
+        map_position {
+          fit_data         = false
+          latitude_value   = 37.7749
+          longitude_value  = -122.4194
+          zoom_scale_value = 10
+        }
+
+        point_settings {
+          point_size_type = "POINT_SIZE_TYPE_PROPORTIONAL_TO_SIZE"
+          color           = "#FF5733"
+        }
+      }
+    }
+  }
+
+  dashboard_query {
+    query = <<-EOT
+      $IOC_Country = ioc.location.country_or_region 
+      match: 
+        $IOC_Country
+      outcome:
+        $IOC_Count = count(ioc.ioc_value)
+        $Latitude  = max(ioc.location.region_coordinates.latitude)
+        $Longitude = max(ioc.location.region_coordinates.longitude)
+      order: 
+        $IOC_Count desc
+    EOT
+
+    input {
+      relative_time {
+        time_unit      = "DAY"
+        start_time_val = "7"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccChronicleDashboardChart_chronicleDashboardchartUpdatePieChartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_chronicle_native_dashboard" "my_dashboard" {
+  location     = "us"
+  instance     = "%{chronicle_id}"
+  display_name = "tf-test-dashboard-%{random_suffix}"
+  access       = "DASHBOARD_PRIVATE"
+  type         = "CUSTOM"
+
+  filters {
+    id                            = "GlobalTimeFilter"
+    display_name                  = "Global Time Filter"
+    data_source                   = "GLOBAL"
+    is_standard_time_range_filter = true
+
+    filter_operator_and_field_values {
+      filter_operator = "PAST"
+      field_values    = ["1", "DAY"]
+    }
+  }
+}
+
+resource "google_chronicle_dashboard_chart" "my_chart" {
+  location         = google_chronicle_native_dashboard.my_dashboard.location
+  instance         = google_chronicle_native_dashboard.my_dashboard.instance
+  native_dashboard = google_chronicle_native_dashboard.my_dashboard.name
+
+  chart_layout {
+    start_x = 0
+    span_x  = 24
+    start_y = 24
+    span_y  = 12
+  }
+
+  dashboard_chart {
+    display_name = "Doughnut Chart"
+    tile_type    = "TILE_TYPE_VISUALIZATION"
+
+    chart_datasource {
+      data_sources = ["IOC_MATCHES"]
+    }
+
+    visualization {
+      series {
+        series_type = "PIE"
+        radius      = ["40%", "70%"]
+
+        encode {
+          value     = "Count"
+          item_name = "Type"
+        }
+
+        item_style {
+          color        = "#00FF00"
+          border_width = 2
+          border_color = "#FFFFFF"
+        }
+
+        item_colors {
+          colors {
+            key = "key"
+            value {
+              color = "#00FF00"
+              label = "item colors" 
+            }
+          }
+        }
+      }
+    }
+  }
+
+  dashboard_query {
+    query = <<-EOT
+      $IOC_Type = ioc.ioc_type
+      
+      match:
+        $IOC_Type
+      
+      outcome:
+        $IOC_Count = count(ioc.ioc_value) 
+      
+      order:
+        $IOC_Count desc
+    EOT
+
+    input {
+      relative_time {
+        time_unit      = "DAY"
+        start_time_val = "1"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccChronicleDashboardChart_chronicleDashboardchartUpdateBarChartWithTableExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_chronicle_native_dashboard" "my_dashboard" {
+  location     = "us"
+  instance     = "%{chronicle_id}"
+  display_name = "tf-test-dashboard-%{random_suffix}"
+  access       = "DASHBOARD_PRIVATE"
+  type         = "CUSTOM"
+
+  filters {
+    id                            = "GlobalTimeFilter"
+    display_name                  = "Global Time Filter"
+    data_source                   = "GLOBAL"
+    is_standard_time_range_filter = true
+
+    filter_operator_and_field_values {
+      filter_operator = "PAST"
+      field_values    = ["1", "DAY"]
+    }
+  }
+}
+
+resource "google_chronicle_dashboard_chart" "my_chart" {
+  location         = google_chronicle_native_dashboard.my_dashboard.location
+  instance         = google_chronicle_native_dashboard.my_dashboard.instance
+  native_dashboard = google_chronicle_native_dashboard.my_dashboard.name
+
+  chart_layout {
+    start_x = 0
+    span_x  = 24
+    start_y = 12
+    span_y  = 12
+  }
+
+  dashboard_chart {
+    display_name = "Bar Chart & Table Config"
+    tile_type    = "TILE_TYPE_VISUALIZATION"
+
+    chart_datasource {
+      data_sources = ["IOC_MATCHES"]
+    }
+
+    visualization {
+      series {
+        series_type = "BAR"
+        label       = "This is a label"
+
+        encode {
+          x = "Count"
+          y = "ID"
+        }
+      }
+
+      x_axes {
+        axis_type    = "VALUE"
+        display_name = "IOCs Count"
+      }
+
+      y_axes {
+        axis_type    = "CATEGORY"
+        display_name = "IP Address"
+      }
+
+      visual_maps {
+        visual_map_type = "PIECEWISE"
+        pieces {
+          min   = 0
+          max   = 100
+          color = "#00FF00"
+          label = "Low Risk"
+        }
+      }
+
+      table_config {
+        enable_text_wrap = true
+
+        column_render_type_settings {
+          field              = "ID"
+          column_render_type = "RENDER_TYPE_ICON_AND_TEXT"
+        }
+
+        column_tooltip_settings {
+          field               = "ID"
+          header_tooltip_text = "header tooltip text"
+          cell_tooltip_text   = "cell tooltip text"
+        }
+      }
+
+      tooltip {
+        show            = true
+        tooltip_trigger = "TOOLTIP_TRIGGER_NONE"
+      }
+    }
+  }
+
+  dashboard_query {
+    query = <<-EOT
+      ioc.ioc_type = "IOC_TYPE_IP"
+      $IOC_Value = ioc.ioc_value 
+      match: $IOC_Value
+      outcome: $IOC_Count = count(ioc.ioc_value) 
+      order: $IOC_Count desc 
+      limit: 10
+    EOT
+
+    input {
+      time_window {
+        start_time = "2026-03-17T00:00:00Z"
+        end_time   = "2026-03-18T00:00:00Z"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccChronicleDashboardChart_chronicleDashboardchartUpdateGaugeChartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_chronicle_native_dashboard" "my_dashboard" {
+  location     = "us"
+  instance     = "%{chronicle_id}"
+  display_name = "tf-test-dashboard-%{random_suffix}"
+  access       = "DASHBOARD_PRIVATE"
+  type         = "CUSTOM"
+
+  filters {
+    id                            = "GlobalTimeFilter"
+    display_name                  = "Global Time Filter"
+    data_source                   = "GLOBAL"
+    is_standard_time_range_filter = true
+
+    filter_operator_and_field_values {
+      filter_operator = "PAST"
+      field_values    = ["1", "DAY"]
+    }
+  }
+}
+
+resource "google_chronicle_dashboard_chart" "my_chart" {
+  location         = google_chronicle_native_dashboard.my_dashboard.location
+  instance         = google_chronicle_native_dashboard.my_dashboard.instance
+  native_dashboard = google_chronicle_native_dashboard.my_dashboard.name
+
+  chart_layout {
+    start_x = 0
+    span_x  = 12
+    start_y = 0
+    span_y  = 8
+  }
+
+  dashboard_chart {
+    display_name = "Health Gauge"
+    tile_type    = "TILE_TYPE_VISUALIZATION"
+
+    chart_datasource {
+      data_sources = ["UDM"]
+    }
+
+    visualization {
+      series {
+        series_type         = "GAUGE"
+        series_unique_value = "health_score"
+
+        encode {
+          value = "Score"
+        }
+
+        gauge_config {
+          base_value {
+            value = 0
+            color = "#FF0000"
+          }
+          limit_value {
+            value = 100
+            color = "#00FF00"
+          }
+          threshold_values {
+            value = 50
+            color = "#FFFF00"
+          }
+        }
+      }
+    }
+  }
+
+  dashboard_query {
+    query = <<-EOT
+      metadata.event_type = "NETWORK_DNS"
+      
+      outcome:
+        $count = count(metadata.id)
+    EOT
+
+    input {
+      relative_time {
+        time_unit      = "HOUR"
+        start_time_val = "1"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccChronicleDashboardChart_chronicleDashboardchartUpdateTextTileCompleteExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_chronicle_native_dashboard" "my_dashboard" {
+  location     = "us"
+  instance     = "%{chronicle_id}"
+  display_name = "tf-test-dashboard-%{random_suffix}"
+  access       = "DASHBOARD_PRIVATE"
+  type         = "CUSTOM"
+
+  filters {
+    id                            = "GlobalTimeFilter"
+    display_name                  = "Global Time Filter"
+    data_source                   = "GLOBAL"
+    is_standard_time_range_filter = true
+
+    filter_operator_and_field_values {
+      filter_operator = "PAST"
+      field_values    = ["1", "DAY"]
+    }
+  }
+}
+
+resource "google_chronicle_dashboard_chart" "my_chart" {
+  location         = google_chronicle_native_dashboard.my_dashboard.location
+  instance         = google_chronicle_native_dashboard.my_dashboard.instance
+  native_dashboard = google_chronicle_native_dashboard.my_dashboard.name
+
+  chart_layout {
+    start_x = 0
+    span_x  = 6
+    start_y = 8
+    span_y  = 4
+  }
+
+  dashboard_chart {
+    display_name = "Advanced Metric Tile"
+    tile_type    = "TILE_TYPE_VISUALIZATION"
+
+    chart_datasource {
+      data_sources = ["RULE_DETECTIONS"]
+    }
+
+    visualization {
+      series {
+        series_type = "TEXT"
+        field       = "val"
+
+        metric_trend_config {
+          metric_format        = "METRIC_FORMAT_NUMBER"
+          show_metric_trend    = true
+          metric_display_trend = "METRIC_DISPLAY_TREND_ABSOLUTE_VALUE"
+          metric_trend_type    = "METRIC_TREND_TYPE_INVERSE"
+        }
+      }
+    }
+
+    drill_down_config {
+      left_drill_downs {
+        id           = "2aa49173-dce9-4d77-98e1-08c31e178cc0"
+        display_name = "Default Action"
+        default_settings {
+          enabled = true
+        }
+      }
+
+      left_drill_downs {
+        id           = "c8ab3f55-48d2-4078-a5ca-47e851534e1b"
+        display_name = "Run Search Query"
+
+        custom_settings {
+          new_tab           = false
+          left_click_column = "count"
+
+          query {
+            query = <<-EOT
+              detection.id != ""
+
+              outcome:
+                $count = count(detection.id)
+            EOT
+          }
+        }
+      }
+
+      left_drill_downs {
+        id           = "4835baa7-910f-4475-9dc6-66bbcd94c0bd"
+        display_name = "Details"
+
+        custom_settings {
+          new_tab           = true
+          left_click_column = "val"
+
+          external_link {
+            link        = "https://example.com/drilldown"
+            description = "Detailed Analysis"
+          }
+        }
+      }
+
+      left_drill_downs {
+        id           = "a65b20db-73d4-411e-9f80-9cd841615a84"
+        display_name = "Filter Dashboard"
+
+        custom_settings {
+          new_tab = false
+
+          filter {
+            dashboard_filters {
+              dashboard_filter_id = "ec884c6c-c9e2-41fd-baf4-7bcb50ffdf67"
+
+              filter_operator_and_values {
+                filter_operator = "EQUAL"
+                field_values    = ["$${val}"]
+              }
+            }
+          }
+        }
+      }
+
+      right_drill_downs {
+        id           = "a82f14e7-0ac4-4d68-a2b3-86bba15ff79a"
+        display_name = "Filter Dashboard"
+
+        custom_settings {
+          new_tab = false
+
+          filter {
+            dashboard_filters {
+              dashboard_filter_id = "94538084-86a4-43_b8-99b1-66e70d2e3227"
+
+              filter_operator_and_values {
+                filter_operator = "EQUAL"
+                field_values    = ["$${val}"]
+              }
+            }
+          }
+        }
+      }
+
+      right_drill_downs {
+        id           = "d917979c-4236-4606-9052-583d85eeb03f"
+        display_name = "Default Action"
+        default_settings {
+          enabled = true
+        }
+      }
+
+      right_drill_downs {
+        id           = "a82f14e7-0ac4-4d68-a2b3-86bba15ff79a"
+        display_name = "Run Search Query"
+
+        custom_settings {
+          new_tab           = false
+
+          query {
+            query = <<-EOT
+              detection.id != ""
+
+              outcome:
+                $count = count(detection.id)
+            EOT
+          }
+        }
+      }
+
+      right_drill_downs {
+        id           = "006C065A-72CB-4DC2-9B4E-AB74C1C8AF4D"
+        display_name = "open link with substitution"
+
+        custom_settings {
+          new_tab = true
+
+          external_link {
+            description = "right drill down external link"
+            link        = "https://example.com/$${count}"
+          }
+        }
+      }
+    }
+  }
+
+  dashboard_query {
+    query = <<-EOT
+      detection.id != ""
+      
+      outcome:
+        $count = count(detection.id)
+    EOT
+
+    input {
+      relative_time {
+        time_unit      = "DAY"
+        start_time_val = "1"
+      }
+    }
+  }
+}
+`, context)
+}
+
 func testAccCheckChronicleDashboardChartDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -415,12 +1394,19 @@ func testAccCheckChronicleDashboardChartDestroyProducer(t *testing.T) func(s *te
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(chronicle.Product, config)+"projects/{{project}}/locations/{{location}}/instances/{{instance}}/dashboardCharts/{{chart_id}}")
+			baseUrl := transport_tpg.BaseUrl(chronicle.Product, config)
+			if strings.Contains(baseUrl, "{{location}}") {
+				regionalVal, err := tpgresource.ReplaceVarsForTest(config, rs, "{{location}}")
+				if err != nil {
+					return err
+				}
+				if regionalVal == "" {
+					return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", baseUrl)
+				}
+			}
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, baseUrl+"projects/{{project}}/locations/{{location}}/instances/{{instance}}/dashboardCharts/{{chart_id}}")
 			if err != nil {
 				return err
-			}
-			if strings.Contains(url, "{{location}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 			}
 
 			billingProject := ""
