@@ -1293,11 +1293,56 @@ be ignored.`,
 					},
 				},
 			},
+			"mutation_record": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `A record of the most recent change to the alerting policy.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"mutate_time": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `When the change occurred.`,
+						},
+						"mutated_by": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The email address of the user making the change.`,
+						},
+					},
+				},
+			},
 			"name": {
 				Type:     schema.TypeString,
 				Computed: true,
 				Description: `The unique resource name for this policy.
 Its syntax is: projects/[PROJECT_ID]/alertPolicies/[ALERT_POLICY_ID]`,
+			},
+			"validity": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Description: `Description of how the alerting policy is invalid. This field is
+only set when the alerting policy is invalid. An invalid alerting
+policy will not generate incidents.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"code": {
+							Type:        schema.TypeInt,
+							Computed:    true,
+							Description: `The status code, which should be an enum value of google.rpc.Code.`,
+						},
+						"details": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `A JSON-encoded list of messages that carry the error details.`,
+						},
+						"message": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `A developer-facing error message.`,
+						},
+					},
+				},
 			},
 			"project": {
 				Type:     schema.TypeString,
@@ -1854,6 +1899,78 @@ func flattenMonitoringAlertPolicyCreationRecordMutateTime(v interface{}, d *sche
 
 func flattenMonitoringAlertPolicyCreationRecordMutatedBy(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
+}
+
+func flattenMonitoringAlertPolicyMutationRecord(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["mutate_time"] =
+		flattenMonitoringAlertPolicyMutationRecordMutateTime(original["mutateTime"], d, config)
+	transformed["mutated_by"] =
+		flattenMonitoringAlertPolicyMutationRecordMutatedBy(original["mutatedBy"], d, config)
+	return []interface{}{transformed}
+}
+func flattenMonitoringAlertPolicyMutationRecordMutateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMonitoringAlertPolicyMutationRecordMutatedBy(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMonitoringAlertPolicyValidity(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["code"] =
+		flattenMonitoringAlertPolicyValidityCode(original["code"], d, config)
+	transformed["message"] =
+		flattenMonitoringAlertPolicyValidityMessage(original["message"], d, config)
+	transformed["details"] =
+		flattenMonitoringAlertPolicyValidityDetails(original["details"], d, config)
+	return []interface{}{transformed}
+}
+func flattenMonitoringAlertPolicyValidityCode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenMonitoringAlertPolicyValidityMessage(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMonitoringAlertPolicyValidityDetails(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		log.Printf("[ERROR] failed to marshal schema to JSON: %v", err)
+	}
+	return string(b)
 }
 
 func flattenMonitoringAlertPolicyEnabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -4049,6 +4166,12 @@ func ResourceMonitoringAlertPolicyFlatten(d *schema.ResourceData, meta interface
 		return fmt.Errorf("Error reading AlertPolicy: %s", err)
 	}
 	if err = d.Set("creation_record", flattenMonitoringAlertPolicyCreationRecord(res["creationRecord"], d, config)); err != nil {
+		return fmt.Errorf("Error reading AlertPolicy: %s", err)
+	}
+	if err = d.Set("mutation_record", flattenMonitoringAlertPolicyMutationRecord(res["mutationRecord"], d, config)); err != nil {
+		return fmt.Errorf("Error reading AlertPolicy: %s", err)
+	}
+	if err = d.Set("validity", flattenMonitoringAlertPolicyValidity(res["validity"], d, config)); err != nil {
 		return fmt.Errorf("Error reading AlertPolicy: %s", err)
 	}
 	if err = d.Set("enabled", flattenMonitoringAlertPolicyEnabled(res["enabled"], d, config)); err != nil {

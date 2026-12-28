@@ -220,6 +220,15 @@ any reserved IP ranges referring to it.
 
 This should only be set when using an Internal address.`,
 			},
+			"network_tier": {
+				Type:         schema.TypeString,
+				Computed:     true,
+				Optional:     true,
+				ForceNew:     true,
+				ValidateFunc: verify.ValidateEnum([]string{"PREMIUM", ""}),
+				Description: `The networking tier used for configuring this address. If this field is not
+specified, it is assumed to be PREMIUM. Possible values: ["PREMIUM"]`,
+			},
 			"prefix_length": {
 				Type:     schema.TypeInt,
 				Computed: true,
@@ -262,12 +271,28 @@ when purpose=PRIVATE_SERVICE_CONNECT`,
 				Description: `The fingerprint used for optimistic locking of this resource.  Used
 internally during updates.`,
 			},
+			"status": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The status of the address, which can be one of 'RESERVING', 'RESERVED', or 'IN_USE'.
+An address that is 'RESERVING' is currently in the process of being reserved.
+A 'RESERVED' address is currently reserved and available to use. An 'IN_USE' address is
+currently being used by another resource and is not available.`,
+			},
 			"terraform_labels": {
 				Type:     schema.TypeMap,
 				Computed: true,
 				Description: `The combination of labels configured directly on the resource
  and default labels configured on the provider.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
+			},
+			"users": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `The URLs of the resources that are using this address.`,
+				Elem: &schema.Schema{
+					Type: schema.TypeString,
+				},
 			},
 			"project": {
 				Type:     schema.TypeString,
@@ -364,6 +389,12 @@ func resourceComputeGlobalAddressCreate(d *schema.ResourceData, meta interface{}
 	} else if v, ok := d.GetOkExists("ip_collection"); !tpgresource.IsEmptyValue(reflect.ValueOf(ipCollectionProp)) && (ok || !reflect.DeepEqual(v, ipCollectionProp)) {
 		obj["ipCollection"] = ipCollectionProp
 	}
+	networkTierProp, err := expandComputeGlobalAddressNetworkTier(d.Get("network_tier"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("network_tier"); !tpgresource.IsEmptyValue(reflect.ValueOf(networkTierProp)) && (ok || !reflect.DeepEqual(v, networkTierProp)) {
+		obj["networkTier"] = networkTierProp
+	}
 	effectiveLabelsProp, err := expandComputeGlobalAddressEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
 		return err
@@ -392,8 +423,8 @@ func resourceComputeGlobalAddressCreate(d *schema.ResourceData, meta interface{}
 
 	headers := make(http.Header)
 	// Note: Global external IP addresses and internal IP addresses are always Premium Tier.
-	// An address with type INTERNAL cannot have a network tier
-	if addressTypeProp != "INTERNAL" {
+	// An address with type INTERNAL cannot have a network tier unless explicitly set to PREMIUM.
+	if _, ok := obj["networkTier"]; !ok && addressTypeProp != "INTERNAL" {
 		obj["networkTier"] = "PREMIUM"
 	}
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
@@ -855,6 +886,18 @@ func flattenComputeGlobalAddressIpCollection(v interface{}, d *schema.ResourceDa
 	return v
 }
 
+func flattenComputeGlobalAddressNetworkTier(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeGlobalAddressStatus(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeGlobalAddressUsers(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenComputeGlobalAddressTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -929,6 +972,10 @@ func expandComputeGlobalAddressIpCollection(v interface{}, d tpgresource.Terrafo
 	return s, nil
 }
 
+func expandComputeGlobalAddressNetworkTier(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandComputeGlobalAddressEffectiveLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
 	if v == nil {
 		return map[string]string{}, nil
@@ -977,6 +1024,15 @@ func ResourceComputeGlobalAddressFlatten(d *schema.ResourceData, meta interface{
 		return fmt.Errorf("Error reading GlobalAddress: %s", err)
 	}
 	if err = d.Set("ip_collection", flattenComputeGlobalAddressIpCollection(res["ipCollection"], d, config)); err != nil {
+		return fmt.Errorf("Error reading GlobalAddress: %s", err)
+	}
+	if err = d.Set("network_tier", flattenComputeGlobalAddressNetworkTier(res["networkTier"], d, config)); err != nil {
+		return fmt.Errorf("Error reading GlobalAddress: %s", err)
+	}
+	if err = d.Set("status", flattenComputeGlobalAddressStatus(res["status"], d, config)); err != nil {
+		return fmt.Errorf("Error reading GlobalAddress: %s", err)
+	}
+	if err = d.Set("users", flattenComputeGlobalAddressUsers(res["users"], d, config)); err != nil {
 		return fmt.Errorf("Error reading GlobalAddress: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenComputeGlobalAddressTerraformLabels(res["labels"], d, config)); err != nil {

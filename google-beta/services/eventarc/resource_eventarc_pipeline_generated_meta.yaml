@@ -43,6 +43,7 @@ fields:
     - api_field: retryPolicy.maxAttempts
     - api_field: retryPolicy.maxRetryDelay
     - api_field: retryPolicy.minRetryDelay
+    - api_field: satisfiesPzs
     - field: terraform_labels
       provider_only: true
     - api_field: uid
