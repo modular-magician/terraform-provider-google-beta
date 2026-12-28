@@ -9,6 +9,7 @@ api_resource_type_kind: Service
 fields:
     - api_field: enforcementMode
     - api_field: name
+    - api_field: replayProtection
     - field: service_id
       provider_only: true
     - field: deletion_policy

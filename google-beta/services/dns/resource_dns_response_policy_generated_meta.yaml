@@ -8,8 +8,15 @@ api_version: v1beta2
 api_resource_type_kind: ResponsePolicy
 fields:
     - api_field: description
+    - field: effective_labels
+      provider_only: true
     - api_field: gkeClusters.gkeClusterName
+    - api_field: gkeClusters.kind
+    - api_field: labels
+    - api_field: networks.kind
     - api_field: networks.networkUrl
     - api_field: responsePolicyName
+    - field: terraform_labels
+      provider_only: true
     - field: deletion_policy
       provider_only: true

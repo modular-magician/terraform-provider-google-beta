@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -79,6 +80,11 @@ func TestAccIapWebRegionForwardingRuleServiceIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccIapWebRegionForwardingRuleServiceIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iap_web_region_forwarding_rule_service_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_iap_web_region_forwarding_rule_service_iam_binding.foo",
@@ -175,6 +181,11 @@ func TestAccIapWebRegionForwardingRuleServiceIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccIapWebRegionForwardingRuleServiceIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iap_web_region_forwarding_rule_service_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_iap_web_region_forwarding_rule_service_iam_policy.foo",
@@ -610,14 +621,14 @@ resource "google_compute_forwarding_rule" "default" {
   depends_on            = [google_compute_subnetwork.proxy_only_subnet]
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_iap_web_region_forwarding_rule_service_iam_policy" "foo" {
   project = google_compute_forwarding_rule.default.project
   region = google_compute_forwarding_rule.default.region
   forwarding_rule_region_service_name = google_compute_forwarding_rule.default.name
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }
