@@ -175,6 +175,13 @@ character, which cannot be a dash.`,
 				Optional:    true,
 				Description: `A description of the backup with 2048 characters or less. Requests with longer descriptions will be rejected.`,
 			},
+			"kms_key_name": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Optional:    true,
+				ForceNew:    true,
+				Description: `KMS key name used for data encryption.`,
+			},
 			"labels": {
 				Type:     schema.TypeMap,
 				Optional: true,
@@ -215,11 +222,6 @@ The field is ignored (both PUT & PATCH) when empty.`,
 				Computed:    true,
 				Description: `All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.`,
 				Elem:        &schema.Schema{Type: schema.TypeString},
-			},
-			"kms_key_name": {
-				Type:        schema.TypeString,
-				Computed:    true,
-				Description: `KMS key name used for data encryption.`,
 			},
 			"source_instance_tier": {
 				Type:        schema.TypeString,
@@ -291,6 +293,12 @@ func resourceFilestoreBackupCreate(d *schema.ResourceData, meta interface{}) err
 		return err
 	} else if v, ok := d.GetOkExists("source_file_share"); !tpgresource.IsEmptyValue(reflect.ValueOf(sourceFileShareProp)) && (ok || !reflect.DeepEqual(v, sourceFileShareProp)) {
 		obj["sourceFileShare"] = sourceFileShareProp
+	}
+	kmsKeyNameProp, err := expandFilestoreBackupKmsKeyName(d.Get("kms_key_name"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("kms_key_name"); !tpgresource.IsEmptyValue(reflect.ValueOf(kmsKeyNameProp)) && (ok || !reflect.DeepEqual(v, kmsKeyNameProp)) {
+		obj["kmsKeyName"] = kmsKeyNameProp
 	}
 	tagsProp, err := expandFilestoreBackupTags(d.Get("tags"), d, config)
 	if err != nil {
@@ -792,6 +800,10 @@ func expandFilestoreBackupSourceInstance(v interface{}, d tpgresource.TerraformR
 }
 
 func expandFilestoreBackupSourceFileShare(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFilestoreBackupKmsKeyName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 

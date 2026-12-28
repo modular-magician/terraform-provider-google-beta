@@ -18,6 +18,7 @@ fields:
     - api_field: labels
     - field: name
       provider_only: true
+    - api_field: pointOfContact
     - field: region
       provider_only: true
     - field: terraform_labels

@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -64,6 +65,8 @@ func TestAccComputeInterconnect_computeInterconnectBasicTestExample(t *testing.T
 		"interconnect_name": "tf-test-example-interconnect" + randomSuffix,
 		"random_suffix":     randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/interconnects", compute.ComputeInterconnectApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -112,6 +115,153 @@ resource "google_compute_interconnect" "example-interconnect" {
 `, context)
 }
 
+func TestAccComputeInterconnect_computeInterconnectApplicationAwarenessUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"interconnect_name": "tf-test-example-interconnect" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"interconnect_name": "tf-test-example-interconnect" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/interconnects", compute.ComputeInterconnectApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeInterconnectDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeInterconnect_computeInterconnectApplicationAwarenessCreateExample(context),
+			},
+			{
+				ResourceName:            "google_compute_interconnect.example-interconnect",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"effective_location", "labels", "location", "params", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_interconnect.example-interconnect",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeInterconnect_computeInterconnectApplicationAwarenessUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_interconnect.example-interconnect", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_interconnect.example-interconnect",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"effective_location", "labels", "location", "params", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_compute_interconnect.example-interconnect",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeInterconnect_computeInterconnectApplicationAwarenessCreateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_compute_interconnect" "example-interconnect" {
+  name                 = "%{interconnect_name}"
+  customer_name        = "internal_customer" # Special customer only available for Google testing.
+  interconnect_type    = "DEDICATED"
+  link_type            = "LINK_TYPE_ETHERNET_100G_LR"
+  location             = "https://www.googleapis.com/compute/v1/projects/${data.google_project.project.name}/global/interconnectLocations/z2z-us-east4-zone1-pniada-a" # Special location only available for Google testing.
+  requested_link_count = 1
+  admin_enabled        = true
+  description          = "example description"
+  macsec_enabled       = false
+  noc_contact_email    = "user@example.com"
+  labels = {
+    mykey = "myvalue"
+  }
+}
+`, context)
+}
+
+func testAccComputeInterconnect_computeInterconnectApplicationAwarenessUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_compute_interconnect" "example-interconnect" {
+  name                 = "%{interconnect_name}"
+  customer_name        = "internal_customer" # Special customer only available for Google testing.
+  interconnect_type    = "DEDICATED"
+  link_type            = "LINK_TYPE_ETHERNET_100G_LR"
+  location             = "https://www.googleapis.com/compute/v1/projects/${data.google_project.project.name}/global/interconnectLocations/z2z-us-east4-zone1-pniada-a" # Special location only available for Google testing.
+  requested_link_count = 1
+  admin_enabled        = true
+  description          = "example description"
+  macsec_enabled       = false
+  noc_contact_email    = "user@example.com"
+  labels = {
+    mykey = "myvalue"
+  }
+  aai_enabled = true
+  application_aware_interconnect {
+    profile_description = "application awareness config with BandwidthPercentage policy."
+    bandwidth_percentage_policy {
+      bandwidth_percentage {
+        traffic_class = "TC1"
+        percentage    = 20
+      }
+      bandwidth_percentage {
+        traffic_class = "TC2"
+        percentage    = 20
+      }
+      bandwidth_percentage {
+        traffic_class = "TC3"
+        percentage    = 20
+      }
+      bandwidth_percentage {
+        traffic_class = "TC4"
+        percentage    = 20
+      }
+      bandwidth_percentage {
+        traffic_class = "TC5"
+        percentage    = 10
+      }
+      bandwidth_percentage {
+        traffic_class = "TC6"
+        percentage    = 10
+      }
+    }
+    shape_average_percentage {
+      traffic_class = "TC1"
+      percentage    = 30
+    }
+    shape_average_percentage {
+      traffic_class = "TC2"
+      percentage    = 25
+    }
+    shape_average_percentage {
+      traffic_class = "TC3"
+      percentage    = 25
+    }
+  }
+}
+`, context)
+}
+
 func testAccCheckComputeInterconnectDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -123,7 +273,7 @@ func testAccCheckComputeInterconnectDestroyProducer(t *testing.T) func(s *terraf
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/global/interconnects/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/global/interconnects/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -135,11 +285,12 @@ func testAccCheckComputeInterconnectDestroyProducer(t *testing.T) func(s *terraf
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeInterconnectApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeInterconnect still exists at %s", url)
