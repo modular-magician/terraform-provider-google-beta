@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -152,6 +153,102 @@ resource "google_dataplex_glossary_category" "category_test_id_full" {
   labels = { "tag": "test-tf" }
   display_name = "terraform category"
   description = "category created by Terraform"
+}
+`, context)
+}
+
+func TestAccDataplexGlossaryCategory_dataplexGlossaryCategoryUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"category_id":   "tf-test-category-full" + randomSuffix,
+		"glossary_id":   "tf-test-glossary" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"category_id":   "tf-test-category-full" + randomSuffix,
+		"glossary_id":   "tf-test-glossary" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataplexGlossaryCategoryDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataplexGlossaryCategory_dataplexGlossaryCategoryUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_dataplex_glossary_category.category_test_id_full",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"category_id", "glossary_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataplex_glossary_category.category_test_id_full",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataplexGlossaryCategory_dataplexGlossaryCategoryUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataplex_glossary_category.category_test_id_full", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataplex_glossary_category.category_test_id_full",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"category_id", "glossary_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataplex_glossary_category.category_test_id_full",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataplexGlossaryCategory_dataplexGlossaryCategoryUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataplex_glossary" "category_test_id_full" {
+  glossary_id = "%{glossary_id}"
+  location    = "us-central1"
+}
+resource "google_dataplex_glossary_category" "category_test_id_full" {
+  parent         = "projects/${google_dataplex_glossary.category_test_id_full.project}/locations/us-central1/glossaries/${google_dataplex_glossary.category_test_id_full.glossary_id}"
+  glossary_id = google_dataplex_glossary.category_test_id_full.glossary_id
+  location    = "us-central1"
+  category_id = "%{category_id}"
+  labels = { "tag": "test-tf" }
+  display_name = "terraform category"
+  description = "category created by Terraform"
+}
+`, context)
+}
+
+func testAccDataplexGlossaryCategory_dataplexGlossaryCategoryUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataplex_glossary" "category_test_id_full" {
+  glossary_id = "%{glossary_id}"
+  location = "us-central1"
+}
+resource "google_dataplex_glossary_category" "category_test_id_full" {
+  parent = "projects/${google_dataplex_glossary.category_test_id_full.project}/locations/us-central1/glossaries/${google_dataplex_glossary.category_test_id_full.glossary_id}"
+  glossary_id = google_dataplex_glossary.category_test_id_full.glossary_id 
+  location = "us-central1"
+  category_id = "%{category_id}"
+  display_name = "terraform category updated"
+  description = "category updated by Terraform"
 }
 `, context)
 }

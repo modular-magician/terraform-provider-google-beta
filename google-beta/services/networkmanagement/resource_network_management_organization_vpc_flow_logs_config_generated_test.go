@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -61,6 +62,21 @@ func TestAccNetworkManagementOrganizationVpcFlowLogsConfig_networkManagementOrgV
 
 	context := map[string]interface{}{
 		"org_id":                  envvar.GetTestOrgFromEnv(t),
+		"connection_logging":      nil,
+		"vpc_flow_logs_config_id": "tf-test-basic-org-test-id" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":                  envvar.GetTestOrgFromEnv(t),
+		"connection_logging":      "CONNECTION_LOGGING_ENABLED",
+		"vpc_flow_logs_config_id": "tf-test-basic-org-test-id" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"org_id":                  envvar.GetTestOrgFromEnv(t),
+		"connection_logging":      "CONNECTION_LOGGING_DISABLED",
 		"vpc_flow_logs_config_id": "tf-test-basic-org-test-id" + randomSuffix,
 		"random_suffix":           randomSuffix,
 	}
@@ -85,6 +101,46 @@ func TestAccNetworkManagementOrganizationVpcFlowLogsConfig_networkManagementOrgV
 				ExpectNonEmptyPlan: true,
 				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
 			},
+			{
+				Config: testAccNetworkManagementOrganizationVpcFlowLogsConfig_networkManagementOrgVpcFlowLogsConfigBasicExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_management_organization_vpc_flow_logs_config.org-test", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_management_organization_vpc_flow_logs_config.org-test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "organization", "terraform_labels", "vpc_flow_logs_config_id"},
+			},
+			{
+				ResourceName:       "google_network_management_organization_vpc_flow_logs_config.org-test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkManagementOrganizationVpcFlowLogsConfig_networkManagementOrgVpcFlowLogsConfigBasicExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_management_organization_vpc_flow_logs_config.org-test", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_management_organization_vpc_flow_logs_config.org-test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "organization", "terraform_labels", "vpc_flow_logs_config_id"},
+			},
+			{
+				ResourceName:       "google_network_management_organization_vpc_flow_logs_config.org-test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
 		},
 	})
 }
@@ -95,6 +151,7 @@ resource "google_network_management_organization_vpc_flow_logs_config" "org-test
   vpc_flow_logs_config_id = "%{vpc_flow_logs_config_id}"
   location                = "global"
   organization            = "%{org_id}"
+  connection_logging      = "%{connection_logging}"
 }
 `, context)
 }
