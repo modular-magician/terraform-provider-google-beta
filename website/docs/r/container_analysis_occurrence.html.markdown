@@ -30,7 +30,7 @@ To get more information about Occurrence, see:
 
 * [API documentation](https://cloud.google.com/container-analysis/api/reference/rest/)
 * How-to Guides
-    * [Official Documentation](https://cloud.google.com/container-analysis/)
+    * [Official Documentation](https://docs.cloud.google.com/container-analysis/)
 
 
 ## Example Usage - Container Analysis Occurrence Kms
@@ -81,10 +81,10 @@ resource "google_container_analysis_occurrence" "occurrence" {
   // See "Creating Attestations" Guide for expected
   // payload and signature formats.
   attestation {
-    serialized_payload = filebase64("path/to/my/payload.json")
+    serialized_payload = filebase64("/path/to/my/payload.json")
     signatures {
       public_key_id = data.google_kms_crypto_key_version.version.id
-      serialized_payload = filebase64("path/to/my/payload.json.sig")
+      serialized_payload = filebase64("/path/to/my/payload.json.sig")
     }
   }
 }
