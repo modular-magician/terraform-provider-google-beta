@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -109,6 +110,113 @@ resource "google_gke_hub_namespace" "namespace" {
       keyc = "valuec" 
   }
   depends_on = [google_gke_hub_scope.scope]
+}
+`, context)
+}
+
+func TestAccGKEHub2Namespace_gkehubNamespaceUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckGKEHub2NamespaceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccGKEHub2Namespace_gkehubNamespaceUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_gke_hub_namespace.namespace",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "scope", "scope", "scope_id", "scope_namespace_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gke_hub_namespace.namespace",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGKEHub2Namespace_gkehubNamespaceUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gke_hub_namespace.namespace", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_gke_hub_namespace.namespace",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "scope", "scope", "scope_id", "scope_namespace_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gke_hub_namespace.namespace",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccGKEHub2Namespace_gkehubNamespaceUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gke_hub_scope" "namespace" {
+  scope_id = "tf-test-scope%{random_suffix}"
+}
+
+resource "google_gke_hub_namespace" "namespace" {
+  scope_namespace_id = "tf-test-namespace%{random_suffix}"
+  scope_id           = "tf-test-scope%{random_suffix}"
+  scope              = "${google_gke_hub_scope.namespace.name}"
+  namespace_labels = {
+    keyb = "valueb"
+    keya = "valuea"
+    keyc = "valuec"
+  }
+  labels = {
+    keyb = "valueb"
+    keya = "valuea"
+    keyc = "valuec"
+  }
+  depends_on = [google_gke_hub_scope.namespace]
+}
+`, context)
+}
+
+func testAccGKEHub2Namespace_gkehubNamespaceUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gke_hub_scope" "namespace" {
+  scope_id = "tf-test-scope%{random_suffix}"
+}
+
+resource "google_gke_hub_namespace" "namespace" {
+  scope_namespace_id = "tf-test-namespace%{random_suffix}"
+  scope_id           = "tf-test-scope%{random_suffix}"
+  scope              = "${google_gke_hub_scope.namespace.name}"
+  namespace_labels = {
+    updated_keyb = "updated_valueb"
+    updated_keya = "updated_valuea"
+    updated_keyc = "updated_valuec"
+  }
+  labels = {
+    updated_keyb = "updated_valueb"
+    updated_keya = "updated_valuea"
+    updated_keyc = "updated_valuec"
+  }
+  depends_on = [google_gke_hub_scope.namespace]
 }
 `, context)
 }

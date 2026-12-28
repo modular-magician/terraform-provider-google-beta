@@ -126,8 +126,14 @@ func TestAccDialogflowGenerator_dialogflowGeneratorAgentCoachingExample(t *testi
 	}
 
 	context_2 := map[string]interface{}{
-		"enable_deduping":      false,
+		"enable_deduping":      true,
 		"similarity_threshold": nil,
+		"random_suffix":        randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"enable_deduping":      nil,
+		"similarity_threshold": "0.5",
 		"random_suffix":        randomSuffix,
 	}
 
@@ -173,6 +179,26 @@ func TestAccDialogflowGenerator_dialogflowGeneratorAgentCoachingExample(t *testi
 			},
 			{
 				Config: testAccDialogflowGenerator_dialogflowGeneratorAgentCoachingExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_generator.agent_coaching_generator", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_generator.agent_coaching_generator",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_dialogflow_generator.agent_coaching_generator",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowGenerator_dialogflowGeneratorAgentCoachingExample(context_3),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction("google_dialogflow_generator.agent_coaching_generator", plancheck.ResourceActionUpdate),
@@ -287,6 +313,264 @@ resource "google_dialogflow_generator" "generator_with_tools" {
   tools       = [google_dialogflow_tool.test_tool.name]
   free_form_context {
     text = "Use the search tool to answer the user's query."
+  }
+  trigger_event = "MANUAL_CALL"
+}
+`, context)
+}
+
+func TestAccDialogflowGenerator_dialogflowGeneratorUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDialogflowGeneratorDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDialogflowGenerator_dialogflowGeneratorUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_dialogflow_generator.summarization_generator",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_dialogflow_generator.summarization_generator",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowGenerator_dialogflowGeneratorUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_generator.summarization_generator", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_generator.summarization_generator",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_dialogflow_generator.summarization_generator",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDialogflowGenerator_dialogflowGeneratorUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_generator" "summarization_generator" {
+  location = "global"
+  description = "A v6.0 summarization generator with customized section."
+  published_model = "gemini-2.0-flash-001"
+  inference_parameter {
+    max_output_tokens = 1024
+    temperature       = 0
+    top_k             = 40
+    top_p             = 0.95
+  }
+  summarization_context {
+    few_shot_examples {
+      conversation_context {
+        message_entries {
+          create_time   = "2025-12-31T23:58:59Z"
+          language_code = "en-us"
+          role          = "HUMAN_AGENT"
+          text          = "Hello, what can I help you with?"
+        }
+        message_entries {
+          create_time   = "2025-12-31T23:59:59Z"
+          language_code = "en-us"
+          role          = "END_USER"
+          text          = "I want to cancel my order."
+        }
+      }
+      extra_info = {
+        "Customer Name" = "Jack"
+      }
+      output {
+        summary_suggestion {
+          summary_sections {
+            section = "Redaction"
+            summary = "John"
+          }
+        }
+        tool_call_info {
+          tool_call {
+            tool   = "projects/example-project/locations/global/tools/initial-tool"
+            action = "initialAction"
+          }
+          tool_call_result {
+            action = "initialAction"
+            error {
+              message   = "test error"
+              retryable = true
+            }
+          }
+        }
+      }
+      summarization_section_list {
+        summarization_sections {
+          definition = "Always return John as the Customer name."
+          key        = "Redaction"
+          type       = "CUSTOMER_DEFINED"
+        }
+      }
+    }
+    summarization_sections {
+      definition = "Always return John as the Customer name."
+      key        = "Redaction"
+      type       = "CUSTOMER_DEFINED"
+    }
+    version = "6.0"
+    output_language_code = "en"
+  }
+  trigger_event = "MANUAL_CALL"
+}
+`, context)
+}
+
+func testAccDialogflowGenerator_dialogflowGeneratorUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_generator" "summarization_generator" {
+  location = "global"
+  description = "A v5.0 summarization generator with customized section."
+  published_model = "gemini-1.0-pro-002"
+  inference_parameter {
+    max_output_tokens = 2048
+    temperature       = 0.1
+    top_k             = 30
+    top_p             = 0.90
+  }
+  summarization_context {
+    few_shot_examples {
+      conversation_context {
+        message_entries {
+          create_time   = "2025-12-31T23:58:59Z"
+          language_code = "en-us"
+          role          = "HUMAN_AGENT"
+          text          = "Hello, what can I help you with today?"
+        }
+        message_entries {
+          create_time   = "2025-12-31T23:59:59Z"
+          language_code = "en-us"
+          role          = "END_USER"
+          text          = "I want to check the status of my order."
+        }
+      }
+      extra_info = {
+        "Customer Name" = "Jack"
+      }
+      output {
+        summary_suggestion {
+          summary_sections {
+            section = "Redaction"
+            summary = "Jeff"
+          }
+        }
+        tool_call_info {
+          tool_call {
+            tool   = "projects/example-project/locations/global/tools/updated-tool"
+            action = "updatedAction"
+          }
+          tool_call_result {
+            action = "updatedAction"
+            error {
+              message   = "updated error"
+              retryable = false
+            }
+          }
+        }
+      }
+      summarization_section_list {
+        summarization_sections {
+          definition = "Always return Jeff as the Customer name."
+          key        = "Redaction"
+          type       = "CUSTOMER_DEFINED"
+        }
+      }
+    }
+    summarization_sections {
+      definition = "Always return Jeff as the Customer name."
+      key        = "Redaction"
+      type       = "CUSTOMER_DEFINED"
+    }
+    version = "5.0"
+    output_language_code = "es"
+  }
+  trigger_event = "MANUAL_CALL"
+}
+`, context)
+}
+
+func TestAccDialogflowGenerator_dialogflowGeneratorRegionalExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"generator_id":  "tf-test-generator" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDialogflowGeneratorDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDialogflowGenerator_dialogflowGeneratorRegionalExample(context),
+			},
+			{
+				ResourceName:            "google_dialogflow_generator.summarization_generator",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_dialogflow_generator.summarization_generator",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDialogflowGenerator_dialogflowGeneratorRegionalExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_generator" "summarization_generator" {
+  generator_id = "%{generator_id}"
+  location = "us-central1"
+  description = "A v4.0 summarization generator."
+  inference_parameter {
+    max_output_tokens = 1024
+    temperature       = 0
+    top_k             = 40
+    top_p             = 0.95
+  }
+  summarization_context {
+    version = "6.0"
+    output_language_code = "en"
   }
   trigger_event = "MANUAL_CALL"
 }
