@@ -202,6 +202,9 @@ func resourceApihubHostProjectRegistrationCreate(d *schema.ResourceData, meta in
 	if err != nil {
 		return err
 	}
+	if strings.Contains(url, "{{location}}") {
+		return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
+	}
 
 	log.Printf("[DEBUG] Creating new HostProjectRegistration: %#v", obj)
 	billingProject := ""
@@ -275,6 +278,9 @@ func resourceApihubHostProjectRegistrationRead(d *schema.ResourceData, meta inte
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/hostProjectRegistrations/{{host_project_registration_id}}")
 	if err != nil {
 		return err
+	}
+	if strings.Contains(url, "{{location}}") {
+		return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 	}
 
 	billingProject := ""
