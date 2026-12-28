@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -70,6 +71,8 @@ func TestAccComputeNetworkAttachment_networkAttachmentBasicExample(t *testing.T)
 		"subnetwork_name":                "tf-test-basic-subnetwork" + randomSuffix,
 		"random_suffix":                  randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/networkAttachments", compute.ComputeNetworkAttachmentApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -154,6 +157,8 @@ func TestAccComputeNetworkAttachment_networkAttachmentInstanceUsageExample(t *te
 		"random_suffix":   randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/networkAttachments", compute.ComputeNetworkAttachmentApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
@@ -222,6 +227,155 @@ resource "google_compute_instance" "default" {
 `, context)
 }
 
+func TestAccComputeNetworkAttachment_networkAttachmentUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"billing_account":             envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":                      envvar.GetTestOrgFromEnv(t),
+		"accepted_producer_project":   "google_project.accepted_producer_project1.project_id",
+		"accepted_producer_project_1": "tf-test-prj-accept1-" + randomSuffix,
+		"accepted_producer_project_2": "tf-test-prj-accept2-" + randomSuffix,
+		"network_name":                "tf-test-basic-network" + randomSuffix,
+		"rejected_producer_project":   "google_project.rejected_producer_project1.project_id",
+		"rejected_producer_project_1": "tf-test-prj-reject1-" + randomSuffix,
+		"rejected_producer_project_2": "tf-test-prj-reject2-" + randomSuffix,
+		"resource_name":               "tf-test-basic-network-attachment" + randomSuffix,
+		"subnetwork":                  "google_compute_subnetwork.net1.self_link",
+		"subnetwork_name_1":           "tf-test-basic-subnetwork1-" + randomSuffix,
+		"subnetwork_name_2":           "tf-test-basic-subnetwork2-" + randomSuffix,
+		"random_suffix":               randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"billing_account":             envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":                      envvar.GetTestOrgFromEnv(t),
+		"accepted_producer_project":   "google_project.accepted_producer_project2.project_id",
+		"accepted_producer_project_1": "tf-test-prj-accept1-" + randomSuffix,
+		"accepted_producer_project_2": "tf-test-prj-accept2-" + randomSuffix,
+		"network_name":                "tf-test-basic-network" + randomSuffix,
+		"rejected_producer_project":   "google_project.rejected_producer_project2.project_id",
+		"rejected_producer_project_1": "tf-test-prj-reject1-" + randomSuffix,
+		"rejected_producer_project_2": "tf-test-prj-reject2-" + randomSuffix,
+		"resource_name":               "tf-test-basic-network-attachment" + randomSuffix,
+		"subnetwork":                  "google_compute_subnetwork.net2.self_link",
+		"subnetwork_name_1":           "tf-test-basic-subnetwork1-" + randomSuffix,
+		"subnetwork_name_2":           "tf-test-basic-subnetwork2-" + randomSuffix,
+		"random_suffix":               randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/networkAttachments", compute.ComputeNetworkAttachmentApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeNetworkAttachmentDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeNetworkAttachment_networkAttachmentUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_compute_network_attachment.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region"},
+			},
+			{
+				Config: testAccComputeNetworkAttachment_networkAttachmentUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_network_attachment.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_network_attachment.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region"},
+			},
+		},
+	})
+}
+
+func testAccComputeNetworkAttachment_networkAttachmentUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network_attachment" "default" {
+  name                  = "%{resource_name}"
+  region                = "us-central1"
+  description           = "basic network attachment description"
+  connection_preference = "ACCEPT_MANUAL"
+
+  subnetworks = [
+    %{subnetwork}
+  ]
+
+  producer_accept_lists = [
+    %{accepted_producer_project}
+  ]
+
+  producer_reject_lists = [
+    %{rejected_producer_project}
+  ]
+}
+
+resource "google_compute_network" "default" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "net1" {
+  name   = "%{subnetwork_name_1}"
+  region = "us-central1"
+
+  network       = google_compute_network.default.id
+  ip_cidr_range = "10.0.0.0/16"
+}
+
+resource "google_compute_subnetwork" "net2" {
+  name   = "%{subnetwork_name_2}"
+  region = "us-central1"
+
+  network       = google_compute_network.default.id
+  ip_cidr_range = "10.1.0.0/16"
+}
+
+resource "google_project" "rejected_producer_project1" {
+  project_id      = "%{rejected_producer_project_1}"
+  name            = "%{rejected_producer_project_1}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_project" "rejected_producer_project2" {
+  project_id      = "%{rejected_producer_project_2}"
+  name            = "%{rejected_producer_project_2}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_project" "accepted_producer_project1" {
+  project_id      = "%{accepted_producer_project_1}"
+  name            = "%{accepted_producer_project_1}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_project" "accepted_producer_project2" {
+  project_id      = "%{accepted_producer_project_2}"
+  name            = "%{accepted_producer_project_2}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
+`, context)
+}
+
 func testAccCheckComputeNetworkAttachmentDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -233,7 +387,7 @@ func testAccCheckComputeNetworkAttachmentDestroyProducer(t *testing.T) func(s *t
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/networkAttachments/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/networkAttachments/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -251,6 +405,7 @@ func testAccCheckComputeNetworkAttachmentDestroyProducer(t *testing.T) func(s *t
 				RawURL:               url,
 				UserAgent:            config.UserAgent,
 				ErrorRetryPredicates: []transport_tpg.RetryErrorPredicateFunc{transport_tpg.IsNetworkAttachmentConnectedEndpointsError},
+				ApiVersion:           compute.ComputeNetworkAttachmentApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeNetworkAttachment still exists at %s", url)

@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -62,7 +63,28 @@ func TestAccCloudAssetOrganizationFeed_cloudAssetOrganizationFeedExample(t *test
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"org_id":        envvar.GetTestOrgFromEnv(t),
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"feed_id":       "tf-test-network-updates" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"feed_id":       "tf-test-network-updates" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
+		"project":       envvar.GetTestProjectFromEnv(),
+		"feed_id":       "tf-test-network-updates" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
 		"project":       envvar.GetTestProjectFromEnv(),
 		"feed_id":       "tf-test-network-updates" + randomSuffix,
 		"random_suffix": randomSuffix,
@@ -75,6 +97,66 @@ func TestAccCloudAssetOrganizationFeed_cloudAssetOrganizationFeedExample(t *test
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudAssetOrganizationFeed_cloudAssetOrganizationFeedExample(context),
+			},
+			{
+				ResourceName:            "google_cloud_asset_organization_feed.organization_feed",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"billing_project", "feed_id", "org_id"},
+			},
+			{
+				ResourceName:       "google_cloud_asset_organization_feed.organization_feed",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudAssetOrganizationFeed_cloudAssetOrganizationFeedRelationshipExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_asset_organization_feed.organization_feed", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloud_asset_organization_feed.organization_feed",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"billing_project", "feed_id", "org_id"},
+			},
+			{
+				ResourceName:       "google_cloud_asset_organization_feed.organization_feed",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudAssetOrganizationFeed_cloudAssetOrganizationFeedRelationshipUpdateExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_asset_organization_feed.organization_feed", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_cloud_asset_organization_feed.organization_feed",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"billing_project", "feed_id", "org_id"},
+			},
+			{
+				ResourceName:       "google_cloud_asset_organization_feed.organization_feed",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCloudAssetOrganizationFeed_cloudAssetOrganizationFeedExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_cloud_asset_organization_feed.organization_feed", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_cloud_asset_organization_feed.organization_feed",
@@ -105,6 +187,102 @@ resource "google_cloud_asset_organization_feed" "organization_feed" {
   asset_types = [
     "compute.googleapis.com/Subnetwork",
     "compute.googleapis.com/Network",
+  ]
+
+  feed_output_config {
+    pubsub_destination {
+      topic = google_pubsub_topic.feed_output.id
+    }
+  }
+
+  condition {
+    expression = <<-EOT
+    !temporal_asset.deleted &&
+    temporal_asset.prior_asset_state == google.cloud.asset.v1.TemporalAsset.PriorAssetState.DOES_NOT_EXIST
+    EOT
+    title = "created"
+    description = "Send notifications on creation events"
+  }
+}
+
+# The topic where the resource change notifications will be sent.
+resource "google_pubsub_topic" "feed_output" {
+  project  = "%{project}"
+  name     = "%{feed_id}"
+}
+
+# Find the project number of the project whose identity will be used for sending
+# the asset change notifications.
+data "google_project" "project" {
+  project_id = "%{project}"
+}
+`, context)
+}
+
+func testAccCloudAssetOrganizationFeed_cloudAssetOrganizationFeedRelationshipExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+# Create a feed that sends notifications about relationship updates under a
+# particular organization.
+resource "google_cloud_asset_organization_feed" "organization_feed" {
+  billing_project = "%{project}"
+  org_id          = "%{org_id}"
+  feed_id         = "%{feed_id}"
+  content_type    = "RELATIONSHIP"
+
+  asset_types = [
+    "compute.googleapis.com/Instance",
+  ]
+
+  relationship_types = [
+    "INSTANCE_TO_INSTANCEGROUP",
+  ]
+
+  feed_output_config {
+    pubsub_destination {
+      topic = google_pubsub_topic.feed_output.id
+    }
+  }
+
+  condition {
+    expression = <<-EOT
+    !temporal_asset.deleted &&
+    temporal_asset.prior_asset_state == google.cloud.asset.v1.TemporalAsset.PriorAssetState.DOES_NOT_EXIST
+    EOT
+    title = "created"
+    description = "Send notifications on creation events"
+  }
+}
+
+# The topic where the resource change notifications will be sent.
+resource "google_pubsub_topic" "feed_output" {
+  project  = "%{project}"
+  name     = "%{feed_id}"
+}
+
+# Find the project number of the project whose identity will be used for sending
+# the asset change notifications.
+data "google_project" "project" {
+  project_id = "%{project}"
+}
+`, context)
+}
+
+func testAccCloudAssetOrganizationFeed_cloudAssetOrganizationFeedRelationshipUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+# Update an organization feed to monitor multiple relationship types.
+resource "google_cloud_asset_organization_feed" "organization_feed" {
+  billing_project = "%{project}"
+  org_id          = "%{org_id}"
+  feed_id         = "%{feed_id}"
+  content_type    = "RELATIONSHIP"
+
+  asset_types = [
+    "compute.googleapis.com/Instance",
+  ]
+
+  relationship_types = [
+    "INSTANCE_TO_INSTANCEGROUP",
+    "INSTANCE_TO_INSTANCEGROUPMANAGER",
   ]
 
   feed_output_config {

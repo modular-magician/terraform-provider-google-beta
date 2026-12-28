@@ -6,6 +6,8 @@ source_file: products/cloudidentity/InboundSsoAssignment.yaml
 api_service_name: cloudidentity.googleapis.com
 api_version: v1beta1
 api_resource_type_kind: InboundSsoAssignment
+api_variant_patterns:
+    - inboundSsoAssignments/{assignment}
 fields:
     - api_field: customer
     - api_field: name
