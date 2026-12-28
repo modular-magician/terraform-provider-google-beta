@@ -28,13 +28,26 @@ fields:
     - api_field: inspectJob.actions.saveFindings.outputConfig.table.datasetId
     - api_field: inspectJob.actions.saveFindings.outputConfig.table.projectId
     - api_field: inspectJob.actions.saveFindings.outputConfig.table.tableId
+    - api_field: inspectJob.inspectConfig.contentOptions
+    - api_field: inspectJob.inspectConfig.customInfoTypes.detectionRules.hotwordRule.hotwordRegex.groupIndexes
+    - api_field: inspectJob.inspectConfig.customInfoTypes.detectionRules.hotwordRule.hotwordRegex.pattern
+    - api_field: inspectJob.inspectConfig.customInfoTypes.detectionRules.hotwordRule.likelihoodAdjustment.fixedLikelihood
+    - api_field: inspectJob.inspectConfig.customInfoTypes.detectionRules.hotwordRule.likelihoodAdjustment.relativeLikelihood
+    - api_field: inspectJob.inspectConfig.customInfoTypes.detectionRules.hotwordRule.proximity.windowAfter
+    - api_field: inspectJob.inspectConfig.customInfoTypes.detectionRules.hotwordRule.proximity.windowBefore
     - api_field: inspectJob.inspectConfig.customInfoTypes.dictionary.cloudStoragePath.path
     - api_field: inspectJob.inspectConfig.customInfoTypes.dictionary.wordList.words
     - api_field: inspectJob.inspectConfig.customInfoTypes.exclusionType
+    - api_field: inspectJob.inspectConfig.customInfoTypes.fileLabelInfoType.googleDriveLabel.labelFieldsToMatch.id
+    - api_field: inspectJob.inspectConfig.customInfoTypes.fileLabelInfoType.googleDriveLabel.labelFieldsToMatch.value
+    - api_field: inspectJob.inspectConfig.customInfoTypes.fileLabelInfoType.googleDriveLabel.labelId
+    - api_field: inspectJob.inspectConfig.customInfoTypes.fileLabelInfoType.sensitivityLabel.guid
     - api_field: inspectJob.inspectConfig.customInfoTypes.infoType.name
     - api_field: inspectJob.inspectConfig.customInfoTypes.infoType.sensitivityScore.score
     - api_field: inspectJob.inspectConfig.customInfoTypes.infoType.version
     - api_field: inspectJob.inspectConfig.customInfoTypes.likelihood
+    - api_field: inspectJob.inspectConfig.customInfoTypes.metadataKeyValueExpression.keyRegex
+    - api_field: inspectJob.inspectConfig.customInfoTypes.metadataKeyValueExpression.valueRegex
     - api_field: inspectJob.inspectConfig.customInfoTypes.regex.groupIndexes
     - api_field: inspectJob.inspectConfig.customInfoTypes.regex.pattern
     - api_field: inspectJob.inspectConfig.customInfoTypes.sensitivityScore.score

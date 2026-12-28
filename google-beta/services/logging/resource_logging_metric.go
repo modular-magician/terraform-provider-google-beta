@@ -312,6 +312,22 @@ or just for responses that failed.`,
 [The Unified Code for Units of Measure](http://unitsofmeasure.org/ucum.html) standard`,
 							Default: "1",
 						},
+						"description": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `A detailed description of the metric, which can be used in documentation.
+This is constructed using the top-level 'description' field.`,
+						},
+						"name": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The resource name of the metric descriptor, constructed using the top-level 'name' field.`,
+						},
+						"type": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The metric type, including its DNS name prefix. For logs-based metrics, this is constructed using the top-level 'name' field.`,
+						},
 					},
 				},
 			},
@@ -831,6 +847,12 @@ func flattenLoggingMetricMetricDescriptor(v interface{}, d *schema.ResourceData,
 		return nil
 	}
 	transformed := make(map[string]interface{})
+	transformed["name"] =
+		flattenLoggingMetricMetricDescriptorName(original["name"], d, config)
+	transformed["type"] =
+		flattenLoggingMetricMetricDescriptorType(original["type"], d, config)
+	transformed["description"] =
+		flattenLoggingMetricMetricDescriptorDescription(original["description"], d, config)
 	transformed["unit"] =
 		flattenLoggingMetricMetricDescriptorUnit(original["unit"], d, config)
 	transformed["value_type"] =
@@ -843,6 +865,18 @@ func flattenLoggingMetricMetricDescriptor(v interface{}, d *schema.ResourceData,
 		flattenLoggingMetricMetricDescriptorDisplayName(original["displayName"], d, config)
 	return []interface{}{transformed}
 }
+func flattenLoggingMetricMetricDescriptorName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenLoggingMetricMetricDescriptorType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenLoggingMetricMetricDescriptorDescription(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenLoggingMetricMetricDescriptorUnit(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -1054,6 +1088,27 @@ func expandLoggingMetricMetricDescriptor(v interface{}, d tpgresource.TerraformR
 	original := raw.(map[string]interface{})
 	transformed := make(map[string]interface{})
 
+	transformedName, err := expandLoggingMetricMetricDescriptorName(original["name"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["name"] = transformedName
+	}
+
+	transformedType, err := expandLoggingMetricMetricDescriptorType(original["type"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["type"] = transformedType
+	}
+
+	transformedDescription, err := expandLoggingMetricMetricDescriptorDescription(original["description"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDescription); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["description"] = transformedDescription
+	}
+
 	transformedUnit, err := expandLoggingMetricMetricDescriptorUnit(original["unit"], d, config)
 	if err != nil {
 		return nil, err
@@ -1090,6 +1145,18 @@ func expandLoggingMetricMetricDescriptor(v interface{}, d tpgresource.TerraformR
 	}
 
 	return transformed, nil
+}
+
+func expandLoggingMetricMetricDescriptorName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandLoggingMetricMetricDescriptorType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandLoggingMetricMetricDescriptorDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
 }
 
 func expandLoggingMetricMetricDescriptorUnit(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
