@@ -195,6 +195,88 @@ resource "google_compute_network" "network" {
 `, context)
 }
 
+func TestAccTpuV2QueuedResource_tpuV2QueuedResourceNetworkConfigFalseExample(t *testing.T) {
+	acctest.SkipIfVcr(t)
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project":       envvar.GetTestProjectFromEnv(),
+		"network_name":  "tf-test-tpu-net" + randomSuffix,
+		"qr_name":       "tf-test-test-qr" + randomSuffix,
+		"subnet_name":   "tf-test-tpu-subnet" + randomSuffix,
+		"tpu_name":      "tf-test-test-tpu" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckTpuV2QueuedResourceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccTpuV2QueuedResource_tpuV2QueuedResourceNetworkConfigFalseExample(context),
+			},
+			{
+				ResourceName:            "google_tpu_v2_queued_resource.qr",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"zone"},
+			},
+			{
+				ResourceName:       "google_tpu_v2_queued_resource.qr",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccTpuV2QueuedResource_tpuV2QueuedResourceNetworkConfigFalseExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_tpu_v2_queued_resource" "qr" {
+  name    = "%{qr_name}"
+  zone    = "us-central1-a"
+  project = "%{project}"
+
+  tpu {
+    node_spec {
+      parent  = "projects/%{project}/locations/us-central1-a"
+      node_id = "%{tpu_name}"
+      node {
+        runtime_version  = "v5e-ubuntu-2204"
+        accelerator_type = "v5litepod-4"
+        description      = "Text description of the TPU."
+
+        network_config {
+          can_ip_forward      = false
+          enable_external_ips = false
+          network             = google_compute_network.network.id
+          subnetwork          = google_compute_subnetwork.subnet.id
+          queue_count         = 32
+        }
+      }
+    }
+  }
+}
+
+resource "google_compute_subnetwork" "subnet" {
+  name                     = "%{subnet_name}"
+  ip_cidr_range            = "10.0.0.0/16"
+  region                   = "us-central1"
+  network                  = google_compute_network.network.id
+  private_ip_google_access = true
+}
+
+resource "google_compute_network" "network" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+`, context)
+}
+
 func testAccCheckTpuV2QueuedResourceDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {

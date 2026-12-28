@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -134,7 +135,7 @@ func testAccComputeReservation_reservationBasicBetaExample(context map[string]in
 resource "google_compute_reservation" "gce_reservation" {
   provider = google-beta
   name     = "%{reservation_name}"
-  zone     = "us-central1-a"
+  zone     = "us-west1-a"
 
   specific_reservation {
     count = 1
@@ -311,6 +312,65 @@ resource "google_compute_reservation" "gce_reservation_sharing_policy" {
 
   reservation_sharing_policy {
     service_share_type = "ALLOW_ALL"
+  }
+}
+`, context)
+}
+
+func TestAccComputeReservation_reservationResourcePoliciesExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"reservation_name":     "tf-test-gce-reservation-resource-policies" + randomSuffix,
+		"resource_policy_name": "tf-test-gce-reservation-policy" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeReservationDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeReservation_reservationResourcePoliciesExample(context),
+			},
+			{
+				ResourceName:            "google_compute_reservation.gce_reservation",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_after_duration", "params", "zone"},
+			},
+		},
+	})
+}
+
+func testAccComputeReservation_reservationResourcePoliciesExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_resource_policy" "policy" {
+  name   = "%{resource_policy_name}"
+  region = "us-central1"
+
+  group_placement_policy {
+    collocation = "COLLOCATED"
+  }
+}
+
+resource "google_compute_reservation" "gce_reservation" {
+  name                          = "%{reservation_name}"
+  zone                          = "us-central1-a"
+  specific_reservation_required = true
+
+  resource_policies = {
+    policy1 = google_compute_resource_policy.policy.self_link
+  }
+
+  specific_reservation {
+    count = 1
+    instance_properties {
+      machine_type = "c2-standard-4"
+    }
   }
 }
 `, context)
@@ -506,6 +566,369 @@ resource "google_compute_reservation" "gce_reservation" {
     projects = [google_project.guest_project.name]
   }
   depends_on = [time_sleep.wait_orgpolicy]
+}
+`, context)
+}
+
+func TestAccComputeReservation_reservationUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"count":            2,
+		"reservation_name": "tf-test-" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"count":            1,
+		"reservation_name": "tf-test-" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeReservationDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeReservation_reservationUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_compute_reservation.reservation",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_after_duration", "params", "zone"},
+			},
+			{
+				Config: testAccComputeReservation_reservationUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_reservation.reservation", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_reservation.reservation",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_after_duration", "params", "zone"},
+			},
+		},
+	})
+}
+
+func testAccComputeReservation_reservationUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_reservation" "reservation" {
+  name = "%{reservation_name}"
+  zone = "us-central1-c"
+
+  specific_reservation {
+    count = %{count}
+    instance_properties {
+      machine_type = "e2-standard-2"
+    }
+  }
+}
+`, context)
+}
+
+func TestAccComputeReservation_sharedReservationUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"billing_account":         envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":                  envvar.GetTestOrgFromEnv(t),
+		"guest_project_id":        "tf-test-2" + randomSuffix,
+		"guest_project_second_id": "tf-test-3" + randomSuffix,
+		"guest_project_third_id":  "tf-test-4" + randomSuffix,
+		"owner_project_id":        "tf-test" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"billing_account":         envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":                  envvar.GetTestOrgFromEnv(t),
+		"guest_project_id":        "tf-test-2" + randomSuffix,
+		"guest_project_second_id": "tf-test-3" + randomSuffix,
+		"guest_project_third_id":  "tf-test-4" + randomSuffix,
+		"owner_project_id":        "tf-test" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"billing_account":         envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":                  envvar.GetTestOrgFromEnv(t),
+		"guest_project_id":        "tf-test-2" + randomSuffix,
+		"guest_project_second_id": "tf-test-3" + randomSuffix,
+		"guest_project_third_id":  "tf-test-4" + randomSuffix,
+		"owner_project_id":        "tf-test" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		CheckDestroy: testAccCheckComputeReservationDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeReservation_sharedReservationUpdateStartExample(context),
+			},
+			{
+				ResourceName:            "google_compute_reservation.gce_reservation",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_after_duration", "params", "share_settings", "zone"},
+			},
+			{
+				Config: testAccComputeReservation_sharedReservationUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_reservation.gce_reservation", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_reservation.gce_reservation",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_after_duration", "params", "share_settings", "zone"},
+			},
+			{
+				Config: testAccComputeReservation_sharedReservationUpdateStartExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_reservation.gce_reservation", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_reservation.gce_reservation",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_after_duration", "params", "share_settings", "zone"},
+			},
+		},
+	})
+}
+
+func testAccComputeReservation_sharedReservationUpdateStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "owner_project" {
+  project_id      = "%{owner_project_id}"
+  name            = "%{owner_project_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
+
+resource "time_sleep" "wait_60_seconds" {
+  create_duration = "60s"
+  depends_on      = [google_project.owner_project, google_project.guest_project, google_project.guest_project_second, google_project.guest_project_third]
+}
+
+resource "google_project_service" "compute" {
+  project    = google_project.owner_project.project_id
+  service    = "compute.googleapis.com"
+  depends_on = [time_sleep.wait_60_seconds]
+}
+
+resource "google_project" "guest_project" {
+  project_id      = "%{guest_project_id}"
+  name            = "%{guest_project_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_project" "guest_project_second" {
+  project_id      = "%{guest_project_second_id}"
+  name            = "%{guest_project_second_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_project" "guest_project_third" {
+  project_id      = "%{guest_project_third_id}"
+  name            = "%{guest_project_third_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_org_policy_policy" "shared_reservation_org_policy" {
+  name   = "projects/${google_project.owner_project.project_id}/policies/compute.sharedReservationsOwnerProjects"
+  parent = "projects/${google_project.owner_project.project_id}"
+
+  spec {
+    rules {
+      allow_all = "TRUE"
+    }
+  }
+}
+
+resource "google_project_service" "compute_second_project" {
+  project    = google_project.guest_project.project_id
+  service    = "compute.googleapis.com"
+  depends_on = [time_sleep.wait_60_seconds]
+}
+
+resource "google_project_service" "compute_third_project" {
+  project    = google_project.guest_project_second.project_id
+  service    = "compute.googleapis.com"
+  depends_on = [time_sleep.wait_60_seconds]
+}
+
+resource "google_project_service" "compute_fourth_project" {
+  project    = google_project.guest_project_third.project_id
+  service    = "compute.googleapis.com"
+  depends_on = [time_sleep.wait_60_seconds]
+}
+
+resource "time_sleep" "wait_120_seconds" {
+  create_duration = "120s"
+  depends_on      = [google_project_service.compute, google_project_service.compute_second_project, google_project_service.compute_third_project, google_project_service.compute_fourth_project]
+}
+
+resource "google_compute_reservation" "gce_reservation" {
+  project = google_project.owner_project.project_id
+  name    = "my-reservation"
+  zone    = "us-west1-a"
+
+  specific_reservation {
+    count = 1
+    instance_properties {
+      min_cpu_platform = "Intel Cascade Lake"
+      machine_type     = "n2-standard-2"
+    }
+  }
+  share_settings {
+    share_type = "SPECIFIC_PROJECTS"
+    project_map {
+      id         = google_project.guest_project.project_id
+      project_id = google_project.guest_project.project_id
+    }
+  }
+  depends_on = [google_org_policy_policy.shared_reservation_org_policy, time_sleep.wait_120_seconds]
+}
+`, context)
+}
+
+func testAccComputeReservation_sharedReservationUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "owner_project" {
+  project_id      = "%{owner_project_id}"
+  name            = "%{owner_project_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
+
+resource "time_sleep" "wait_60_seconds" {
+  create_duration = "60s"
+  depends_on      = [google_project.owner_project, google_project.guest_project, google_project.guest_project_second, google_project.guest_project_third]
+}
+
+resource "google_project_service" "compute" {
+  project    = google_project.owner_project.project_id
+  service    = "compute.googleapis.com"
+  depends_on = [time_sleep.wait_60_seconds]
+}
+
+resource "google_project" "guest_project" {
+  project_id      = "%{guest_project_id}"
+  name            = "%{guest_project_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_project" "guest_project_second" {
+  project_id      = "%{guest_project_second_id}"
+  name            = "%{guest_project_second_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_project" "guest_project_third" {
+  project_id      = "%{guest_project_third_id}"
+  name            = "%{guest_project_third_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_org_policy_policy" "shared_reservation_org_policy" {
+  name   = "projects/${google_project.owner_project.project_id}/policies/compute.sharedReservationsOwnerProjects"
+  parent = "projects/${google_project.owner_project.project_id}"
+
+  spec {
+    rules {
+      allow_all = "TRUE"
+    }
+  }
+}
+
+resource "google_project_service" "compute_second_project" {
+  project    = google_project.guest_project.project_id
+  service    = "compute.googleapis.com"
+  depends_on = [time_sleep.wait_60_seconds]
+}
+
+resource "google_project_service" "compute_third_project" {
+  project    = google_project.guest_project_second.project_id
+  service    = "compute.googleapis.com"
+  depends_on = [time_sleep.wait_60_seconds]
+}
+
+resource "google_project_service" "compute_fourth_project" {
+  project    = google_project.guest_project_third.project_id
+  service    = "compute.googleapis.com"
+  depends_on = [time_sleep.wait_60_seconds]
+}
+
+resource "time_sleep" "wait_120_seconds" {
+  create_duration = "120s"
+  depends_on      = [google_project_service.compute, google_project_service.compute_second_project, google_project_service.compute_third_project, google_project_service.compute_fourth_project]
+}
+
+resource "google_compute_reservation" "gce_reservation" {
+  project = google_project.owner_project.project_id
+  name    = "my-reservation"
+  zone    = "us-west1-a"
+
+  specific_reservation {
+    count = 1
+    instance_properties {
+      min_cpu_platform = "Intel Cascade Lake"
+      machine_type     = "n2-standard-2"
+    }
+  }
+  share_settings {
+    share_type = "SPECIFIC_PROJECTS"
+    project_map {
+      id         = google_project.guest_project.project_id
+      project_id = google_project.guest_project.project_id
+    }
+    project_map {
+      id         = google_project.guest_project_second.project_id
+      project_id = google_project.guest_project_second.project_id
+    }
+    project_map {
+      id         = google_project.guest_project_third.project_id
+      project_id = google_project.guest_project_third.project_id
+    }
+  }
+  depends_on = [google_org_policy_policy.shared_reservation_org_policy, time_sleep.wait_120_seconds]
 }
 `, context)
 }

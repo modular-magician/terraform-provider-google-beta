@@ -146,6 +146,13 @@ func ListIdentityPlatformTenants(config *transport_tpg.Config,
 		Flattener: func(res map[string]interface{}, d *schema.ResourceData, config *transport_tpg.Config) error {
 			headers := make(http.Header)
 			var err error
+			res, err = resourceIdentityPlatformTenantDecoder(d, config, res)
+			if err != nil {
+				return err
+			}
+			if res == nil {
+				return fmt.Errorf("error decoding IdentityPlatformTenant from list response")
+			}
 			if v, ok := res["name"]; ok && v != nil {
 				if err := d.Set("name", v); err != nil {
 					return fmt.Errorf("error setting name: %w", err)
