@@ -53,6 +53,8 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+const ComputeZoneVmExtensionPolicyApiVersion = "2026-11-01"
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -297,7 +299,7 @@ func resourceComputeZoneVmExtensionPolicyCreate(d *schema.ResourceData, meta int
 		obj["priority"] = priorityProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/vmExtensionPolicies")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/vmExtensionPolicies")
 	if err != nil {
 		return err
 	}
@@ -318,14 +320,15 @@ func resourceComputeZoneVmExtensionPolicyCreate(d *schema.ResourceData, meta int
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutCreate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutCreate),
+		Headers:    headers,
+		ApiVersion: ComputeZoneVmExtensionPolicyApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating ZoneVmExtensionPolicy: %s", err)
@@ -381,7 +384,7 @@ func resourceComputeZoneVmExtensionPolicyRead(d *schema.ResourceData, meta inter
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/vmExtensionPolicies/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/vmExtensionPolicies/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -401,12 +404,13 @@ func resourceComputeZoneVmExtensionPolicyRead(d *schema.ResourceData, meta inter
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Headers:   headers,
+		Config:     config,
+		Method:     "GET",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Headers:    headers,
+		ApiVersion: ComputeZoneVmExtensionPolicyApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputeZoneVmExtensionPolicy %q", d.Id()))
@@ -537,7 +541,7 @@ func resourceComputeZoneVmExtensionPolicyUpdate(d *schema.ResourceData, meta int
 		obj["priority"] = priorityProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/vmExtensionPolicies/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/vmExtensionPolicies/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -553,14 +557,15 @@ func resourceComputeZoneVmExtensionPolicyUpdate(d *schema.ResourceData, meta int
 	}
 
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "PATCH",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutUpdate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "PATCH",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutUpdate),
+		Headers:    headers,
+		ApiVersion: ComputeZoneVmExtensionPolicyApiVersion,
 	})
 
 	if err != nil {
@@ -601,7 +606,7 @@ func resourceComputeZoneVmExtensionPolicyDelete(d *schema.ResourceData, meta int
 		return fmt.Errorf("Error fetching project for ZoneVmExtensionPolicy: %s", err)
 	}
 	billingProject = project
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/vmExtensionPolicies/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/vmExtensionPolicies/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -617,14 +622,15 @@ func resourceComputeZoneVmExtensionPolicyDelete(d *schema.ResourceData, meta int
 
 	log.Printf("[DEBUG] Deleting ZoneVmExtensionPolicy %q", d.Id())
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "DELETE",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutDelete),
-		Headers:   headers,
+		Config:     config,
+		Method:     "DELETE",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutDelete),
+		Headers:    headers,
+		ApiVersion: ComputeZoneVmExtensionPolicyApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "ZoneVmExtensionPolicy")

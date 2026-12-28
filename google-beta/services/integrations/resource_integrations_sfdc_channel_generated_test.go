@@ -61,33 +61,45 @@ func TestAccIntegrationsSfdcChannel_integrationsSfdcChannelBasicExample(t *testi
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"channel_topic": "/data/ChangeEvents" + randomSuffix,
-		"display_name":  "tf-test-test-sfdc-channel" + randomSuffix,
-		"sfdc_instance": BootstrapIntegrationsSfdcInstance(t, "us-east4"),
-		"random_suffix": randomSuffix,
+		"auth_config_name":   "tf-test-sfdc-channel-authconfig" + randomSuffix,
+		"channel_topic":      "/data/ChangeEvents" + randomSuffix,
+		"display_name":       "tf-test-test-sfdc-channel" + randomSuffix,
+		"location":           BootstrapIntegrationsClient(t, "us-east4").Region,
+		"service_authority":  "tf-test-sfdc-channel-org" + randomSuffix,
+		"sfdc_instance_name": "tf-test-sfdc-channel-instance" + randomSuffix,
+		"random_suffix":      randomSuffix,
 	}
 
 	context_1 := map[string]interface{}{
-		"channel_topic": "/data/ChangeEvents" + randomSuffix,
-		"description":   "SFDC channel description",
-		"display_name":  "tf-test-test-sfdc-channel" + randomSuffix,
-		"sfdc_instance": BootstrapIntegrationsSfdcInstance(t, "us-east4"),
-		"random_suffix": randomSuffix,
+		"auth_config_name":   "tf-test-sfdc-channel-authconfig" + randomSuffix,
+		"channel_topic":      "/data/ChangeEvents" + randomSuffix,
+		"description":        "SFDC channel description",
+		"display_name":       "tf-test-test-sfdc-channel" + randomSuffix,
+		"location":           BootstrapIntegrationsClient(t, "us-east4").Region,
+		"service_authority":  "tf-test-sfdc-channel-org" + randomSuffix,
+		"sfdc_instance_name": "tf-test-sfdc-channel-instance" + randomSuffix,
+		"random_suffix":      randomSuffix,
 	}
 
 	context_2 := map[string]interface{}{
-		"channel_topic": "/data/ChangeEvents" + randomSuffix,
-		"description":   "Updated SFDC channel description",
-		"display_name":  "tf-test-test-sfdc-channel" + randomSuffix,
-		"sfdc_instance": BootstrapIntegrationsSfdcInstance(t, "us-east4"),
-		"random_suffix": randomSuffix,
+		"auth_config_name":   "tf-test-sfdc-channel-authconfig" + randomSuffix,
+		"channel_topic":      "/data/ChangeEvents" + randomSuffix,
+		"description":        "Updated SFDC channel description",
+		"display_name":       "tf-test-test-sfdc-channel" + randomSuffix,
+		"location":           BootstrapIntegrationsClient(t, "us-east4").Region,
+		"service_authority":  "tf-test-sfdc-channel-org" + randomSuffix,
+		"sfdc_instance_name": "tf-test-sfdc-channel-instance" + randomSuffix,
+		"random_suffix":      randomSuffix,
 	}
 
 	context_3 := map[string]interface{}{
-		"channel_topic": "/data/ChangeEvents" + randomSuffix,
-		"display_name":  "tf-test-test-sfdc-channel" + randomSuffix,
-		"sfdc_instance": BootstrapIntegrationsSfdcInstance(t, "us-east4"),
-		"random_suffix": randomSuffix,
+		"auth_config_name":   "tf-test-sfdc-channel-authconfig" + randomSuffix,
+		"channel_topic":      "/data/ChangeEvents" + randomSuffix,
+		"display_name":       "tf-test-test-sfdc-channel" + randomSuffix,
+		"location":           BootstrapIntegrationsClient(t, "us-east4").Region,
+		"service_authority":  "tf-test-sfdc-channel-org" + randomSuffix,
+		"sfdc_instance_name": "tf-test-sfdc-channel-instance" + randomSuffix,
+		"random_suffix":      randomSuffix,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -176,9 +188,28 @@ func TestAccIntegrationsSfdcChannel_integrationsSfdcChannelBasicExample(t *testi
 
 func testAccIntegrationsSfdcChannel_integrationsSfdcChannelBasicExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+resource "google_integrations_auth_config" "auth_config" {
+  location     = "%{location}"
+  display_name = "%{auth_config_name}"
+  decrypted_credential {
+    credential_type = "USERNAME_AND_PASSWORD"
+    username_and_password {
+      username = "test-username"
+      password = "test-password"
+    }
+  }
+}
+
+resource "google_integrations_sfdc_instance" "instance" {
+  location          = "%{location}"
+  display_name      = "%{sfdc_instance_name}"
+  service_authority = "%{service_authority}.my.salesforce.com"
+  auth_config_id    = [basename(google_integrations_auth_config.auth_config.name)]
+}
+
 resource "google_integrations_sfdc_channel" "example" {
-  location      = "us-east4"
-  sfdc_instance = "%{sfdc_instance}"
+  location      = "%{location}"
+  sfdc_instance = basename(google_integrations_sfdc_instance.instance.name)
   display_name  = "%{display_name}"
   channel_topic = "%{channel_topic}"
 }
@@ -187,9 +218,28 @@ resource "google_integrations_sfdc_channel" "example" {
 
 func testAccIntegrationsSfdcChannel_integrationsSfdcChannelFullExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+resource "google_integrations_auth_config" "auth_config" {
+  location     = "%{location}"
+  display_name = "%{auth_config_name}"
+  decrypted_credential {
+    credential_type = "USERNAME_AND_PASSWORD"
+    username_and_password {
+      username = "test-username"
+      password = "test-password"
+    }
+  }
+}
+
+resource "google_integrations_sfdc_instance" "instance" {
+  location          = "%{location}"
+  display_name      = "%{sfdc_instance_name}"
+  service_authority = "%{service_authority}.my.salesforce.com"
+  auth_config_id    = [basename(google_integrations_auth_config.auth_config.name)]
+}
+
 resource "google_integrations_sfdc_channel" "example" {
-  location      = "us-east4"
-  sfdc_instance = "%{sfdc_instance}"
+  location      = "%{location}"
+  sfdc_instance = basename(google_integrations_sfdc_instance.instance.name)
   display_name  = "%{display_name}"
   channel_topic = "%{channel_topic}"
   description   = "%{description}"
