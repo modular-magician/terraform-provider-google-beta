@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -155,6 +156,498 @@ resource "google_netapp_volume_replication" "test_replication" {
   # or set delete_destination_volume=false to avoid accidental volume deletion.
   delete_destination_volume = true
   wait_for_mirror = true
+}
+`, context)
+}
+
+func TestAccNetappVolumeReplication_netappVolumeReplicationUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"destination_pool_name": "tf-test-destination-pool" + randomSuffix,
+		"destination_volume":    "tf-test-destination-volume" + randomSuffix,
+		"network_name":          servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"replication_name":      "tf-test-test-replication" + randomSuffix,
+		"source_pool_name":      "tf-test-source-pool" + randomSuffix,
+		"volume_name":           "tf-test-source-volume" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"destination_pool_name": "tf-test-destination-pool" + randomSuffix,
+		"destination_volume":    "tf-test-destination-volume" + randomSuffix,
+		"network_name":          servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"replication_name":      "tf-test-test-replication" + randomSuffix,
+		"source_pool_name":      "tf-test-source-pool" + randomSuffix,
+		"volume_name":           "tf-test-source-volume" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"destination_pool_name": "tf-test-destination-pool" + randomSuffix,
+		"destination_volume":    "tf-test-destination-volume" + randomSuffix,
+		"network_name":          servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"replication_name":      "tf-test-test-replication" + randomSuffix,
+		"source_pool_name":      "tf-test-source-pool" + randomSuffix,
+		"volume_name":           "tf-test-source-volume" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"destination_pool_name": "tf-test-destination-pool" + randomSuffix,
+		"destination_volume":    "tf-test-destination-volume" + randomSuffix,
+		"network_name":          servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"replication_name":      "tf-test-test-replication" + randomSuffix,
+		"source_pool_name":      "tf-test-source-pool" + randomSuffix,
+		"volume_name":           "tf-test-source-volume" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetappVolumeReplicationDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetappVolumeReplication_netappVolumeReplicationUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_netapp_volume_replication.test_replication",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_destination_volume", "destination_volume_parameters", "force_stopping", "labels", "location", "name", "replication_enabled", "terraform_labels", "volume_name", "wait_for_mirror"},
+			},
+			{
+				ResourceName:       "google_netapp_volume_replication.test_replication",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetappVolumeReplication_netappVolumeReplicationUpdateStopExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_netapp_volume_replication.test_replication", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_netapp_volume_replication.test_replication",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_destination_volume", "destination_volume_parameters", "force_stopping", "labels", "location", "name", "replication_enabled", "terraform_labels", "volume_name", "wait_for_mirror"},
+			},
+			{
+				ResourceName:       "google_netapp_volume_replication.test_replication",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetappVolumeReplication_netappVolumeReplicationUpdateResumeExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_netapp_volume_replication.test_replication", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_netapp_volume_replication.test_replication",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_destination_volume", "destination_volume_parameters", "force_stopping", "labels", "location", "name", "replication_enabled", "terraform_labels", "volume_name", "wait_for_mirror"},
+			},
+			{
+				ResourceName:       "google_netapp_volume_replication.test_replication",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetappVolumeReplication_netappVolumeReplicationUpdateExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_netapp_volume_replication.test_replication", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_netapp_volume_replication.test_replication",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_destination_volume", "destination_volume_parameters", "force_stopping", "labels", "location", "name", "replication_enabled", "terraform_labels", "volume_name", "wait_for_mirror"},
+			},
+			{
+				ResourceName:       "google_netapp_volume_replication.test_replication",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetappVolumeReplication_netappVolumeReplicationUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+resource "google_netapp_storage_pool" "source_pool" {
+  name          = "%{source_pool_name}"
+  location      = "us-central1"
+  service_level = "PREMIUM"
+  capacity_gib  = 2048
+  network       = data.google_compute_network.default.id
+}
+
+resource "google_netapp_storage_pool" "destination_pool" {
+  name               = "%{destination_pool_name}"
+  location           = "us-west2"
+  service_level      = "PREMIUM"
+  capacity_gib       = 2048
+  network            = data.google_compute_network.default.id
+  allow_auto_tiering = true
+}
+
+resource "google_netapp_volume" "source_volume" {
+  location     = google_netapp_storage_pool.source_pool.location
+  name         = "%{volume_name}"
+  capacity_gib = 100
+  share_name   = "%{volume_name}"
+  storage_pool = google_netapp_storage_pool.source_pool.name
+  protocols = [
+    "NFSV3"
+  ]
+  deletion_policy = "FORCE"
+}
+
+resource "google_netapp_volume_replication" "test_replication" {
+  depends_on           = [google_netapp_volume.source_volume]
+  location             = google_netapp_volume.source_volume.location
+  volume_name          = google_netapp_volume.source_volume.name
+  name                 = "%{replication_name}"
+  replication_schedule = "EVERY_10_MINUTES"
+  destination_volume_parameters {
+    storage_pool = google_netapp_storage_pool.destination_pool.id
+    volume_id    = "%{destination_volume}"
+    # Keeping the share_name of source and destination the same
+    # simplifies implementing client failover concepts
+    share_name  = "%{volume_name}"
+    description = "This is a replicated volume"
+    tiering_policy {
+      cooling_threshold_days = 20
+      tier_action            = "ENABLED"
+    }
+  }
+  delete_destination_volume = true
+  wait_for_mirror           = true
+}
+`, context)
+}
+
+func testAccNetappVolumeReplication_netappVolumeReplicationUpdateStopExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+resource "google_netapp_storage_pool" "source_pool" {
+  name          = "%{source_pool_name}"
+  location      = "us-central1"
+  service_level = "PREMIUM"
+  capacity_gib  = 2048
+  network       = data.google_compute_network.default.id
+}
+
+resource "google_netapp_storage_pool" "destination_pool" {
+  name               = "%{destination_pool_name}"
+  location           = "us-west2"
+  service_level      = "PREMIUM"
+  capacity_gib       = 2048
+  network            = data.google_compute_network.default.id
+  allow_auto_tiering = true
+}
+
+resource "google_netapp_volume" "source_volume" {
+  location     = google_netapp_storage_pool.source_pool.location
+  name         = "%{volume_name}"
+  capacity_gib = 100
+  share_name   = "%{volume_name}"
+  storage_pool = google_netapp_storage_pool.source_pool.name
+  protocols = [
+    "NFSV3"
+  ]
+  deletion_policy = "FORCE"
+}
+
+resource "google_netapp_volume_replication" "test_replication" {
+  depends_on           = [google_netapp_volume.source_volume]
+  location             = google_netapp_volume.source_volume.location
+  volume_name          = google_netapp_volume.source_volume.name
+  name                 = "%{replication_name}"
+  replication_schedule = "EVERY_10_MINUTES"
+  description          = "This is a replication resource"
+  labels = {
+    key   = "test"
+    value = "replication2"
+  }
+  destination_volume_parameters {
+    storage_pool = google_netapp_storage_pool.destination_pool.id
+    volume_id    = "%{destination_volume}"
+    # Keeping the share_name of source and destination the same
+    # simplifies implementing client failover concepts
+    share_name  = "%{volume_name}"
+    description = "This is a replicated volume"
+    tiering_policy {
+      cooling_threshold_days = 20
+      tier_action            = "ENABLED"
+    }
+  }
+  replication_enabled       = false
+  delete_destination_volume = true
+  force_stopping            = true
+  wait_for_mirror           = true
+}
+`, context)
+}
+
+func testAccNetappVolumeReplication_netappVolumeReplicationUpdateResumeExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+resource "google_netapp_storage_pool" "source_pool" {
+  name          = "%{source_pool_name}"
+  location      = "us-central1"
+  service_level = "PREMIUM"
+  capacity_gib  = 2048
+  network       = data.google_compute_network.default.id
+}
+
+resource "google_netapp_storage_pool" "destination_pool" {
+  name               = "%{destination_pool_name}"
+  location           = "us-west2"
+  service_level      = "PREMIUM"
+  capacity_gib       = 2048
+  network            = data.google_compute_network.default.id
+  allow_auto_tiering = true
+}
+
+resource "google_netapp_volume" "source_volume" {
+  location     = google_netapp_storage_pool.source_pool.location
+  name         = "%{volume_name}"
+  capacity_gib = 100
+  share_name   = "%{volume_name}"
+  storage_pool = google_netapp_storage_pool.source_pool.name
+  protocols = [
+    "NFSV3"
+  ]
+  deletion_policy = "FORCE"
+}
+
+resource "google_netapp_volume_replication" "test_replication" {
+  depends_on           = [google_netapp_volume.source_volume]
+  location             = google_netapp_volume.source_volume.location
+  volume_name          = google_netapp_volume.source_volume.name
+  name                 = "%{replication_name}"
+  replication_schedule = "HOURLY"
+  description          = "This is a replication resource"
+  labels = {
+    key   = "test"
+    value = "replication2"
+  }
+  destination_volume_parameters {
+    storage_pool = google_netapp_storage_pool.destination_pool.id
+    volume_id    = "%{destination_volume}"
+    # Keeping the share_name of source and destination the same
+    # simplifies implementing client failover concepts
+    share_name  = "%{volume_name}"
+    description = "This is a replicated volume"
+    tiering_policy {
+      cooling_threshold_days = 20
+      tier_action            = "ENABLED"
+    }
+  }
+  replication_enabled       = true
+  delete_destination_volume = true
+  force_stopping            = true
+  wait_for_mirror           = true
+}
+`, context)
+}
+
+func testAccNetappVolumeReplication_netappVolumeReplicationUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+resource "google_netapp_storage_pool" "source_pool" {
+  name          = "%{source_pool_name}"
+  location      = "us-central1"
+  service_level = "PREMIUM"
+  capacity_gib  = 2048
+  network       = data.google_compute_network.default.id
+}
+
+resource "google_netapp_storage_pool" "destination_pool" {
+  name               = "%{destination_pool_name}"
+  location           = "us-west2"
+  service_level      = "PREMIUM"
+  capacity_gib       = 2048
+  network            = data.google_compute_network.default.id
+  allow_auto_tiering = true
+}
+
+resource "google_netapp_volume" "source_volume" {
+  location     = google_netapp_storage_pool.source_pool.location
+  name         = "%{volume_name}"
+  capacity_gib = 100
+  share_name   = "%{volume_name}"
+  storage_pool = google_netapp_storage_pool.source_pool.name
+  protocols = [
+    "NFSV3"
+  ]
+  deletion_policy = "FORCE"
+}
+
+resource "google_netapp_volume_replication" "test_replication" {
+  depends_on           = [google_netapp_volume.source_volume]
+  location             = google_netapp_volume.source_volume.location
+  volume_name          = google_netapp_volume.source_volume.name
+  name                 = "%{replication_name}"
+  replication_schedule = "EVERY_10_MINUTES"
+  description          = "This is a replication resource"
+  labels = {
+    key   = "test"
+    value = "replication"
+  }
+  destination_volume_parameters {
+    storage_pool = google_netapp_storage_pool.destination_pool.id
+    volume_id    = "%{destination_volume}"
+    # Keeping the share_name of source and destination the same
+    # simplifies implementing client failover concepts
+    share_name  = "%{volume_name}"
+    description = "This is a replicated volume"
+    tiering_policy {
+      cooling_threshold_days = 20
+      tier_action            = "ENABLED"
+    }
+  }
+  replication_enabled       = true
+  delete_destination_volume = true
+  force_stopping            = true
+  wait_for_mirror           = true
+}
+`, context)
+}
+
+func TestAccNetappVolumeReplication_netappVolumeReplicationFlexHotTierBypassExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"destination_pool_name":   "tf-test-flex-dst-pool" + randomSuffix,
+		"destination_volume_name": "tf_test_flex_dst_vol_" + randomSuffix,
+		"network_name":            servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog")),
+		"replication_name":        "tf-test-flex-repl" + randomSuffix,
+		"share_name":              "tf-test-flex-src-vol" + randomSuffix,
+		"source_pool_name":        "tf-test-flex-src-pool" + randomSuffix,
+		"source_volume_name":      "tf_test_flex_src_vol_" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetappVolumeReplicationDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetappVolumeReplication_netappVolumeReplicationFlexHotTierBypassExample(context),
+			},
+			{
+				ResourceName:            "google_netapp_volume_replication.test_replication",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_destination_volume", "destination_volume_parameters", "force_stopping", "labels", "location", "name", "replication_enabled", "terraform_labels", "volume_name", "wait_for_mirror"},
+			},
+			{
+				ResourceName:       "google_netapp_volume_replication.test_replication",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetappVolumeReplication_netappVolumeReplicationFlexHotTierBypassExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+resource "google_netapp_storage_pool" "source_pool" {
+  name          = "%{source_pool_name}"
+  location      = "us-central1"
+  zone          = "us-central1-a"
+  replica_zone  = "us-central1-b"
+  service_level = "FLEX"
+  type          = "UNIFIED"
+  capacity_gib  = 2048
+  network       = data.google_compute_network.default.id
+}
+
+resource "google_netapp_storage_pool" "destination_pool" {
+  name               = "%{destination_pool_name}"
+  location           = "us-central1"
+  zone               = "us-central1-a"
+  replica_zone       = "us-central1-b"
+  service_level      = "FLEX"
+  type               = "UNIFIED"
+  capacity_gib       = 2048
+  network            = data.google_compute_network.default.id
+  allow_auto_tiering = true
+  hot_tier_size_gib  = 1024
+}
+
+resource "google_netapp_volume" "source_volume" {
+  location        = google_netapp_storage_pool.source_pool.location
+  name            = "%{source_volume_name}"
+  capacity_gib    = 100
+  share_name      = "%{share_name}"
+  storage_pool    = google_netapp_storage_pool.source_pool.name
+  protocols       = ["NFSV3"]
+  deletion_policy = "FORCE"
+}
+
+resource "google_netapp_volume_replication" "test_replication" {
+  depends_on           = [google_netapp_volume.source_volume]
+  location             = google_netapp_volume.source_volume.location
+  volume_name          = google_netapp_volume.source_volume.name
+  name                 = "%{replication_name}"
+  replication_schedule = "EVERY_10_MINUTES"
+  description          = "This is a replication resource"
+  destination_volume_parameters {
+    storage_pool = google_netapp_storage_pool.destination_pool.id
+    volume_id    = "%{destination_volume_name}"
+    share_name   = "%{share_name}"
+    description  = "This is a replicated volume"
+    tiering_policy {
+      cooling_threshold_days       = 20
+      tier_action                  = "ENABLED"
+      hot_tier_bypass_mode_enabled = true
+    }
+  }
+  replication_enabled       = true
+  delete_destination_volume = true
+  force_stopping            = true
+  wait_for_mirror           = true
 }
 `, context)
 }

@@ -7,6 +7,14 @@ api_service_name: identitytoolkit.googleapis.com
 api_version: v2
 api_resource_type_kind: DefaultSupportedIdpConfig
 fields:
+    - api_field: appleSignInConfig.bundleIds
+    - api_field: appleSignInConfig.codeFlowConfig.keyId
+    - api_field: appleSignInConfig.codeFlowConfig.privateKey
+    - api_field: appleSignInConfig.codeFlowConfig.privateKey
+      field: apple_sign_in_config.code_flow_config.private_key_wo
+    - field: apple_sign_in_config.code_flow_config.private_key_wo_version
+      provider_only: true
+    - api_field: appleSignInConfig.codeFlowConfig.teamId
     - api_field: clientId
     - api_field: clientSecret
     - api_field: enabled

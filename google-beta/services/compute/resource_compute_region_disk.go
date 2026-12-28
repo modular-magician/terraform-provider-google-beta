@@ -119,7 +119,7 @@ func ResourceComputeRegionDisk() *schema.Resource {
 		CustomizeDiff: customdiff.All(
 			customdiff.ForceNewIfChange("size", IsDiskShrinkage),
 			hyperDiskIopsUpdateDiffSuppress,
-			kmsKeyUpdateCustomDiff("disk_encryption_key.0.kms_key_name", "", "disk_encryption_key.0.sha256"),
+			kmsKeyUpdateCustomDiff("disk_encryption_key.0.kms_key_name", "disk_encryption_key.0.kms_key_service_account", "disk_encryption_key.0.sha256"),
 			tpgresource.SetLabelsDiff,
 			tpgresource.DefaultProviderProject,
 			tpgresource.DefaultProviderDeletionPolicy("DELETE"),
@@ -184,6 +184,12 @@ For example:
   * READ_ONLY_SINGLE: The AccessMode means the disk can be attached to multiple instances in RO mode.
 The AccessMode is only valid for Hyperdisk disk types.`,
 			},
+			"architecture": {
+				Type:        schema.TypeString,
+				Optional:    true,
+				ForceNew:    true,
+				Description: `The architecture of the disk. Values include 'X86_64', 'ARM64'.`,
+			},
 			"async_primary_disk": {
 				Type:             schema.TypeList,
 				Optional:         true,
@@ -225,8 +231,9 @@ If you do not provide an encryption key when creating the disk, then
 the disk will be encrypted using an automatically generated key and
 you do not need to provide a key to use the disk later.
 
-~>**NOTE** 'kms_key_name' can be added or changed in place. Removing it
-fails at plan time. Other changes to this block recreate the disk.`,
+~>**NOTE** 'kms_key_name' can be added or changed in place. Removing it,
+or changing it while 'kms_key_service_account' is set, fails at plan
+time. Other changes to this block recreate the disk.`,
 				MaxItems: 1,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
@@ -237,6 +244,13 @@ fails at plan time. Other changes to this block recreate the disk.`,
 							Description: `The name of the encryption key that is stored in Google Cloud KMS.
 
 Specify the key without a '/cryptoKeyVersions/' suffix.`,
+						},
+						"kms_key_service_account": {
+							Type:     schema.TypeString,
+							Optional: true,
+							ForceNew: true,
+							Description: `The service account used for the encryption request for the given KMS key.
+If absent, the Compute Engine Service Agent service account is used.`,
 						},
 						"raw_key": {
 							Type:     schema.TypeString,
@@ -350,6 +364,16 @@ These images can be referred by family name here.`,
 Please refer to the field 'effective_labels' for all of the labels present on the resource.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
 			},
+			"license_codes": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Optional:    true,
+				ForceNew:    true,
+				Description: `Integer license codes indicating which licenses are attached to this disk.`,
+				Elem: &schema.Schema{
+					Type: schema.TypeString,
+				},
+			},
 			"licenses": {
 				Type:        schema.TypeList,
 				Computed:    true,
@@ -359,6 +383,26 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 				Elem: &schema.Schema{
 					Type:             schema.TypeString,
 					DiffSuppressFunc: tpgresource.CompareSelfLinkOrResourceName,
+				},
+			},
+			"params": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				ForceNew:    true,
+				Description: `Additional params passed with the request, but not persisted as part of resource payload.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"resource_manager_tags": {
+							Type:     schema.TypeMap,
+							Optional: true,
+							ForceNew: true,
+							Description: `Resource manager tags to be bound to the disk. Tag keys and values have the
+same definition as resource manager tags. Keys must be in the format tagKeys/{tag_key_id},
+and values are in the format tagValues/456.`,
+							Elem: &schema.Schema{Type: schema.TypeString},
+						},
+					},
 				},
 			},
 			"physical_block_size_bytes": {
@@ -394,6 +438,23 @@ mb per second that the disk can handle. Values must be greater than or equal to 
 				ForceNew:         true,
 				DiffSuppressFunc: tpgresource.CompareSelfLinkOrResourceName,
 				Description:      `A reference to the region where the disk resides.`,
+			},
+			"resource_policies": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Optional: true,
+				ForceNew: true,
+				Description: `Resource policies applied to this disk for automatic snapshot creations.
+
+~>**NOTE** This value does not support updating the
+resource policy, as resource policies can not be updated more than
+one at a time. Use
+['google_compute_region_disk_resource_policy_attachment'](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_region_disk_resource_policy_attachment)
+to allow for updating the resource policy attached to the disk.`,
+				Elem: &schema.Schema{
+					Type:             schema.TypeString,
+					DiffSuppressFunc: tpgresource.CompareSelfLinkOrResourceName,
+				},
 			},
 			"size": {
 				Type:     schema.TypeInt,
@@ -485,6 +546,18 @@ encryption key that protects this resource.`,
 					},
 				},
 			},
+			"source_instant_snapshot": {
+				Type:             schema.TypeString,
+				Optional:         true,
+				ForceNew:         true,
+				DiffSuppressFunc: tpgresource.CompareSelfLinkOrResourceName,
+				Description: `The source instant snapshot used to create this disk. You can provide this as a partial or full URL to the resource.
+For example, the following are valid values:
+
+* 'https://www.googleapis.com/compute/v1/projects/project/regions/region/instantSnapshots/instantSnapshot'
+* 'projects/project/regions/region/instantSnapshots/instantSnapshot'
+* 'regions/region/instantSnapshots/instantSnapshot'`,
+			},
 			"source_machine_image": {
 				Type:             schema.TypeString,
 				Optional:         true,
@@ -549,6 +622,13 @@ key.`,
 							Optional:    true,
 							ForceNew:    true,
 							Description: `The name of the encryption key that is stored in Google Cloud KMS.`,
+						},
+						"kms_key_service_account": {
+							Type:     schema.TypeString,
+							Optional: true,
+							ForceNew: true,
+							Description: `The service account used for the encryption request for the given KMS key.
+If absent, the Compute Engine Service Agent service account is used.`,
 						},
 						"raw_key": {
 							Type:     schema.TypeString,
@@ -623,6 +703,15 @@ identifies the exact image that was used to create this persistent
 disk. For example, if you created the persistent disk from an image
 that was later deleted and recreated under the same name, the source
 image ID would identify the exact version of the image that was used.`,
+			},
+			"source_instant_snapshot_id": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The unique ID of the instant snapshot used to create this disk. This value identifies
+the exact instant snapshot that was used to create this persistent disk.
+For example, if you created the persistent disk from an instant snapshot that was later
+deleted and recreated under the same name, the source instant snapshot ID would identify
+the exact version of the instant snapshot that was used.`,
 			},
 			"source_machine_image_id": {
 				Type:     schema.TypeString,
@@ -740,6 +829,12 @@ func resourceComputeRegionDiskCreate(d *schema.ResourceData, meta interface{}) e
 	} else if v, ok := d.GetOkExists("source_snapshot_encryption_key"); !tpgresource.IsEmptyValue(reflect.ValueOf(sourceSnapshotEncryptionKeyProp)) && (ok || !reflect.DeepEqual(v, sourceSnapshotEncryptionKeyProp)) {
 		obj["sourceSnapshotEncryptionKey"] = sourceSnapshotEncryptionKeyProp
 	}
+	sourceInstantSnapshotProp, err := expandComputeRegionDiskSourceInstantSnapshot(d.Get("source_instant_snapshot"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("source_instant_snapshot"); !tpgresource.IsEmptyValue(reflect.ValueOf(sourceInstantSnapshotProp)) && (ok || !reflect.DeepEqual(v, sourceInstantSnapshotProp)) {
+		obj["sourceInstantSnapshot"] = sourceInstantSnapshotProp
+	}
 	sourceMachineImageProp, err := expandComputeRegionDiskSourceMachineImage(d.Get("source_machine_image"), d, config)
 	if err != nil {
 		return err
@@ -823,6 +918,30 @@ func resourceComputeRegionDiskCreate(d *schema.ResourceData, meta interface{}) e
 		return err
 	} else if v, ok := d.GetOkExists("licenses"); !tpgresource.IsEmptyValue(reflect.ValueOf(licensesProp)) && (ok || !reflect.DeepEqual(v, licensesProp)) {
 		obj["licenses"] = licensesProp
+	}
+	licenseCodesProp, err := expandComputeRegionDiskLicenseCodes(d.Get("license_codes"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("license_codes"); !tpgresource.IsEmptyValue(reflect.ValueOf(licenseCodesProp)) && (ok || !reflect.DeepEqual(v, licenseCodesProp)) {
+		obj["licenseCodes"] = licenseCodesProp
+	}
+	resourcePoliciesProp, err := expandComputeRegionDiskResourcePolicies(d.Get("resource_policies"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("resource_policies"); !tpgresource.IsEmptyValue(reflect.ValueOf(resourcePoliciesProp)) && (ok || !reflect.DeepEqual(v, resourcePoliciesProp)) {
+		obj["resourcePolicies"] = resourcePoliciesProp
+	}
+	architectureProp, err := expandComputeRegionDiskArchitecture(d.Get("architecture"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("architecture"); !tpgresource.IsEmptyValue(reflect.ValueOf(architectureProp)) && (ok || !reflect.DeepEqual(v, architectureProp)) {
+		obj["architecture"] = architectureProp
+	}
+	paramsProp, err := expandComputeRegionDiskParams(d.Get("params"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("params"); !tpgresource.IsEmptyValue(reflect.ValueOf(paramsProp)) && (ok || !reflect.DeepEqual(v, paramsProp)) {
+		obj["params"] = paramsProp
 	}
 	accessModeProp, err := expandComputeRegionDiskAccessMode(d.Get("access_mode"), d, config)
 	if err != nil {
@@ -1261,7 +1380,7 @@ func resourceComputeRegionDiskUpdate(d *schema.ResourceData, meta interface{}) e
 
 	// 5. KMS key (POST updateKmsKey)
 	if d.HasChange("disk_encryption_key.0.kms_key_name") {
-		obj, err := kmsKeyUpdateRequestBody(d.Get("disk_encryption_key.0.kms_key_name").(string), "")
+		obj, err := kmsKeyUpdateRequestBody(d.Get("disk_encryption_key.0.kms_key_name").(string), d.Get("disk_encryption_key.0.kms_key_service_account").(string))
 		if err != nil {
 			return fmt.Errorf("error updating RegionDisk %q KMS key: %w", d.Id(), err)
 		}
@@ -1558,6 +1677,8 @@ func flattenComputeRegionDiskDiskEncryptionKey(v interface{}, d *schema.Resource
 		flattenComputeRegionDiskDiskEncryptionKeySha256(original["sha256"], d, config)
 	transformed["kms_key_name"] =
 		flattenComputeRegionDiskDiskEncryptionKeyKmsKeyName(original["kmsKeyName"], d, config)
+	transformed["kms_key_service_account"] =
+		flattenComputeRegionDiskDiskEncryptionKeyKmsKeyServiceAccount(original["kmsKeyServiceAccount"], d, config)
 	transformed["raw_key_wo_version"] =
 		flattenComputeRegionDiskDiskEncryptionKeyRawKeyWoVersion(original["rawKeyWoVersion"], d, config)
 	transformed["rsa_encrypted_key_wo_version"] =
@@ -1580,6 +1701,10 @@ func flattenComputeRegionDiskDiskEncryptionKeyKmsKeyName(v interface{}, d *schem
 	return v
 }
 
+func flattenComputeRegionDiskDiskEncryptionKeyKmsKeyServiceAccount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenComputeRegionDiskDiskEncryptionKeyRawKeyWoVersion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return d.Get("disk_encryption_key.0.raw_key_wo_version")
 }
@@ -1593,6 +1718,14 @@ func flattenComputeRegionDiskSourceImageId(v interface{}, d *schema.ResourceData
 }
 
 func flattenComputeRegionDiskSourceSnapshotId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeRegionDiskSourceInstantSnapshot(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeRegionDiskSourceInstantSnapshotId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1761,6 +1894,17 @@ func flattenComputeRegionDiskLicenses(v interface{}, d *schema.ResourceData, con
 	return tpgresource.ConvertAndMapStringArr(v.([]interface{}), tpgresource.ConvertSelfLinkToV1)
 }
 
+func flattenComputeRegionDiskLicenseCodes(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeRegionDiskResourcePolicies(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	return tpgresource.ConvertAndMapStringArr(v.([]interface{}), tpgresource.ConvertSelfLinkToV1)
+}
+
 func flattenComputeRegionDiskAccessMode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -1876,6 +2020,13 @@ func expandComputeRegionDiskDiskEncryptionKey(v interface{}, d tpgresource.Terra
 		transformed["kmsKeyName"] = transformedKmsKeyName
 	}
 
+	transformedKmsKeyServiceAccount, err := expandComputeRegionDiskDiskEncryptionKeyKmsKeyServiceAccount(original["kms_key_service_account"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedKmsKeyServiceAccount); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["kmsKeyServiceAccount"] = transformedKmsKeyServiceAccount
+	}
+
 	transformedRawKeyWo, err := expandComputeRegionDiskDiskEncryptionKeyRawKeyWo(tpgresource.GetRawConfigAttributeAsString(d.(*schema.ResourceData), "disk_encryption_key.0.raw_key_wo"), d, config)
 	if err != nil {
 		return nil, err
@@ -1906,6 +2057,10 @@ func expandComputeRegionDiskDiskEncryptionKeySha256(v interface{}, d tpgresource
 }
 
 func expandComputeRegionDiskDiskEncryptionKeyKmsKeyName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandComputeRegionDiskDiskEncryptionKeyKmsKeyServiceAccount(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -2028,6 +2183,13 @@ func expandComputeRegionDiskSourceSnapshotEncryptionKey(v interface{}, d tpgreso
 		transformed["sha256"] = transformedSha256
 	}
 
+	transformedKmsKeyServiceAccount, err := expandComputeRegionDiskSourceSnapshotEncryptionKeyKmsKeyServiceAccount(original["kms_key_service_account"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedKmsKeyServiceAccount); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["kmsKeyServiceAccount"] = transformedKmsKeyServiceAccount
+	}
+
 	return transformed, nil
 }
 
@@ -2040,6 +2202,14 @@ func expandComputeRegionDiskSourceSnapshotEncryptionKeyKmsKeyName(v interface{},
 }
 
 func expandComputeRegionDiskSourceSnapshotEncryptionKeySha256(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandComputeRegionDiskSourceSnapshotEncryptionKeyKmsKeyServiceAccount(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandComputeRegionDiskSourceInstantSnapshot(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -2206,6 +2376,63 @@ func expandComputeRegionDiskLicenses(v interface{}, d tpgresource.TerraformResou
 		req = append(req, f.RelativeLink())
 	}
 	return req, nil
+}
+
+func expandComputeRegionDiskLicenseCodes(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandComputeRegionDiskResourcePolicies(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			return nil, fmt.Errorf("Invalid value for resource_policies: nil")
+		}
+		f, err := tpgresource.ParseRegionalFieldValue("resourcePolicies", raw.(string), "project", "region", "zone", d, config, true)
+		if err != nil {
+			return nil, fmt.Errorf("Invalid value for resource_policies: %s", err)
+		}
+		req = append(req, f.RelativeLink())
+	}
+	return req, nil
+}
+
+func expandComputeRegionDiskArchitecture(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandComputeRegionDiskParams(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedResourceManagerTags, err := expandComputeRegionDiskParamsResourceManagerTags(original["resource_manager_tags"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedResourceManagerTags); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["resourceManagerTags"] = transformedResourceManagerTags
+	}
+
+	return transformed, nil
+}
+
+func expandComputeRegionDiskParamsResourceManagerTags(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
 }
 
 func expandComputeRegionDiskAccessMode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -2384,6 +2611,12 @@ func ResourceComputeRegionDiskFlatten(d *schema.ResourceData, meta interface{}, 
 	if err = d.Set("source_snapshot_id", flattenComputeRegionDiskSourceSnapshotId(res["sourceSnapshotId"], d, config)); err != nil {
 		return fmt.Errorf("Error reading RegionDisk: %s", err)
 	}
+	if err = d.Set("source_instant_snapshot", flattenComputeRegionDiskSourceInstantSnapshot(res["sourceInstantSnapshot"], d, config)); err != nil {
+		return fmt.Errorf("Error reading RegionDisk: %s", err)
+	}
+	if err = d.Set("source_instant_snapshot_id", flattenComputeRegionDiskSourceInstantSnapshotId(res["sourceInstantSnapshotId"], d, config)); err != nil {
+		return fmt.Errorf("Error reading RegionDisk: %s", err)
+	}
 	if err = d.Set("source_machine_image", flattenComputeRegionDiskSourceMachineImage(res["sourceMachineImage"], d, config)); err != nil {
 		return fmt.Errorf("Error reading RegionDisk: %s", err)
 	}
@@ -2445,6 +2678,12 @@ func ResourceComputeRegionDiskFlatten(d *schema.ResourceData, meta interface{}, 
 		return fmt.Errorf("Error reading RegionDisk: %s", err)
 	}
 	if err = d.Set("licenses", flattenComputeRegionDiskLicenses(res["licenses"], d, config)); err != nil {
+		return fmt.Errorf("Error reading RegionDisk: %s", err)
+	}
+	if err = d.Set("license_codes", flattenComputeRegionDiskLicenseCodes(res["licenseCodes"], d, config)); err != nil {
+		return fmt.Errorf("Error reading RegionDisk: %s", err)
+	}
+	if err = d.Set("resource_policies", flattenComputeRegionDiskResourcePolicies(res["resourcePolicies"], d, config)); err != nil {
 		return fmt.Errorf("Error reading RegionDisk: %s", err)
 	}
 	if err = d.Set("access_mode", flattenComputeRegionDiskAccessMode(res["accessMode"], d, config)); err != nil {
