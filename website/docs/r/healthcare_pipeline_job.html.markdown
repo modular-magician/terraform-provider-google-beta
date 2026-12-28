@@ -21,16 +21,12 @@ description: |-
 ---
 
 # google_healthcare_pipeline_job
+~> **Warning:** `google_healthcare_pipeline_job` is deprecated and will be removed in a future major release. Healthcare Data Engine (including Pipeline Jobs) has been deprecated and discontinued.
 
 PipelineJobs are Long Running Operations on Healthcare API to Map or Reconcile
 incoming data into FHIR format
 
 
-To get more information about PipelineJob, see:
-
-* [API documentation](https://cloud.google.com/healthcare-api/healthcare-data-engine/docs/reference/rest/v1/projects.locations.datasets.pipelineJobs)
-* How-to Guides
-    * [Creating a PipelineJob](https://cloud.google.com/healthcare-api/private/healthcare-data-engine/docs/reference/rest/v1/projects.locations.datasets.pipelineJobs#PipelineJob)
 
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
   <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=healthcare_pipeline_job_reconciliation&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">

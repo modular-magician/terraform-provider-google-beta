@@ -76,6 +76,39 @@ resource "google_design_center_component" "example" {
   use_as_root_module                = true
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=designcenter_component_input_variable_aliases&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Designcenter Component Input Variable Aliases
+
+
+```hcl
+resource "google_design_center_application_template" "composite" {
+  project                 = "my-project-name"
+  location                = "us-central1"
+  space                   = "my-space"
+  application_template_id = "example-composite-template"
+  composition_type        = "COMPOSITE"
+}
+
+resource "google_design_center_component" "example" {
+  project                      = "my-project-name"
+  location                     = "us-central1"
+  space                        = "my-space"
+  application_template         = google_design_center_application_template.composite.application_template_id
+  component_id                 = "example-aliased-component"
+  display_name                 = "Example Aliased Component"
+  shared_template_revision_uri = "projects/gcpdesigncenter/locations/us-central1/spaces/googlespace/sharedTemplates/1b5e09c8-780f-484e-b8ed-c7178f4e4342/revisions/r-24"
+
+  input_variable_aliases {
+    variable = "service_name"
+    alias    = "custom_service_name"
+  }
+}
+```
 
 ## Argument Reference
 
@@ -125,6 +158,12 @@ The following arguments are supported:
   (Optional)
   Whether the component is exported as a separate Terraform root module in
   a `COMPOSITE` application template.
+
+* `input_variable_aliases` -
+  (Optional)
+  Input variable aliases defined on this component. Only supported for
+  components in `COMPOSITE` application templates.
+  Structure is [documented below](#nested_input_variable_aliases).
 
 * `application_template_revision_uri` -
   (Optional)
@@ -238,6 +277,18 @@ The following arguments are supported:
   (Required)
   Email address of the contact.
 
+* `channel` -
+  (Optional)
+  Communication channel of the contacts.
+  Structure is [documented below](#nested_application_info_attributes_developer_owners_channel).
+
+
+<a name="nested_application_info_attributes_developer_owners_channel"></a>The `channel` block supports:
+
+* `uri` -
+  (Required)
+  URI of the channel.
+
 <a name="nested_application_info_attributes_operator_owners"></a>The `operator_owners` block supports:
 
 * `display_name` -
@@ -248,6 +299,18 @@ The following arguments are supported:
   (Required)
   Email address of the contact.
 
+* `channel` -
+  (Optional)
+  Communication channel of the contacts.
+  Structure is [documented below](#nested_application_info_attributes_operator_owners_channel).
+
+
+<a name="nested_application_info_attributes_operator_owners_channel"></a>The `channel` block supports:
+
+* `uri` -
+  (Required)
+  URI of the channel.
+
 <a name="nested_application_info_attributes_business_owners"></a>The `business_owners` block supports:
 
 * `display_name` -
@@ -257,6 +320,30 @@ The following arguments are supported:
 * `email` -
   (Required)
   Email address of the contact.
+
+* `channel` -
+  (Optional)
+  Communication channel of the contacts.
+  Structure is [documented below](#nested_application_info_attributes_business_owners_channel).
+
+
+<a name="nested_application_info_attributes_business_owners_channel"></a>The `channel` block supports:
+
+* `uri` -
+  (Required)
+  URI of the channel.
+
+<a name="nested_input_variable_aliases"></a>The `input_variable_aliases` block supports:
+
+* `variable` -
+  (Required)
+  Name of the input variable inside the component's underlying
+  template or module.
+
+* `alias` -
+  (Required)
+  Alias for the variable name to be exposed at the root level of the
+  composite template.
 
 ## Attributes Reference
 

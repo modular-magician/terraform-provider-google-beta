@@ -6,6 +6,8 @@ source_file: products/compute/NetworkFirewallPolicyWithRules.yaml
 api_service_name: compute.googleapis.com
 api_version: beta
 api_resource_type_kind: FirewallPolicy
+api_variant_patterns:
+    - projects/{project}/global/firewallPolicies/{firewallPolicy}
 fields:
     - api_field: creationTimestamp
     - api_field: description
