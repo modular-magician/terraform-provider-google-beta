@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -124,6 +125,111 @@ resource "google_network_security_intercept_endpoint_group_association" "default
   intercept_endpoint_group                = google_network_security_intercept_endpoint_group.endpoint_group.id
   labels = {
     foo = "bar"
+  }
+}
+`, context)
+}
+
+func TestAccNetworkSecurityInterceptEndpointGroupAssociation_networkSecurityInterceptEndpointGroupAssociationUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"association_id":        "tf-test-example-ega" + randomSuffix,
+		"consumer_network_name": "tf-test-example-cons-network" + randomSuffix,
+		"deployment_group_id":   "tf-test-example-dg" + randomSuffix,
+		"endpoint_group_id":     "tf-test-example-eg" + randomSuffix,
+		"label_foo":             "bar",
+		"producer_network_name": "tf-test-example-prod-network" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"association_id":        "tf-test-example-ega" + randomSuffix,
+		"consumer_network_name": "tf-test-example-cons-network" + randomSuffix,
+		"deployment_group_id":   "tf-test-example-dg" + randomSuffix,
+		"endpoint_group_id":     "tf-test-example-eg" + randomSuffix,
+		"label_foo":             "goo",
+		"producer_network_name": "tf-test-example-prod-network" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkSecurityInterceptEndpointGroupAssociationDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkSecurityInterceptEndpointGroupAssociation_networkSecurityInterceptEndpointGroupAssociationUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_network_security_intercept_endpoint_group_association.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"intercept_endpoint_group_association_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_security_intercept_endpoint_group_association.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkSecurityInterceptEndpointGroupAssociation_networkSecurityInterceptEndpointGroupAssociationUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_security_intercept_endpoint_group_association.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_security_intercept_endpoint_group_association.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"intercept_endpoint_group_association_id", "labels", "location", "terraform_labels", "update_time"},
+			},
+			{
+				ResourceName:       "google_network_security_intercept_endpoint_group_association.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkSecurityInterceptEndpointGroupAssociation_networkSecurityInterceptEndpointGroupAssociationUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "producer_network" {
+  name                    = "%{producer_network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_network" "consumer_network" {
+  name                    = "%{consumer_network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_network_security_intercept_deployment_group" "deployment_group" {
+  intercept_deployment_group_id = "%{deployment_group_id}"
+  location                      = "global"
+  network                       = google_compute_network.producer_network.id
+}
+
+resource "google_network_security_intercept_endpoint_group" "endpoint_group" {
+  intercept_endpoint_group_id = "%{endpoint_group_id}"
+  location                    = "global"
+  intercept_deployment_group  = google_network_security_intercept_deployment_group.deployment_group.id
+}
+
+resource "google_network_security_intercept_endpoint_group_association" "default" {
+  intercept_endpoint_group_association_id = "%{association_id}"
+  location                                = "global"
+  network                                 = google_compute_network.consumer_network.id
+  intercept_endpoint_group                = google_network_security_intercept_endpoint_group.endpoint_group.id
+  labels = {
+    foo = "%{label_foo}"
   }
 }
 `, context)

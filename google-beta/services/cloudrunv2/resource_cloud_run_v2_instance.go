@@ -170,6 +170,14 @@ func ResourceCloudRunV2Instance() *schema.Resource {
 								Type: schema.TypeString,
 							},
 						},
+						"depends_on": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `Containers which should be started before this container. If specified the container will wait to start until all containers with the listed names are healthy.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
 						"env": {
 							Type:        schema.TypeSet,
 							Optional:    true,
@@ -298,6 +306,84 @@ If omitted, a port number will be chosen and passed to the container through the
 								},
 							},
 						},
+						"readiness_probe": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `Periodic probe of container readiness.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"failure_threshold": {
+										Type:     schema.TypeInt,
+										Computed: true,
+										Optional: true,
+										Description: `Minimum consecutive failures for the probe to be considered failed after
+having succeeded. Defaults to 3.`,
+									},
+									"grpc": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `GRPC specifies an action involving a GRPC port.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"port": {
+													Type:     schema.TypeInt,
+													Computed: true,
+													Optional: true,
+													Description: `Port number to access on the container. Number must be in the range 1 to 65535.
+If not specified, defaults to the same value as container.ports[0].containerPort.`,
+												},
+												"service": {
+													Type:     schema.TypeString,
+													Optional: true,
+													Description: `The name of the service to place in the gRPC HealthCheckRequest
+(see https://github.com/grpc/grpc/blob/master/doc/health-checking.md).
+If this is not specified, the default behavior is defined by gRPC.`,
+												},
+											},
+										},
+									},
+									"http_get": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `HttpGet specifies the http request to perform.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"path": {
+													Type:        schema.TypeString,
+													Computed:    true,
+													Optional:    true,
+													Description: `Path to access on the HTTP server. If set, it should not be empty string.`,
+												},
+												"port": {
+													Type:     schema.TypeInt,
+													Computed: true,
+													Optional: true,
+													Description: `Port number to access on the container. Number must be in the range 1 to 65535.
+If not specified, defaults to the same value as container.ports[0].containerPort.`,
+												},
+											},
+										},
+									},
+									"period_seconds": {
+										Type:     schema.TypeInt,
+										Computed: true,
+										Optional: true,
+										Description: `How often (in seconds) to perform the probe.
+Default to 10 seconds.`,
+									},
+									"timeout_seconds": {
+										Type:     schema.TypeInt,
+										Computed: true,
+										Optional: true,
+										Description: `Number of seconds after which the probe times out.
+Defaults to 1 second. Must be smaller than period_seconds.`,
+									},
+								},
+							},
+						},
 						"resources": {
 							Type:        schema.TypeList,
 							Computed:    true,
@@ -312,6 +398,11 @@ If omitted, a port number will be chosen and passed to the container through the
 										Optional:    true,
 										Description: `Only memory and CPU are supported. Use key 'cpu' for CPU limit, 'memory' for memory limit. Note: The only supported values for CPU are '1', '2', '4', '6', and '8'. Setting 4 CPU requires at least 2Gi of memory, setting 6 or more CPU requires at least 4Gi of memory. The values of the map is string form of the 'quantity' k8s type: https://github.com/kubernetes/kubernetes/blob/master/staging/src/k8s.io/apimachinery/pkg/api/resource/quantity.go`,
 										Elem:        &schema.Schema{Type: schema.TypeString},
+									},
+									"startup_cpu_boost": {
+										Type:        schema.TypeBool,
+										Optional:    true,
+										Description: `Determines whether CPU should be boosted on startup of a new container instance above the requested CPU threshold, this can help reduce cold-start latency.`,
 									},
 								},
 							},
@@ -519,6 +610,11 @@ Please refer to the field 'effective_annotations' for all of the annotations pre
 				Description: `If encryptionKeyRevocationAction is SHUTDOWN, the duration before shutting down all instances. The minimum increment is 1 hour.
 A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.5s".`,
 			},
+			"iap_enabled": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				Description: `Used to enable/disable IAP for the Instance.`,
+			},
 			"ingress": {
 				Type:         schema.TypeString,
 				Computed:     true,
@@ -643,6 +739,12 @@ For example, if ALPHA is provided as input, but only BETA and GA-level features 
 				Computed:    true,
 				Optional:    true,
 				Description: `Email address of the IAM service account associated with the Instance. The service account represents the identity of the running Instance, and determines what permissions the instance has.`,
+			},
+			"ssh_enabled": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				Description: `Enables SSH access to the Instance. Defaults to 'true'.`,
+				Default:     true,
 			},
 			"volumes": {
 				Type:        schema.TypeList,
@@ -793,6 +895,56 @@ Flags should be passed without leading dashes.`,
 									},
 								},
 							},
+						},
+					},
+				},
+			},
+			"vpc_access": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `VPC Access configuration to use for this Instance. For more information, visit https://cloud.google.com/run/docs/configuring/connecting-vpc.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"network_interfaces": {
+							Type:        schema.TypeList,
+							Required:    true,
+							Description: `Direct VPC egress settings. Currently only single network interface is supported.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"network": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Optional: true,
+										Description: `The VPC network that the Cloud Run resource will be able to send traffic to. At least one of network or subnetwork must be specified. If both
+network and subnetwork are specified, the given VPC subnetwork must belong to the given VPC network. If network is not specified, it will be
+looked up from the subnetwork.`,
+									},
+									"subnetwork": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Optional: true,
+										Description: `The VPC subnetwork that the Cloud Run resource will get IPs from. At least one of network or subnetwork must be specified. If both
+network and subnetwork are specified, the given VPC subnetwork must belong to the given VPC network. If subnetwork is not specified, the
+subnetwork with the same name with the network will be used.`,
+									},
+									"tags": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `Network tags applied to this Cloud Run instance.`,
+										Elem: &schema.Schema{
+											Type: schema.TypeString,
+										},
+									},
+								},
+							},
+						},
+						"egress": {
+							Type:         schema.TypeString,
+							Computed:     true,
+							Optional:     true,
+							ValidateFunc: verify.ValidateEnum([]string{"ALL_TRAFFIC", "PRIVATE_RANGES_ONLY", ""}),
+							Description:  `Traffic VPC egress settings. Possible values: ["ALL_TRAFFIC", "PRIVATE_RANGES_ONLY"]`,
 						},
 					},
 				},
@@ -1113,6 +1265,12 @@ func resourceCloudRunV2InstanceCreate(d *schema.ResourceData, meta interface{}) 
 	} else if v, ok := d.GetOkExists("launch_stage"); !tpgresource.IsEmptyValue(reflect.ValueOf(launchStageProp)) && (ok || !reflect.DeepEqual(v, launchStageProp)) {
 		obj["launchStage"] = launchStageProp
 	}
+	vpcAccessProp, err := expandCloudRunV2InstanceVpcAccess(d.Get("vpc_access"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("vpc_access"); !tpgresource.IsEmptyValue(reflect.ValueOf(vpcAccessProp)) && (ok || !reflect.DeepEqual(v, vpcAccessProp)) {
+		obj["vpcAccess"] = vpcAccessProp
+	}
 	serviceAccountProp, err := expandCloudRunV2InstanceServiceAccount(d.Get("service_account"), d, config)
 	if err != nil {
 		return err
@@ -1167,6 +1325,12 @@ func resourceCloudRunV2InstanceCreate(d *schema.ResourceData, meta interface{}) 
 	} else if v, ok := d.GetOkExists("invoker_iam_disabled"); ok || !reflect.DeepEqual(v, invokerIamDisabledProp) {
 		obj["invokerIamDisabled"] = invokerIamDisabledProp
 	}
+	iapEnabledProp, err := expandCloudRunV2InstanceIapEnabled(d.Get("iap_enabled"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("iap_enabled"); ok || !reflect.DeepEqual(v, iapEnabledProp) {
+		obj["iapEnabled"] = iapEnabledProp
+	}
 	defaultUriDisabledProp, err := expandCloudRunV2InstanceDefaultUriDisabled(d.Get("default_uri_disabled"), d, config)
 	if err != nil {
 		return err
@@ -1178,6 +1342,12 @@ func resourceCloudRunV2InstanceCreate(d *schema.ResourceData, meta interface{}) 
 		return err
 	} else if v, ok := d.GetOkExists("restart_policy"); !tpgresource.IsEmptyValue(reflect.ValueOf(restartPolicyProp)) && (ok || !reflect.DeepEqual(v, restartPolicyProp)) {
 		obj["restartPolicy"] = restartPolicyProp
+	}
+	sshEnabledProp, err := expandCloudRunV2InstanceSshEnabled(d.Get("ssh_enabled"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("ssh_enabled"); ok || !reflect.DeepEqual(v, sshEnabledProp) {
+		obj["sshEnabled"] = sshEnabledProp
 	}
 	etagProp, err := expandCloudRunV2InstanceEtag(d.Get("etag"), d, config)
 	if err != nil {
@@ -1435,6 +1605,12 @@ func resourceCloudRunV2InstanceUpdate(d *schema.ResourceData, meta interface{}) 
 	} else if v, ok := d.GetOkExists("launch_stage"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, launchStageProp)) {
 		obj["launchStage"] = launchStageProp
 	}
+	vpcAccessProp, err := expandCloudRunV2InstanceVpcAccess(d.Get("vpc_access"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("vpc_access"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, vpcAccessProp)) {
+		obj["vpcAccess"] = vpcAccessProp
+	}
 	serviceAccountProp, err := expandCloudRunV2InstanceServiceAccount(d.Get("service_account"), d, config)
 	if err != nil {
 		return err
@@ -1489,6 +1665,12 @@ func resourceCloudRunV2InstanceUpdate(d *schema.ResourceData, meta interface{}) 
 	} else if v, ok := d.GetOkExists("invoker_iam_disabled"); ok || !reflect.DeepEqual(v, invokerIamDisabledProp) {
 		obj["invokerIamDisabled"] = invokerIamDisabledProp
 	}
+	iapEnabledProp, err := expandCloudRunV2InstanceIapEnabled(d.Get("iap_enabled"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("iap_enabled"); ok || !reflect.DeepEqual(v, iapEnabledProp) {
+		obj["iapEnabled"] = iapEnabledProp
+	}
 	defaultUriDisabledProp, err := expandCloudRunV2InstanceDefaultUriDisabled(d.Get("default_uri_disabled"), d, config)
 	if err != nil {
 		return err
@@ -1500,6 +1682,12 @@ func resourceCloudRunV2InstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		return err
 	} else if v, ok := d.GetOkExists("restart_policy"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, restartPolicyProp)) {
 		obj["restartPolicy"] = restartPolicyProp
+	}
+	sshEnabledProp, err := expandCloudRunV2InstanceSshEnabled(d.Get("ssh_enabled"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("ssh_enabled"); ok || !reflect.DeepEqual(v, sshEnabledProp) {
+		obj["sshEnabled"] = sshEnabledProp
 	}
 	etagProp, err := expandCloudRunV2InstanceEtag(d.Get("etag"), d, config)
 	if err != nil {
@@ -1722,6 +1910,58 @@ func flattenCloudRunV2InstanceLaunchStage(v interface{}, d *schema.ResourceData,
 	return v
 }
 
+func flattenCloudRunV2InstanceVpcAccess(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["egress"] =
+		flattenCloudRunV2InstanceVpcAccessEgress(original["egress"], d, config)
+	transformed["network_interfaces"] =
+		flattenCloudRunV2InstanceVpcAccessNetworkInterfaces(original["networkInterfaces"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCloudRunV2InstanceVpcAccessEgress(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunV2InstanceVpcAccessNetworkInterfaces(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"network":    flattenCloudRunV2InstanceVpcAccessNetworkInterfacesNetwork(original["network"], d, config),
+			"subnetwork": flattenCloudRunV2InstanceVpcAccessNetworkInterfacesSubnetwork(original["subnetwork"], d, config),
+			"tags":       flattenCloudRunV2InstanceVpcAccessNetworkInterfacesTags(original["tags"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenCloudRunV2InstanceVpcAccessNetworkInterfacesNetwork(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunV2InstanceVpcAccessNetworkInterfacesSubnetwork(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunV2InstanceVpcAccessNetworkInterfacesTags(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenCloudRunV2InstanceServiceAccount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -1871,6 +2111,8 @@ func flattenCloudRunV2InstanceContainers(v interface{}, d *schema.ResourceData, 
 			"working_dir":      flattenCloudRunV2InstanceContainersWorkingDir(original["workingDir"], d, config),
 			"liveness_probe":   flattenCloudRunV2InstanceContainersLivenessProbe(original["livenessProbe"], d, config),
 			"startup_probe":    flattenCloudRunV2InstanceContainersStartupProbe(original["startupProbe"], d, config),
+			"readiness_probe":  flattenCloudRunV2InstanceContainersReadinessProbe(original["readinessProbe"], d, config),
+			"depends_on":       flattenCloudRunV2InstanceContainersDependsOn(original["dependsOn"], d, config),
 		})
 	}
 	return transformed
@@ -1967,9 +2209,15 @@ func flattenCloudRunV2InstanceContainersResources(v interface{}, d *schema.Resou
 	transformed := make(map[string]interface{})
 	transformed["limits"] =
 		flattenCloudRunV2InstanceContainersResourcesLimits(original["limits"], d, config)
+	transformed["startup_cpu_boost"] =
+		flattenCloudRunV2InstanceContainersResourcesStartupCpuBoost(original["startupCpuBoost"], d, config)
 	return []interface{}{transformed}
 }
 func flattenCloudRunV2InstanceContainersResourcesLimits(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunV2InstanceContainersResourcesStartupCpuBoost(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2473,6 +2721,148 @@ func flattenCloudRunV2InstanceContainersStartupProbeGrpcService(v interface{}, d
 	return v
 }
 
+func flattenCloudRunV2InstanceContainersReadinessProbe(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["timeout_seconds"] =
+		flattenCloudRunV2InstanceContainersReadinessProbeTimeoutSeconds(original["timeoutSeconds"], d, config)
+	transformed["period_seconds"] =
+		flattenCloudRunV2InstanceContainersReadinessProbePeriodSeconds(original["periodSeconds"], d, config)
+	transformed["failure_threshold"] =
+		flattenCloudRunV2InstanceContainersReadinessProbeFailureThreshold(original["failureThreshold"], d, config)
+	transformed["http_get"] =
+		flattenCloudRunV2InstanceContainersReadinessProbeHttpGet(original["httpGet"], d, config)
+	transformed["grpc"] =
+		flattenCloudRunV2InstanceContainersReadinessProbeGrpc(original["grpc"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCloudRunV2InstanceContainersReadinessProbeTimeoutSeconds(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenCloudRunV2InstanceContainersReadinessProbePeriodSeconds(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenCloudRunV2InstanceContainersReadinessProbeFailureThreshold(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenCloudRunV2InstanceContainersReadinessProbeHttpGet(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	transformed := make(map[string]interface{})
+	transformed["path"] =
+		flattenCloudRunV2InstanceContainersReadinessProbeHttpGetPath(original["path"], d, config)
+	transformed["port"] =
+		flattenCloudRunV2InstanceContainersReadinessProbeHttpGetPort(original["port"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCloudRunV2InstanceContainersReadinessProbeHttpGetPath(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunV2InstanceContainersReadinessProbeHttpGetPort(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenCloudRunV2InstanceContainersReadinessProbeGrpc(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	transformed := make(map[string]interface{})
+	transformed["port"] =
+		flattenCloudRunV2InstanceContainersReadinessProbeGrpcPort(original["port"], d, config)
+	transformed["service"] =
+		flattenCloudRunV2InstanceContainersReadinessProbeGrpcService(original["service"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCloudRunV2InstanceContainersReadinessProbeGrpcPort(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenCloudRunV2InstanceContainersReadinessProbeGrpcService(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunV2InstanceContainersDependsOn(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenCloudRunV2InstanceVolumes(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -2706,11 +3096,19 @@ func flattenCloudRunV2InstanceInvokerIamDisabled(v interface{}, d *schema.Resour
 	return v
 }
 
+func flattenCloudRunV2InstanceIapEnabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenCloudRunV2InstanceDefaultUriDisabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
 func flattenCloudRunV2InstanceRestartPolicy(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunV2InstanceSshEnabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2904,6 +3302,90 @@ func expandCloudRunV2InstanceClientVersion(v interface{}, d tpgresource.Terrafor
 }
 
 func expandCloudRunV2InstanceLaunchStage(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunV2InstanceVpcAccess(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedEgress, err := expandCloudRunV2InstanceVpcAccessEgress(original["egress"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEgress); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["egress"] = transformedEgress
+	}
+
+	transformedNetworkInterfaces, err := expandCloudRunV2InstanceVpcAccessNetworkInterfaces(original["network_interfaces"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedNetworkInterfaces); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["networkInterfaces"] = transformedNetworkInterfaces
+	}
+
+	return transformed, nil
+}
+
+func expandCloudRunV2InstanceVpcAccessEgress(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunV2InstanceVpcAccessNetworkInterfaces(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedNetwork, err := expandCloudRunV2InstanceVpcAccessNetworkInterfacesNetwork(original["network"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedNetwork); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["network"] = transformedNetwork
+		}
+
+		transformedSubnetwork, err := expandCloudRunV2InstanceVpcAccessNetworkInterfacesSubnetwork(original["subnetwork"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedSubnetwork); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["subnetwork"] = transformedSubnetwork
+		}
+
+		transformedTags, err := expandCloudRunV2InstanceVpcAccessNetworkInterfacesTags(original["tags"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedTags); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["tags"] = transformedTags
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandCloudRunV2InstanceVpcAccessNetworkInterfacesNetwork(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunV2InstanceVpcAccessNetworkInterfacesSubnetwork(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunV2InstanceVpcAccessNetworkInterfacesTags(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -3209,6 +3691,20 @@ func expandCloudRunV2InstanceContainers(v interface{}, d tpgresource.TerraformRe
 			transformed["startupProbe"] = transformedStartupProbe
 		}
 
+		transformedReadinessProbe, err := expandCloudRunV2InstanceContainersReadinessProbe(original["readiness_probe"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedReadinessProbe); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["readinessProbe"] = transformedReadinessProbe
+		}
+
+		transformedDependsOn, err := expandCloudRunV2InstanceContainersDependsOn(original["depends_on"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedDependsOn); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["dependsOn"] = transformedDependsOn
+		}
+
 		req = append(req, transformed)
 	}
 	return req, nil
@@ -3356,6 +3852,13 @@ func expandCloudRunV2InstanceContainersResources(v interface{}, d tpgresource.Te
 		transformed["limits"] = transformedLimits
 	}
 
+	transformedStartupCpuBoost, err := expandCloudRunV2InstanceContainersResourcesStartupCpuBoost(original["startup_cpu_boost"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedStartupCpuBoost); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["startupCpuBoost"] = transformedStartupCpuBoost
+	}
+
 	return transformed, nil
 }
 
@@ -3368,6 +3871,10 @@ func expandCloudRunV2InstanceContainersResourcesLimits(v interface{}, d tpgresou
 		m[k] = val.(string)
 	}
 	return m, nil
+}
+
+func expandCloudRunV2InstanceContainersResourcesStartupCpuBoost(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
 }
 
 func expandCloudRunV2InstanceContainersPorts(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -3890,6 +4397,156 @@ func expandCloudRunV2InstanceContainersStartupProbeGrpcService(v interface{}, d 
 	return v, nil
 }
 
+func expandCloudRunV2InstanceContainersReadinessProbe(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedTimeoutSeconds, err := expandCloudRunV2InstanceContainersReadinessProbeTimeoutSeconds(original["timeout_seconds"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTimeoutSeconds); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["timeoutSeconds"] = transformedTimeoutSeconds
+	}
+
+	transformedPeriodSeconds, err := expandCloudRunV2InstanceContainersReadinessProbePeriodSeconds(original["period_seconds"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPeriodSeconds); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["periodSeconds"] = transformedPeriodSeconds
+	}
+
+	transformedFailureThreshold, err := expandCloudRunV2InstanceContainersReadinessProbeFailureThreshold(original["failure_threshold"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedFailureThreshold); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["failureThreshold"] = transformedFailureThreshold
+	}
+
+	transformedHttpGet, err := expandCloudRunV2InstanceContainersReadinessProbeHttpGet(original["http_get"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["httpGet"] = transformedHttpGet
+	}
+
+	transformedGrpc, err := expandCloudRunV2InstanceContainersReadinessProbeGrpc(original["grpc"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["grpc"] = transformedGrpc
+	}
+
+	return transformed, nil
+}
+
+func expandCloudRunV2InstanceContainersReadinessProbeTimeoutSeconds(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunV2InstanceContainersReadinessProbePeriodSeconds(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunV2InstanceContainersReadinessProbeFailureThreshold(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunV2InstanceContainersReadinessProbeHttpGet(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedPath, err := expandCloudRunV2InstanceContainersReadinessProbeHttpGetPath(original["path"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPath); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["path"] = transformedPath
+	}
+
+	transformedPort, err := expandCloudRunV2InstanceContainersReadinessProbeHttpGetPort(original["port"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPort); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["port"] = transformedPort
+	}
+
+	return transformed, nil
+}
+
+func expandCloudRunV2InstanceContainersReadinessProbeHttpGetPath(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunV2InstanceContainersReadinessProbeHttpGetPort(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunV2InstanceContainersReadinessProbeGrpc(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedPort, err := expandCloudRunV2InstanceContainersReadinessProbeGrpcPort(original["port"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPort); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["port"] = transformedPort
+	}
+
+	transformedService, err := expandCloudRunV2InstanceContainersReadinessProbeGrpcService(original["service"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedService); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["service"] = transformedService
+	}
+
+	return transformed, nil
+}
+
+func expandCloudRunV2InstanceContainersReadinessProbeGrpcPort(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunV2InstanceContainersReadinessProbeGrpcService(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunV2InstanceContainersDependsOn(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandCloudRunV2InstanceVolumes(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	if v == nil {
 		return nil, nil
@@ -4229,11 +4886,19 @@ func expandCloudRunV2InstanceInvokerIamDisabled(v interface{}, d tpgresource.Ter
 	return v, nil
 }
 
+func expandCloudRunV2InstanceIapEnabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandCloudRunV2InstanceDefaultUriDisabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
 func expandCloudRunV2InstanceRestartPolicy(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunV2InstanceSshEnabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -4311,6 +4976,9 @@ func ResourceCloudRunV2InstanceFlatten(d *schema.ResourceData, meta interface{},
 	if err = d.Set("launch_stage", flattenCloudRunV2InstanceLaunchStage(res["launchStage"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Instance: %s", err)
 	}
+	if err = d.Set("vpc_access", flattenCloudRunV2InstanceVpcAccess(res["vpcAccess"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
 	if err = d.Set("service_account", flattenCloudRunV2InstanceServiceAccount(res["serviceAccount"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Instance: %s", err)
 	}
@@ -4338,10 +5006,16 @@ func ResourceCloudRunV2InstanceFlatten(d *schema.ResourceData, meta interface{},
 	if err = d.Set("invoker_iam_disabled", flattenCloudRunV2InstanceInvokerIamDisabled(res["invokerIamDisabled"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Instance: %s", err)
 	}
+	if err = d.Set("iap_enabled", flattenCloudRunV2InstanceIapEnabled(res["iapEnabled"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
 	if err = d.Set("default_uri_disabled", flattenCloudRunV2InstanceDefaultUriDisabled(res["defaultUriDisabled"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Instance: %s", err)
 	}
 	if err = d.Set("restart_policy", flattenCloudRunV2InstanceRestartPolicy(res["restartPolicy"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
+	if err = d.Set("ssh_enabled", flattenCloudRunV2InstanceSshEnabled(res["sshEnabled"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Instance: %s", err)
 	}
 	if err = d.Set("observed_generation", flattenCloudRunV2InstanceObservedGeneration(res["observedGeneration"], d, config)); err != nil {

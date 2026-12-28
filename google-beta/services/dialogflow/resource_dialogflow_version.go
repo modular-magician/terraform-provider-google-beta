@@ -142,6 +142,11 @@ func ResourceDialogflowVersion() *schema.Resource {
 				Description: `The Flow to create an Version for.
 Format: projects/<Project ID>/agent.`,
 			},
+			"create_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The creation time of this version.`,
+			},
 			"name": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -521,6 +526,10 @@ func flattenDialogflowVersionStatus(v interface{}, d *schema.ResourceData, confi
 	return v
 }
 
+func flattenDialogflowVersionCreateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandDialogflowVersionDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -546,6 +555,9 @@ func ResourceDialogflowVersionFlatten(d *schema.ResourceData, meta interface{}, 
 		return fmt.Errorf("Error reading Version: %s", err)
 	}
 	if err = d.Set("status", flattenDialogflowVersionStatus(res["status"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Version: %s", err)
+	}
+	if err = d.Set("create_time", flattenDialogflowVersionCreateTime(res["createTime"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Version: %s", err)
 	}
 

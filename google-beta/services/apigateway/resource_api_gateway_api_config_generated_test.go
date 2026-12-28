@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -102,7 +103,7 @@ resource "google_api_gateway_api_config" "api_cfg" {
   openapi_documents {
     document {
       path = "spec.yaml"
-      contents = filebase64("test-fixtures/openapi.yaml")
+      contents = filebase64("../../test-fixtures/openapi.yaml")
     }
   }
   lifecycle {
@@ -164,7 +165,7 @@ resource "google_api_gateway_api_config" "api_cfg" {
   openapi_documents {
     document {
       path = "spec.yaml"
-      contents = filebase64("test-fixtures/openapi.yaml")
+      contents = filebase64("../../test-fixtures/openapi.yaml")
     }
   }
 }
@@ -333,6 +334,43 @@ resource "google_api_gateway_api_config" "api_cfg" {
   }
 }
 `, context)
+}
+
+func TestAccApiGatewayApiConfig_apigatewayApiConfigBasicUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"api_id":        "tf-test-my-api" + randomSuffix,
+		"config_id":     "tf-test-my-config" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"api_id":        "tf-test-my-api" + randomSuffix,
+		"config_id":     "tf-test-my-config" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckApiGatewayApiConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccApiGatewayApiConfig_apigatewayApiConfigBasicExample(context),
+			},
+			{
+				Config: testAccApiGatewayApiConfig_apigatewayApiConfigFullExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_api_gateway_api_config.api_cfg", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+		},
+	})
 }
 
 func testAccCheckApiGatewayApiConfigDestroyProducer(t *testing.T) func(s *terraform.State) error {
