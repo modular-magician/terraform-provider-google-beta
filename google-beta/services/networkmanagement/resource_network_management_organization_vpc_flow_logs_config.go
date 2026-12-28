@@ -166,6 +166,14 @@ for resource type 'networkmanagement.googleapis.com/VpcFlowLogsConfig'.`,
 				Description: `Optional. The aggregation interval for the logs. Default value is
 INTERVAL_5_SEC.   Possible values: INTERVAL_5_SEC INTERVAL_30_SEC INTERVAL_1_MIN INTERVAL_5_MIN INTERVAL_10_MIN INTERVAL_15_MIN`,
 			},
+			"connection_logging": {
+				Type:         schema.TypeString,
+				Computed:     true,
+				Optional:     true,
+				ValidateFunc: verify.ValidateEnum([]string{"CONNECTION_LOGGING_ENABLED", "CONNECTION_LOGGING_DISABLED", ""}),
+				Description: `Configures whether connection logging is enabled for VPC Flow Logs.
+If not specified, will default to CONNECTION_LOGGING_DISABLED. Possible values: ["CONNECTION_LOGGING_ENABLED", "CONNECTION_LOGGING_DISABLED"]`,
+			},
 			"cross_project_metadata": {
 				Type:         schema.TypeString,
 				Computed:     true,
@@ -332,6 +340,12 @@ func resourceNetworkManagementOrganizationVpcFlowLogsConfigCreate(d *schema.Reso
 		return err
 	} else if v, ok := d.GetOkExists("cross_project_metadata"); !tpgresource.IsEmptyValue(reflect.ValueOf(crossProjectMetadataProp)) && (ok || !reflect.DeepEqual(v, crossProjectMetadataProp)) {
 		obj["crossProjectMetadata"] = crossProjectMetadataProp
+	}
+	connectionLoggingProp, err := expandNetworkManagementOrganizationVpcFlowLogsConfigConnectionLogging(d.Get("connection_logging"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("connection_logging"); !tpgresource.IsEmptyValue(reflect.ValueOf(connectionLoggingProp)) && (ok || !reflect.DeepEqual(v, connectionLoggingProp)) {
+		obj["connectionLogging"] = connectionLoggingProp
 	}
 	effectiveLabelsProp, err := expandNetworkManagementOrganizationVpcFlowLogsConfigEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
@@ -582,6 +596,12 @@ func resourceNetworkManagementOrganizationVpcFlowLogsConfigUpdate(d *schema.Reso
 	} else if v, ok := d.GetOkExists("cross_project_metadata"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, crossProjectMetadataProp)) {
 		obj["crossProjectMetadata"] = crossProjectMetadataProp
 	}
+	connectionLoggingProp, err := expandNetworkManagementOrganizationVpcFlowLogsConfigConnectionLogging(d.Get("connection_logging"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("connection_logging"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, connectionLoggingProp)) {
+		obj["connectionLogging"] = connectionLoggingProp
+	}
 	effectiveLabelsProp, err := expandNetworkManagementOrganizationVpcFlowLogsConfigEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
 		return err
@@ -628,6 +648,10 @@ func resourceNetworkManagementOrganizationVpcFlowLogsConfigUpdate(d *schema.Reso
 
 	if d.HasChange("cross_project_metadata") {
 		updateMask = append(updateMask, "crossProjectMetadata")
+	}
+
+	if d.HasChange("connection_logging") {
+		updateMask = append(updateMask, "connectionLogging")
 	}
 
 	if d.HasChange("effective_labels") {
@@ -812,6 +836,10 @@ func flattenNetworkManagementOrganizationVpcFlowLogsConfigCrossProjectMetadata(v
 	return v
 }
 
+func flattenNetworkManagementOrganizationVpcFlowLogsConfigConnectionLogging(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenNetworkManagementOrganizationVpcFlowLogsConfigTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -863,6 +891,10 @@ func expandNetworkManagementOrganizationVpcFlowLogsConfigCrossProjectMetadata(v 
 	return v, nil
 }
 
+func expandNetworkManagementOrganizationVpcFlowLogsConfigConnectionLogging(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandNetworkManagementOrganizationVpcFlowLogsConfigEffectiveLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
 	if v == nil {
 		return map[string]string{}, nil
@@ -911,6 +943,9 @@ func ResourceNetworkManagementOrganizationVpcFlowLogsConfigFlatten(d *schema.Res
 		return fmt.Errorf("Error reading OrganizationVpcFlowLogsConfig: %s", err)
 	}
 	if err = d.Set("cross_project_metadata", flattenNetworkManagementOrganizationVpcFlowLogsConfigCrossProjectMetadata(res["crossProjectMetadata"], d, config)); err != nil {
+		return fmt.Errorf("Error reading OrganizationVpcFlowLogsConfig: %s", err)
+	}
+	if err = d.Set("connection_logging", flattenNetworkManagementOrganizationVpcFlowLogsConfigConnectionLogging(res["connectionLogging"], d, config)); err != nil {
 		return fmt.Errorf("Error reading OrganizationVpcFlowLogsConfig: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenNetworkManagementOrganizationVpcFlowLogsConfigTerraformLabels(res["labels"], d, config)); err != nil {

@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -232,6 +233,227 @@ resource "google_kms_crypto_key_iam_member" "crypto_key_member_vs_sa" {
 }
 
 data "google_project" "project" {}
+`, context)
+}
+
+func TestAccVectorSearchCollection_vectorsearchCollectionUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"collection_id": "tf-test-example-collection-id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"collection_id": "tf-test-example-collection-id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVectorSearchCollectionDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVectorSearchCollection_vectorsearchCollectionBasicExample(context),
+			},
+			{
+				ResourceName:            "google_vector_search_collection.example-collection",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"collection_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vector_search_collection.example-collection",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccVectorSearchCollection_vectorsearchCollectionUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vector_search_collection.example-collection", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_vector_search_collection.example-collection",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"collection_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vector_search_collection.example-collection",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVectorSearchCollection_vectorsearchCollectionUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vector_search_collection" "example-collection" {
+  location      = "us-central1"
+  collection_id = "%{collection_id}"
+
+  display_name = "My Updated Awesome Collection"
+  description  = "This collection stores important data - updated."
+
+  labels = {
+    env = "dev"
+  }
+
+  data_schema = <<EOF
+{
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "plot": {
+      "type": "string"
+    },
+    "year": {
+      "type": "integer"
+    }
+  }
+}
+EOF
+
+  vector_schema {
+    field_name = "text_embedding"
+    dense_vector {
+      dimensions = 768
+      vertex_embedding_config {
+        model_id      = "textembedding-gecko@003"
+        task_type     = "RETRIEVAL_DOCUMENT"
+        text_template = "Title: {title} ---- Plot: {plot}"
+      }
+    }
+  }
+
+  vector_schema {
+    field_name = "sparse_embedding"
+    sparse_vector {}
+  }
+}
+`, context)
+}
+
+func TestAccVectorSearchCollection_vectorsearchCollectionForceDestroyExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"collection_id":  "tf-test-example-collection-id" + randomSuffix,
+		"data_object_id": "tf-test-example-data-object-id" + randomSuffix,
+		"force_destroy":  false,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"collection_id":  "tf-test-example-collection-id" + randomSuffix,
+		"data_object_id": "tf-test-example-data-object-id" + randomSuffix,
+		"force_destroy":  true,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVectorSearchCollectionDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVectorSearchCollection_vectorsearchCollectionForceDestroyExample(context),
+			},
+			{
+				ResourceName:            "google_vector_search_collection.example-collection",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"collection_id", "force_destroy", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vector_search_collection.example-collection",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccVectorSearchCollection_vectorsearchCollectionForceDestroyExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vector_search_collection.example-collection", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_vector_search_collection.example-collection",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"collection_id", "force_destroy", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vector_search_collection.example-collection",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVectorSearchCollection_vectorsearchCollectionForceDestroyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vector_search_collection" "example-collection" {
+  location      = "us-central1"
+  collection_id = "%{collection_id}"
+  force_destroy = %{force_destroy}
+
+  data_schema = <<EOF
+{
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    }
+  }
+}
+EOF
+
+  vector_schema {
+    field_name = "dense_embedding"
+    dense_vector {
+      dimensions = 4
+    }
+  }
+}
+
+# The data object is abandoned on destroy, so the collection still holds it
+# when Terraform deletes the collection. That deletion only succeeds with
+# force_destroy.
+resource "google_vector_search_data_object" "example-data-object" {
+  location        = "us-central1"
+  collection_id   = google_vector_search_collection.example-collection.collection_id
+  data_object_id  = "%{data_object_id}"
+  deletion_policy = "ABANDON"
+
+  data = jsonencode({
+    title = "The Matrix"
+  })
+
+  vectors {
+    field_name = "dense_embedding"
+    dense {
+      values = [0.11, 0.22, 0.33, 0.44]
+    }
+  }
+}
 `, context)
 }
 

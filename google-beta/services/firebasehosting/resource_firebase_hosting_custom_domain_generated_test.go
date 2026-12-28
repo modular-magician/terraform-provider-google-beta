@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -254,6 +255,85 @@ resource "google_firebase_hosting_custom_domain" "default" {
   project  = "%{project_id}"
   site_id  = google_firebase_hosting_site.default.site_id
   custom_domain = "%{custom_domain}"
+
+  wait_dns_verification = false
+}
+`, context)
+}
+
+func TestAccFirebaseHostingCustomDomain_firebasehostingCustomdomainUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_id":      envvar.GetTestProjectFromEnv(),
+		"cert_preference": "GROUPED",
+		"redirect_target": "destination.domain.com",
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_id":      envvar.GetTestProjectFromEnv(),
+		"cert_preference": "PROJECT_GROUPED",
+		"redirect_target": "destination2.domain.com",
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckFirebaseHostingCustomDomainDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccFirebaseHostingCustomDomain_firebasehostingCustomdomainUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_firebase_hosting_custom_domain.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"custom_domain", "site_id"},
+			},
+			{
+				ResourceName:       "google_firebase_hosting_custom_domain.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccFirebaseHostingCustomDomain_firebasehostingCustomdomainUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_firebase_hosting_custom_domain.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_firebase_hosting_custom_domain.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"custom_domain", "site_id"},
+			},
+			{
+				ResourceName:       "google_firebase_hosting_custom_domain.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccFirebaseHostingCustomDomain_firebasehostingCustomdomainUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_firebase_hosting_custom_domain" "default" {
+  provider = google-beta
+
+  project         = "%{project_id}"
+  site_id         = "%{project_id}"
+  custom_domain   = "update.source.domain.com"
+  cert_preference = "%{cert_preference}"
+  redirect_target = "%{redirect_target}"
 
   wait_dns_verification = false
 }
