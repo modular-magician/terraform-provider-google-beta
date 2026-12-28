@@ -7,9 +7,39 @@ api_service_name: dialogflow.googleapis.com
 api_version: v3beta1
 api_resource_type_kind: Playbook
 fields:
+    - api_field: codeBlock.code
     - api_field: createTime
     - api_field: displayName
     - api_field: goal
+    - api_field: handlers.eventHandler.condition
+    - api_field: handlers.eventHandler.event
+    - api_field: handlers.eventHandler.fulfillment.advancedSettings.dtmfSettings.enabled
+    - api_field: handlers.eventHandler.fulfillment.advancedSettings.dtmfSettings.endpointingTimeoutDuration
+    - api_field: handlers.eventHandler.fulfillment.advancedSettings.dtmfSettings.finishDigit
+    - api_field: handlers.eventHandler.fulfillment.advancedSettings.dtmfSettings.interdigitTimeoutDuration
+    - api_field: handlers.eventHandler.fulfillment.advancedSettings.dtmfSettings.maxDigits
+    - api_field: handlers.eventHandler.fulfillment.advancedSettings.speechSettings.endpointerSensitivity
+    - api_field: handlers.eventHandler.fulfillment.advancedSettings.speechSettings.models
+    - api_field: handlers.eventHandler.fulfillment.advancedSettings.speechSettings.noSpeechTimeout
+    - api_field: handlers.eventHandler.fulfillment.advancedSettings.speechSettings.useTimeoutBasedEndpointing
+    - api_field: handlers.eventHandler.fulfillment.codeBlockFunction
+    - api_field: handlers.eventHandler.fulfillment.enableGenerativeFallback
+    - api_field: handlers.eventHandler.fulfillment.generators.generator
+    - api_field: handlers.eventHandler.fulfillment.generators.inputParameters
+    - api_field: handlers.eventHandler.fulfillment.generators.outputParameter
+    - api_field: handlers.eventHandler.fulfillment.returnPartialResponses
+    - api_field: handlers.eventHandler.fulfillment.setParameterActions.parameter
+    - api_field: handlers.eventHandler.fulfillment.setParameterActions.value
+      json: true
+    - api_field: handlers.eventHandler.fulfillment.tag
+    - api_field: handlers.eventHandler.fulfillment.webhook
+    - api_field: inputParameterDefinitions.description
+    - api_field: inputParameterDefinitions.name
+    - api_field: inputParameterDefinitions.typeSchema.inlineSchema.items
+      json: true
+    - api_field: inputParameterDefinitions.typeSchema.inlineSchema.type
+    - api_field: inputParameterDefinitions.typeSchema.schemaReference.schema
+    - api_field: inputParameterDefinitions.typeSchema.schemaReference.tool
     - api_field: instruction.guidelines
     - api_field: instruction.steps.steps
       json: true
@@ -17,6 +47,13 @@ fields:
     - api_field: llmModelSettings.model
     - api_field: llmModelSettings.promptText
     - api_field: name
+    - api_field: outputParameterDefinitions.description
+    - api_field: outputParameterDefinitions.name
+    - api_field: outputParameterDefinitions.typeSchema.inlineSchema.items
+      json: true
+    - api_field: outputParameterDefinitions.typeSchema.inlineSchema.type
+    - api_field: outputParameterDefinitions.typeSchema.schemaReference.schema
+    - api_field: outputParameterDefinitions.typeSchema.schemaReference.tool
     - field: parent
       provider_only: true
     - api_field: playbookType
