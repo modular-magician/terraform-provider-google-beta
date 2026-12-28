@@ -74,6 +74,63 @@ resource "google_discovery_engine_control" "basic" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=discoveryengine_control_interpolation_boost&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Discoveryengine Control Interpolation Boost
+
+
+```hcl
+resource "google_discovery_engine_data_store" "basic" {
+  location                    = "global"
+  data_store_id               = "data-store-id"
+  display_name                = "tf-test-datastore"
+  industry_vertical           = "MEDIA"
+  content_config              = "NO_CONTENT"
+  solution_types              = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search = false
+}
+
+resource "google_discovery_engine_search_engine" "basic" {
+  engine_id         = "engine-id"
+  collection_id     = "default_collection"
+  location          = google_discovery_engine_data_store.basic.location
+  display_name      = "tf-test-engine"
+  data_store_ids    = [google_discovery_engine_data_store.basic.data_store_id]
+  industry_vertical = "MEDIA"
+  search_engine_config {
+  }
+}
+
+resource "google_discovery_engine_control" "basic" {
+  location      = google_discovery_engine_search_engine.basic.location
+  engine_id     = google_discovery_engine_search_engine.basic.engine_id
+  control_id    = "control-id"
+  display_name  = "tf-test-control"
+  solution_type = "SOLUTION_TYPE_SEARCH"
+  use_cases     = ["SEARCH_USE_CASE_SEARCH"]
+  boost_action {
+    data_store = google_discovery_engine_data_store.basic.name
+    filter     = "production_year > 2000"
+    interpolation_boost_spec {
+      field_name         = "production_year"
+      attribute_type     = "NUMERICAL"
+      interpolation_type = "LINEAR"
+      control_points {
+        attribute_value = "2000"
+        boost_amount    = 0.25
+      }
+      control_points {
+        attribute_value = "2024"
+        boost_amount    = 0.75
+      }
+    }
+  }
+}
+```
 
 ## Argument Reference
 
@@ -228,9 +285,18 @@ The following arguments are supported:
   Possible values are: `LINEAR`.
 
 * `control_point` -
-  (Optional)
+  (Optional, Deprecated)
   The control points used to define the curve.
   Structure is [documented below](#nested_boost_action_interpolation_boost_spec_control_point).
+
+  ~> **Warning:** `control_point` is deprecated and will be removed in a future major release. Use `control_points` instead.
+
+* `control_points` -
+  (Optional)
+  The control points used to define the curve. The monotonic function
+  (defined through the interpolation_type above) passes through the
+  control points listed here.
+  Structure is [documented below](#nested_boost_action_interpolation_boost_spec_control_points).
 
 
 <a name="nested_boost_action_interpolation_boost_spec_control_point"></a>The `control_point` block supports:
@@ -243,6 +309,22 @@ The following arguments are supported:
   (Optional)
   The value between -1 to 1 by which to boost the score if the attributeValue
   evaluates to the value specified above.
+
+<a name="nested_boost_action_interpolation_boost_spec_control_points"></a>The `control_points` block supports:
+
+* `attribute_value` -
+  (Optional)
+  Can be one of:
+  1. The numerical field value.
+  2. The duration spec for freshness:
+  The value must be formatted as an XSD `dayTimeDuration` value (a
+  restricted subset of an ISO 8601 duration value). The pattern for
+  this is: `[nD][T[nH][nM][nS]]`.
+
+* `boost_amount` -
+  (Optional)
+  The value between -1 to 1 by which to boost the score if the
+  attribute_value evaluates to the value specified above.
 
 <a name="nested_filter_action"></a>The `filter_action` block supports:
 
