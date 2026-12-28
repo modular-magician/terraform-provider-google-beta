@@ -333,6 +333,11 @@ from the tz database: http://en.wikipedia.org/wiki/Tz_database.`,
 00:00, 04:00, 08:00, 12:00, 16:00, or 20:00. For example,
 both 13:00-5 and 08:00 are valid.`,
 												},
+												"duration": {
+													Type:        schema.TypeString,
+													Computed:    true,
+													Description: `A predetermined duration for the window, automatically chosen to be the smallest possible in the given scenario.`,
+												},
 											},
 										},
 										ExactlyOneOf: []string{"snapshot_schedule_policy.0.schedule.0.daily_schedule", "snapshot_schedule_policy.0.schedule.0.hourly_schedule", "snapshot_schedule_policy.0.schedule.0.weekly_schedule"},
@@ -357,6 +362,11 @@ both 13:00-5 and 08:00 are valid.`,
 													Description: `Time within the window to start the operations.
 It must be in an hourly format "HH:MM",
 where HH : [00-23] and MM : [00] GMT. eg: 21:00`,
+												},
+												"duration": {
+													Type:        schema.TypeString,
+													Computed:    true,
+													Description: `Duration of the time window, automatically chosen to be smallest possible in the given scenario.`,
 												},
 											},
 										},
@@ -502,6 +512,46 @@ and cannot be set if accelerator topology or accelerator topology mode is set. P
 					},
 				},
 			},
+			"creation_timestamp": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Creation timestamp in RFC3339 text format.`,
+			},
+			"resource_status": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `The system status of the resource policy.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"instance_schedule_policy": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `Specifies a set of output values referring to the instance_schedule_policy system status.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"last_run_start_time": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `The last time the schedule successfully ran. The timestamp is an RFC3339 string.`,
+									},
+									"next_run_start_time": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `The next time the schedule is planned to run. The actual time might be slightly different.
+The timestamp is an RFC3339 string.`,
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+			"status": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The status of resource policy creation. Possible values include 'INVALID', 'CREATING', 'READY', 'DELETING', and 'EXPIRED'.
+See the [API documentation](https://cloud.google.com/compute/docs/reference/rest/v1/resourcePolicies) for details.`,
+			},
 			"project": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -543,6 +593,11 @@ func computeResourcePolicySnapshotSchedulePolicyScheduleWeeklyScheduleDayOfWeeks
 				Required: true,
 				Description: `Time within the window to start the operations.
 It must be in format "HH:MM", where HH : [00-23] and MM : [00-00] GMT.`,
+			},
+			"duration": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Duration of the time window, automatically chosen to be smallest possible in the given scenario.`,
 			},
 		},
 	}
@@ -995,6 +1050,50 @@ func resourceComputeResourcePolicyImport(d *schema.ResourceData, meta interface{
 	return []*schema.ResourceData{d}, nil
 }
 
+func flattenComputeResourcePolicyCreationTimestamp(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeResourcePolicyStatus(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeResourcePolicyResourceStatus(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["instance_schedule_policy"] =
+		flattenComputeResourcePolicyResourceStatusInstanceSchedulePolicy(original["instanceSchedulePolicy"], d, config)
+	return []interface{}{transformed}
+}
+func flattenComputeResourcePolicyResourceStatusInstanceSchedulePolicy(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["last_run_start_time"] =
+		flattenComputeResourcePolicyResourceStatusInstanceSchedulePolicyLastRunStartTime(original["lastRunStartTime"], d, config)
+	transformed["next_run_start_time"] =
+		flattenComputeResourcePolicyResourceStatusInstanceSchedulePolicyNextRunStartTime(original["nextRunStartTime"], d, config)
+	return []interface{}{transformed}
+}
+func flattenComputeResourcePolicyResourceStatusInstanceSchedulePolicyLastRunStartTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeResourcePolicyResourceStatusInstanceSchedulePolicyNextRunStartTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenComputeResourcePolicyName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -1050,6 +1149,8 @@ func flattenComputeResourcePolicySnapshotSchedulePolicyScheduleHourlySchedule(v 
 		flattenComputeResourcePolicySnapshotSchedulePolicyScheduleHourlyScheduleHoursInCycle(original["hoursInCycle"], d, config)
 	transformed["start_time"] =
 		flattenComputeResourcePolicySnapshotSchedulePolicyScheduleHourlyScheduleStartTime(original["startTime"], d, config)
+	transformed["duration"] =
+		flattenComputeResourcePolicySnapshotSchedulePolicyScheduleHourlyScheduleDuration(original["duration"], d, config)
 	return []interface{}{transformed}
 }
 func flattenComputeResourcePolicySnapshotSchedulePolicyScheduleHourlyScheduleHoursInCycle(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1073,6 +1174,10 @@ func flattenComputeResourcePolicySnapshotSchedulePolicyScheduleHourlyScheduleSta
 	return v
 }
 
+func flattenComputeResourcePolicySnapshotSchedulePolicyScheduleHourlyScheduleDuration(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenComputeResourcePolicySnapshotSchedulePolicyScheduleDailySchedule(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -1086,6 +1191,8 @@ func flattenComputeResourcePolicySnapshotSchedulePolicyScheduleDailySchedule(v i
 		flattenComputeResourcePolicySnapshotSchedulePolicyScheduleDailyScheduleDaysInCycle(original["daysInCycle"], d, config)
 	transformed["start_time"] =
 		flattenComputeResourcePolicySnapshotSchedulePolicyScheduleDailyScheduleStartTime(original["startTime"], d, config)
+	transformed["duration"] =
+		flattenComputeResourcePolicySnapshotSchedulePolicyScheduleDailyScheduleDuration(original["duration"], d, config)
 	return []interface{}{transformed}
 }
 func flattenComputeResourcePolicySnapshotSchedulePolicyScheduleDailyScheduleDaysInCycle(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1106,6 +1213,10 @@ func flattenComputeResourcePolicySnapshotSchedulePolicyScheduleDailyScheduleDays
 }
 
 func flattenComputeResourcePolicySnapshotSchedulePolicyScheduleDailyScheduleStartTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeResourcePolicySnapshotSchedulePolicyScheduleDailyScheduleDuration(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1138,6 +1249,7 @@ func flattenComputeResourcePolicySnapshotSchedulePolicyScheduleWeeklyScheduleDay
 		transformed.Add(map[string]interface{}{
 			"start_time": flattenComputeResourcePolicySnapshotSchedulePolicyScheduleWeeklyScheduleDayOfWeeksStartTime(original["startTime"], d, config),
 			"day":        flattenComputeResourcePolicySnapshotSchedulePolicyScheduleWeeklyScheduleDayOfWeeksDay(original["day"], d, config),
+			"duration":   flattenComputeResourcePolicySnapshotSchedulePolicyScheduleWeeklyScheduleDayOfWeeksDuration(original["duration"], d, config),
 		})
 	}
 	return transformed
@@ -1147,6 +1259,10 @@ func flattenComputeResourcePolicySnapshotSchedulePolicyScheduleWeeklyScheduleDay
 }
 
 func flattenComputeResourcePolicySnapshotSchedulePolicyScheduleWeeklyScheduleDayOfWeeksDay(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeResourcePolicySnapshotSchedulePolicyScheduleWeeklyScheduleDayOfWeeksDuration(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1527,6 +1643,13 @@ func expandComputeResourcePolicySnapshotSchedulePolicyScheduleHourlySchedule(v i
 		transformed["startTime"] = transformedStartTime
 	}
 
+	transformedDuration, err := expandComputeResourcePolicySnapshotSchedulePolicyScheduleHourlyScheduleDuration(original["duration"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDuration); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["duration"] = transformedDuration
+	}
+
 	return transformed, nil
 }
 
@@ -1535,6 +1658,10 @@ func expandComputeResourcePolicySnapshotSchedulePolicyScheduleHourlyScheduleHour
 }
 
 func expandComputeResourcePolicySnapshotSchedulePolicyScheduleHourlyScheduleStartTime(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandComputeResourcePolicySnapshotSchedulePolicyScheduleHourlyScheduleDuration(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1564,6 +1691,13 @@ func expandComputeResourcePolicySnapshotSchedulePolicyScheduleDailySchedule(v in
 		transformed["startTime"] = transformedStartTime
 	}
 
+	transformedDuration, err := expandComputeResourcePolicySnapshotSchedulePolicyScheduleDailyScheduleDuration(original["duration"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDuration); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["duration"] = transformedDuration
+	}
+
 	return transformed, nil
 }
 
@@ -1572,6 +1706,10 @@ func expandComputeResourcePolicySnapshotSchedulePolicyScheduleDailyScheduleDaysI
 }
 
 func expandComputeResourcePolicySnapshotSchedulePolicyScheduleDailyScheduleStartTime(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandComputeResourcePolicySnapshotSchedulePolicyScheduleDailyScheduleDuration(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1625,6 +1763,13 @@ func expandComputeResourcePolicySnapshotSchedulePolicyScheduleWeeklyScheduleDayO
 			transformed["day"] = transformedDay
 		}
 
+		transformedDuration, err := expandComputeResourcePolicySnapshotSchedulePolicyScheduleWeeklyScheduleDayOfWeeksDuration(original["duration"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedDuration); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["duration"] = transformedDuration
+		}
+
 		req = append(req, transformed)
 	}
 	return req, nil
@@ -1635,6 +1780,10 @@ func expandComputeResourcePolicySnapshotSchedulePolicyScheduleWeeklyScheduleDayO
 }
 
 func expandComputeResourcePolicySnapshotSchedulePolicyScheduleWeeklyScheduleDayOfWeeksDay(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandComputeResourcePolicySnapshotSchedulePolicyScheduleWeeklyScheduleDayOfWeeksDuration(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -2024,6 +2173,15 @@ func expandComputeResourcePolicyRegion(v interface{}, d tpgresource.TerraformRes
 func ResourceComputeResourcePolicyFlatten(d *schema.ResourceData, meta interface{}, res map[string]interface{}, config *transport_tpg.Config, project string, userAgent string, billingProject string, url string, headers http.Header) error {
 	var err error
 
+	if err = d.Set("creation_timestamp", flattenComputeResourcePolicyCreationTimestamp(res["creationTimestamp"], d, config)); err != nil {
+		return fmt.Errorf("Error reading ResourcePolicy: %s", err)
+	}
+	if err = d.Set("status", flattenComputeResourcePolicyStatus(res["status"], d, config)); err != nil {
+		return fmt.Errorf("Error reading ResourcePolicy: %s", err)
+	}
+	if err = d.Set("resource_status", flattenComputeResourcePolicyResourceStatus(res["resourceStatus"], d, config)); err != nil {
+		return fmt.Errorf("Error reading ResourcePolicy: %s", err)
+	}
 	if err = d.Set("name", flattenComputeResourcePolicyName(res["name"], d, config)); err != nil {
 		return fmt.Errorf("Error reading ResourcePolicy: %s", err)
 	}

@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -106,6 +107,110 @@ resource "google_identity_platform_inbound_saml_config" "saml_config" {
   sp_config {
     sp_entity_id = "%{sp_entity_id}"
     callback_uri = "https://example.com"
+  }
+}
+`, context)
+}
+
+func TestAccIdentityPlatformInboundSamlConfig_identityPlatformInboundSamlConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"idp_entity_id": "tf-idp" + randomSuffix,
+		"name":          "saml.tf-config" + randomSuffix,
+		"sp_entity_id":  "tf-sp" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"idp_entity_id": "tf-idp" + randomSuffix,
+		"name":          "saml.tf-config" + randomSuffix,
+		"sp_entity_id":  "tf-sp" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckIdentityPlatformInboundSamlConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccIdentityPlatformInboundSamlConfig_identityPlatformInboundSamlConfigUpdateInitialExample(context),
+			},
+			{
+				ResourceName:      "google_identity_platform_inbound_saml_config.saml_config",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_identity_platform_inbound_saml_config.saml_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIdentityPlatformInboundSamlConfig_identityPlatformInboundSamlConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_identity_platform_inbound_saml_config.saml_config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_identity_platform_inbound_saml_config.saml_config",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_identity_platform_inbound_saml_config.saml_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccIdentityPlatformInboundSamlConfig_identityPlatformInboundSamlConfigUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_identity_platform_inbound_saml_config" "saml_config" {
+  name = "%{name}"
+  display_name = "Display Name"
+  idp_config {
+    idp_entity_id = "%{idp_entity_id}"
+    sso_url = "https://example.com"
+    idp_certificates {
+      x509_certificate = file("test-fixtures/rsa_cert.pem")
+    }
+  }
+
+  sp_config {
+    sp_entity_id = "%{sp_entity_id}"
+    callback_uri = "https://example.com"
+  }
+}
+`, context)
+}
+
+func testAccIdentityPlatformInboundSamlConfig_identityPlatformInboundSamlConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_identity_platform_inbound_saml_config" "saml_config" {
+  name = "%{name}"
+  display_name = "Display Name2"
+  idp_config {
+    idp_entity_id = "%{idp_entity_id}"
+    sso_url = "https://example123.com"
+    sign_request = true
+    idp_certificates {
+      x509_certificate = file("test-fixtures/rsa_cert.pem")
+    }
+  }
+
+  sp_config {
+    sp_entity_id = "%{sp_entity_id}"
+    callback_uri = "https://example123.com"
   }
 }
 `, context)

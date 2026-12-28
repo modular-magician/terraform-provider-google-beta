@@ -66,6 +66,8 @@ func TestAccComputeNodeGroup_nodeGroupBasicExample(t *testing.T) {
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/zones/{{zone}}/nodeGroups", compute.ComputeNodeGroupApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -119,6 +121,8 @@ func TestAccComputeNodeGroup_nodeGroupMaintenanceIntervalExample(t *testing.T) {
 		"template_name": "tf-test-soletenant-tmpl" + randomSuffix,
 		"random_suffix": randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/zones/{{zone}}/nodeGroups", compute.ComputeNodeGroupApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -175,6 +179,8 @@ func TestAccComputeNodeGroup_nodeGroupAutoscalingPolicyExample(t *testing.T) {
 		"template_name": "tf-test-soletenant-tmpl" + randomSuffix,
 		"random_suffix": randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/zones/{{zone}}/nodeGroups", compute.ComputeNodeGroupApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -240,6 +246,8 @@ func TestAccComputeNodeGroup_nodeGroupShareSettingsExample(t *testing.T) {
 		"template_name":      "tf-test-soletenant-tmpl" + randomSuffix,
 		"random_suffix":      randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/zones/{{zone}}/nodeGroups", compute.ComputeNodeGroupApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -310,7 +318,7 @@ func testAccCheckComputeNodeGroupDestroyProducer(t *testing.T) func(s *terraform
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/zones/{{zone}}/nodeGroups/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/zones/{{zone}}/nodeGroups/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -322,11 +330,12 @@ func testAccCheckComputeNodeGroupDestroyProducer(t *testing.T) func(s *terraform
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeNodeGroupApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeNodeGroup still exists at %s", url)
