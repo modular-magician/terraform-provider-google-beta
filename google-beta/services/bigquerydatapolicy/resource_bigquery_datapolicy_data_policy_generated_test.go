@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -194,6 +195,208 @@ resource "google_bigquery_routine" "custom_masking_routine" {
 	  name = "ssn"
 	  data_type = "{\"typeKind\" :  \"STRING\"}"
 	} 
+}
+`, context)
+}
+
+func TestAccBigqueryDatapolicyDataPolicy_bigqueryDatapolicyDataPolicyUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"data_policy_id": "tf_test_data_policy" + randomSuffix,
+		"taxonomy":       "taxonomy" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"data_policy_id": "tf_test_data_policy" + randomSuffix,
+		"taxonomy":       "taxonomy" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigqueryDatapolicyDataPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigqueryDatapolicyDataPolicy_bigqueryDatapolicyDataPolicyBasicExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_datapolicy_data_policy.data_policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_bigquery_datapolicy_data_policy.data_policy",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBigqueryDatapolicyDataPolicy_bigqueryDatapolicyDataPolicyUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_datapolicy_data_policy.data_policy", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+		},
+	})
+}
+
+func testAccBigqueryDatapolicyDataPolicy_bigqueryDatapolicyDataPolicyUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_datapolicy_data_policy" "data_policy" {
+  location         = "us-central1"
+  data_policy_id   = "%{data_policy_id}"
+  policy_tag       = google_data_catalog_policy_tag.policy_tag_updated.name
+  data_policy_type = "COLUMN_LEVEL_SECURITY_POLICY"
+}
+
+resource "google_data_catalog_policy_tag" "policy_tag" {
+  taxonomy     = google_data_catalog_taxonomy.taxonomy.id
+  display_name = "Low security"
+  description  = "A policy tag normally associated with low security items"
+}
+
+resource "google_data_catalog_policy_tag" "policy_tag_updated" {
+  taxonomy     = google_data_catalog_taxonomy.taxonomy.id
+  display_name = "Low security updated"
+  description  = "A policy tag normally associated with low security items"
+}
+
+resource "google_bigquery_datapolicy_data_policy" "policy_tag_with_data_masking_policy" {
+  location         = "us-central1"
+  data_policy_id   = "masking_policy_test"
+  policy_tag       = google_data_catalog_policy_tag.policy_tag_updated.name
+  data_policy_type = "DATA_MASKING_POLICY"
+  data_masking_policy {
+    predefined_expression = "SHA256"
+  }
+}
+
+resource "google_data_catalog_taxonomy" "taxonomy" {
+  region                 = "us-central1"
+  display_name           = "%{taxonomy}"
+  description            = "A collection of policy tags"
+  activated_policy_types = ["FINE_GRAINED_ACCESS_CONTROL"]
+}
+`, context)
+}
+
+func TestAccBigqueryDatapolicyDataPolicy_bigqueryDatapolicyDataPolicyRoutineUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"data_policy_id": "tf_test_data_policy" + randomSuffix,
+		"dataset_id":     "tf_test_dataset_id" + randomSuffix,
+		"taxonomy":       "taxonomy" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"data_policy_id": "tf_test_data_policy" + randomSuffix,
+		"dataset_id":     "tf_test_dataset_id" + randomSuffix,
+		"taxonomy":       "taxonomy" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigqueryDatapolicyDataPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigqueryDatapolicyDataPolicy_bigqueryDatapolicyDataPolicyRoutineExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_datapolicy_data_policy.data_policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location"},
+			},
+			{
+				ResourceName:       "google_bigquery_datapolicy_data_policy.data_policy",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBigqueryDatapolicyDataPolicy_bigqueryDatapolicyDataPolicyRoutineUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_datapolicy_data_policy.data_policy", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+		},
+	})
+}
+
+func testAccBigqueryDatapolicyDataPolicy_bigqueryDatapolicyDataPolicyRoutineUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_datapolicy_data_policy" "data_policy" {
+  location         = "us-central1"
+  data_policy_id   = "%{data_policy_id}"
+  policy_tag       = google_data_catalog_policy_tag.policy_tag.name
+  data_policy_type = "DATA_MASKING_POLICY"
+  data_masking_policy {
+    routine = google_bigquery_routine.custom_masking_routine_updated.id
+  }
+}
+
+resource "google_data_catalog_policy_tag" "policy_tag" {
+  taxonomy     = google_data_catalog_taxonomy.taxonomy.id
+  display_name = "Low security"
+  description  = "A policy tag normally associated with low security items"
+}
+
+resource "google_data_catalog_taxonomy" "taxonomy" {
+  region                 = "us-central1"
+  display_name           = "%{taxonomy}"
+  description            = "A collection of policy tags"
+  activated_policy_types = ["FINE_GRAINED_ACCESS_CONTROL"]
+}
+
+resource "google_bigquery_dataset" "test" {
+  dataset_id = "%{dataset_id}"
+  location   = "us-central1"
+}
+
+resource "google_bigquery_routine" "custom_masking_routine" {
+  dataset_id           = google_bigquery_dataset.test.dataset_id
+  routine_id           = "custom_masking_routine"
+  routine_type         = "SCALAR_FUNCTION"
+  language             = "SQL"
+  data_governance_type = "DATA_MASKING"
+  definition_body      = "SAFE.REGEXP_REPLACE(ssn, '[0-9]', 'X')"
+  return_type          = "{\"typeKind\" :  \"STRING\"}"
+
+  arguments {
+    name      = "ssn"
+    data_type = "{\"typeKind\" :  \"STRING\"}"
+  }
+}
+
+resource "google_bigquery_routine" "custom_masking_routine_updated" {
+  dataset_id           = google_bigquery_dataset.test.dataset_id
+  routine_id           = "custom_masking_routine_update"
+  routine_type         = "SCALAR_FUNCTION"
+  language             = "SQL"
+  data_governance_type = "DATA_MASKING"
+  definition_body      = "SAFE.REGEXP_REPLACE(ssn, '[0-9]', 'X')"
+  return_type          = "{\"typeKind\" :  \"STRING\"}"
+
+  arguments {
+    name      = "ssn"
+    data_type = "{\"typeKind\" :  \"STRING\"}"
+  }
 }
 `, context)
 }

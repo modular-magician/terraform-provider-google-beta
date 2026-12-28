@@ -133,7 +133,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "hello-world.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "./test-fixtures/hello-world.zip"
+  source = "/path/to/hello-world.zip"
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
@@ -171,13 +171,13 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "requirements" {
   name   = "requirements.txt"
   bucket = google_storage_bucket.bucket.name
-  source = "./test-fixtures/hello-world-flask/requirements.txt"
+  source = "/path/to/hello-world-flask/requirements.txt"
 }
 
 resource "google_storage_bucket_object" "main" {
   name   = "main.py"
   bucket = google_storage_bucket.bucket.name
-  source = "./test-fixtures/hello-world-flask/main.py"
+  source = "/path/to/hello-world-flask/main.py"
 }
 
 resource "google_app_engine_standard_app_version" "gae-std-app-ver-bundled" {
@@ -260,13 +260,13 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "requirements" {
   name   = "requirements.txt"
   bucket = google_storage_bucket.bucket.name
-  source = "./test-fixtures/hello-world-flask/requirements.txt"
+  source = "/path/to/hello-world-flask/requirements.txt"
 }
 
 resource "google_storage_bucket_object" "main" {
   name   = "main.py"
   bucket = google_storage_bucket.bucket.name
-  source = "./test-fixtures/hello-world-flask/main.py"
+  source = "/path/to/hello-world-flask/main.py"
 }
 
 resource "google_app_engine_standard_app_version" "gae-std-app-ver-vpc-access" {
@@ -300,6 +300,122 @@ resource "google_app_engine_standard_app_version" "gae-std-app-ver-vpc-access" {
 
   delete_service_on_destroy = true
   service_account = google_service_account.service_account.email
+
+  depends_on = [
+    google_project_iam_member.gae_api,
+    google_project_iam_member.storage_viewer,
+  ]
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=app_engine_standard_app_version_error_handlers&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - App Engine Standard App Version Error Handlers
+
+
+```hcl
+resource "google_service_account" "service_account" {
+  account_id   = "gae-err-sa"
+  display_name = "Test Service Account for GAE"
+}
+
+resource "google_project_iam_member" "gae_api" {
+  project = google_service_account.service_account.project
+  role    = "roles/compute.networkUser"
+  member  = "serviceAccount:${google_service_account.service_account.email}"
+}
+
+resource "google_project_iam_member" "storage_viewer" {
+  project = google_service_account.service_account.project
+  role    = "roles/storage.objectViewer"
+  member  = "serviceAccount:${google_service_account.service_account.email}"
+}
+
+resource "google_storage_bucket" "bucket" {
+  name                        = "gae-bkt-err-handlers"
+  location                    = "US"
+  uniform_bucket_level_access = true
+}
+
+resource "google_storage_bucket_object" "requirements" {
+  name   = "requirements.txt"
+  bucket = google_storage_bucket.bucket.name
+  source = "/path/to/hello-world-flask/requirements.txt"
+}
+
+resource "google_storage_bucket_object" "main" {
+  name   = "main.py"
+  bucket = google_storage_bucket.bucket.name
+  source = "/path/to/hello-world-flask/main.py"
+}
+
+resource "google_storage_bucket_object" "error_default" {
+  name    = "error_default.html"
+  bucket  = google_storage_bucket.bucket.name
+  content = "<html><body>Default error</body></html>"
+}
+
+resource "google_storage_bucket_object" "error_over_quota" {
+  name    = "error_over_quota.txt"
+  bucket  = google_storage_bucket.bucket.name
+  content = "Over quota error"
+}
+
+resource "google_storage_bucket_object" "error_timeout" {
+  name    = "error_timeout.html"
+  bucket  = google_storage_bucket.bucket.name
+  content = "<html><body>Timeout error</body></html>"
+}
+
+resource "google_app_engine_standard_app_version" "gae_std_app_ver_err" {
+  version_id = "v1"
+  service    = "err-service"
+  runtime    = "python312"
+
+  deployment {
+    files {
+      name       = "main.py"
+      source_url = "https://storage.googleapis.com/${google_storage_bucket.bucket.name}/${google_storage_bucket_object.main.name}"
+    }
+    files {
+      name       = "requirements.txt"
+      source_url = "https://storage.googleapis.com/${google_storage_bucket.bucket.name}/${google_storage_bucket_object.requirements.name}"
+    }
+    files {
+      name       = "error_default.html"
+      source_url = "https://storage.googleapis.com/${google_storage_bucket.bucket.name}/${google_storage_bucket_object.error_default.name}"
+    }
+    files {
+      name       = "error_over_quota.txt"
+      source_url = "https://storage.googleapis.com/${google_storage_bucket.bucket.name}/${google_storage_bucket_object.error_over_quota.name}"
+    }
+    files {
+      name       = "error_timeout.html"
+      source_url = "https://storage.googleapis.com/${google_storage_bucket.bucket.name}/${google_storage_bucket_object.error_timeout.name}"
+    }
+  }
+
+  entrypoint {
+    shell = "gunicorn -b :$PORT main:app"
+  }
+
+  error_handlers {
+    error_code  = "ERROR_CODE_DEFAULT"
+    mime_type   = "text/html"
+    static_file = "error_default.html"
+  }
+
+  error_handlers {
+    error_code  = "ERROR_CODE_OVER_QUOTA"
+    mime_type   = "text/plain"
+    static_file = "error_over_quota.txt"
+  }
+
+  delete_service_on_destroy = true
+  service_account           = google_service_account.service_account.email
 
   depends_on = [
     google_project_iam_member.gae_api,
@@ -360,6 +476,11 @@ The following arguments are supported:
   An ordered list of URL-matching patterns that should be applied to incoming requests.
   The first matching URL handles the request and other request handlers are not attempted.
   Structure is [documented below](#nested_handlers).
+
+* `error_handlers` -
+  (Optional)
+  Custom static error pages. Limited to 10KB per page.
+  Structure is [documented below](#nested_error_handlers).
 
 * `libraries` -
   (Optional)
@@ -549,6 +670,24 @@ The following arguments are supported:
   Whether files should also be uploaded as code data. By default, files declared in static file handlers are uploaded as
   static data and are only served to end users; they cannot be read by the application. If enabled, uploads are charged
   against both your code and static data storage resource quotas.
+
+<a name="nested_error_handlers"></a>The `error_handlers` block supports:
+
+* `error_code` -
+  (Optional)
+  Error condition this handler applies to.
+  Default value is `ERROR_CODE_DEFAULT`.
+  Possible values are: `ERROR_CODE_DEFAULT`, `ERROR_CODE_OVER_QUOTA`, `ERROR_CODE_DOS_API_DENIAL`, `ERROR_CODE_TIMEOUT`.
+
+* `mime_type` -
+  (Optional)
+  MIME type of file. Defaults to `text/html`.
+  As this field is not returned by the API, Terraform will not detect changes made outside of Terraform.
+
+* `static_file` -
+  (Required)
+  Static file content to be served for this error, specified as the path of a file
+  included in `deployment` (for example, the `name` of one of its `files`).
 
 <a name="nested_libraries"></a>The `libraries` block supports:
 
