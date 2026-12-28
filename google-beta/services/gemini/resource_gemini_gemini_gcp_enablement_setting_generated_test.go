@@ -27,11 +27,14 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/gemini"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/storage"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -99,6 +102,135 @@ resource "google_gemini_gemini_gcp_enablement_setting" "example" {
     mutations_enabled = true
     release_channel = "EXPERIMENTAL"
     has_custom_instructions = true
+}
+`, context)
+}
+
+func TestAccGeminiGeminiGcpEnablementSetting_geminiGeminiGcpEnablementSettingUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":   "tf-test-gemini-bucket-" + randomSuffix,
+		"setting_id":    "tf-test-ls-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"setting_id":          "tf-test-ls-" + randomSuffix,
+		"updated_bucket_name": "tf-test-gemini-bucket-upd-" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckGeminiGeminiGcpEnablementSettingDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccGeminiGeminiGcpEnablementSetting_geminiGeminiGcpEnablementSettingUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_gemini_gemini_gcp_enablement_setting.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gemini_gcp_enablement_setting_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gemini_gemini_gcp_enablement_setting.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGeminiGeminiGcpEnablementSetting_geminiGeminiGcpEnablementSettingUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gemini_gemini_gcp_enablement_setting.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_gemini_gemini_gcp_enablement_setting.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gemini_gcp_enablement_setting_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gemini_gemini_gcp_enablement_setting.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccGeminiGeminiGcpEnablementSetting_geminiGeminiGcpEnablementSettingUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+}
+
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "US"
+  uniform_bucket_level_access = true
+  force_destroy               = true
+}
+
+resource "google_storage_bucket_iam_member" "bucket_iam" {
+  bucket = google_storage_bucket.bucket.name
+  role   = "roles/storage.objectAdmin"
+  member = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-cloudaicompanion.iam.gserviceaccount.com"
+}
+
+resource "google_gemini_gemini_gcp_enablement_setting" "example" {
+  gemini_gcp_enablement_setting_id = "%{setting_id}"
+  location                         = "global"
+  labels                           = { "my_key" = "my_value" }
+  enable_customer_data_sharing     = true
+  web_grounding_type               = "WEB_GROUNDING_FOR_ENTERPRISE"
+  mutations_enabled                = true
+  release_channel                  = "EXPERIMENTAL"
+  gemini_enterprise_project        = "projects/${data.google_project.project.project_id}"
+  has_custom_instructions          = true
+  gcs_bucket                       = google_storage_bucket.bucket.name
+  depends_on                       = [google_storage_bucket_iam_member.bucket_iam]
+}
+`, context)
+}
+
+func testAccGeminiGeminiGcpEnablementSetting_geminiGeminiGcpEnablementSettingUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+}
+
+resource "google_storage_bucket" "updated_bucket" {
+  name                        = "%{updated_bucket_name}"
+  location                    = "US"
+  uniform_bucket_level_access = true
+  force_destroy               = true
+}
+
+resource "google_storage_bucket_iam_member" "updated_bucket_iam" {
+  bucket = google_storage_bucket.updated_bucket.name
+  role   = "roles/storage.objectAdmin"
+  member = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-cloudaicompanion.iam.gserviceaccount.com"
+}
+
+resource "google_gemini_gemini_gcp_enablement_setting" "example" {
+  gemini_gcp_enablement_setting_id = "%{setting_id}"
+  location                         = "global"
+  labels                           = { "my_key" = "my_value" }
+  enable_customer_data_sharing     = false
+  web_grounding_type               = "GROUNDING_WITH_GOOGLE_SEARCH"
+  mutations_enabled                = false
+  release_channel                  = "STABLE"
+  gemini_enterprise_project        = "projects/${data.google_project.project.number}"
+  has_custom_instructions          = false
+  gcs_bucket                       = google_storage_bucket.updated_bucket.name
+  depends_on                       = [google_storage_bucket_iam_member.updated_bucket_iam]
 }
 `, context)
 }

@@ -29,6 +29,7 @@ fields:
       provider_only: true
     - api_field: managedResources.runService.service
     - api_field: name
+    - api_field: requestLogsDisabled
     - api_field: serviceAccount
     - api_field: servingLocality
     - field: terraform_labels
