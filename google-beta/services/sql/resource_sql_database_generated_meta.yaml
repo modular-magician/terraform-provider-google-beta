@@ -11,6 +11,8 @@ fields:
     - api_field: collation
     - api_field: instance
     - api_field: name
+    - api_field: sqlserverDatabaseDetails.compatibilityLevel
+    - api_field: sqlserverDatabaseDetails.recoveryModel
     - api_field: selfLink
     - field: deletion_policy
       provider_only: true

@@ -161,6 +161,16 @@ for resource type 'networkmanagement.googleapis.com/VpcFlowLogsConfig'.`,
 				Description: `Optional. The aggregation interval for the logs. Default value is
 INTERVAL_5_SEC.   Possible values:  AGGREGATION_INTERVAL_UNSPECIFIED INTERVAL_5_SEC INTERVAL_30_SEC INTERVAL_1_MIN INTERVAL_5_MIN INTERVAL_10_MIN INTERVAL_15_MIN`,
 			},
+			"connection_logging": {
+				Type:         schema.TypeString,
+				Computed:     true,
+				Optional:     true,
+				ValidateFunc: verify.ValidateEnum([]string{"CONNECTION_LOGGING_ENABLED", "CONNECTION_LOGGING_DISABLED", ""}),
+				Description: `Configures whether connection logging is enabled for VPC Flow Logs.
+Connection logging is supported for network and subnet target resources, and is
+not supported for VPN tunnel or Interconnect attachment target resources.
+Default value is CONNECTION_LOGGING_DISABLED. Possible values: ["CONNECTION_LOGGING_ENABLED", "CONNECTION_LOGGING_DISABLED"]`,
+			},
 			"description": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -346,6 +356,12 @@ func resourceNetworkManagementVpcFlowLogsConfigCreate(d *schema.ResourceData, me
 		return err
 	} else if v, ok := d.GetOkExists("filter_expr"); !tpgresource.IsEmptyValue(reflect.ValueOf(filterExprProp)) && (ok || !reflect.DeepEqual(v, filterExprProp)) {
 		obj["filterExpr"] = filterExprProp
+	}
+	connectionLoggingProp, err := expandNetworkManagementVpcFlowLogsConfigConnectionLogging(d.Get("connection_logging"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("connection_logging"); !tpgresource.IsEmptyValue(reflect.ValueOf(connectionLoggingProp)) && (ok || !reflect.DeepEqual(v, connectionLoggingProp)) {
+		obj["connectionLogging"] = connectionLoggingProp
 	}
 	interconnectAttachmentProp, err := expandNetworkManagementVpcFlowLogsConfigInterconnectAttachment(d.Get("interconnect_attachment"), d, config)
 	if err != nil {
@@ -635,6 +651,12 @@ func resourceNetworkManagementVpcFlowLogsConfigUpdate(d *schema.ResourceData, me
 	} else if v, ok := d.GetOkExists("filter_expr"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, filterExprProp)) {
 		obj["filterExpr"] = filterExprProp
 	}
+	connectionLoggingProp, err := expandNetworkManagementVpcFlowLogsConfigConnectionLogging(d.Get("connection_logging"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("connection_logging"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, connectionLoggingProp)) {
+		obj["connectionLogging"] = connectionLoggingProp
+	}
 	interconnectAttachmentProp, err := expandNetworkManagementVpcFlowLogsConfigInterconnectAttachment(d.Get("interconnect_attachment"), d, config)
 	if err != nil {
 		return err
@@ -701,6 +723,10 @@ func resourceNetworkManagementVpcFlowLogsConfigUpdate(d *schema.ResourceData, me
 
 	if d.HasChange("filter_expr") {
 		updateMask = append(updateMask, "filterExpr")
+	}
+
+	if d.HasChange("connection_logging") {
+		updateMask = append(updateMask, "connectionLogging")
 	}
 
 	if d.HasChange("interconnect_attachment") {
@@ -879,6 +905,10 @@ func flattenNetworkManagementVpcFlowLogsConfigFilterExpr(v interface{}, d *schem
 	return v
 }
 
+func flattenNetworkManagementVpcFlowLogsConfigConnectionLogging(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenNetworkManagementVpcFlowLogsConfigInterconnectAttachment(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -969,6 +999,10 @@ func expandNetworkManagementVpcFlowLogsConfigFilterExpr(v interface{}, d tpgreso
 	return v, nil
 }
 
+func expandNetworkManagementVpcFlowLogsConfigConnectionLogging(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandNetworkManagementVpcFlowLogsConfigInterconnectAttachment(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -1021,6 +1055,9 @@ func ResourceNetworkManagementVpcFlowLogsConfigFlatten(d *schema.ResourceData, m
 		return fmt.Errorf("Error reading VpcFlowLogsConfig: %s", err)
 	}
 	if err = d.Set("filter_expr", flattenNetworkManagementVpcFlowLogsConfigFilterExpr(res["filterExpr"], d, config)); err != nil {
+		return fmt.Errorf("Error reading VpcFlowLogsConfig: %s", err)
+	}
+	if err = d.Set("connection_logging", flattenNetworkManagementVpcFlowLogsConfigConnectionLogging(res["connectionLogging"], d, config)); err != nil {
 		return fmt.Errorf("Error reading VpcFlowLogsConfig: %s", err)
 	}
 	if err = d.Set("interconnect_attachment", flattenNetworkManagementVpcFlowLogsConfigInterconnectAttachment(res["interconnectAttachment"], d, config)); err != nil {
