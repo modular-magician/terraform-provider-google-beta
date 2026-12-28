@@ -17,8 +17,10 @@ fields:
     - api_field: applicationTemplateComponent.compositeRef.revision
     - api_field: applicationTemplateComponent.compositeRef.syncOperation
     - api_field: applicationTemplateComponent.revision
+    - api_field: boundaryType
     - api_field: createTime
     - api_field: defaultRelease
+    - api_field: deleteTime
     - api_field: dependencies.alias
     - api_field: dependencies.unitKind
     - api_field: durationLimits.unitOperationTimeout
