@@ -18,5 +18,28 @@ fields:
     - api_field: relatedUrl.url
     - api_field: shortDescription
     - api_field: updateTime
+    - api_field: vulnerabilityAssessment.assessment.impacts
+    - api_field: vulnerabilityAssessment.assessment.justification.details
+    - api_field: vulnerabilityAssessment.assessment.justification.justificationType
+    - api_field: vulnerabilityAssessment.assessment.longDescription
+    - api_field: vulnerabilityAssessment.assessment.relatedUris.label
+    - api_field: vulnerabilityAssessment.assessment.relatedUris.url
+    - api_field: vulnerabilityAssessment.assessment.remediations.details
+    - api_field: vulnerabilityAssessment.assessment.remediations.remediationType
+    - api_field: vulnerabilityAssessment.assessment.remediations.remediationUri.label
+    - api_field: vulnerabilityAssessment.assessment.remediations.remediationUri.url
+    - api_field: vulnerabilityAssessment.assessment.shortDescription
+    - api_field: vulnerabilityAssessment.assessment.state
+    - api_field: vulnerabilityAssessment.assessment.vulnerabilityId
+    - api_field: vulnerabilityAssessment.languageCode
+    - api_field: vulnerabilityAssessment.longDescription
+    - api_field: vulnerabilityAssessment.product.genericUri
+    - api_field: vulnerabilityAssessment.product.id
+    - api_field: vulnerabilityAssessment.product.name
+    - api_field: vulnerabilityAssessment.publisher.issuingAuthority
+    - api_field: vulnerabilityAssessment.publisher.name
+    - api_field: vulnerabilityAssessment.publisher.publisherNamespace
+    - api_field: vulnerabilityAssessment.shortDescription
+    - api_field: vulnerabilityAssessment.title
     - field: deletion_policy
       provider_only: true

@@ -31,7 +31,7 @@ To get more information about Note, see:
 * [API documentation](https://cloud.google.com/container-analysis/api/reference/rest/)
 * How-to Guides
     * [Creating Attestations (Occurrences)](https://cloud.google.com/binary-authorization/docs/making-attestations)
-    * [Official Documentation](https://cloud.google.com/container-analysis/)
+    * [Official Documentation](https://docs.cloud.google.com/container-analysis/)
 
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
   <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=container_analysis_note_basic&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
@@ -85,6 +85,67 @@ resource "google_container_analysis_note" "note" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=container_analysis_note_vulnerability_assessment&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Container Analysis Note Vulnerability Assessment
+
+
+```hcl
+resource "google_container_analysis_note" "note" {
+  name = "vex-note"
+
+  vulnerability_assessment {
+    title             = "Vex-Example-1.0"
+    short_description = "Short VEX description"
+    long_description  = "Long VEX description"
+    language_code     = "en"
+
+    publisher {
+      name                = "Example Publisher"
+      issuing_authority   = "Example Security Team"
+      publisher_namespace = "https://example.com/security"
+    }
+
+    product {
+      name        = "Example Product"
+      id          = "product-1"
+      generic_uri = "https://example.com/products/example-product"
+    }
+
+    assessment {
+      vulnerability_id  = "CVE-2024-0001"
+      short_description = "Short assessment description"
+      long_description  = "Long assessment description"
+      state             = "NOT_AFFECTED"
+      impacts           = ["Component is not included in the binary"]
+
+      related_uris {
+        url   = "https://example.com/advisories/cve-2024-0001"
+        label = "advisory"
+      }
+
+      justification {
+        justification_type = "COMPONENT_NOT_PRESENT"
+        details            = "Vulnerable component is not present in this product"
+      }
+
+      remediations {
+        remediation_type = "MITIGATION"
+        details          = "No action required"
+
+        remediation_uri {
+          url   = "https://example.com/remediations/cve-2024-0001"
+          label = "remediation"
+        }
+      }
+    }
+  }
+}
+```
 
 ## Argument Reference
 
@@ -94,19 +155,6 @@ The following arguments are supported:
 * `name` -
   (Required)
   The name of the note.
-
-* `attestation_authority` -
-  (Required)
-  Note kind that represents a logical attestation "role" or "authority".
-  For example, an organization might have one AttestationAuthority for
-  "QA" and one for "build". This Note is intended to act strictly as a
-  grouping mechanism for the attached Occurrences (Attestations). This
-  grouping mechanism also provides a security boundary, since IAM ACLs
-  gate the ability for a principle to attach an Occurrence to a given
-  Note. It also provides a single point of lookup to find all attached
-  Attestation Occurrences, even if they don't all live in the same
-  project.
-  Structure is [documented below](#nested_attestation_authority).
 
 
 * `short_description` -
@@ -130,6 +178,24 @@ The following arguments are supported:
   (Optional)
   Names of other notes related to this note.
 
+* `attestation_authority` -
+  (Optional)
+  Note kind that represents a logical attestation "role" or "authority".
+  For example, an organization might have one AttestationAuthority for
+  "QA" and one for "build". This Note is intended to act strictly as a
+  grouping mechanism for the attached Occurrences (Attestations). This
+  grouping mechanism also provides a security boundary, since IAM ACLs
+  gate the ability for a principle to attach an Occurrence to a given
+  Note. It also provides a single point of lookup to find all attached
+  Attestation Occurrences, even if they don't all live in the same
+  project.
+  Structure is [documented below](#nested_attestation_authority).
+
+* `vulnerability_assessment` -
+  (Optional)
+  A note describing a vulnerability assessment (VEX) for a product and CVE.
+  Structure is [documented below](#nested_vulnerability_assessment).
+
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
 
@@ -140,6 +206,16 @@ The following arguments are supported:
 	management without updating or deleting the resource in the API.
 	When set to "DELETE", deleting the resource is allowed.
 
+
+<a name="nested_related_url"></a>The `related_url` block supports:
+
+* `url` -
+  (Required)
+  Specific URL associated with the resource.
+
+* `label` -
+  (Optional)
+  Label to describe usage of the URL
 
 <a name="nested_attestation_authority"></a>The `attestation_authority` block supports:
 
@@ -163,7 +239,116 @@ The following arguments are supported:
   The human readable name of this Attestation Authority, for
   example "qa".
 
-<a name="nested_related_url"></a>The `related_url` block supports:
+<a name="nested_vulnerability_assessment"></a>The `vulnerability_assessment` block supports:
+
+* `title` -
+  (Optional)
+  The title of the note (for example, `Vex-Debian-11.4`).
+
+* `short_description` -
+  (Optional)
+  A one sentence description of this VEX document.
+
+* `long_description` -
+  (Optional)
+  A detailed description of this VEX document.
+
+* `language_code` -
+  (Optional)
+  Identifies the language used by this document, corresponding to
+  IETF BCP 47 / RFC 5646.
+
+* `publisher` -
+  (Optional)
+  Publisher details of this note.
+  Structure is [documented below](#nested_vulnerability_assessment_publisher).
+
+* `product` -
+  (Required)
+  The product affected by this VEX assessment.
+  Structure is [documented below](#nested_vulnerability_assessment_product).
+
+* `assessment` -
+  (Required)
+  Represents a vulnerability assessment for the product.
+  Structure is [documented below](#nested_vulnerability_assessment_assessment).
+
+
+<a name="nested_vulnerability_assessment_publisher"></a>The `publisher` block supports:
+
+* `name` -
+  (Optional)
+  Name of the publisher (for example, `Google`).
+
+* `issuing_authority` -
+  (Optional)
+  Provides information about the authority of the issuing party to
+  release the document.
+
+* `publisher_namespace` -
+  (Optional)
+  A URL under control of the issuing party used as a globally
+  unique identifier for that issuing party.
+
+<a name="nested_vulnerability_assessment_product"></a>The `product` block supports:
+
+* `name` -
+  (Optional)
+  Name of the product.
+
+* `id` -
+  (Optional)
+  Token that identifies a product so that it can be referred to
+  from other parts in the document.
+
+* `generic_uri` -
+  (Required)
+  Contains a URI which is vendor-specific, such as the artifact
+  repository URL of an image.
+
+<a name="nested_vulnerability_assessment_assessment"></a>The `assessment` block supports:
+
+* `vulnerability_id` -
+  (Required)
+  The vulnerability identifier for this assessment (for example, a
+  CVE or GHSA identifier).
+
+* `short_description` -
+  (Optional)
+  A one sentence description of this VEX assessment.
+
+* `long_description` -
+  (Optional)
+  A detailed description of this VEX assessment.
+
+* `related_uris` -
+  (Optional)
+  A list of references associated with this vulnerability item and
+  assessment.
+  Structure is [documented below](#nested_vulnerability_assessment_assessment_related_uris).
+
+* `state` -
+  (Optional)
+  Provides the state of this vulnerability assessment.
+  Possible values are: `AFFECTED`, `NOT_AFFECTED`, `FIXED`, `UNDER_INVESTIGATION`.
+
+* `impacts` -
+  (Optional)
+  Contains information about the impact of this vulnerability.
+
+* `justification` -
+  (Optional)
+  Provides the justification when the state of the assessment is
+  `NOT_AFFECTED`.
+  Structure is [documented below](#nested_vulnerability_assessment_assessment_justification).
+
+* `remediations` -
+  (Optional)
+  Specifies details on how to handle and fix a vulnerability.
+  Structure is [documented below](#nested_vulnerability_assessment_assessment_remediations).
+
+
+<a name="nested_vulnerability_assessment_assessment_related_uris"></a>The `related_uris` block supports:
 
 * `url` -
   (Required)
@@ -171,7 +356,46 @@ The following arguments are supported:
 
 * `label` -
   (Optional)
-  Label to describe usage of the URL
+  Label to describe usage of the URL.
+
+<a name="nested_vulnerability_assessment_assessment_justification"></a>The `justification` block supports:
+
+* `justification_type` -
+  (Optional)
+  The justification type for this vulnerability.
+  Possible values are: `COMPONENT_NOT_PRESENT`, `VULNERABLE_CODE_NOT_PRESENT`, `VULNERABLE_CODE_NOT_IN_EXECUTE_PATH`, `VULNERABLE_CODE_CANNOT_BE_CONTROLLED_BY_ADVERSARY`, `INLINE_MITIGATIONS_ALREADY_EXIST`.
+
+* `details` -
+  (Optional)
+  Additional details on why this justification was chosen.
+
+<a name="nested_vulnerability_assessment_assessment_remediations"></a>The `remediations` block supports:
+
+* `remediation_type` -
+  (Optional)
+  The type of remediation that can be applied.
+  Possible values are: `MITIGATION`, `NO_FIX_PLANNED`, `NONE_AVAILABLE`, `VENDOR_FIX`, `WORKAROUND`.
+
+* `details` -
+  (Optional)
+  Contains a comprehensive human-readable discussion of the
+  remediation.
+
+* `remediation_uri` -
+  (Optional)
+  Contains the URL where to obtain the remediation.
+  Structure is [documented below](#nested_vulnerability_assessment_assessment_remediations_remediation_uri).
+
+
+<a name="nested_vulnerability_assessment_assessment_remediations_remediation_uri"></a>The `remediation_uri` block supports:
+
+* `url` -
+  (Required)
+  Specific URL associated with the resource.
+
+* `label` -
+  (Optional)
+  Label to describe usage of the URL.
 
 ## Attributes Reference
 
