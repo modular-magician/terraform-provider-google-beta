@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -201,6 +202,146 @@ resource "google_securityposture_posture" "posture1"{
     }
   }
 
+}
+`, context)
+}
+
+func TestAccSecurityposturePosture_securityposturePostureUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSecurityposturePostureDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSecurityposturePosture_securityposturePostureUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_securityposture_posture.posture_test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "parent", "posture_id"},
+			},
+			{
+				ResourceName:       "google_securityposture_posture.posture_test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecurityposturePosture_securityposturePostureUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_securityposture_posture.posture_test", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_securityposture_posture.posture_test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "parent", "posture_id"},
+			},
+			{
+				ResourceName:       "google_securityposture_posture.posture_test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSecurityposturePosture_securityposturePostureUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_securityposture_posture" "posture_test" {
+  posture_id  = "posture_test"
+  parent      = "organizations/%{org_id}"
+  location    = "global"
+  state       = "ACTIVE"
+  description = "a new posture"
+  policy_sets {
+    policy_set_id = "org_policy_set"
+    description   = "set of org policies"
+    policies {
+      policy_id = "policy_1"
+      constraint {
+        org_policy_constraint {
+          canned_constraint_id = "storage.uniformBucketLevelAccess"
+          policy_rules {
+            enforce = true
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccSecurityposturePosture_securityposturePostureUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_securityposture_posture" "posture_test" {
+  posture_id  = "posture_test"
+  parent      = "organizations/%{org_id}"
+  location    = "global"
+  state       = "ACTIVE"
+  description = "a new posture"
+  policy_sets {
+    policy_set_id = "org_policy_set"
+    description   = "set of org policies"
+    policies {
+      policy_id = "policy_1"
+      constraint {
+        org_policy_constraint {
+          canned_constraint_id = "storage.uniformBucketLevelAccess"
+          policy_rules {
+            enforce = true
+          }
+          policy_rules {
+            enforce = false
+            condition {
+              title       = "Disable constraint for test"
+              description = "Disable constraint for test"
+              expression  = "resource.matchTagId('tagKeys/123', 'tagValues/345')"
+            }
+          }
+        }
+      }
+    }
+    policies {
+      policy_id = "policy_2"
+      constraint {
+        org_policy_constraint_custom {
+          custom_constraint {
+            name           = "organizations/%{org_id}/customConstraints/custom.disableGkeAutoUpgrade"
+            display_name   = "Disable GKE auto upgrade"
+            description    = "Only allow GKE NodePool resource to be created or updated if AutoUpgrade is not enabled where this custom constraint is enforced."
+            action_type    = "ALLOW"
+            condition      = "resource.management.autoUpgrade == false"
+            method_types   = ["CREATE", "UPDATE"]
+            resource_types = ["container.googleapis.com/NodePool"]
+          }
+          policy_rules {
+            enforce = true
+          }
+        }
+      }
+    }
+  }
 }
 `, context)
 }

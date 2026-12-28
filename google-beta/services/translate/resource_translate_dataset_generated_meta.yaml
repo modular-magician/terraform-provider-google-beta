@@ -1,0 +1,24 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_translate_dataset
+generation_type: mmv1
+source_file: products/translate/Dataset.yaml
+api_service_name: translate.googleapis.com
+api_version: v3
+api_resource_type_kind: Dataset
+fields:
+    - api_field: createTime
+    - api_field: datasetId
+    - api_field: displayName
+    - api_field: exampleCount
+    - field: location
+      provider_only: true
+    - api_field: name
+    - api_field: sourceLanguageCode
+    - api_field: targetLanguageCode
+    - api_field: testExampleCount
+    - api_field: trainExampleCount
+    - api_field: updateTime
+    - api_field: validateExampleCount
+    - field: deletion_policy
+      provider_only: true

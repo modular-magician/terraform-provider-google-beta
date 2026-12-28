@@ -110,6 +110,7 @@ func ResourceComputeRegionNetworkEndpointGroup() *schema.Resource {
 		},
 
 		CustomizeDiff: customdiff.All(
+			tpgresource.SetAnnotationsDiff,
 			tpgresource.DefaultProviderProject,
 			tpgresource.DefaultProviderDeletionPolicy("DELETE"),
 		),
@@ -157,6 +158,17 @@ character, which cannot be a dash.`,
 				ForceNew:         true,
 				DiffSuppressFunc: tpgresource.CompareSelfLinkOrResourceName,
 				Description:      `A reference to the region where the regional NEGs reside.`,
+			},
+			"annotations": {
+				Type:     schema.TypeMap,
+				Optional: true,
+				ForceNew: true,
+				Description: `Metadata defined as annotations on the network endpoint group.
+
+
+**Note**: This field is non-authoritative, and will only manage the annotations present in your configuration.
+Please refer to the field 'effective_annotations' for all of the annotations present on the resource.`,
+				Elem: &schema.Schema{Type: schema.TypeString},
 			},
 			"app_engine": {
 				Type:     schema.TypeList,
@@ -282,6 +294,16 @@ and { service="bar2", tag="foo2" } respectively.`,
 					},
 				},
 				ConflictsWith: []string{"app_engine", "cloud_function", "serverless_deployment"},
+			},
+			"default_port": {
+				Type:     schema.TypeInt,
+				Optional: true,
+				ForceNew: true,
+				Description: `The default port used if the port number is not specified in the
+network endpoint.
+
+If the network endpoint type is either 'GCE_VM_IP', 'SERVERLESS' or
+'PRIVATE_SERVICE_CONNECT', this field must not be specified.`,
 			},
 			"description": {
 				Type:     schema.TypeString,
@@ -411,10 +433,27 @@ API Gateway: Unused, App Engine: The service version, Cloud Functions: Unused, C
 
 Optional URL of the subnetwork to which all network endpoints in the NEG belong.`,
 			},
+			"creation_timestamp": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Creation timestamp in RFC3339 text format.`,
+			},
+			"effective_annotations": {
+				Type:        schema.TypeMap,
+				Computed:    true,
+				ForceNew:    true,
+				Description: `All of annotations (key/value pairs) present on the resource in GCP, including the annotations configured through Terraform, other clients and services.`,
+				Elem:        &schema.Schema{Type: schema.TypeString},
+			},
 			"generated_id": {
 				Type:        schema.TypeInt,
 				Computed:    true,
 				Description: `The uniquely generated identifier for the resource. This identifier is defined by the server.`,
+			},
+			"size": {
+				Type:        schema.TypeInt,
+				Computed:    true,
+				Description: `Number of network endpoints in the network endpoint group.`,
 			},
 			"project": {
 				Type:     schema.TypeString,
@@ -469,6 +508,12 @@ func resourceComputeRegionNetworkEndpointGroupCreate(d *schema.ResourceData, met
 	} else if v, ok := d.GetOkExists("network_endpoint_type"); !tpgresource.IsEmptyValue(reflect.ValueOf(networkEndpointTypeProp)) && (ok || !reflect.DeepEqual(v, networkEndpointTypeProp)) {
 		obj["networkEndpointType"] = networkEndpointTypeProp
 	}
+	defaultPortProp, err := expandComputeRegionNetworkEndpointGroupDefaultPort(d.Get("default_port"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("default_port"); !tpgresource.IsEmptyValue(reflect.ValueOf(defaultPortProp)) && (ok || !reflect.DeepEqual(v, defaultPortProp)) {
+		obj["defaultPort"] = defaultPortProp
+	}
 	pscTargetServiceProp, err := expandComputeRegionNetworkEndpointGroupPscTargetService(d.Get("psc_target_service"), d, config)
 	if err != nil {
 		return err
@@ -516,6 +561,12 @@ func resourceComputeRegionNetworkEndpointGroupCreate(d *schema.ResourceData, met
 		return err
 	} else if v, ok := d.GetOkExists("serverless_deployment"); ok || !reflect.DeepEqual(v, serverlessDeploymentProp) {
 		obj["serverlessDeployment"] = serverlessDeploymentProp
+	}
+	effectiveAnnotationsProp, err := expandComputeRegionNetworkEndpointGroupEffectiveAnnotations(d.Get("effective_annotations"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("effective_annotations"); !tpgresource.IsEmptyValue(reflect.ValueOf(effectiveAnnotationsProp)) && (ok || !reflect.DeepEqual(v, effectiveAnnotationsProp)) {
+		obj["annotations"] = effectiveAnnotationsProp
 	}
 	regionProp, err := expandComputeRegionNetworkEndpointGroupRegion(d.Get("region"), d, config)
 	if err != nil {
@@ -786,8 +837,61 @@ func flattenComputeRegionNetworkEndpointGroupDescription(v interface{}, d *schem
 	return v
 }
 
+func flattenComputeRegionNetworkEndpointGroupCreationTimestamp(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenComputeRegionNetworkEndpointGroupNetworkEndpointType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
+}
+
+func flattenComputeRegionNetworkEndpointGroupSize(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenComputeRegionNetworkEndpointGroupDefaultPort(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenComputeRegionNetworkEndpointGroupAnnotations(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+
+	transformed := make(map[string]interface{})
+	if l, ok := d.GetOkExists("annotations"); ok {
+		for k := range l.(map[string]interface{}) {
+			transformed[k] = v.(map[string]interface{})[k]
+		}
+	}
+
+	return transformed
 }
 
 func flattenComputeRegionNetworkEndpointGroupPscTargetService(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -970,6 +1074,10 @@ func flattenComputeRegionNetworkEndpointGroupGeneratedId(v interface{}, d *schem
 	return v // let terraform core handle it otherwise
 }
 
+func flattenComputeRegionNetworkEndpointGroupEffectiveAnnotations(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenComputeRegionNetworkEndpointGroupRegion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -986,6 +1094,10 @@ func expandComputeRegionNetworkEndpointGroupDescription(v interface{}, d tpgreso
 }
 
 func expandComputeRegionNetworkEndpointGroupNetworkEndpointType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandComputeRegionNetworkEndpointGroupDefaultPort(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1270,6 +1382,17 @@ func expandComputeRegionNetworkEndpointGroupServerlessDeploymentUrlMask(v interf
 	return v, nil
 }
 
+func expandComputeRegionNetworkEndpointGroupEffectiveAnnotations(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
 func expandComputeRegionNetworkEndpointGroupRegion(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	f, err := tpgresource.ParseGlobalFieldValue("regions", v.(string), "project", d, config, true)
 	if err != nil {
@@ -1287,7 +1410,19 @@ func ResourceComputeRegionNetworkEndpointGroupFlatten(d *schema.ResourceData, me
 	if err = d.Set("description", flattenComputeRegionNetworkEndpointGroupDescription(res["description"], d, config)); err != nil {
 		return fmt.Errorf("Error reading RegionNetworkEndpointGroup: %s", err)
 	}
+	if err = d.Set("creation_timestamp", flattenComputeRegionNetworkEndpointGroupCreationTimestamp(res["creationTimestamp"], d, config)); err != nil {
+		return fmt.Errorf("Error reading RegionNetworkEndpointGroup: %s", err)
+	}
 	if err = d.Set("network_endpoint_type", flattenComputeRegionNetworkEndpointGroupNetworkEndpointType(res["networkEndpointType"], d, config)); err != nil {
+		return fmt.Errorf("Error reading RegionNetworkEndpointGroup: %s", err)
+	}
+	if err = d.Set("size", flattenComputeRegionNetworkEndpointGroupSize(res["size"], d, config)); err != nil {
+		return fmt.Errorf("Error reading RegionNetworkEndpointGroup: %s", err)
+	}
+	if err = d.Set("default_port", flattenComputeRegionNetworkEndpointGroupDefaultPort(res["defaultPort"], d, config)); err != nil {
+		return fmt.Errorf("Error reading RegionNetworkEndpointGroup: %s", err)
+	}
+	if err = d.Set("annotations", flattenComputeRegionNetworkEndpointGroupAnnotations(res["annotations"], d, config)); err != nil {
 		return fmt.Errorf("Error reading RegionNetworkEndpointGroup: %s", err)
 	}
 	if err = d.Set("psc_target_service", flattenComputeRegionNetworkEndpointGroupPscTargetService(res["pscTargetService"], d, config)); err != nil {
@@ -1315,6 +1450,9 @@ func ResourceComputeRegionNetworkEndpointGroupFlatten(d *schema.ResourceData, me
 		return fmt.Errorf("Error reading RegionNetworkEndpointGroup: %s", err)
 	}
 	if err = d.Set("generated_id", flattenComputeRegionNetworkEndpointGroupGeneratedId(res["id"], d, config)); err != nil {
+		return fmt.Errorf("Error reading RegionNetworkEndpointGroup: %s", err)
+	}
+	if err = d.Set("effective_annotations", flattenComputeRegionNetworkEndpointGroupEffectiveAnnotations(res["annotations"], d, config)); err != nil {
 		return fmt.Errorf("Error reading RegionNetworkEndpointGroup: %s", err)
 	}
 	if err = d.Set("region", flattenComputeRegionNetworkEndpointGroupRegion(res["region"], d, config)); err != nil {
