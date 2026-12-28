@@ -517,6 +517,11 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `id` - an identifier for the resource with format `{{project}}/{{region}}/{{router}}/{{name}}`
 
+* `effective_tcp_time_wait_timeout_sec` -
+  Effective timeout (in seconds) for TCP connections that are in TIME_WAIT state.
+  This value is equal to `tcp_time_wait_timeout_sec`.
+  If `tcp_time_wait_timeout_sec` isn't set, the effective timeout is 30s or 120s.
+
 
 ## Timeouts
 
