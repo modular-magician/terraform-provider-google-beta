@@ -15,52 +15,76 @@ fields:
     - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.featureConfigs.conversationModelConfig.model
     - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.featureConfigs.conversationProcessConfig.recentSentencesCount
     - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.featureConfigs.disableAgentQueryLogging
+    - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.featureConfigs.disableQuerySearchContext
     - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.featureConfigs.enableConversationAugmentedQuery
     - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.featureConfigs.enableEventBasedSuggestion
     - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.featureConfigs.enableQuerySuggestionOnly
     - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.featureConfigs.enableQuerySuggestionWhenNoAnswer
+    - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.featureConfigs.enableResponseDebugInfo
     - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.featureConfigs.queryConfig.confidenceThreshold
     - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.featureConfigs.queryConfig.contextFilterSettings.dropHandoffMessages
     - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.featureConfigs.queryConfig.contextFilterSettings.dropIvrMessages
     - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.featureConfigs.queryConfig.contextFilterSettings.dropVirtualAgentMessages
+    - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.featureConfigs.queryConfig.contextSize
     - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.featureConfigs.queryConfig.dialogflowQuerySource.agent
     - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.featureConfigs.queryConfig.dialogflowQuerySource.humanAgentSideConfig.agent
     - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.featureConfigs.queryConfig.documentQuerySource.documents
     - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.featureConfigs.queryConfig.knowledgeBaseQuerySource.knowledgeBases
     - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.featureConfigs.queryConfig.maxResults
     - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.featureConfigs.queryConfig.sections.sectionTypes
+    - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.featureConfigs.raiSettings.raiCategoryConfigs.category
+    - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.featureConfigs.raiSettings.raiCategoryConfigs.sensitivityLevel
     - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.featureConfigs.suggestionFeature.type
+    - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.featureConfigs.suggestionTriggerEvent
     - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.featureConfigs.suggestionTriggerSettings.noSmallTalk
     - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.featureConfigs.suggestionTriggerSettings.onlyEndUser
     - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.generators
     - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.groupSuggestionResponses
+    - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.skipEmptyEventBasedSuggestion
+    - api_field: humanAgentAssistantConfig.endUserSuggestionConfig.useUnredactedConversationData
+    - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.companionAgent
     - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.disableHighLatencyFeaturesSyncDelivery
     - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.featureConfigs.conversationModelConfig.baselineModelVersion
     - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.featureConfigs.conversationModelConfig.model
     - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.featureConfigs.conversationProcessConfig.recentSentencesCount
     - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.featureConfigs.disableAgentQueryLogging
+    - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.featureConfigs.disableQuerySearchContext
     - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.featureConfigs.enableConversationAugmentedQuery
     - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.featureConfigs.enableEventBasedSuggestion
     - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.featureConfigs.enableQuerySuggestionOnly
     - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.featureConfigs.enableQuerySuggestionWhenNoAnswer
+    - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.featureConfigs.enableResponseDebugInfo
     - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.featureConfigs.queryConfig.confidenceThreshold
     - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.featureConfigs.queryConfig.contextFilterSettings.dropHandoffMessages
     - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.featureConfigs.queryConfig.contextFilterSettings.dropIvrMessages
     - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.featureConfigs.queryConfig.contextFilterSettings.dropVirtualAgentMessages
+    - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.featureConfigs.queryConfig.contextSize
     - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.featureConfigs.queryConfig.dialogflowQuerySource.agent
     - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.featureConfigs.queryConfig.dialogflowQuerySource.humanAgentSideConfig.agent
+    - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.featureConfigs.queryConfig.documentQuerySource.documents
+    - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.featureConfigs.queryConfig.knowledgeBaseQuerySource.knowledgeBases
     - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.featureConfigs.queryConfig.maxResults
     - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.featureConfigs.queryConfig.sections.sectionTypes
+    - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.featureConfigs.raiSettings.raiCategoryConfigs.category
+    - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.featureConfigs.raiSettings.raiCategoryConfigs.sensitivityLevel
     - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.featureConfigs.suggestionFeature.type
+    - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.featureConfigs.suggestionTriggerEvent
     - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.featureConfigs.suggestionTriggerSettings.noSmallTalk
     - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.featureConfigs.suggestionTriggerSettings.onlyEndUser
     - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.generators
     - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.groupSuggestionResponses
+    - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.skipEmptyEventBasedSuggestion
+    - api_field: humanAgentAssistantConfig.humanAgentSuggestionConfig.useUnredactedConversationData
     - api_field: humanAgentAssistantConfig.messageAnalysisConfig.enableEntityExtraction
     - api_field: humanAgentAssistantConfig.messageAnalysisConfig.enableSentimentAnalysis
+    - api_field: humanAgentAssistantConfig.messageAnalysisConfig.enableSentimentAnalysisV3
     - api_field: humanAgentAssistantConfig.notificationConfig.messageFormat
     - api_field: humanAgentAssistantConfig.notificationConfig.topic
     - api_field: humanAgentHandoffConfig.livePersonConfig.accountNumber
+    - api_field: humanAgentHandoffConfig.salesforceLiveAgentConfig.buttonId
+    - api_field: humanAgentHandoffConfig.salesforceLiveAgentConfig.deploymentId
+    - api_field: humanAgentHandoffConfig.salesforceLiveAgentConfig.endpointDomain
+    - api_field: humanAgentHandoffConfig.salesforceLiveAgentConfig.organizationId
     - api_field: languageCode
     - field: location
       provider_only: true
