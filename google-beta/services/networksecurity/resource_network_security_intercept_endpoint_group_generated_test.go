@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -111,6 +112,98 @@ resource "google_network_security_intercept_endpoint_group" "default" {
   description                 = "some description"
   labels = {
     foo = "bar"
+  }
+}
+`, context)
+}
+
+func TestAccNetworkSecurityInterceptEndpointGroup_networkSecurityInterceptEndpointGroupUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"deployment_group_id": "tf-test-example-dg" + randomSuffix,
+		"description":         "initial description",
+		"endpoint_group_id":   "tf-test-example-eg" + randomSuffix,
+		"label_foo":           "bar",
+		"network_name":        "tf-test-example-network" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"deployment_group_id": "tf-test-example-dg" + randomSuffix,
+		"description":         "updated description",
+		"endpoint_group_id":   "tf-test-example-eg" + randomSuffix,
+		"label_foo":           "goo",
+		"network_name":        "tf-test-example-network" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkSecurityInterceptEndpointGroupDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkSecurityInterceptEndpointGroup_networkSecurityInterceptEndpointGroupUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_network_security_intercept_endpoint_group.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"intercept_endpoint_group_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_security_intercept_endpoint_group.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkSecurityInterceptEndpointGroup_networkSecurityInterceptEndpointGroupUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_security_intercept_endpoint_group.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_security_intercept_endpoint_group.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"intercept_endpoint_group_id", "labels", "location", "terraform_labels", "update_time"},
+			},
+			{
+				ResourceName:       "google_network_security_intercept_endpoint_group.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkSecurityInterceptEndpointGroup_networkSecurityInterceptEndpointGroupUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "network" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_network_security_intercept_deployment_group" "deployment_group" {
+  intercept_deployment_group_id = "%{deployment_group_id}"
+  location                      = "global"
+  network                       = google_compute_network.network.id
+}
+
+resource "google_network_security_intercept_endpoint_group" "default" {
+  intercept_endpoint_group_id = "%{endpoint_group_id}"
+  location                    = "global"
+  intercept_deployment_group  = google_network_security_intercept_deployment_group.deployment_group.id
+  description                 = "%{description}"
+  labels = {
+    foo = "%{label_foo}"
   }
 }
 `, context)

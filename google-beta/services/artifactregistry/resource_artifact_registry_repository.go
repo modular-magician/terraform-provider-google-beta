@@ -556,6 +556,25 @@ severity level is >= than the value of the severity level mentioned here. Possib
 							MaxItems:    1,
 							Elem: &schema.Resource{
 								Schema: map[string]*schema.Schema{
+									"custom_repository": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										ForceNew:    true,
+										Description: `Customer-specified remote repository.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"uri": {
+													Type:         schema.TypeString,
+													Required:     true,
+													ForceNew:     true,
+													ValidateFunc: validation.StringMatch(regexp.MustCompile("^https?://.*[^/]$"), "must start with http:// or https:// and must not end with /"),
+													Description:  `An http/https uri reference to the custom remote repository, e.g. '"https://deb.debian.org/debian/dists/bookworm"'.`,
+												},
+											},
+										},
+										ConflictsWith: []string{"remote_repository_config.0.apt_repository.0.public_repository"},
+									},
 									"public_repository": {
 										Type:        schema.TypeList,
 										Optional:    true,
@@ -579,6 +598,7 @@ severity level is >= than the value of the severity level mentioned here. Possib
 												},
 											},
 										},
+										ConflictsWith: []string{"remote_repository_config.0.apt_repository.0.custom_repository"},
 									},
 								},
 							},
@@ -819,6 +839,25 @@ remote repository. Must be in the format of
 							MaxItems:    1,
 							Elem: &schema.Resource{
 								Schema: map[string]*schema.Schema{
+									"custom_repository": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										ForceNew:    true,
+										Description: `Customer-specified remote repository.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"uri": {
+													Type:         schema.TypeString,
+													Required:     true,
+													ForceNew:     true,
+													ValidateFunc: validation.StringMatch(regexp.MustCompile("^https?://.*[^/]$"), "must start with http:// or https:// and must not end with /"),
+													Description:  `An http/https uri reference to the custom remote repository, e.g. '"https://dl.rockylinux.org/pub/rocky/9/BaseOS/x86_64/os"'.`,
+												},
+											},
+										},
+										ConflictsWith: []string{"remote_repository_config.0.yum_repository.0.public_repository"},
+									},
 									"public_repository": {
 										Type:        schema.TypeList,
 										Optional:    true,
@@ -842,6 +881,7 @@ remote repository. Must be in the format of
 												},
 											},
 										},
+										ConflictsWith: []string{"remote_repository_config.0.yum_repository.0.custom_repository"},
 									},
 								},
 							},
@@ -913,6 +953,11 @@ Repository. Upstream policies cannot be set on a standard repository.`,
 							Computed:    true,
 							Description: `This provides an explanation for the state of scanning on this repository.`,
 						},
+						"last_enable_time": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The last time this repository config was enabled.`,
+						},
 					},
 				},
 			},
@@ -937,6 +982,22 @@ Repository. Upstream policies cannot be set on a standard repository.`,
 				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `The repository endpoint, for example: us-docker.pkg.dev/my-proj/my-repo.`,
+			},
+			"satisfies_pzi": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Whether or not this repository satisfies PZI.`,
+			},
+			"satisfies_pzs": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Whether or not this repository satisfies PZS.`,
+			},
+			"size_bytes": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The size, in bytes, of all artifact storage in this repository.
+Repositories that are generally available or in public preview use this to calculate storage costs.`,
 			},
 			"terraform_labels": {
 				Type:     schema.TypeMap,
@@ -1600,6 +1661,18 @@ func flattenArtifactRegistryRepositoryUpdateTime(v interface{}, d *schema.Resour
 	return v
 }
 
+func flattenArtifactRegistryRepositorySizeBytes(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenArtifactRegistryRepositorySatisfiesPzs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenArtifactRegistryRepositorySatisfiesPzi(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenArtifactRegistryRepositoryDockerConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -1853,6 +1926,8 @@ func flattenArtifactRegistryRepositoryRemoteRepositoryConfigAptRepository(v inte
 	transformed := make(map[string]interface{})
 	transformed["public_repository"] =
 		flattenArtifactRegistryRepositoryRemoteRepositoryConfigAptRepositoryPublicRepository(original["publicRepository"], d, config)
+	transformed["custom_repository"] =
+		flattenArtifactRegistryRepositoryRemoteRepositoryConfigAptRepositoryCustomRepository(original["customRepository"], d, config)
 	return []interface{}{transformed}
 }
 func flattenArtifactRegistryRepositoryRemoteRepositoryConfigAptRepositoryPublicRepository(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1875,6 +1950,23 @@ func flattenArtifactRegistryRepositoryRemoteRepositoryConfigAptRepositoryPublicR
 }
 
 func flattenArtifactRegistryRepositoryRemoteRepositoryConfigAptRepositoryPublicRepositoryRepositoryPath(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenArtifactRegistryRepositoryRemoteRepositoryConfigAptRepositoryCustomRepository(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["uri"] =
+		flattenArtifactRegistryRepositoryRemoteRepositoryConfigAptRepositoryCustomRepositoryUri(original["uri"], d, config)
+	return []interface{}{transformed}
+}
+func flattenArtifactRegistryRepositoryRemoteRepositoryConfigAptRepositoryCustomRepositoryUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2033,6 +2125,8 @@ func flattenArtifactRegistryRepositoryRemoteRepositoryConfigYumRepository(v inte
 	transformed := make(map[string]interface{})
 	transformed["public_repository"] =
 		flattenArtifactRegistryRepositoryRemoteRepositoryConfigYumRepositoryPublicRepository(original["publicRepository"], d, config)
+	transformed["custom_repository"] =
+		flattenArtifactRegistryRepositoryRemoteRepositoryConfigYumRepositoryCustomRepository(original["customRepository"], d, config)
 	return []interface{}{transformed}
 }
 func flattenArtifactRegistryRepositoryRemoteRepositoryConfigYumRepositoryPublicRepository(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2055,6 +2149,23 @@ func flattenArtifactRegistryRepositoryRemoteRepositoryConfigYumRepositoryPublicR
 }
 
 func flattenArtifactRegistryRepositoryRemoteRepositoryConfigYumRepositoryPublicRepositoryRepositoryPath(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenArtifactRegistryRepositoryRemoteRepositoryConfigYumRepositoryCustomRepository(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["uri"] =
+		flattenArtifactRegistryRepositoryRemoteRepositoryConfigYumRepositoryCustomRepositoryUri(original["uri"], d, config)
+	return []interface{}{transformed}
+}
+func flattenArtifactRegistryRepositoryRemoteRepositoryConfigYumRepositoryCustomRepositoryUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2138,6 +2249,8 @@ func flattenArtifactRegistryRepositoryVulnerabilityScanningConfig(v interface{},
 	transformed := make(map[string]interface{})
 	transformed["enablement_config"] =
 		flattenArtifactRegistryRepositoryVulnerabilityScanningConfigEnablementConfig(original["enablementConfig"], d, config)
+	transformed["last_enable_time"] =
+		flattenArtifactRegistryRepositoryVulnerabilityScanningConfigLastEnableTime(original["lastEnableTime"], d, config)
 	transformed["enablement_state"] =
 		flattenArtifactRegistryRepositoryVulnerabilityScanningConfigEnablementState(original["enablementState"], d, config)
 	transformed["enablement_state_reason"] =
@@ -2145,6 +2258,10 @@ func flattenArtifactRegistryRepositoryVulnerabilityScanningConfig(v interface{},
 	return []interface{}{transformed}
 }
 func flattenArtifactRegistryRepositoryVulnerabilityScanningConfigEnablementConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenArtifactRegistryRepositoryVulnerabilityScanningConfigLastEnableTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2692,6 +2809,13 @@ func expandArtifactRegistryRepositoryRemoteRepositoryConfigAptRepository(v inter
 		transformed["publicRepository"] = transformedPublicRepository
 	}
 
+	transformedCustomRepository, err := expandArtifactRegistryRepositoryRemoteRepositoryConfigAptRepositoryCustomRepository(original["custom_repository"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCustomRepository); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["customRepository"] = transformedCustomRepository
+	}
+
 	return transformed, nil
 }
 
@@ -2729,6 +2853,32 @@ func expandArtifactRegistryRepositoryRemoteRepositoryConfigAptRepositoryPublicRe
 }
 
 func expandArtifactRegistryRepositoryRemoteRepositoryConfigAptRepositoryPublicRepositoryRepositoryPath(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandArtifactRegistryRepositoryRemoteRepositoryConfigAptRepositoryCustomRepository(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedUri, err := expandArtifactRegistryRepositoryRemoteRepositoryConfigAptRepositoryCustomRepositoryUri(original["uri"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedUri); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["uri"] = transformedUri
+	}
+
+	return transformed, nil
+}
+
+func expandArtifactRegistryRepositoryRemoteRepositoryConfigAptRepositoryCustomRepositoryUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -2987,6 +3137,13 @@ func expandArtifactRegistryRepositoryRemoteRepositoryConfigYumRepository(v inter
 		transformed["publicRepository"] = transformedPublicRepository
 	}
 
+	transformedCustomRepository, err := expandArtifactRegistryRepositoryRemoteRepositoryConfigYumRepositoryCustomRepository(original["custom_repository"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCustomRepository); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["customRepository"] = transformedCustomRepository
+	}
+
 	return transformed, nil
 }
 
@@ -3024,6 +3181,32 @@ func expandArtifactRegistryRepositoryRemoteRepositoryConfigYumRepositoryPublicRe
 }
 
 func expandArtifactRegistryRepositoryRemoteRepositoryConfigYumRepositoryPublicRepositoryRepositoryPath(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandArtifactRegistryRepositoryRemoteRepositoryConfigYumRepositoryCustomRepository(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedUri, err := expandArtifactRegistryRepositoryRemoteRepositoryConfigYumRepositoryCustomRepositoryUri(original["uri"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedUri); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["uri"] = transformedUri
+	}
+
+	return transformed, nil
+}
+
+func expandArtifactRegistryRepositoryRemoteRepositoryConfigYumRepositoryCustomRepositoryUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -3157,6 +3340,13 @@ func expandArtifactRegistryRepositoryVulnerabilityScanningConfig(v interface{}, 
 		transformed["enablementConfig"] = transformedEnablementConfig
 	}
 
+	transformedLastEnableTime, err := expandArtifactRegistryRepositoryVulnerabilityScanningConfigLastEnableTime(original["last_enable_time"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedLastEnableTime); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["lastEnableTime"] = transformedLastEnableTime
+	}
+
 	transformedEnablementState, err := expandArtifactRegistryRepositoryVulnerabilityScanningConfigEnablementState(original["enablement_state"], d, config)
 	if err != nil {
 		return nil, err
@@ -3175,6 +3365,10 @@ func expandArtifactRegistryRepositoryVulnerabilityScanningConfig(v interface{}, 
 }
 
 func expandArtifactRegistryRepositoryVulnerabilityScanningConfigEnablementConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandArtifactRegistryRepositoryVulnerabilityScanningConfigLastEnableTime(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -3277,6 +3471,15 @@ func ResourceArtifactRegistryRepositoryFlatten(d *schema.ResourceData, meta inte
 		return fmt.Errorf("Error reading Repository: %s", err)
 	}
 	if err = d.Set("update_time", flattenArtifactRegistryRepositoryUpdateTime(res["updateTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Repository: %s", err)
+	}
+	if err = d.Set("size_bytes", flattenArtifactRegistryRepositorySizeBytes(res["sizeBytes"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Repository: %s", err)
+	}
+	if err = d.Set("satisfies_pzs", flattenArtifactRegistryRepositorySatisfiesPzs(res["satisfiesPzs"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Repository: %s", err)
+	}
+	if err = d.Set("satisfies_pzi", flattenArtifactRegistryRepositorySatisfiesPzi(res["satisfiesPzi"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Repository: %s", err)
 	}
 	if err = d.Set("docker_config", flattenArtifactRegistryRepositoryDockerConfig(res["dockerConfig"], d, config)); err != nil {

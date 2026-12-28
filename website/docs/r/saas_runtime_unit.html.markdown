@@ -190,6 +190,13 @@ In addition to the arguments listed above, the following computed attributes are
 * `release` -
   The current Release object for this Unit.
 
+* `satisfies_pzi` -
+  Reserved for future use.
+
+* `satisfies_pzs` -
+  Indicates whether the resource location satisfies Zone Separation
+  constraints. This is false by default.
+
 * `scheduled_operations` -
   List of scheduled UnitOperations for this unit.
 

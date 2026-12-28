@@ -180,8 +180,18 @@ are not available when an alternative name server is specified.`,
 This should be formatted like
 'projects/{project}/locations/{location}/outboundEndpoints/{endpoint}'`,
 									},
+									"kind": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `Identifies what kind of resource this is. Value: the fixed string "dns#policyAlternativeNameServerConfigOutboundEndpoint".`,
+									},
 								},
 							},
+						},
+						"kind": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Identifies what kind of resource this is. Value: the fixed string "dns#policyAlternativeNameServerConfig".`,
 						},
 					},
 				},
@@ -215,8 +225,18 @@ This should be formatted like
 										ForceNew:    true,
 										Description: `Controls whether DNS64 is enabled globally at the network level.`,
 									},
+									"kind": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `Identifies what kind of resource this is. Value: the fixed string "dns#policyDns64ConfigScope".`,
+									},
 								},
 							},
+						},
+						"kind": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Identifies what kind of resource this is. Value: the fixed string "dns#policyDns64Config".`,
 						},
 					},
 				},
@@ -276,11 +296,6 @@ When set to "DELETE", deleting the resource is allowed.
 func dnsPolicyAlternativeNameServerConfigTargetNameServersSchema() *schema.Resource {
 	return &schema.Resource{
 		Schema: map[string]*schema.Schema{
-			"ipv4_address": {
-				Type:        schema.TypeString,
-				Required:    true,
-				Description: `IPv4 address to forward to.`,
-			},
 			"forwarding_path": {
 				Type:         schema.TypeString,
 				Optional:     true,
@@ -288,6 +303,23 @@ func dnsPolicyAlternativeNameServerConfigTargetNameServersSchema() *schema.Resou
 				Description: `Forwarding path for this TargetNameServer. If unset or 'default' Cloud DNS will make forwarding
 decision based on address ranges, i.e. RFC1918 addresses go to the VPC, Non-RFC1918 addresses go
 to the Internet. When set to 'private', Cloud DNS will always send queries through VPC for this target Possible values: ["default", "private"]`,
+			},
+			"ipv4_address": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Description: `IPv4 address to forward to.
+Does not accept both fields (ipv4 & ipv6) being populated.`,
+			},
+			"ipv6_address": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Description: `IPv6 address to forward to.
+Does not accept both fields (ipv4 & ipv6) being populated.`,
+			},
+			"kind": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Identifies what kind of resource this is. Value: the fixed string "dns#policyAlternativeNameServerConfigTargetNameServer".`,
 			},
 		},
 	}
@@ -303,6 +335,11 @@ func dnsPolicyNetworksSchema() *schema.Resource {
 				Description: `The id or fully qualified URL of the VPC network to forward queries to.
 This should be formatted like 'projects/{project}/global/networks/{network}' or
 'https://www.googleapis.com/compute/v1/projects/{project}/global/networks/{network}'`,
+			},
+			"kind": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Identifies what kind of resource this is. Value: the fixed string "dns#policyNetwork".`,
 			},
 		},
 	}
@@ -728,6 +765,8 @@ func flattenDNSPolicyAlternativeNameServerConfig(v interface{}, d *schema.Resour
 		flattenDNSPolicyAlternativeNameServerConfigTargetNameServers(original["targetNameServers"], d, config)
 	transformed["outbound_endpoints"] =
 		flattenDNSPolicyAlternativeNameServerConfigOutboundEndpoints(original["outboundEndpoints"], d, config)
+	transformed["kind"] =
+		flattenDNSPolicyAlternativeNameServerConfigKind(original["kind"], d, config)
 	return []interface{}{transformed}
 }
 func flattenDNSPolicyAlternativeNameServerConfigTargetNameServers(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -753,7 +792,9 @@ func flattenDNSPolicyAlternativeNameServerConfigTargetNameServers(v interface{},
 		}
 		transformed.Add(map[string]interface{}{
 			"ipv4_address":    flattenDNSPolicyAlternativeNameServerConfigTargetNameServersIpv4Address(original["ipv4Address"], d, config),
+			"ipv6_address":    flattenDNSPolicyAlternativeNameServerConfigTargetNameServersIpv6Address(original["ipv6Address"], d, config),
 			"forwarding_path": flattenDNSPolicyAlternativeNameServerConfigTargetNameServersForwardingPath(original["forwardingPath"], d, config),
+			"kind":            flattenDNSPolicyAlternativeNameServerConfigTargetNameServersKind(original["kind"], d, config),
 		})
 	}
 	return transformed
@@ -762,7 +803,15 @@ func flattenDNSPolicyAlternativeNameServerConfigTargetNameServersIpv4Address(v i
 	return v
 }
 
+func flattenDNSPolicyAlternativeNameServerConfigTargetNameServersIpv6Address(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenDNSPolicyAlternativeNameServerConfigTargetNameServersForwardingPath(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDNSPolicyAlternativeNameServerConfigTargetNameServersKind(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -781,11 +830,20 @@ func flattenDNSPolicyAlternativeNameServerConfigOutboundEndpoints(v interface{},
 		}
 		transformed = append(transformed, map[string]interface{}{
 			"name": flattenDNSPolicyAlternativeNameServerConfigOutboundEndpointsName(original["name"], d, config),
+			"kind": flattenDNSPolicyAlternativeNameServerConfigOutboundEndpointsKind(original["kind"], d, config),
 		})
 	}
 	return transformed
 }
 func flattenDNSPolicyAlternativeNameServerConfigOutboundEndpointsName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDNSPolicyAlternativeNameServerConfigOutboundEndpointsKind(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDNSPolicyAlternativeNameServerConfigKind(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -804,6 +862,8 @@ func flattenDNSPolicyDns64Config(v interface{}, d *schema.ResourceData, config *
 	transformed := make(map[string]interface{})
 	transformed["scope"] =
 		flattenDNSPolicyDns64ConfigScope(original["scope"], d, config)
+	transformed["kind"] =
+		flattenDNSPolicyDns64ConfigKind(original["kind"], d, config)
 	return []interface{}{transformed}
 }
 func flattenDNSPolicyDns64ConfigScope(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -817,9 +877,19 @@ func flattenDNSPolicyDns64ConfigScope(v interface{}, d *schema.ResourceData, con
 	transformed := make(map[string]interface{})
 	transformed["all_queries"] =
 		flattenDNSPolicyDns64ConfigScopeAllQueries(original["allQueries"], d, config)
+	transformed["kind"] =
+		flattenDNSPolicyDns64ConfigScopeKind(original["kind"], d, config)
 	return []interface{}{transformed}
 }
 func flattenDNSPolicyDns64ConfigScopeAllQueries(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDNSPolicyDns64ConfigScopeKind(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDNSPolicyDns64ConfigKind(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -858,11 +928,16 @@ func flattenDNSPolicyNetworks(v interface{}, d *schema.ResourceData, config *tra
 		}
 		transformed.Add(map[string]interface{}{
 			"network_url": flattenDNSPolicyNetworksNetworkUrl(original["networkUrl"], d, config),
+			"kind":        flattenDNSPolicyNetworksKind(original["kind"], d, config),
 		})
 	}
 	return transformed
 }
 func flattenDNSPolicyNetworksNetworkUrl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDNSPolicyNetworksKind(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -892,6 +967,13 @@ func expandDNSPolicyAlternativeNameServerConfig(v interface{}, d tpgresource.Ter
 		transformed["outboundEndpoints"] = transformedOutboundEndpoints
 	}
 
+	transformedKind, err := expandDNSPolicyAlternativeNameServerConfigKind(original["kind"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedKind); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["kind"] = transformedKind
+	}
+
 	return transformed, nil
 }
 
@@ -916,11 +998,25 @@ func expandDNSPolicyAlternativeNameServerConfigTargetNameServers(v interface{}, 
 			transformed["ipv4Address"] = transformedIpv4Address
 		}
 
+		transformedIpv6Address, err := expandDNSPolicyAlternativeNameServerConfigTargetNameServersIpv6Address(original["ipv6_address"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedIpv6Address); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["ipv6Address"] = transformedIpv6Address
+		}
+
 		transformedForwardingPath, err := expandDNSPolicyAlternativeNameServerConfigTargetNameServersForwardingPath(original["forwarding_path"], d, config)
 		if err != nil {
 			return nil, err
 		} else if val := reflect.ValueOf(transformedForwardingPath); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 			transformed["forwardingPath"] = transformedForwardingPath
+		}
+
+		transformedKind, err := expandDNSPolicyAlternativeNameServerConfigTargetNameServersKind(original["kind"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedKind); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["kind"] = transformedKind
 		}
 
 		req = append(req, transformed)
@@ -932,7 +1028,15 @@ func expandDNSPolicyAlternativeNameServerConfigTargetNameServersIpv4Address(v in
 	return v, nil
 }
 
+func expandDNSPolicyAlternativeNameServerConfigTargetNameServersIpv6Address(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandDNSPolicyAlternativeNameServerConfigTargetNameServersForwardingPath(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDNSPolicyAlternativeNameServerConfigTargetNameServersKind(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -956,12 +1060,27 @@ func expandDNSPolicyAlternativeNameServerConfigOutboundEndpoints(v interface{}, 
 			transformed["name"] = transformedName
 		}
 
+		transformedKind, err := expandDNSPolicyAlternativeNameServerConfigOutboundEndpointsKind(original["kind"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedKind); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["kind"] = transformedKind
+		}
+
 		req = append(req, transformed)
 	}
 	return req, nil
 }
 
 func expandDNSPolicyAlternativeNameServerConfigOutboundEndpointsName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDNSPolicyAlternativeNameServerConfigOutboundEndpointsKind(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDNSPolicyAlternativeNameServerConfigKind(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -988,6 +1107,13 @@ func expandDNSPolicyDns64Config(v interface{}, d tpgresource.TerraformResourceDa
 		transformed["scope"] = transformedScope
 	}
 
+	transformedKind, err := expandDNSPolicyDns64ConfigKind(original["kind"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedKind); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["kind"] = transformedKind
+	}
+
 	return transformed, nil
 }
 
@@ -1010,10 +1136,25 @@ func expandDNSPolicyDns64ConfigScope(v interface{}, d tpgresource.TerraformResou
 		transformed["allQueries"] = transformedAllQueries
 	}
 
+	transformedKind, err := expandDNSPolicyDns64ConfigScopeKind(original["kind"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedKind); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["kind"] = transformedKind
+	}
+
 	return transformed, nil
 }
 
 func expandDNSPolicyDns64ConfigScopeAllQueries(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDNSPolicyDns64ConfigScopeKind(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDNSPolicyDns64ConfigKind(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1050,6 +1191,13 @@ func expandDNSPolicyNetworks(v interface{}, d tpgresource.TerraformResourceData,
 			transformed["networkUrl"] = transformedNetworkUrl
 		}
 
+		transformedKind, err := expandDNSPolicyNetworksKind(original["kind"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedKind); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["kind"] = transformedKind
+		}
+
 		req = append(req, transformed)
 	}
 	return req, nil
@@ -1066,6 +1214,10 @@ func expandDNSPolicyNetworksNetworkUrl(v interface{}, d tpgresource.TerraformRes
 		return "", err
 	}
 	return tpgresource.ConvertSelfLinkToV1(url), nil
+}
+
+func expandDNSPolicyNetworksKind(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
 }
 
 func ResourceDNSPolicyFlatten(d *schema.ResourceData, meta interface{}, res map[string]interface{}, config *transport_tpg.Config, project string, userAgent string, billingProject string, url string, headers http.Header) error {
