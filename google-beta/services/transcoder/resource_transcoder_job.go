@@ -398,6 +398,191 @@ func ResourceTranscoderJob() *schema.Resource {
 														},
 													},
 												},
+												"h265": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													ForceNew:    true,
+													Description: `H265 codec settings.`,
+													MaxItems:    1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"bitrate_bps": {
+																Type:     schema.TypeInt,
+																Required: true,
+																ForceNew: true,
+																Description: `The video bitrate in bits per second. The minimum value is 1,000.
+The maximum value is 800,000,000.`,
+															},
+															"frame_rate": {
+																Type:        schema.TypeFloat,
+																Required:    true,
+																ForceNew:    true,
+																Description: `The target video frame rate in frames per second (FPS). Must be less than or equal to 120.`,
+															},
+															"allow_open_gop": {
+																Type:        schema.TypeBool,
+																Optional:    true,
+																ForceNew:    true,
+																Description: `Specifies whether an open Group of Pictures (GOP) structure should be allowed or not. The default is 'false'.`,
+															},
+															"aq_strength": {
+																Type:        schema.TypeFloat,
+																Optional:    true,
+																ForceNew:    true,
+																Description: `Specify the intensity of the adaptive quantizer (AQ). Must be between 0 and 1, where 0 disables the quantizer and 1 maximizes the quantizer. The default is 0.`,
+															},
+															"b_frame_count": {
+																Type:        schema.TypeInt,
+																Optional:    true,
+																ForceNew:    true,
+																Description: `The number of consecutive B-frames. Must be greater than or equal to zero. Must be less than 'gop_frame_count' if set. The default is 0.`,
+															},
+															"b_pyramid": {
+																Type:        schema.TypeBool,
+																Optional:    true,
+																ForceNew:    true,
+																Description: `Allow B-pyramid for reference frame selection. This may not be supported on all decoders. The default is 'false'.`,
+															},
+															"crf_level": {
+																Type:        schema.TypeInt,
+																Computed:    true,
+																Optional:    true,
+																ForceNew:    true,
+																Description: `Target CRF level. Must be between 10 and 36, where 10 is the highest quality and 36 is the most efficient compression. The default is 21.`,
+															},
+															"enable_two_pass": {
+																Type:        schema.TypeBool,
+																Optional:    true,
+																ForceNew:    true,
+																Description: `Use two-pass encoding strategy to achieve better video quality. 'rate_control_mode' must be 'vbr'. The default is 'false'.`,
+															},
+															"frame_rate_conversion_strategy": {
+																Type:         schema.TypeString,
+																Computed:     true,
+																Optional:     true,
+																ForceNew:     true,
+																ValidateFunc: verify.ValidateEnum([]string{"DOWNSAMPLE", "DROP_DUPLICATE", ""}),
+																Description:  `Frame rate conversion strategy for desired frame rate. The default is 'DOWNSAMPLE'. Possible values: ["DOWNSAMPLE", "DROP_DUPLICATE"]`,
+															},
+															"gop_duration": {
+																Type:     schema.TypeString,
+																Computed: true,
+																Optional: true,
+																ForceNew: true,
+																Description: `Select the GOP size based on the specified duration. The default is '3s'.
+Cannot be set together with 'gop_frame_count'.`,
+															},
+															"gop_frame_count": {
+																Type:     schema.TypeInt,
+																Optional: true,
+																ForceNew: true,
+																Description: `Select the GOP size based on the specified frame count. Must be greater than zero.
+Cannot be set together with 'gop_duration'.`,
+															},
+															"hdr10": {
+																Type:        schema.TypeList,
+																Optional:    true,
+																ForceNew:    true,
+																Description: `HDR10 color format setting for H265.`,
+																MaxItems:    1,
+																Elem: &schema.Resource{
+																	Schema: map[string]*schema.Schema{},
+																},
+															},
+															"height_pixels": {
+																Type:     schema.TypeInt,
+																Computed: true,
+																Optional: true,
+																ForceNew: true,
+																Description: `The height of the video in pixels. Must be an even integer.
+When not specified, the height is adjusted to match the specified width and input aspect ratio.
+If both are omitted, the input height is used.`,
+															},
+															"hlg": {
+																Type:        schema.TypeList,
+																Optional:    true,
+																ForceNew:    true,
+																Description: `HLG color format setting for H265.`,
+																MaxItems:    1,
+																Elem: &schema.Resource{
+																	Schema: map[string]*schema.Schema{},
+																},
+															},
+															"pixel_format": {
+																Type:     schema.TypeString,
+																Computed: true,
+																Optional: true,
+																ForceNew: true,
+																Description: `Pixel format to use. The default is 'yuv420p'.
+Supported pixel formats: 'yuv420p', 'yuv422p', 'yuv444p', 'yuv420p10', 'yuv422p10', 'yuv444p10', 'yuv420p12', 'yuv422p12', 'yuv444p12'.`,
+															},
+															"preset": {
+																Type:        schema.TypeString,
+																Computed:    true,
+																Optional:    true,
+																ForceNew:    true,
+																Description: `Enforces the specified codec preset. The default is 'veryfast'. The available options are FFmpeg-compatible.`,
+															},
+															"profile": {
+																Type:     schema.TypeString,
+																Computed: true,
+																Optional: true,
+																ForceNew: true,
+																Description: `Enforces the specified codec profile.
+Supported 8-bit profiles: 'main' (default), 'main-intra', 'mainstillpicture'.
+Supported 10-bit profiles: 'main10' (default), 'main10-intra', 'main422-10', 'main422-10-intra', 'main444-10', 'main444-10-intra'.
+Supported 12-bit profiles: 'main12' (default), 'main12-intra', 'main422-12', 'main422-12-intra', 'main444-12', 'main444-12-intra'.`,
+															},
+															"rate_control_mode": {
+																Type:     schema.TypeString,
+																Computed: true,
+																Optional: true,
+																ForceNew: true,
+																Description: `Specify the mode. The default is 'vbr'.
+Supported rate control modes: 'vbr' (variable bitrate), 'crf' (constant rate factor).`,
+															},
+															"sdr": {
+																Type:        schema.TypeList,
+																Optional:    true,
+																ForceNew:    true,
+																Description: `SDR color format setting for H265.`,
+																MaxItems:    1,
+																Elem: &schema.Resource{
+																	Schema: map[string]*schema.Schema{},
+																},
+															},
+															"tune": {
+																Type:        schema.TypeString,
+																Optional:    true,
+																ForceNew:    true,
+																Description: `Enforces the specified codec tune. The available options are FFmpeg-compatible.`,
+															},
+															"vbv_fullness_bits": {
+																Type:        schema.TypeInt,
+																Computed:    true,
+																Optional:    true,
+																ForceNew:    true,
+																Description: `Initial fullness of the Video Buffering Verifier (VBV) buffer in bits. Must be greater than zero. The default is equal to 90% of 'vbv_size_bits'.`,
+															},
+															"vbv_size_bits": {
+																Type:        schema.TypeInt,
+																Computed:    true,
+																Optional:    true,
+																ForceNew:    true,
+																Description: `Size of the Video Buffering Verifier (VBV) buffer in bits. Must be greater than zero. The default is equal to 'bitrate_bps'.`,
+															},
+															"width_pixels": {
+																Type:     schema.TypeInt,
+																Computed: true,
+																Optional: true,
+																ForceNew: true,
+																Description: `The width of the video in pixels. Must be an even integer.
+When not specified, the width is adjusted to match the specified height and input aspect ratio.
+If both are omitted, the input width is used.`,
+															},
+														},
+													},
+												},
 											},
 										},
 									},
@@ -1297,6 +1482,8 @@ func flattenTranscoderJobConfigElementaryStreamsVideoStream(v interface{}, d *sc
 	transformed := make(map[string]interface{})
 	transformed["h264"] =
 		flattenTranscoderJobConfigElementaryStreamsVideoStreamH264(original["h264"], d, config)
+	transformed["h265"] =
+		flattenTranscoderJobConfigElementaryStreamsVideoStreamH265(original["h265"], d, config)
 	return []interface{}{transformed}
 }
 func flattenTranscoderJobConfigElementaryStreamsVideoStreamH264(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1492,6 +1679,271 @@ func flattenTranscoderJobConfigElementaryStreamsVideoStreamH264Sdr(v interface{}
 }
 
 func flattenTranscoderJobConfigElementaryStreamsVideoStreamH264Hlg(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	return []interface{}{transformed}
+}
+
+func flattenTranscoderJobConfigElementaryStreamsVideoStreamH265(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["width_pixels"] =
+		flattenTranscoderJobConfigElementaryStreamsVideoStreamH265WidthPixels(original["widthPixels"], d, config)
+	transformed["height_pixels"] =
+		flattenTranscoderJobConfigElementaryStreamsVideoStreamH265HeightPixels(original["heightPixels"], d, config)
+	transformed["frame_rate"] =
+		flattenTranscoderJobConfigElementaryStreamsVideoStreamH265FrameRate(original["frameRate"], d, config)
+	transformed["frame_rate_conversion_strategy"] =
+		flattenTranscoderJobConfigElementaryStreamsVideoStreamH265FrameRateConversionStrategy(original["frameRateConversionStrategy"], d, config)
+	transformed["bitrate_bps"] =
+		flattenTranscoderJobConfigElementaryStreamsVideoStreamH265BitrateBps(original["bitrateBps"], d, config)
+	transformed["pixel_format"] =
+		flattenTranscoderJobConfigElementaryStreamsVideoStreamH265PixelFormat(original["pixelFormat"], d, config)
+	transformed["rate_control_mode"] =
+		flattenTranscoderJobConfigElementaryStreamsVideoStreamH265RateControlMode(original["rateControlMode"], d, config)
+	transformed["crf_level"] =
+		flattenTranscoderJobConfigElementaryStreamsVideoStreamH265CrfLevel(original["crfLevel"], d, config)
+	transformed["allow_open_gop"] =
+		flattenTranscoderJobConfigElementaryStreamsVideoStreamH265AllowOpenGop(original["allowOpenGop"], d, config)
+	transformed["gop_frame_count"] =
+		flattenTranscoderJobConfigElementaryStreamsVideoStreamH265GopFrameCount(original["gopFrameCount"], d, config)
+	transformed["gop_duration"] =
+		flattenTranscoderJobConfigElementaryStreamsVideoStreamH265GopDuration(original["gopDuration"], d, config)
+	transformed["enable_two_pass"] =
+		flattenTranscoderJobConfigElementaryStreamsVideoStreamH265EnableTwoPass(original["enableTwoPass"], d, config)
+	transformed["vbv_size_bits"] =
+		flattenTranscoderJobConfigElementaryStreamsVideoStreamH265VbvSizeBits(original["vbvSizeBits"], d, config)
+	transformed["vbv_fullness_bits"] =
+		flattenTranscoderJobConfigElementaryStreamsVideoStreamH265VbvFullnessBits(original["vbvFullnessBits"], d, config)
+	transformed["b_pyramid"] =
+		flattenTranscoderJobConfigElementaryStreamsVideoStreamH265BPyramid(original["bPyramid"], d, config)
+	transformed["b_frame_count"] =
+		flattenTranscoderJobConfigElementaryStreamsVideoStreamH265BFrameCount(original["bFrameCount"], d, config)
+	transformed["aq_strength"] =
+		flattenTranscoderJobConfigElementaryStreamsVideoStreamH265AqStrength(original["aqStrength"], d, config)
+	transformed["profile"] =
+		flattenTranscoderJobConfigElementaryStreamsVideoStreamH265Profile(original["profile"], d, config)
+	transformed["tune"] =
+		flattenTranscoderJobConfigElementaryStreamsVideoStreamH265Tune(original["tune"], d, config)
+	transformed["preset"] =
+		flattenTranscoderJobConfigElementaryStreamsVideoStreamH265Preset(original["preset"], d, config)
+	transformed["sdr"] =
+		flattenTranscoderJobConfigElementaryStreamsVideoStreamH265Sdr(original["sdr"], d, config)
+	transformed["hlg"] =
+		flattenTranscoderJobConfigElementaryStreamsVideoStreamH265Hlg(original["hlg"], d, config)
+	transformed["hdr10"] =
+		flattenTranscoderJobConfigElementaryStreamsVideoStreamH265Hdr10(original["hdr10"], d, config)
+	return []interface{}{transformed}
+}
+func flattenTranscoderJobConfigElementaryStreamsVideoStreamH265WidthPixels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenTranscoderJobConfigElementaryStreamsVideoStreamH265HeightPixels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenTranscoderJobConfigElementaryStreamsVideoStreamH265FrameRate(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenTranscoderJobConfigElementaryStreamsVideoStreamH265FrameRateConversionStrategy(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenTranscoderJobConfigElementaryStreamsVideoStreamH265BitrateBps(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenTranscoderJobConfigElementaryStreamsVideoStreamH265PixelFormat(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenTranscoderJobConfigElementaryStreamsVideoStreamH265RateControlMode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenTranscoderJobConfigElementaryStreamsVideoStreamH265CrfLevel(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenTranscoderJobConfigElementaryStreamsVideoStreamH265AllowOpenGop(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenTranscoderJobConfigElementaryStreamsVideoStreamH265GopFrameCount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenTranscoderJobConfigElementaryStreamsVideoStreamH265GopDuration(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenTranscoderJobConfigElementaryStreamsVideoStreamH265EnableTwoPass(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenTranscoderJobConfigElementaryStreamsVideoStreamH265VbvSizeBits(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenTranscoderJobConfigElementaryStreamsVideoStreamH265VbvFullnessBits(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenTranscoderJobConfigElementaryStreamsVideoStreamH265BPyramid(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenTranscoderJobConfigElementaryStreamsVideoStreamH265BFrameCount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenTranscoderJobConfigElementaryStreamsVideoStreamH265AqStrength(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenTranscoderJobConfigElementaryStreamsVideoStreamH265Profile(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenTranscoderJobConfigElementaryStreamsVideoStreamH265Tune(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenTranscoderJobConfigElementaryStreamsVideoStreamH265Preset(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenTranscoderJobConfigElementaryStreamsVideoStreamH265Sdr(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	return []interface{}{transformed}
+}
+
+func flattenTranscoderJobConfigElementaryStreamsVideoStreamH265Hlg(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	return []interface{}{transformed}
+}
+
+func flattenTranscoderJobConfigElementaryStreamsVideoStreamH265Hdr10(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
 	}
@@ -2230,6 +2682,13 @@ func expandTranscoderJobConfigElementaryStreamsVideoStream(v interface{}, d tpgr
 		transformed["h264"] = transformedH264
 	}
 
+	transformedH265, err := expandTranscoderJobConfigElementaryStreamsVideoStreamH265(original["h265"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedH265); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["h265"] = transformedH265
+	}
+
 	return transformed, nil
 }
 
@@ -2424,6 +2883,316 @@ func expandTranscoderJobConfigElementaryStreamsVideoStreamH264Sdr(v interface{},
 }
 
 func expandTranscoderJobConfigElementaryStreamsVideoStreamH264Hlg(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	transformed := make(map[string]interface{})
+
+	return transformed, nil
+}
+
+func expandTranscoderJobConfigElementaryStreamsVideoStreamH265(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedWidthPixels, err := expandTranscoderJobConfigElementaryStreamsVideoStreamH265WidthPixels(original["width_pixels"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedWidthPixels); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["widthPixels"] = transformedWidthPixels
+	}
+
+	transformedHeightPixels, err := expandTranscoderJobConfigElementaryStreamsVideoStreamH265HeightPixels(original["height_pixels"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedHeightPixels); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["heightPixels"] = transformedHeightPixels
+	}
+
+	transformedFrameRate, err := expandTranscoderJobConfigElementaryStreamsVideoStreamH265FrameRate(original["frame_rate"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedFrameRate); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["frameRate"] = transformedFrameRate
+	}
+
+	transformedFrameRateConversionStrategy, err := expandTranscoderJobConfigElementaryStreamsVideoStreamH265FrameRateConversionStrategy(original["frame_rate_conversion_strategy"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedFrameRateConversionStrategy); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["frameRateConversionStrategy"] = transformedFrameRateConversionStrategy
+	}
+
+	transformedBitrateBps, err := expandTranscoderJobConfigElementaryStreamsVideoStreamH265BitrateBps(original["bitrate_bps"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedBitrateBps); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["bitrateBps"] = transformedBitrateBps
+	}
+
+	transformedPixelFormat, err := expandTranscoderJobConfigElementaryStreamsVideoStreamH265PixelFormat(original["pixel_format"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPixelFormat); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["pixelFormat"] = transformedPixelFormat
+	}
+
+	transformedRateControlMode, err := expandTranscoderJobConfigElementaryStreamsVideoStreamH265RateControlMode(original["rate_control_mode"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRateControlMode); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["rateControlMode"] = transformedRateControlMode
+	}
+
+	transformedCrfLevel, err := expandTranscoderJobConfigElementaryStreamsVideoStreamH265CrfLevel(original["crf_level"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCrfLevel); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["crfLevel"] = transformedCrfLevel
+	}
+
+	transformedAllowOpenGop, err := expandTranscoderJobConfigElementaryStreamsVideoStreamH265AllowOpenGop(original["allow_open_gop"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedAllowOpenGop); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["allowOpenGop"] = transformedAllowOpenGop
+	}
+
+	transformedGopFrameCount, err := expandTranscoderJobConfigElementaryStreamsVideoStreamH265GopFrameCount(original["gop_frame_count"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGopFrameCount); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["gopFrameCount"] = transformedGopFrameCount
+	}
+
+	transformedGopDuration, err := expandTranscoderJobConfigElementaryStreamsVideoStreamH265GopDuration(original["gop_duration"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGopDuration); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["gopDuration"] = transformedGopDuration
+	}
+
+	transformedEnableTwoPass, err := expandTranscoderJobConfigElementaryStreamsVideoStreamH265EnableTwoPass(original["enable_two_pass"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEnableTwoPass); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["enableTwoPass"] = transformedEnableTwoPass
+	}
+
+	transformedVbvSizeBits, err := expandTranscoderJobConfigElementaryStreamsVideoStreamH265VbvSizeBits(original["vbv_size_bits"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedVbvSizeBits); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["vbvSizeBits"] = transformedVbvSizeBits
+	}
+
+	transformedVbvFullnessBits, err := expandTranscoderJobConfigElementaryStreamsVideoStreamH265VbvFullnessBits(original["vbv_fullness_bits"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedVbvFullnessBits); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["vbvFullnessBits"] = transformedVbvFullnessBits
+	}
+
+	transformedBPyramid, err := expandTranscoderJobConfigElementaryStreamsVideoStreamH265BPyramid(original["b_pyramid"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedBPyramid); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["bPyramid"] = transformedBPyramid
+	}
+
+	transformedBFrameCount, err := expandTranscoderJobConfigElementaryStreamsVideoStreamH265BFrameCount(original["b_frame_count"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedBFrameCount); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["bFrameCount"] = transformedBFrameCount
+	}
+
+	transformedAqStrength, err := expandTranscoderJobConfigElementaryStreamsVideoStreamH265AqStrength(original["aq_strength"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedAqStrength); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["aqStrength"] = transformedAqStrength
+	}
+
+	transformedProfile, err := expandTranscoderJobConfigElementaryStreamsVideoStreamH265Profile(original["profile"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProfile); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["profile"] = transformedProfile
+	}
+
+	transformedTune, err := expandTranscoderJobConfigElementaryStreamsVideoStreamH265Tune(original["tune"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTune); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["tune"] = transformedTune
+	}
+
+	transformedPreset, err := expandTranscoderJobConfigElementaryStreamsVideoStreamH265Preset(original["preset"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPreset); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["preset"] = transformedPreset
+	}
+
+	transformedSdr, err := expandTranscoderJobConfigElementaryStreamsVideoStreamH265Sdr(original["sdr"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["sdr"] = transformedSdr
+	}
+
+	transformedHlg, err := expandTranscoderJobConfigElementaryStreamsVideoStreamH265Hlg(original["hlg"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["hlg"] = transformedHlg
+	}
+
+	transformedHdr10, err := expandTranscoderJobConfigElementaryStreamsVideoStreamH265Hdr10(original["hdr10"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["hdr10"] = transformedHdr10
+	}
+
+	return transformed, nil
+}
+
+func expandTranscoderJobConfigElementaryStreamsVideoStreamH265WidthPixels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandTranscoderJobConfigElementaryStreamsVideoStreamH265HeightPixels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandTranscoderJobConfigElementaryStreamsVideoStreamH265FrameRate(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandTranscoderJobConfigElementaryStreamsVideoStreamH265FrameRateConversionStrategy(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandTranscoderJobConfigElementaryStreamsVideoStreamH265BitrateBps(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandTranscoderJobConfigElementaryStreamsVideoStreamH265PixelFormat(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandTranscoderJobConfigElementaryStreamsVideoStreamH265RateControlMode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandTranscoderJobConfigElementaryStreamsVideoStreamH265CrfLevel(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandTranscoderJobConfigElementaryStreamsVideoStreamH265AllowOpenGop(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandTranscoderJobConfigElementaryStreamsVideoStreamH265GopFrameCount(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandTranscoderJobConfigElementaryStreamsVideoStreamH265GopDuration(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandTranscoderJobConfigElementaryStreamsVideoStreamH265EnableTwoPass(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandTranscoderJobConfigElementaryStreamsVideoStreamH265VbvSizeBits(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandTranscoderJobConfigElementaryStreamsVideoStreamH265VbvFullnessBits(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandTranscoderJobConfigElementaryStreamsVideoStreamH265BPyramid(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandTranscoderJobConfigElementaryStreamsVideoStreamH265BFrameCount(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandTranscoderJobConfigElementaryStreamsVideoStreamH265AqStrength(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandTranscoderJobConfigElementaryStreamsVideoStreamH265Profile(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandTranscoderJobConfigElementaryStreamsVideoStreamH265Tune(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandTranscoderJobConfigElementaryStreamsVideoStreamH265Preset(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandTranscoderJobConfigElementaryStreamsVideoStreamH265Sdr(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	transformed := make(map[string]interface{})
+
+	return transformed, nil
+}
+
+func expandTranscoderJobConfigElementaryStreamsVideoStreamH265Hlg(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	transformed := make(map[string]interface{})
+
+	return transformed, nil
+}
+
+func expandTranscoderJobConfigElementaryStreamsVideoStreamH265Hdr10(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	if v == nil {
 		return nil, nil
 	}
