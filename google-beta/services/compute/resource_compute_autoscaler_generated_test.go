@@ -282,6 +282,331 @@ data "google_compute_image" "debian_9" {
 `, context)
 }
 
+func TestAccComputeAutoscaler_autoscalerMulticonditionExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"id_1_target_pool":       "tf-test-" + acctest.RandString(t, 10),
+		"id_2_igm":               "tf-test-" + acctest.RandString(t, 10),
+		"id_3_autoscaler":        "tf-test-" + acctest.RandString(t, 10),
+		"instance_template_name": "tf-test-" + randomSuffix,
+		"random_suffix":          randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeAutoscalerDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeAutoscaler_autoscalerMulticonditionExample(context),
+			},
+			{
+				ResourceName:            "google_compute_autoscaler.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"target", "zone"},
+			},
+			{
+				ResourceName:       "google_compute_autoscaler.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeAutoscaler_autoscalerMulticonditionExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_image" "my_image" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+resource "google_compute_instance_template" "foobar" {
+  name           = "%{instance_template_name}"
+  machine_type   = "e2-medium"
+  can_ip_forward = false
+  tags           = ["foo", "bar"]
+
+  disk {
+    source_image = data.google_compute_image.my_image.self_link
+    auto_delete  = true
+    boot         = true
+  }
+
+  network_interface {
+    network = "default"
+  }
+
+  service_account {
+    scopes = ["userinfo-email", "compute-ro", "storage-ro"]
+  }
+}
+
+resource "google_compute_target_pool" "foobar" {
+  description      = "Resource created for Terraform acceptance testing"
+  name             = "%{id_1_target_pool}"
+  session_affinity = "CLIENT_IP_PROTO"
+}
+
+resource "google_compute_instance_group_manager" "foobar" {
+  description = "Terraform test instance group manager"
+  name        = "%{id_2_igm}"
+  version {
+    instance_template = google_compute_instance_template.foobar.self_link
+    name              = "primary"
+  }
+  target_pools       = [google_compute_target_pool.foobar.self_link]
+  base_instance_name = "foobar"
+  zone               = "us-central1-a"
+}
+
+resource "google_compute_autoscaler" "foobar" {
+  description = "Resource created for Terraform acceptance testing"
+  name        = "%{id_3_autoscaler}"
+  zone        = "us-central1-a"
+  target      = google_compute_instance_group_manager.foobar.self_link
+  autoscaling_policy {
+    max_replicas    = 10
+    min_replicas    = 1
+    cooldown_period = 60
+    cpu_utilization {
+      target = 0.5
+    }
+    load_balancing_utilization {
+      target = 0.5
+    }
+    metric {
+      name   = "compute.googleapis.com/instance/network/received_bytes_count"
+      target = 75
+      type   = "GAUGE"
+    }
+    metric {
+      name   = "compute.googleapis.com/instance/network/sent_bytes_count"
+      target = 50
+      type   = "GAUGE"
+    }
+  }
+}
+`, context)
+}
+
+func TestAccComputeAutoscaler_autoscalerScaleInControlExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"id_1_target_pool":       "tf-test-" + acctest.RandString(t, 10),
+		"id_2_igm":               "tf-test-" + acctest.RandString(t, 10),
+		"id_3_autoscaler":        "tf-test-" + acctest.RandString(t, 10),
+		"instance_template_name": "tf-test-" + randomSuffix,
+		"random_suffix":          randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeAutoscalerDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeAutoscaler_autoscalerScaleInControlExample(context),
+			},
+			{
+				ResourceName:            "google_compute_autoscaler.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"target", "zone"},
+			},
+			{
+				ResourceName:       "google_compute_autoscaler.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeAutoscaler_autoscalerScaleInControlExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_image" "my_image" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+resource "google_compute_instance_template" "foobar" {
+  name           = "%{instance_template_name}"
+  machine_type   = "e2-medium"
+  can_ip_forward = false
+  tags           = ["foo", "bar"]
+
+  disk {
+    source_image = data.google_compute_image.my_image.self_link
+    auto_delete  = true
+    boot         = true
+  }
+
+  network_interface {
+    network = "default"
+  }
+
+  service_account {
+    scopes = ["userinfo-email", "compute-ro", "storage-ro"]
+  }
+}
+
+resource "google_compute_target_pool" "foobar" {
+  description      = "Resource created for Terraform acceptance testing"
+  name             = "%{id_1_target_pool}"
+  session_affinity = "CLIENT_IP_PROTO"
+}
+
+resource "google_compute_instance_group_manager" "foobar" {
+  description = "Terraform test instance group manager"
+  name        = "%{id_2_igm}"
+  version {
+    instance_template = google_compute_instance_template.foobar.self_link
+    name              = "primary"
+  }
+  target_pools       = [google_compute_target_pool.foobar.self_link]
+  base_instance_name = "foobar"
+  zone               = "us-central1-a"
+}
+
+resource "google_compute_autoscaler" "foobar" {
+  description = "Resource created for Terraform acceptance testing"
+  name        = "%{id_3_autoscaler}"
+  zone        = "us-central1-a"
+  target      = google_compute_instance_group_manager.foobar.self_link
+  autoscaling_policy {
+    max_replicas    = 10
+    min_replicas    = 1
+    cooldown_period = 60
+    cpu_utilization {
+      target = 0.5
+    }
+    scale_in_control {
+      max_scaled_in_replicas {
+        percent = 80
+      }
+      time_window_sec = 300
+    }
+  }
+}
+`, context)
+}
+
+func TestAccComputeAutoscaler_autoscalerScaleInControlFixedExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"id_1_target_pool":       "tf-test-" + acctest.RandString(t, 10),
+		"id_2_igm":               "tf-test-" + acctest.RandString(t, 10),
+		"id_3_autoscaler":        "tf-test-" + acctest.RandString(t, 10),
+		"instance_template_name": "tf-test-" + randomSuffix,
+		"random_suffix":          randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeAutoscalerDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeAutoscaler_autoscalerScaleInControlFixedExample(context),
+			},
+			{
+				ResourceName:            "google_compute_autoscaler.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"target", "zone"},
+			},
+			{
+				ResourceName:       "google_compute_autoscaler.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeAutoscaler_autoscalerScaleInControlFixedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_image" "my_image" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+resource "google_compute_instance_template" "foobar" {
+  name           = "%{instance_template_name}"
+  machine_type   = "e2-medium"
+  can_ip_forward = false
+  tags           = ["foo", "bar"]
+
+  disk {
+    source_image = data.google_compute_image.my_image.self_link
+    auto_delete  = true
+    boot         = true
+  }
+
+  network_interface {
+    network = "default"
+  }
+
+  service_account {
+    scopes = ["userinfo-email", "compute-ro", "storage-ro"]
+  }
+}
+
+resource "google_compute_target_pool" "foobar" {
+  description      = "Resource created for Terraform acceptance testing"
+  name             = "%{id_1_target_pool}"
+  session_affinity = "CLIENT_IP_PROTO"
+}
+
+resource "google_compute_instance_group_manager" "foobar" {
+  description = "Terraform test instance group manager"
+  name        = "%{id_2_igm}"
+  version {
+    instance_template = google_compute_instance_template.foobar.self_link
+    name              = "primary"
+  }
+  target_pools       = [google_compute_target_pool.foobar.self_link]
+  base_instance_name = "foobar"
+  zone               = "us-central1-a"
+}
+
+resource "google_compute_autoscaler" "foobar" {
+  description = "Resource created for Terraform acceptance testing"
+  name        = "%{id_3_autoscaler}"
+  zone        = "us-central1-a"
+  target      = google_compute_instance_group_manager.foobar.self_link
+  autoscaling_policy {
+    max_replicas    = 10
+    min_replicas    = 1
+    cooldown_period = 60
+    cpu_utilization {
+      target = 0.5
+    }
+    scale_in_control {
+      max_scaled_in_replicas {
+        fixed = 8
+      }
+      time_window_sec = 300
+    }
+  }
+}
+`, context)
+}
+
 func testAccCheckComputeAutoscalerDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {

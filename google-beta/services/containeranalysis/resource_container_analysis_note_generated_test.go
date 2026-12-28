@@ -160,6 +160,54 @@ resource "google_container_analysis_note" "note" {
 `, context)
 }
 
+func TestAccContainerAnalysisNote_containerAnalysisNoteRandomHintExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"note_name":     "tf-test-" + randomSuffix,
+		"readable_name": acctest.RandString(t, 10),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckContainerAnalysisNoteDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccContainerAnalysisNote_containerAnalysisNoteRandomHintExample(context),
+			},
+			{
+				ResourceName:      "google_container_analysis_note.note",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_container_analysis_note.note",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccContainerAnalysisNote_containerAnalysisNoteRandomHintExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_container_analysis_note" "note" {
+  provider = google-beta
+  name     = "%{note_name}"
+  attestation_authority {
+    hint {
+      human_readable_name = "My Attestor %{readable_name}"
+    }
+  }
+}
+`, context)
+}
+
 func testAccCheckContainerAnalysisNoteDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {

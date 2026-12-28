@@ -6,6 +6,8 @@ source_file: products/compute/RegionBackendService.yaml
 api_service_name: compute.googleapis.com
 api_version: beta
 api_resource_type_kind: BackendService
+api_variant_patterns:
+    - projects/{project}/regions/{region}/backendServices/{backendService}
 fields:
     - api_field: affinityCookieTtlSec
     - api_field: backends.balancingMode
@@ -44,6 +46,8 @@ fields:
       field: backend.max_rate_per_instance
     - api_field: backends.maxUtilization
       field: backend.max_utilization
+    - api_field: backends.preference
+      field: backend.preference
     - api_field: backends.trafficDuration
       field: backend.traffic_duration
     - api_field: cdnPolicy.cacheKeyPolicy.includeHost
@@ -104,6 +108,9 @@ fields:
     - api_field: iap.oauth2ClientSecretSha256
     - api_field: ipAddressSelectionPolicy
     - api_field: loadBalancingScheme
+    - api_field: localityLbPolicies.customPolicy.data
+    - api_field: localityLbPolicies.customPolicy.name
+    - api_field: localityLbPolicies.policy.name
     - api_field: localityLbPolicy
     - api_field: logConfig.enable
     - api_field: logConfig.optionalFields
@@ -113,6 +120,9 @@ fields:
     - api_field: logConfig.loggingHttpResponseHeaders.headerName
       field: log_config.response_headers.header_name
     - api_field: logConfig.sampleRate
+    - api_field: maxStreamDuration.nanos
+    - api_field: maxStreamDuration.seconds
+    - api_field: metadatas
     - api_field: name
     - api_field: network
     - api_field: networkPassThroughLbTrafficPolicy.zonalAffinity.spillover
@@ -135,6 +145,8 @@ fields:
     - api_field: protocol
     - api_field: region
     - api_field: securityPolicy
+    - api_field: securitySettings.clientTlsPolicy
+    - api_field: securitySettings.subjectAltNames
     - api_field: serviceLbPolicy
     - api_field: sessionAffinity
     - api_field: strongSessionAffinityCookie.name
