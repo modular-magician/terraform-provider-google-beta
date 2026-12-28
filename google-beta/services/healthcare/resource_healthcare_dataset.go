@@ -180,6 +180,16 @@ projects/{projectId}/locations/{locationId}/keyRings/{keyRingId}/cryptoKeys/{key
 "America/New_York" or empty, which defaults to UTC. This is used for parsing times in resources
 (e.g., HL7 messages) where no explicit timezone is specified.`,
 			},
+			"satisfies_pzi": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Whether the dataset satisfies zone isolation.`,
+			},
+			"satisfies_pzs": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Whether the dataset satisfies zone separation.`,
+			},
 			"self_link": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -620,6 +630,14 @@ func flattenHealthcareDatasetEncryptionSpecKmsKeyName(v interface{}, d *schema.R
 	return v
 }
 
+func flattenHealthcareDatasetSatisfiesPzi(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenHealthcareDatasetSatisfiesPzs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandHealthcareDatasetName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -677,6 +695,12 @@ func ResourceHealthcareDatasetFlatten(d *schema.ResourceData, meta interface{}, 
 		return fmt.Errorf("Error reading Dataset: %s", err)
 	}
 	if err = d.Set("encryption_spec", flattenHealthcareDatasetEncryptionSpec(res["encryptionSpec"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Dataset: %s", err)
+	}
+	if err = d.Set("satisfies_pzi", flattenHealthcareDatasetSatisfiesPzi(res["satisfiesPzi"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Dataset: %s", err)
+	}
+	if err = d.Set("satisfies_pzs", flattenHealthcareDatasetSatisfiesPzs(res["satisfiesPzs"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Dataset: %s", err)
 	}
 

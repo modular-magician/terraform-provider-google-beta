@@ -27,11 +27,14 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/backupdr"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -394,6 +397,256 @@ resource "google_backup_dr_backup_plan" "my-netapp-backup-plan-1" {
       backup_window {
         start_hour_of_day = 0
         end_hour_of_day = 6
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccBackupDRBackupPlan_backupDrBackupPlanFullUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bp_test":          "tf-test-bp-test-" + randomSuffix,
+		"bv":               "tf-test-bv-" + randomSuffix,
+		"compute_instance": "tf-test-compute-instance-" + randomSuffix,
+		"my_custom":        "tf-test-my-custom-" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"bp_test":          "tf-test-bp-test-" + randomSuffix,
+		"bv":               "tf-test-bv-" + randomSuffix,
+		"compute_instance": "tf-test-compute-instance-" + randomSuffix,
+		"my_custom":        "tf-test-my-custom-" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBackupDRBackupPlanDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBackupDRBackupPlan_backupDrBackupPlanFullCreateExample(context),
+			},
+			{
+				ResourceName:            "google_backup_dr_backup_plan.bp",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"backup_plan_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_backup_dr_backup_plan.bp",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBackupDRBackupPlan_backupDrBackupPlanFullUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_backup_dr_backup_plan.bp", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_backup_dr_backup_plan.bp",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"backup_plan_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_backup_dr_backup_plan.bp",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBackupDRBackupPlan_backupDrBackupPlanFullCreateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_service_account" "default" {
+  account_id   = "%{my_custom}"
+  display_name = "Custom SA for VM Instance"
+}
+
+resource "google_compute_instance" "default" {
+  name         = "%{compute_instance}"
+  machine_type = "n2-standard-2"
+  zone         = "us-central1-a"
+  tags = ["foo", "bar"]
+  boot_disk {
+    initialize_params {
+      image = "debian-cloud/debian-13"
+      labels = {
+        my_label = "value"
+      }
+    }
+  }
+  // Local SSD disk
+  scratch_disk {
+    interface = "NVME"
+  }
+  network_interface {
+    network = "default"
+    access_config {
+      // Ephemeral public IP
+    }
+  }
+  service_account {
+    # Google recommends custom service accounts that have cloud-platform scope and permissions granted via IAM Roles.
+    email  = google_service_account.default.email
+    scopes = ["cloud-platform"]
+  }
+}
+resource "google_backup_dr_backup_vault" "my-backup-vault" {
+    location ="us-central1"
+    backup_vault_id    = "%{bv}"
+    description = "This is a second backup vault built by Terraform."
+    backup_minimum_enforced_retention_duration = "100000s"
+    labels = {
+      foo = "bar1"
+      bar = "baz1"
+    }
+    annotations = {
+      annotations1 = "bar1"
+      annotations2 = "baz1"
+    }
+    force_update = "true"
+    force_delete = "true"
+    allow_missing = "true" 
+}
+
+resource "google_backup_dr_backup_plan" "bp" {
+  location       = "us-central1"
+  backup_plan_id = "%{bp_test}"
+  resource_type  = "compute.googleapis.com/Instance"
+  backup_vault   = google_backup_dr_backup_vault.my-backup-vault.name
+  max_custom_on_demand_retention_days = 30
+  labels = {
+    foo = "bar"
+  }
+
+  backup_rules {
+    rule_id                = "rule-1"
+    backup_retention_days  = 366
+
+    standard_schedule {
+      recurrence_type = "YEARLY"
+      months          = ["JANUARY"]
+      days_of_month   = [15]
+      time_zone       = "UTC"
+
+      backup_window {
+        start_hour_of_day = 2  # Backup starts at 2:00 AM UTC
+        end_hour_of_day   = 8  # Optional, backup window ends at 3:00 AM
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccBackupDRBackupPlan_backupDrBackupPlanFullUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_service_account" "default" {
+  account_id   = "%{my_custom}"
+  display_name = "Custom SA for VM Instance"
+}
+
+resource "google_compute_instance" "default" {
+  name         = "%{compute_instance}"
+  machine_type = "n2-standard-2"
+  zone         = "us-central1-a"
+  tags = ["foo", "bar"]
+  boot_disk {
+    initialize_params {
+      image = "debian-cloud/debian-13"
+      labels = {
+        my_label = "value"
+      }
+    }
+  }
+  // Local SSD disk
+  scratch_disk {
+    interface = "NVME"
+  }
+  network_interface {
+    network = "default"
+    access_config {
+      // Ephemeral public IP
+    }
+  }
+  service_account {
+    # Google recommends custom service accounts that have cloud-platform scope and permissions granted via IAM Roles.
+    email  = google_service_account.default.email
+    scopes = ["cloud-platform"]
+  }
+}
+
+resource "google_backup_dr_backup_vault" "my-backup-vault" {
+    location ="us-central1"
+    backup_vault_id    = "%{bv}"
+    description = "This is a second backup vault built by Terraform."
+    backup_minimum_enforced_retention_duration = "100000s"
+    labels = {
+      foo = "bar1"
+      bar = "baz1"
+    }
+    annotations = {
+      annotations1 = "bar1"
+      annotations2 = "baz1"
+    }
+    force_update = "true"
+    force_delete = "true"
+    allow_missing = "true" 
+}
+
+resource "google_backup_dr_backup_plan" "bp" {
+  location       = "us-central1"
+  backup_plan_id = "%{bp_test}"
+  resource_type  = "compute.googleapis.com/Instance"
+  backup_vault   = google_backup_dr_backup_vault.my-backup-vault.name
+  max_custom_on_demand_retention_days = 45
+  labels = {
+    foo = "bar"
+  }
+  compute_instance_backup_plan_properties {
+    guest_flush = true
+  }
+  backup_rules {
+    rule_id                = "rule-1"
+    backup_retention_days  = 366
+    standard_schedule {
+      recurrence_type = "MONTHLY" # Updated recurrence_type from YEARLY
+      days_of_month   = [1, 15]   # Updated days_of_month
+      time_zone       = "America/New_York" # Updated time_zone
+
+      backup_window {
+        start_hour_of_day = 1  # Updated start hour
+        end_hour_of_day   = 7 # Updated end hour
+      }
+    }
+  }
+  backup_rules {
+   # Adding a second rule to test weekly schedule
+    rule_id                = "rule-2"
+    backup_retention_days  = 60 # Different retention for rule-2
+
+    standard_schedule {
+      recurrence_type = "WEEKLY"
+      days_of_week    = ["MONDAY", "FRIDAY"] # Added days_of_week
+      time_zone       = "UTC"
+
+      backup_window {
+        start_hour_of_day = 1  # Different backup window for rule-2
+        end_hour_of_day   = 7
       }
     }
   }

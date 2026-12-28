@@ -50,6 +50,63 @@ resource "google_vertex_ai_dataset" "dataset" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=vertex_ai_dataset_tabular&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Vertex Ai Dataset Tabular
+
+
+```hcl
+resource "google_storage_bucket" "bucket" {
+  name                        = "vertex-ds-tab"
+  location                    = "US-CENTRAL1"
+  uniform_bucket_level_access = true
+  force_destroy               = true
+}
+
+resource "google_storage_bucket_object" "data_1" {
+  name    = "data1.csv"
+  bucket  = google_storage_bucket.bucket.name
+  content = "col1,col2\n1,2\n"
+}
+
+resource "google_vertex_ai_dataset" "dataset" {
+  display_name        = "terraform-tabular"
+  metadata_schema_uri = "gs://google-cloud-aiplatform/schema/dataset/metadata/tabular_1.0.0.yaml"
+  region              = "us-central1"
+  metadata = jsonencode({
+    inputConfig = {
+      gcsSource = {
+        uri = ["gs://${google_storage_bucket.bucket.name}/${google_storage_bucket_object.data_1.name}"]
+      }
+    }
+  })
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=vertex_ai_dataset_saved_queries&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Vertex Ai Dataset Saved Queries
+
+
+```hcl
+resource "google_vertex_ai_dataset" "dataset" {
+  display_name        = "terraform-saved-queries"
+  metadata_schema_uri = "gs://google-cloud-aiplatform/schema/dataset/metadata/image_1.0.0.yaml"
+  region              = "us-central1"
+
+  saved_queries {
+    display_name = "classification-query"
+    problem_type = "IMAGE_CLASSIFICATION_SINGLE_LABEL"
+  }
+}
+```
 
 ## Argument Reference
 
@@ -81,6 +138,21 @@ The following arguments are supported:
   Customer-managed encryption key spec for a Dataset. If set, this Dataset and all sub-resources of this Dataset will be secured by this key.
   Structure is [documented below](#nested_encryption_spec).
 
+* `metadata` -
+  (Optional)
+  Additional information about the Dataset as a JSON-encoded string. The schema is defined by `metadata_schema_uri`.
+
+* `model_reference` -
+  (Optional)
+  Reference to the public base model last used by the dataset. Only set for prompt datasets. Required when creating or updating `text_prompt_1.0.0.yaml` datasets.
+
+* `saved_queries` -
+  (Optional)
+  All SavedQueries belonging to the Dataset. In CreateDataset request, a SavedQuery is created together if this field is set; up to one SavedQuery can be set when creating a Dataset.
+  If `saved_queries` is explicitly configured and later data imports or operations add saved queries, subsequent applies will require replacement because this field is immutable.
+  Not populated in list resource (`terraform query`) results.
+  Structure is [documented below](#nested_saved_queries).
+
 * `region` -
   (Optional)
   The region of the dataset. eg us-central1
@@ -103,6 +175,50 @@ The following arguments are supported:
   Required. The Cloud KMS resource identifier of the customer managed encryption key used to protect a resource.
   Has the form: projects/my-project/locations/my-region/keyRings/my-kr/cryptoKeys/my-key. The key needs to be in the same region as where the resource is created.
 
+<a name="nested_saved_queries"></a>The `saved_queries` block supports:
+
+* `name` -
+  (Output)
+  Resource name of the SavedQuery.
+
+* `display_name` -
+  (Required)
+  The user-defined name of the SavedQuery. The name can be up to 128 characters long and can consist of any UTF-8 characters.
+
+* `metadata` -
+  (Output)
+  Some additional information about the SavedQuery as a JSON-encoded string.
+
+* `create_time` -
+  (Output)
+  Timestamp when this SavedQuery was created.
+
+* `update_time` -
+  (Output)
+  Timestamp when SavedQuery was last updated.
+
+* `annotation_filter` -
+  (Output)
+  Filters on the Annotations in the dataset.
+
+* `problem_type` -
+  (Required)
+  Problem type of the SavedQuery.
+  Allowed values: `IMAGE_CLASSIFICATION_SINGLE_LABEL`, `IMAGE_CLASSIFICATION_MULTI_LABEL`, `IMAGE_BOUNDING_POLY`, `IMAGE_BOUNDING_BOX`, `TEXT_CLASSIFICATION_SINGLE_LABEL`, `TEXT_CLASSIFICATION_MULTI_LABEL`, `TEXT_EXTRACTION`, `TEXT_SENTIMENT`, `VIDEO_CLASSIFICATION`, `VIDEO_OBJECT_TRACKING`.
+  See the [SavedQuery API reference](https://cloud.google.com/vertex-ai/docs/reference/rest/v1/projects.locations.datasets#SavedQuery) for details.
+
+* `annotation_spec_count` -
+  (Output)
+  Number of AnnotationSpecs in the context of the SavedQuery.
+
+* `etag` -
+  (Output)
+  Used to perform a consistent read-modify-write update.
+
+* `support_automl_training` -
+  (Output)
+  If the Annotations belonging to the SavedQuery can be used for AutoML training.
+
 ## Attributes Reference
 
 In addition to the arguments listed above, the following computed attributes are exported:
@@ -117,6 +233,19 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `update_time` -
   The timestamp of when the dataset was last updated in RFC3339 UTC "Zulu" format, with nanosecond resolution and up to nine fractional digits.
+
+* `data_item_count` -
+  The number of DataItems in this Dataset. Only applies for non-structured Datasets.
+
+* `metadata_artifact` -
+  The resource name of the Artifact that was created in MetadataStore when creating the Dataset.
+  The Artifact resource name pattern is `projects/{project}/locations/{location}/metadataStores/{metadata_store}/artifacts/{artifact}`.
+
+* `satisfies_pzs` -
+  Reserved for future use.
+
+* `satisfies_pzi` -
+  Reserved for future use.
 
 * `terraform_labels` -
   The combination of labels configured directly on the resource
