@@ -35,6 +35,10 @@ fields:
       field: match.versioned_expr
     - field: policy_id
       provider_only: true
+    - api_field: rules.preconfiguredWafConfig.exclusions.requestBodiesToExclude.op
+      field: preconfigured_waf_config.exclusion.request_body.operator
+    - api_field: rules.preconfiguredWafConfig.exclusions.requestBodiesToExclude.val
+      field: preconfigured_waf_config.exclusion.request_body.value
     - api_field: rules.preconfiguredWafConfig.exclusions.requestCookiesToExclude.op
       field: preconfigured_waf_config.exclusion.request_cookie.operator
     - api_field: rules.preconfiguredWafConfig.exclusions.requestCookiesToExclude.val

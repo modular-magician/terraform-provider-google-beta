@@ -15,5 +15,26 @@ fields:
     - api_field: enableAnonymousUser
     - api_field: enableEmailLinkSignin
     - api_field: name
+    - api_field: passwordPolicyConfig.forceUpgradeOnSignin
+    - api_field: passwordPolicyConfig.lastUpdateTime
+    - api_field: passwordPolicyConfig.passwordPolicyEnforcementState
+    - api_field: passwordPolicyConfig.passwordPolicyVersions.customStrengthOptions.containsLowercaseCharacter
+    - api_field: passwordPolicyConfig.passwordPolicyVersions.customStrengthOptions.containsNonAlphanumericCharacter
+    - api_field: passwordPolicyConfig.passwordPolicyVersions.customStrengthOptions.containsNumericCharacter
+    - api_field: passwordPolicyConfig.passwordPolicyVersions.customStrengthOptions.containsUppercaseCharacter
+    - api_field: passwordPolicyConfig.passwordPolicyVersions.customStrengthOptions.maxPasswordLength
+    - api_field: passwordPolicyConfig.passwordPolicyVersions.customStrengthOptions.minPasswordLength
+    - api_field: passwordPolicyConfig.passwordPolicyVersions.schemaVersion
+    - api_field: recaptchaConfig.emailPasswordEnforcementState
+    - api_field: recaptchaConfig.managedRules.action
+    - api_field: recaptchaConfig.managedRules.endScore
+    - api_field: recaptchaConfig.phoneEnforcementState
+    - api_field: recaptchaConfig.recaptchaKeys.key
+    - api_field: recaptchaConfig.recaptchaKeys.type
+    - api_field: recaptchaConfig.tollFraudManagedRules.action
+    - api_field: recaptchaConfig.tollFraudManagedRules.startScore
+    - api_field: recaptchaConfig.useAccountDefender
+    - api_field: recaptchaConfig.useSmsBotScore
+    - api_field: recaptchaConfig.useSmsTollFraudProtection
     - field: deletion_policy
       provider_only: true

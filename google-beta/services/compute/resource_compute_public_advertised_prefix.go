@@ -53,6 +53,8 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+const ComputePublicAdvertisedPrefixApiVersion = "2026-11-01"
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -189,10 +191,81 @@ provisioning will take a few minutes.
 * GLOBAL: The public delegated prefix is global only. The provisioning
 will take ~4 weeks. Possible values: ["GLOBAL", "REGIONAL"]`,
 			},
+			"byoip_api_version": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The version of BYOIP API. Possible values:
+* 'V1': This public advertised prefix can be used to create both regional and
+global public delegated prefixes. It usually takes 4 weeks to create or
+delete a public delegated prefix. The BGP status cannot be changed.
+* 'V2': This public advertised prefix can only be used to create regional
+public delegated prefixes. Public delegated prefix creation and deletion
+takes minutes and the BGP status can be modified.
+See the [API documentation](https://cloud.google.com/compute/docs/reference/rest/v1/publicAdvertisedPrefixes) for details.`,
+			},
+			"creation_timestamp": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Creation timestamp in RFC3339 text format.`,
+			},
+			"public_delegated_prefixs": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `The list of public delegated prefixes that exist for this public advertised prefix.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"ip_range": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The IP address range of the public delegated prefix.`,
+						},
+						"name": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The name of the public delegated prefix.`,
+						},
+						"project": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The project number of the public delegated prefix.`,
+						},
+						"region": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `The region of the public delegated prefix if it is regional. If absent,
+the prefix is global.`,
+						},
+						"status": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `The status of the public delegated prefix. Possible values include:
+* 'INITIALIZING': The public delegated prefix is being initialized and
+addresses cannot be created yet.
+* 'ANNOUNCED': The public delegated prefix is active.
+See the [API documentation](https://cloud.google.com/compute/docs/reference/rest/v1/publicAdvertisedPrefixes) for details.`,
+						},
+					},
+				},
+			},
 			"shared_secret": {
 				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `Output Only. The shared secret to be used for reverse DNS verification.`,
+			},
+			"status": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The status of the public advertised prefix. Possible values include:
+* 'INITIAL': RPKI validation is complete.
+* 'PTR_CONFIGURED': User has configured the PTR.
+* 'VALIDATED': Reverse DNS lookup is successful.
+* 'REVERSE_DNS_LOOKUP_FAILED': Reverse DNS lookup failed.
+* 'PREFIX_CONFIGURATION_IN_PROGRESS': The prefix is being configured.
+* 'PREFIX_CONFIGURATION_COMPLETE': The prefix is fully configured.
+* 'PREFIX_REMOVAL_IN_PROGRESS': The prefix is being removed.
+* 'READY_TO_ANNOUNCE': The prefix is currently withdrawn but ready to be announced.
+* 'ANNOUNCED_TO_INTERNET': The prefix is announced to Internet.
+See the [API documentation](https://cloud.google.com/compute/docs/reference/rest/v1/publicAdvertisedPrefixes) for details.`,
 			},
 			"project": {
 				Type:     schema.TypeString,
@@ -266,7 +339,7 @@ func resourceComputePublicAdvertisedPrefixCreate(d *schema.ResourceData, meta in
 		obj["ipv6AccessType"] = ipv6AccessTypeProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/publicAdvertisedPrefixes")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/publicAdvertisedPrefixes")
 	if err != nil {
 		return err
 	}
@@ -287,14 +360,15 @@ func resourceComputePublicAdvertisedPrefixCreate(d *schema.ResourceData, meta in
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutCreate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutCreate),
+		Headers:    headers,
+		ApiVersion: ComputePublicAdvertisedPrefixApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating PublicAdvertisedPrefix: %s", err)
@@ -345,7 +419,7 @@ func resourceComputePublicAdvertisedPrefixRead(d *schema.ResourceData, meta inte
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/publicAdvertisedPrefixes/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/publicAdvertisedPrefixes/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -365,12 +439,13 @@ func resourceComputePublicAdvertisedPrefixRead(d *schema.ResourceData, meta inte
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Headers:   headers,
+		Config:     config,
+		Method:     "GET",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Headers:    headers,
+		ApiVersion: ComputePublicAdvertisedPrefixApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputePublicAdvertisedPrefix %q", d.Id()))
@@ -447,7 +522,7 @@ func resourceComputePublicAdvertisedPrefixDelete(d *schema.ResourceData, meta in
 		return fmt.Errorf("Error fetching project for PublicAdvertisedPrefix: %s", err)
 	}
 	billingProject = project
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/publicAdvertisedPrefixes/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/publicAdvertisedPrefixes/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -463,14 +538,15 @@ func resourceComputePublicAdvertisedPrefixDelete(d *schema.ResourceData, meta in
 
 	log.Printf("[DEBUG] Deleting PublicAdvertisedPrefix %q", d.Id())
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "DELETE",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutDelete),
-		Headers:   headers,
+		Config:     config,
+		Method:     "DELETE",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutDelete),
+		Headers:    headers,
+		ApiVersion: ComputePublicAdvertisedPrefixApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "PublicAdvertisedPrefix")
@@ -536,6 +612,61 @@ func flattenComputePublicAdvertisedPrefixSharedSecret(v interface{}, d *schema.R
 	return v
 }
 
+func flattenComputePublicAdvertisedPrefixByoipApiVersion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputePublicAdvertisedPrefixCreationTimestamp(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputePublicAdvertisedPrefixStatus(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputePublicAdvertisedPrefixPublicDelegatedPrefixs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"ip_range": flattenComputePublicAdvertisedPrefixPublicDelegatedPrefixsIpRange(original["ipRange"], d, config),
+			"name":     flattenComputePublicAdvertisedPrefixPublicDelegatedPrefixsName(original["name"], d, config),
+			"project":  flattenComputePublicAdvertisedPrefixPublicDelegatedPrefixsProject(original["project"], d, config),
+			"region":   flattenComputePublicAdvertisedPrefixPublicDelegatedPrefixsRegion(original["region"], d, config),
+			"status":   flattenComputePublicAdvertisedPrefixPublicDelegatedPrefixsStatus(original["status"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenComputePublicAdvertisedPrefixPublicDelegatedPrefixsIpRange(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputePublicAdvertisedPrefixPublicDelegatedPrefixsName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputePublicAdvertisedPrefixPublicDelegatedPrefixsProject(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputePublicAdvertisedPrefixPublicDelegatedPrefixsRegion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputePublicAdvertisedPrefixPublicDelegatedPrefixsStatus(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandComputePublicAdvertisedPrefixDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -582,6 +713,18 @@ func ResourceComputePublicAdvertisedPrefixFlatten(d *schema.ResourceData, meta i
 		return fmt.Errorf("Error reading PublicAdvertisedPrefix: %s", err)
 	}
 	if err = d.Set("shared_secret", flattenComputePublicAdvertisedPrefixSharedSecret(res["sharedSecret"], d, config)); err != nil {
+		return fmt.Errorf("Error reading PublicAdvertisedPrefix: %s", err)
+	}
+	if err = d.Set("byoip_api_version", flattenComputePublicAdvertisedPrefixByoipApiVersion(res["byoipApiVersion"], d, config)); err != nil {
+		return fmt.Errorf("Error reading PublicAdvertisedPrefix: %s", err)
+	}
+	if err = d.Set("creation_timestamp", flattenComputePublicAdvertisedPrefixCreationTimestamp(res["creationTimestamp"], d, config)); err != nil {
+		return fmt.Errorf("Error reading PublicAdvertisedPrefix: %s", err)
+	}
+	if err = d.Set("status", flattenComputePublicAdvertisedPrefixStatus(res["status"], d, config)); err != nil {
+		return fmt.Errorf("Error reading PublicAdvertisedPrefix: %s", err)
+	}
+	if err = d.Set("public_delegated_prefixs", flattenComputePublicAdvertisedPrefixPublicDelegatedPrefixs(res["publicDelegatedPrefixs"], d, config)); err != nil {
 		return fmt.Errorf("Error reading PublicAdvertisedPrefix: %s", err)
 	}
 	if selfLink, ok := res["selfLink"].(string); ok && selfLink != "" {
