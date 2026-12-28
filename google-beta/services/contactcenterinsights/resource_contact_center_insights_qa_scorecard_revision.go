@@ -181,6 +181,16 @@ If no ID is specified this resource will get the latest revision on the given sc
 Format:
 projects/{project}/locations/{location}/qaScorecards/{qa_scorecard}/revisions/{revision}`,
 			},
+			"satisfies_pzi": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Whether this resource is zone isolated.`,
+			},
+			"satisfies_pzs": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Whether this resource is zone separated.`,
+			},
 			"snapshot": {
 				Type:     schema.TypeList,
 				Computed: true,
@@ -223,6 +233,16 @@ QA_SCORECARD_SOURCE_DISCOVERY_ENGINE`,
 							Description: `Identifier. The scorecard name.
 Format:
 projects/{project}/locations/{location}/qaScorecards/{qa_scorecard}`,
+						},
+						"satisfies_pzi": {
+							Type:        schema.TypeBool,
+							Computed:    true,
+							Description: `Whether this resource is zone isolated.`,
+						},
+						"satisfies_pzs": {
+							Type:        schema.TypeBool,
+							Computed:    true,
+							Description: `Whether this resource is zone separated.`,
 						},
 						"update_time": {
 							Type:        schema.TypeString,
@@ -498,6 +518,14 @@ func flattenContactCenterInsightsQaScorecardRevisionName(v interface{}, d *schem
 	return v
 }
 
+func flattenContactCenterInsightsQaScorecardRevisionSatisfiesPzi(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContactCenterInsightsQaScorecardRevisionSatisfiesPzs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenContactCenterInsightsQaScorecardRevisionSnapshot(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -517,6 +545,10 @@ func flattenContactCenterInsightsQaScorecardRevisionSnapshot(v interface{}, d *s
 		flattenContactCenterInsightsQaScorecardRevisionSnapshotIsDefault(original["isDefault"], d, config)
 	transformed["name"] =
 		flattenContactCenterInsightsQaScorecardRevisionSnapshotName(original["name"], d, config)
+	transformed["satisfies_pzi"] =
+		flattenContactCenterInsightsQaScorecardRevisionSnapshotSatisfiesPzi(original["satisfiesPzi"], d, config)
+	transformed["satisfies_pzs"] =
+		flattenContactCenterInsightsQaScorecardRevisionSnapshotSatisfiesPzs(original["satisfiesPzs"], d, config)
 	transformed["source"] =
 		flattenContactCenterInsightsQaScorecardRevisionSnapshotSource(original["source"], d, config)
 	transformed["update_time"] =
@@ -543,6 +575,14 @@ func flattenContactCenterInsightsQaScorecardRevisionSnapshotName(v interface{}, 
 	return v
 }
 
+func flattenContactCenterInsightsQaScorecardRevisionSnapshotSatisfiesPzi(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContactCenterInsightsQaScorecardRevisionSnapshotSatisfiesPzs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenContactCenterInsightsQaScorecardRevisionSnapshotSource(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -565,6 +605,12 @@ func ResourceContactCenterInsightsQaScorecardRevisionFlatten(d *schema.ResourceD
 		return fmt.Errorf("Error reading QaScorecardRevision: %s", err)
 	}
 	if err = d.Set("name", flattenContactCenterInsightsQaScorecardRevisionName(res["name"], d, config)); err != nil {
+		return fmt.Errorf("Error reading QaScorecardRevision: %s", err)
+	}
+	if err = d.Set("satisfies_pzi", flattenContactCenterInsightsQaScorecardRevisionSatisfiesPzi(res["satisfiesPzi"], d, config)); err != nil {
+		return fmt.Errorf("Error reading QaScorecardRevision: %s", err)
+	}
+	if err = d.Set("satisfies_pzs", flattenContactCenterInsightsQaScorecardRevisionSatisfiesPzs(res["satisfiesPzs"], d, config)); err != nil {
 		return fmt.Errorf("Error reading QaScorecardRevision: %s", err)
 	}
 	if err = d.Set("snapshot", flattenContactCenterInsightsQaScorecardRevisionSnapshot(res["snapshot"], d, config)); err != nil {
