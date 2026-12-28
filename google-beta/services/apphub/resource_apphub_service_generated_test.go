@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -404,6 +405,93 @@ resource "google_compute_health_check" "default" {
   depends_on = [time_sleep.wait_120s]
 }
 `, context)
+}
+
+func TestAccApphubService_apphubServiceUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"billing_account":               envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":                        envvar.GetTestOrgFromEnv(t),
+		"application_id":                "tf-test-example-application-1" + randomSuffix,
+		"backend_service":               "tf-test-l7-ilb-backend-subnet" + randomSuffix,
+		"business_email":                "alice@google.com" + randomSuffix,
+		"business_name":                 "Alice" + randomSuffix,
+		"desc":                          "Register service for testing" + randomSuffix,
+		"developer_email":               "bob@google.com" + randomSuffix,
+		"developer_name":                "Bob" + randomSuffix,
+		"display_name":                  "Example Service Full" + randomSuffix,
+		"forwarding_rule":               "tf-test-l7-ilb-forwarding-rule" + randomSuffix,
+		"health_check":                  "tf-test-l7-ilb-hc" + randomSuffix,
+		"ilb_network":                   "tf-test-l7-ilb-network" + randomSuffix,
+		"ilb_subnet":                    "tf-test-l7-ilb-subnet" + randomSuffix,
+		"operator_email":                "charlie@google.com" + randomSuffix,
+		"operator_name":                 "Charlie" + randomSuffix,
+		"service_project_attachment_id": "tf-test-project-1" + randomSuffix,
+		"random_suffix":                 randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"billing_account":               envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":                        envvar.GetTestOrgFromEnv(t),
+		"application_id":                "tf-test-example-application-1" + randomSuffix,
+		"backend_service":               "tf-test-l7-ilb-backend-subnet" + randomSuffix,
+		"forwarding_rule":               "tf-test-l7-ilb-forwarding-rule" + randomSuffix,
+		"health_check":                  "tf-test-l7-ilb-hc" + randomSuffix,
+		"ilb_network":                   "tf-test-l7-ilb-network" + randomSuffix,
+		"ilb_subnet":                    "tf-test-l7-ilb-subnet" + randomSuffix,
+		"service_project_attachment_id": "tf-test-project-1" + randomSuffix,
+		"random_suffix":                 randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"random": {},
+			"time":   {},
+		},
+		CheckDestroy: testAccCheckApphubServiceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccApphubService_apphubServiceFullExample(context),
+			},
+			{
+				ResourceName:            "google_apphub_service.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"application_id", "location", "service_id"},
+			},
+			{
+				ResourceName:       "google_apphub_service.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccApphubService_apphubServiceBasicExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_apphub_service.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_apphub_service.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"application_id", "location", "service_id"},
+			},
+			{
+				ResourceName:       "google_apphub_service.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
 }
 
 func testAccCheckApphubServiceDestroyProducer(t *testing.T) func(s *terraform.State) error {

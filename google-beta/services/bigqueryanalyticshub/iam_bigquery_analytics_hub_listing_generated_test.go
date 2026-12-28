@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -71,6 +72,11 @@ func TestAccBigqueryAnalyticsHubListingIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccBigqueryAnalyticsHubListingIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_analytics_hub_listing_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_bigquery_analytics_hub_listing_iam_binding.foo",
@@ -149,6 +155,11 @@ func TestAccBigqueryAnalyticsHubListingIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccBigqueryAnalyticsHubListingIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_analytics_hub_listing_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_bigquery_analytics_hub_listing_iam_policy.foo",
@@ -282,7 +293,7 @@ resource "google_bigquery_dataset" "listing" {
   location                    = "US"
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_bigquery_analytics_hub_listing_iam_policy" "foo" {
@@ -290,7 +301,7 @@ resource "google_bigquery_analytics_hub_listing_iam_policy" "foo" {
   location = google_bigquery_analytics_hub_listing.listing.location
   data_exchange_id = google_bigquery_analytics_hub_listing.listing.data_exchange_id
   listing_id = google_bigquery_analytics_hub_listing.listing.listing_id
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }
