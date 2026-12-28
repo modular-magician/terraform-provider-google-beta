@@ -221,6 +221,10 @@ The following arguments are supported:
   projects/{project}/locations/{location}/sessionTemplates/{template_id}
 
 
+* `description` -
+  (Optional)
+  Brief description of the template.
+
 * `labels` -
   (Optional)
   The labels to associate with this session template.
@@ -280,6 +284,42 @@ The following arguments are supported:
   (Output)
   A mapping of property names to values, which are used to configure workload execution.
 
+* `repository_config` -
+  (Optional)
+  Dependency repository configuration.
+  Structure is [documented below](#nested_runtime_config_repository_config).
+
+* `autotuning_config` -
+  (Optional)
+  Autotuning configuration of the workload.
+  Structure is [documented below](#nested_runtime_config_autotuning_config).
+
+* `cohort` -
+  (Optional)
+  Cohort identifier. Identifies families of the workloads that have the same shape, for example, daily ETL jobs.
+
+
+<a name="nested_runtime_config_repository_config"></a>The `repository_config` block supports:
+
+* `pypi_repository_config` -
+  (Optional)
+  Configuration for PyPi repository.
+  Structure is [documented below](#nested_runtime_config_repository_config_pypi_repository_config).
+
+
+<a name="nested_runtime_config_repository_config_pypi_repository_config"></a>The `pypi_repository_config` block supports:
+
+* `pypi_repository` -
+  (Optional)
+  The PyPi repository address.
+
+<a name="nested_runtime_config_autotuning_config"></a>The `autotuning_config` block supports:
+
+* `scenarios` -
+  (Optional)
+  Scenarios for which tunings are applied.
+  Each value may be one of: `SCALING`, `BROADCAST_HASH_JOIN`, `MEMORY`, `NONE`, `AUTO`.
+
 <a name="nested_environment_config"></a>The `environment_config` block supports:
 
 * `execution_config` -
@@ -334,9 +374,22 @@ The following arguments are supported:
   and then create and manage project-level, per-location staging and temporary buckets.
   This field requires a Cloud Storage bucket name, not a gs://... URI to a Cloud Storage bucket.
 
+* `network_uri` -
+  (Optional)
+  Network configuration for workload execution.
+
 * `subnetwork_uri` -
   (Optional)
   Subnetwork configuration for workload execution.
+
+* `resource_manager_tags` -
+  (Optional)
+  Associates Resource Manager tags with the workload nodes.
+  There is a max limit of 30 tags.
+  Keys and values can be either in numeric format, such as
+  `tagKeys/{tag_key_id}` and `tagValues/{tag_value_id}`, or in namespaced
+  format, such as `{org_id|project_id}/{tag_key_short_name}` and
+  `{tag_value_short_name}`.
 
 * `authentication_config` -
   (Optional)
