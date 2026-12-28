@@ -32,6 +32,7 @@ import (
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -64,6 +65,8 @@ func TestAccComputeFirewall_firewallBasicExample(t *testing.T) {
 		"network_name":  "tf-test-test-network" + randomSuffix,
 		"random_suffix": randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/firewalls", compute.ComputeFirewallApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -124,6 +127,8 @@ func TestAccComputeFirewall_firewallWithTargetTagsExample(t *testing.T) {
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/firewalls", compute.ComputeFirewallApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -167,6 +172,323 @@ resource "google_compute_firewall" "rules" {
 `, context)
 }
 
+func TestAccComputeFirewall_firewallDeniedExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"firewall_name": "tf-test-firewall-" + acctest.RandString(t, 10),
+		"network_name":  "tf-test-firewall-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/firewalls", compute.ComputeFirewallApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeFirewallDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeFirewall_firewallDeniedExample(context),
+			},
+			{
+				ResourceName:            "google_compute_firewall.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"network", "params"},
+			},
+			{
+				ResourceName:       "google_compute_firewall.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeFirewall_firewallDeniedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "foobar" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_firewall" "foobar" {
+  name        = "%{firewall_name}"
+  description = "Resource created for Terraform acceptance testing"
+  network     = google_compute_network.foobar.name
+  source_tags = ["foo"]
+
+  deny {
+    protocol = "tcp"
+    ports    = [22]
+  }
+}
+`, context)
+}
+
+func TestAccComputeFirewall_firewallEgressExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"firewall_name": "tf-test-firewall-" + acctest.RandString(t, 10),
+		"network_name":  "tf-test-firewall-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/firewalls", compute.ComputeFirewallApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeFirewallDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeFirewall_firewallEgressExample(context),
+			},
+			{
+				ResourceName:            "google_compute_firewall.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"network", "params"},
+			},
+			{
+				ResourceName:       "google_compute_firewall.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeFirewall_firewallEgressExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "foobar" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_firewall" "foobar" {
+  name        = "%{firewall_name}"
+  direction   = "EGRESS"
+  description = "Resource created for Terraform acceptance testing"
+  network     = google_compute_network.foobar.name
+
+  allow {
+    protocol = "tcp"
+    ports    = [22]
+  }
+}
+`, context)
+}
+
+func TestAccComputeFirewall_firewallModuleOutputExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"firewall_name": "tf-test-firewall-" + acctest.RandString(t, 10),
+		"network_name":  "tf-test-firewall-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/firewalls", compute.ComputeFirewallApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeFirewallDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeFirewall_firewallModuleOutputExample(context),
+			},
+			{
+				ResourceName:            "google_compute_firewall.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"network", "params"},
+			},
+			{
+				ResourceName:       "google_compute_firewall.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeFirewall_firewallModuleOutputExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "foobar" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "foobar" {
+  name          = "%{network_name}-subnet"
+  ip_cidr_range = "10.0.0.0/16"
+  region        = "us-central1"
+  network       = google_compute_network.foobar.name
+}
+
+resource "google_compute_address" "foobar" {
+  name         = "%{network_name}-address"
+  subnetwork   = google_compute_subnetwork.foobar.id
+  address_type = "INTERNAL"
+  region       = "us-central1"
+}
+
+resource "google_compute_firewall" "foobar" {
+  name        = "%{firewall_name}"
+  description = "Resource created for Terraform acceptance testing"
+  network     = google_compute_network.foobar.name
+  direction   = "INGRESS"
+
+  source_ranges = ["${google_compute_address.foobar.address}/32"]
+  target_tags   = ["foo"]
+
+  allow {
+    protocol = "tcp"
+  }
+}
+`, context)
+}
+
+func TestAccComputeFirewall_firewallPriorityExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"firewall_name": "tf-test-firewall-" + acctest.RandString(t, 10),
+		"network_name":  "tf-test-firewall-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/firewalls", compute.ComputeFirewallApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeFirewallDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeFirewall_firewallPriorityExample(context),
+			},
+			{
+				ResourceName:            "google_compute_firewall.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"network", "params"},
+			},
+			{
+				ResourceName:       "google_compute_firewall.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeFirewall_firewallPriorityExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "foobar" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_firewall" "foobar" {
+  name        = "%{firewall_name}"
+  description = "Resource created for Terraform acceptance testing"
+  network     = google_compute_network.foobar.name
+  source_tags = ["foo"]
+
+  allow {
+    protocol = "icmp"
+  }
+  priority = 1001
+}
+`, context)
+}
+
+func TestAccComputeFirewall_firewallServiceAccountsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"firewall_name": "tf-test-firewall-" + acctest.RandString(t, 10),
+		"network_name":  "tf-test-firewall-" + randomSuffix,
+		"source_sa":     "tf-test-firewall-" + acctest.RandString(t, 10),
+		"target_sa":     "tf-test-firewall-" + acctest.RandString(t, 10),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/firewalls", compute.ComputeFirewallApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeFirewallDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeFirewall_firewallServiceAccountsExample(context),
+			},
+			{
+				ResourceName:            "google_compute_firewall.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"network", "params"},
+			},
+			{
+				ResourceName:       "google_compute_firewall.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeFirewall_firewallServiceAccountsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_service_account" "source" {
+  account_id = "%{source_sa}"
+}
+
+resource "google_service_account" "target" {
+  account_id = "%{target_sa}"
+}
+
+resource "google_compute_network" "foobar" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_firewall" "foobar" {
+  name        = "%{firewall_name}"
+  description = "Resource created for Terraform acceptance testing"
+  network     = google_compute_network.foobar.name
+
+  allow {
+    protocol = "icmp"
+  }
+
+  source_service_accounts = [google_service_account.source.email]
+  target_service_accounts = [google_service_account.target.email]
+}
+`, context)
+}
+
 func testAccCheckComputeFirewallDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -178,7 +500,7 @@ func testAccCheckComputeFirewallDestroyProducer(t *testing.T) func(s *terraform.
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/global/firewalls/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/global/firewalls/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -190,11 +512,12 @@ func testAccCheckComputeFirewallDestroyProducer(t *testing.T) func(s *terraform.
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeFirewallApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeFirewall still exists at %s", url)

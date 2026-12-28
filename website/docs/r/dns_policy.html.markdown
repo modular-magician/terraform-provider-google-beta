@@ -76,6 +76,36 @@ resource "google_compute_network" "network-2" {
   auto_create_subnetworks = false
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=dns_policy_ipv6&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Dns Policy Ipv6
+
+
+```hcl
+resource "google_dns_policy" "example-policy-ipv6" {
+  name = "example-policy-ipv6"
+
+  alternative_name_server_config {
+    target_name_servers {
+      ipv6_address    = "fd20:3e9:7a70:680d:0:8::"
+      forwarding_path = "default"
+    }
+  }
+
+  networks {
+    network_url = google_compute_network.network-1.id
+  }
+}
+
+resource "google_compute_network" "network-1" {
+  name                    = "network-1"
+  auto_create_subnetworks = false
+}
+```
 
 ## Argument Reference
 
@@ -145,12 +175,22 @@ The following arguments are supported:
   The list of outbound endpoints to use for queries.
   Structure is [documented below](#nested_alternative_name_server_config_outbound_endpoints).
 
+* `kind` -
+  (Output)
+  Identifies what kind of resource this is. Value: the fixed string "dns#policyAlternativeNameServerConfig".
+
 
 <a name="nested_alternative_name_server_config_target_name_servers"></a>The `target_name_servers` block supports:
 
 * `ipv4_address` -
-  (Required)
+  (Optional)
   IPv4 address to forward to.
+  Does not accept both fields (ipv4 & ipv6) being populated.
+
+* `ipv6_address` -
+  (Optional)
+  IPv6 address to forward to.
+  Does not accept both fields (ipv4 & ipv6) being populated.
 
 * `forwarding_path` -
   (Optional)
@@ -158,6 +198,10 @@ The following arguments are supported:
   decision based on address ranges, i.e. RFC1918 addresses go to the VPC, Non-RFC1918 addresses go
   to the Internet. When set to `private`, Cloud DNS will always send queries through VPC for this target
   Possible values are: `default`, `private`.
+
+* `kind` -
+  (Output)
+  Identifies what kind of resource this is. Value: the fixed string "dns#policyAlternativeNameServerConfigTargetNameServer".
 
 <a name="nested_alternative_name_server_config_outbound_endpoints"></a>The `outbound_endpoints` block supports:
 
@@ -167,12 +211,20 @@ The following arguments are supported:
   This should be formatted like
   `projects/{project}/locations/{location}/outboundEndpoints/{endpoint}`
 
+* `kind` -
+  (Output)
+  Identifies what kind of resource this is. Value: the fixed string "dns#policyAlternativeNameServerConfigOutboundEndpoint".
+
 <a name="nested_dns64_config"></a>The `dns64_config` block supports:
 
 * `scope` -
   (Required)
   The scope to which DNS64 config will be applied to.
   Structure is [documented below](#nested_dns64_config_scope).
+
+* `kind` -
+  (Output)
+  Identifies what kind of resource this is. Value: the fixed string "dns#policyDns64Config".
 
 
 <a name="nested_dns64_config_scope"></a>The `scope` block supports:
@@ -181,6 +233,10 @@ The following arguments are supported:
   (Optional)
   Controls whether DNS64 is enabled globally at the network level.
 
+* `kind` -
+  (Output)
+  Identifies what kind of resource this is. Value: the fixed string "dns#policyDns64ConfigScope".
+
 <a name="nested_networks"></a>The `networks` block supports:
 
 * `network_url` -
@@ -188,6 +244,10 @@ The following arguments are supported:
   The id or fully qualified URL of the VPC network to forward queries to.
   This should be formatted like `projects/{project}/global/networks/{network}` or
   `https://www.googleapis.com/compute/v1/projects/{project}/global/networks/{network}`
+
+* `kind` -
+  (Output)
+  Identifies what kind of resource this is. Value: the fixed string "dns#policyNetwork".
 
 ## Attributes Reference
 
