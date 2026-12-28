@@ -57,6 +57,7 @@ var (
 )
 
 func TestAccHealthcarePipelineJob_healthcarePipelineJobReconciliationExample(t *testing.T) {
+	t.Skip("Healthcare Data Engine (Pipeline Jobs) has been deprecated and discontinued; see https://github.com/hashicorp/terraform-provider-google/issues/24246")
 	t.Parallel()
 
 	randomSuffix := acctest.RandString(t, 10)
@@ -150,6 +151,7 @@ resource "google_storage_bucket_iam_member" "hsa" {
 }
 
 func TestAccHealthcarePipelineJob_healthcarePipelineJobBackfillExample(t *testing.T) {
+	t.Skip("Healthcare Data Engine (Pipeline Jobs) has been deprecated and discontinued; see https://github.com/hashicorp/terraform-provider-google/issues/24246")
 	acctest.SkipIfVcr(t)
 	t.Parallel()
 
@@ -205,6 +207,7 @@ resource "google_healthcare_dataset" "dataset" {
 }
 
 func TestAccHealthcarePipelineJob_healthcarePipelineJobWhistleMappingExample(t *testing.T) {
+	t.Skip("Healthcare Data Engine (Pipeline Jobs) has been deprecated and discontinued; see https://github.com/hashicorp/terraform-provider-google/issues/24246")
 	t.Parallel()
 
 	randomSuffix := acctest.RandString(t, 10)
@@ -313,6 +316,7 @@ resource "google_storage_bucket_iam_member" "hsa" {
 }
 
 func TestAccHealthcarePipelineJob_healthcarePipelineJobMappingReconDestExample(t *testing.T) {
+	t.Skip("Healthcare Data Engine (Pipeline Jobs) has been deprecated and discontinued; see https://github.com/hashicorp/terraform-provider-google/issues/24246")
 	t.Parallel()
 
 	randomSuffix := acctest.RandString(t, 10)

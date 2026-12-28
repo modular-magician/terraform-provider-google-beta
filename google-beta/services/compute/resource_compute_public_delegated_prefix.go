@@ -53,6 +53,8 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+const ComputePublicDelegatedPrefixApiVersion = "2026-11-01"
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -368,7 +370,7 @@ func resourceComputePublicDelegatedPrefixCreate(d *schema.ResourceData, meta int
 		obj["ipCidrRange"] = ipCidrRangeProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/publicDelegatedPrefixes")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/publicDelegatedPrefixes")
 	if err != nil {
 		return err
 	}
@@ -389,14 +391,15 @@ func resourceComputePublicDelegatedPrefixCreate(d *schema.ResourceData, meta int
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutCreate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutCreate),
+		Headers:    headers,
+		ApiVersion: ComputePublicDelegatedPrefixApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating PublicDelegatedPrefix: %s", err)
@@ -452,7 +455,7 @@ func resourceComputePublicDelegatedPrefixRead(d *schema.ResourceData, meta inter
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/publicDelegatedPrefixes/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/publicDelegatedPrefixes/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -472,12 +475,13 @@ func resourceComputePublicDelegatedPrefixRead(d *schema.ResourceData, meta inter
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Headers:   headers,
+		Config:     config,
+		Method:     "GET",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Headers:    headers,
+		ApiVersion: ComputePublicDelegatedPrefixApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputePublicDelegatedPrefix %q", d.Id()))
@@ -560,7 +564,7 @@ func resourceComputePublicDelegatedPrefixDelete(d *schema.ResourceData, meta int
 		return fmt.Errorf("Error fetching project for PublicDelegatedPrefix: %s", err)
 	}
 	billingProject = project
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/publicDelegatedPrefixes/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/publicDelegatedPrefixes/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -576,14 +580,15 @@ func resourceComputePublicDelegatedPrefixDelete(d *schema.ResourceData, meta int
 
 	log.Printf("[DEBUG] Deleting PublicDelegatedPrefix %q", d.Id())
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "DELETE",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutDelete),
-		Headers:   headers,
+		Config:     config,
+		Method:     "DELETE",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutDelete),
+		Headers:    headers,
+		ApiVersion: ComputePublicDelegatedPrefixApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "PublicDelegatedPrefix")

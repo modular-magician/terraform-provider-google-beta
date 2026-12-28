@@ -53,6 +53,17 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+// Retry when DELETE is called while the NetworkMonitoringProvider is still ACTIVATING
+// (400 FAILED_PRECONDITION: Cannot delete the resource in state ACTIVATING).
+func IsNetworkMonitoringProviderActivatingError(err error) (bool, string) {
+	if gerr, ok := err.(*googleapi.Error); ok {
+		if gerr.Code == 400 && (strings.Contains(gerr.Body, "Cannot delete the resource in state ACTIVATING") || strings.Contains(gerr.Message, "Cannot delete the resource in state ACTIVATING")) {
+			return true, "NetworkMonitoringProvider is still in state ACTIVATING"
+		}
+	}
+	return false, ""
+}
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -106,7 +117,7 @@ func ResourceNetworkManagementv1NetworkMonitoringProvider() *schema.Resource {
 
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(20 * time.Minute),
-			Update: schema.DefaultTimeout(0 * time.Minute),
+			Update: schema.DefaultTimeout(20 * time.Minute),
 			Delete: schema.DefaultTimeout(20 * time.Minute),
 		},
 
@@ -223,14 +234,15 @@ func resourceNetworkManagementv1NetworkMonitoringProviderCreate(d *schema.Resour
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutCreate),
-		Headers:   headers,
+		Config:               config,
+		Method:               "POST",
+		Project:              billingProject,
+		RawURL:               url,
+		UserAgent:            userAgent,
+		Body:                 obj,
+		Timeout:              d.Timeout(schema.TimeoutCreate),
+		Headers:              headers,
+		ErrorRetryPredicates: []transport_tpg.RetryErrorPredicateFunc{IsNetworkMonitoringProviderActivatingError},
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating NetworkMonitoringProvider: %s", err)
@@ -243,14 +255,29 @@ func resourceNetworkManagementv1NetworkMonitoringProviderCreate(d *schema.Resour
 	}
 	d.SetId(id)
 
+	err = NetworkManagementv1OperationWaitTime(
+		config, res, project, "Creating NetworkMonitoringProvider", userAgent,
+		d.Timeout(schema.TimeoutCreate))
+
+	if err != nil {
+		// The resource didn't actually create
+		d.SetId("")
+		return fmt.Errorf("Error waiting to create NetworkMonitoringProvider: %s", err)
+	}
+
+	providerID := d.Id()
 	err = transport_tpg.Retry(transport_tpg.RetryOptions{
 		Timeout: d.Timeout(schema.TimeoutCreate),
 		RetryFunc: func() error {
 			if err := resourceNetworkManagementv1NetworkMonitoringProviderRead(d, meta); err != nil {
 				return err
 			}
+			if d.Id() == "" {
+				d.SetId(providerID)
+				return fmt.Errorf("NetworkMonitoringProvider %q is still in state %q", providerID, "")
+			}
 			state := d.Get("state").(string)
-			if state == "ACTIVATING" {
+			if state == "" || state == "STATE_UNSPECIFIED" || state == "ACTIVATING" {
 				return fmt.Errorf("NetworkMonitoringProvider %q is still in state %q", d.Id(), state)
 			}
 			if state == "ACTIVE" {
@@ -261,7 +288,9 @@ func resourceNetworkManagementv1NetworkMonitoringProviderCreate(d *schema.Resour
 		},
 		ErrorRetryPredicates: []transport_tpg.RetryErrorPredicateFunc{
 			func(err error) (bool, string) {
-				if strings.Contains(err.Error(), "is still in state \"ACTIVATING\"") {
+				if strings.Contains(err.Error(), "is still in state \"\"") ||
+					strings.Contains(err.Error(), "is still in state \"STATE_UNSPECIFIED\"") ||
+					strings.Contains(err.Error(), "is still in state \"ACTIVATING\"") {
 					return true, "waiting for resource to become ACTIVE"
 				}
 				return false, ""
@@ -304,12 +333,13 @@ func resourceNetworkManagementv1NetworkMonitoringProviderRead(d *schema.Resource
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Headers:   headers,
+		Config:               config,
+		Method:               "GET",
+		Project:              billingProject,
+		RawURL:               url,
+		UserAgent:            userAgent,
+		Headers:              headers,
+		ErrorRetryPredicates: []transport_tpg.RetryErrorPredicateFunc{IsNetworkMonitoringProviderActivatingError},
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("NetworkManagementv1NetworkMonitoringProvider %q", d.Id()))
@@ -363,24 +393,35 @@ func resourceNetworkManagementv1NetworkMonitoringProviderDelete(d *schema.Resour
 
 	headers := make(http.Header)
 	if policy, ok := d.GetOk("deletion_policy"); ok && strings.EqualFold(policy.(string), "FORCE") {
-		url = url + "?force=true"
+		url, err = transport_tpg.AddQueryParams(url, map[string]string{"force": "true"})
+		if err != nil {
+			return err
+		}
 	}
 
 	log.Printf("[DEBUG] Deleting NetworkMonitoringProvider %q", d.Id())
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "DELETE",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutDelete),
-		Headers:   headers,
+		Config:               config,
+		Method:               "DELETE",
+		Project:              billingProject,
+		RawURL:               url,
+		UserAgent:            userAgent,
+		Body:                 obj,
+		Timeout:              d.Timeout(schema.TimeoutDelete),
+		Headers:              headers,
+		ErrorRetryPredicates: []transport_tpg.RetryErrorPredicateFunc{IsNetworkMonitoringProviderActivatingError},
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "NetworkMonitoringProvider")
 	}
 
+	err = NetworkManagementv1OperationWaitTime(
+		config, res, project, "Deleting NetworkMonitoringProvider", userAgent,
+		d.Timeout(schema.TimeoutDelete))
+
+	if err != nil {
+		return err
+	}
 	err = transport_tpg.Retry(transport_tpg.RetryOptions{
 		Timeout: d.Timeout(schema.TimeoutDelete),
 		RetryFunc: func() error {

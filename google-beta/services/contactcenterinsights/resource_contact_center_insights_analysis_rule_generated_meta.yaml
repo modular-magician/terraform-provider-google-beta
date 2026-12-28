@@ -24,6 +24,7 @@ fields:
     - api_field: annotatorSelector.runSilenceAnnotator
     - api_field: annotatorSelector.runSummarizationAnnotator
     - api_field: annotatorSelector.summarizationConfig.conversationProfile
+    - api_field: annotatorSelector.summarizationConfig.generator
     - api_field: annotatorSelector.summarizationConfig.summarizationModel
     - api_field: conversationFilter
     - api_field: createTime
