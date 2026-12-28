@@ -1536,6 +1536,100 @@ resource "google_storage_bucket" "static" {
   uniform_bucket_level_access = true
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=region_url_map_test_redirect&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Region Url Map Test Redirect
+
+
+```hcl
+resource "google_compute_region_url_map" "regionurlmap" {
+  region = "us-central1"
+
+  name        = "regionurlmap"
+  description = "Regional URL map with test headers, expected output URL, and redirect response code"
+
+  default_service = google_compute_region_backend_service.home.id
+
+  host_rule {
+    hosts        = ["example.com"]
+    path_matcher = "allpaths"
+  }
+
+  path_matcher {
+    name            = "allpaths"
+    default_service = google_compute_region_backend_service.home.id
+
+    path_rule {
+      paths = ["/redirect/*"]
+      url_redirect {
+        host_redirect          = "newsite.com"
+        path_redirect          = "/new-path/"
+        https_redirect         = true
+        redirect_response_code = "MOVED_PERMANENTLY_DEFAULT"
+        strip_query            = false
+      }
+    }
+  }
+
+  test {
+    description                     = "Test redirect with headers and expected response code"
+    host                            = "example.com"
+    path                            = "/redirect/old-page"
+    expected_output_url             = "https://newsite.com/new-path/"
+    expected_redirect_response_code = 301
+
+    headers {
+      name  = "User-Agent"
+      value = "TestBot/1.0"
+    }
+
+    headers {
+      name  = "X-Custom-Header"
+      value = "initial-value"
+    }
+  }
+
+  test {
+    description         = "Test backend routing with headers and expected output URL"
+    host                = "example.com"
+    path                = "/home"
+    service             = google_compute_region_backend_service.home.id
+    expected_output_url = "http://example.com/home"
+
+    headers {
+      name  = "X-Request-Id"
+      value = "req-1"
+    }
+  }
+}
+
+resource "google_compute_region_backend_service" "home" {
+  region = "us-central1"
+
+  name                  = "home"
+  protocol              = "HTTP"
+  load_balancing_scheme = "INTERNAL_MANAGED"
+  timeout_sec           = 10
+
+  health_checks = [google_compute_region_health_check.default.id]
+}
+
+resource "google_compute_region_health_check" "default" {
+  region = "us-central1"
+
+  name               = "health-check"
+  check_interval_sec = 1
+  timeout_sec        = 1
+  http_health_check {
+    port         = 80
+    request_path = "/"
+  }
+}
+```
 
 ## Argument Reference
 
@@ -3294,9 +3388,37 @@ The following arguments are supported:
   (Required)
   Path portion of the URL.
 
+* `headers` -
+  (Optional)
+  HTTP headers for this request.
+  Structure is [documented below](#nested_test_headers).
+
 * `service` -
-  (Required)
+  (Optional)
   A reference to expected RegionBackendService or RegionBackendBucket resource the given URL should be mapped to.
+
+* `expected_output_url` -
+  (Optional)
+  The expected output URL evaluated by the load balancer containing the scheme, host, path and query parameters.
+  For rules that forward requests to backends, the test passes only when expectedOutputUrl matches the request forwarded by the load balancer to backends. For rules with urlRewrite, the test verifies that the forwarded request matches hostRewrite and pathPrefixRewrite in the urlRewrite action. When service is specified, expectedOutputUrl's scheme is ignored.
+  For rules with urlRedirect, the test passes only if expectedOutputUrl matches the URL in the load balancer's redirect response. If urlRedirect specifies httpsRedirect, the test passes only if the scheme in expectedOutputUrl is also set to HTTPS. If urlRedirect specifies stripQuery, the test passes only if expectedOutputUrl does not contain any query parameters.
+  expectedOutputUrl is optional when service is specified.
+
+* `expected_redirect_response_code` -
+  (Optional)
+  For rules with urlRedirect, the test passes only if expectedRedirectResponseCode matches the HTTP status code in load balancer's redirect response.
+  expectedRedirectResponseCode cannot be set when service is set.
+
+
+<a name="nested_test_headers"></a>The `headers` block supports:
+
+* `name` -
+  (Required)
+  Header name.
+
+* `value` -
+  (Required)
+  Header value.
 
 <a name="nested_default_url_redirect"></a>The `default_url_redirect` block supports:
 

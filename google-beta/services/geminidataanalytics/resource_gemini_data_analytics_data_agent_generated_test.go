@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -364,6 +365,1311 @@ resource "google_gemini_data_analytics_data_agent" "example" {
   }
 
   depends_on = [google_kms_crypto_key_iam_member.kms_iam]
+}
+`, context)
+}
+
+func TestAccGeminiDataAnalyticsDataAgent_geminiDataAnalyticsDataAgentUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"data_agent":    "tf-test-data-agent-" + randomSuffix,
+		"data_agent_ds": "tf_test_data_agent_ds_" + randomSuffix,
+		"graph":         "tf_test_graph_" + randomSuffix,
+		"job_pg":        "tf_test_job_pg_" + randomSuffix,
+		"routine":       "tf_test_routine_" + randomSuffix,
+		"sales":         "tf_test_sales_" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"data_agent":    "tf-test-data-agent-" + randomSuffix,
+		"data_agent_ds": "tf_test_data_agent_ds_" + randomSuffix,
+		"graph":         "tf_test_graph_" + randomSuffix,
+		"job_pg":        "tf_test_job_pg_" + randomSuffix,
+		"routine":       "tf_test_routine_" + randomSuffix,
+		"sales":         "tf_test_sales_" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"data_agent":          "tf-test-data-agent-" + randomSuffix,
+		"data_agent_ds":       "tf_test_data_agent_ds_" + randomSuffix,
+		"graph":               "tf_test_graph_" + randomSuffix,
+		"job_pg":              "tf_test_job_pg_" + randomSuffix,
+		"routine":             "tf_test_routine_" + randomSuffix,
+		"sales":               "tf_test_sales_" + randomSuffix,
+		"studio_published_ds": "studio-published-ds-" + randomSuffix,
+		"studio_staging_ds":   "studio-staging-ds-" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckGeminiDataAnalyticsDataAgentDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccGeminiDataAnalyticsDataAgent_geminiDataAnalyticsDataAgentUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_gemini_data_analytics_data_agent.agent",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"data_agent_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gemini_data_analytics_data_agent.agent",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGeminiDataAnalyticsDataAgent_geminiDataAnalyticsDataAgentUpdateUpdatedExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gemini_data_analytics_data_agent.agent", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_gemini_data_analytics_data_agent.agent",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"data_agent_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gemini_data_analytics_data_agent.agent",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGeminiDataAnalyticsDataAgent_geminiDataAnalyticsDataAgentUpdateStudioExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gemini_data_analytics_data_agent.agent", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_gemini_data_analytics_data_agent.agent",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"data_agent_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gemini_data_analytics_data_agent.agent",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccGeminiDataAnalyticsDataAgent_geminiDataAnalyticsDataAgentUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "dataset" {
+  dataset_id                 = "%{data_agent_ds}"
+  location                   = "US"
+  delete_contents_on_destroy = true
+}
+
+resource "google_bigquery_table" "table" {
+  dataset_id          = google_bigquery_dataset.dataset.dataset_id
+  table_id            = "%{sales}"
+  deletion_protection = false
+
+  schema = jsonencode([
+    {
+      name = "order_id"
+      type = "STRING"
+      mode = "REQUIRED"
+    },
+    {
+      name = "order_total"
+      type = "FLOAT"
+      mode = "NULLABLE"
+    }
+  ])
+}
+
+resource "google_bigquery_routine" "routine" {
+  dataset_id      = google_bigquery_dataset.dataset.dataset_id
+  routine_id      = "%{routine}"
+  routine_type    = "SCALAR_FUNCTION"
+  language        = "SQL"
+  definition_body = "1"
+  return_type     = "{\"typeKind\" : \"INT64\"}"
+}
+
+resource "google_bigquery_job" "property_graph" {
+  job_id   = "%{job_pg}"
+  location = "US"
+
+  query {
+    query              = "CREATE OR REPLACE PROPERTY GRAPH `+"`"+`${google_bigquery_dataset.dataset.project}.${google_bigquery_dataset.dataset.dataset_id}.%{graph}`+"`"+` NODE TABLES (`+"`"+`${google_bigquery_dataset.dataset.project}.${google_bigquery_dataset.dataset.dataset_id}.${google_bigquery_table.table.table_id}`+"`"+` KEY (order_id))"
+    create_disposition = ""
+    write_disposition  = ""
+  }
+}
+
+resource "google_gemini_data_analytics_data_agent" "agent" {
+  location      = "global"
+  data_agent_id = "%{data_agent}"
+  display_name  = "BigQuery data agent"
+  description   = "Example Gemini Data Analytics data agent backed by BigQuery."
+
+  labels = {
+    env = "test"
+  }
+
+  data_analytics_agent {
+    published_context {
+      system_instruction = "Answer questions about sales orders."
+
+      datasource_references {
+        bq {
+          table_references {
+            project_id = google_bigquery_dataset.dataset.project
+            dataset_id = google_bigquery_dataset.dataset.dataset_id
+            table_id   = google_bigquery_table.table.table_id
+
+            schema {
+              description  = "Sales orders table."
+              display_name = "Sales Orders"
+              synonyms     = ["orders", "purchases"]
+              tags         = ["sales", "finance"]
+
+              fields {
+                name         = "order_id"
+                type         = "STRING"
+                description  = "Unique order identifier."
+                mode         = "REQUIRED"
+                synonyms     = ["id"]
+                tags         = ["identifier"]
+                category     = "DIMENSION"
+                value_format = "@"
+                subfields = jsonencode([
+                  {
+                    name        = "nested_id"
+                    type        = "STRING"
+                    description = "Nested identifier."
+                    mode        = "NULLABLE"
+                  }
+                ])
+              }
+
+              filters {
+                field = "order_id"
+                value = "1"
+                type  = "ALWAYS_FILTER"
+              }
+            }
+          }
+
+          property_graph_references {
+            project_id        = google_bigquery_dataset.dataset.project
+            dataset_id        = google_bigquery_dataset.dataset.dataset_id
+            property_graph_id = "%{graph}"
+          }
+        }
+      }
+
+      options {
+        model = "LATEST_GA_MODEL"
+        analysis {
+          python {
+            enabled = true
+          }
+        }
+        datasource {
+          big_query_max_billed_bytes = 1000000000
+        }
+      }
+
+      example_queries {
+        natural_language_question = "What is the total order value?"
+        sql_query                 = "SELECT SUM(order_total) AS total_order_value FROM %{sales} WHERE order_id = @order_id"
+
+        parameters {
+          name        = "order_id"
+          description = "The order ID to filter by."
+          data_type   = "STRING"
+        }
+      }
+
+      looker_golden_queries {
+        natural_language_questions = ["What are total sales by region?"]
+
+        looker_query {
+          model     = "sales_model"
+          explore   = "orders"
+          fields    = ["orders.region", "orders.total_sales"]
+          sorts     = ["orders.total_sales desc"]
+          limit     = "100"
+          query_id  = "101"
+          client_id = "abc123xyz"
+
+          filters {
+            field = "orders.status"
+            value = "COMPLETE"
+          }
+
+          dynamic_fields {
+            category          = "table_calculation"
+            name              = "percent_of_total"
+            label             = "Percent of Total"
+            based_on          = "orders.total_sales"
+            type              = "sum"
+            description       = "Percentage of total sales."
+            expression        = "$${orders.total_sales} / sum($${orders.total_sales})"
+            filter_expression = "$${orders.status} = \"COMPLETE\""
+            value_format      = "0.0%"
+            value_format_name = "percent_1"
+            calculation_type  = "percent_of_column_sum"
+            args              = ["orders.total_sales"]
+            kind_hint         = "measure"
+            type_hint         = "number"
+            is_disabled       = true
+          }
+
+          dynamic_fields {
+            name = "minimal_published_field"
+          }
+        }
+      }
+
+      glossary_terms {
+        display_name = "Order"
+        description  = "A customer purchase transaction."
+        labels       = ["sales", "transaction"]
+      }
+
+      schema_relationships {
+        left_schema_paths {
+          table_fqn = "${google_bigquery_dataset.dataset.project}.${google_bigquery_dataset.dataset.dataset_id}.${google_bigquery_table.table.table_id}"
+          paths     = ["order_id"]
+        }
+        right_schema_paths {
+          table_fqn = "${google_bigquery_dataset.dataset.project}.${google_bigquery_dataset.dataset.dataset_id}.${google_bigquery_table.table.table_id}"
+          paths     = ["order_total"]
+        }
+        sources          = ["LLM_SUGGESTED"]
+        confidence_score = 0.9
+      }
+
+      user_functions {
+        bq_routines {
+          description = "Returns a constant scalar value."
+          routine_reference {
+            project_id = google_bigquery_dataset.dataset.project
+            dataset_id = google_bigquery_dataset.dataset.dataset_id
+            routine_id = google_bigquery_routine.routine.routine_id
+          }
+        }
+      }
+    }
+
+    staging_context {
+      system_instruction = "Answer staging questions about Looker orders."
+
+      datasource_references {
+        looker {
+          explore_references {
+            lookml_model        = "sales_model"
+            explore             = "orders"
+            looker_instance_uri = "https://example.looker.com"
+
+            schema {
+              description  = "Looker orders explore."
+              display_name = "Orders Explore"
+              synonyms     = ["orders_explore"]
+              tags         = ["looker", "sales"]
+
+              fields {
+                name         = "orders.id"
+                type         = "STRING"
+                description  = "Looker order ID."
+                mode         = "NULLABLE"
+                synonyms     = ["order_id"]
+                tags         = ["key"]
+                category     = "DIMENSION"
+                value_format = "@"
+                subfields = jsonencode([
+                  {
+                    name        = "sub_order_id"
+                    type        = "STRING"
+                    description = "Sub order ID."
+                    mode        = "NULLABLE"
+                  }
+                ])
+              }
+
+              filters {
+                field = "orders.id"
+                value = "100"
+                type  = "ALWAYS_FILTER"
+              }
+            }
+          }
+
+          explore_references {
+            lookml_model = "private_sales_model"
+            explore      = "private_orders"
+
+            private_looker_instance_info {
+              looker_instance_id     = "private-instance-1"
+              service_directory_name = "projects/test-proj/locations/us-central1/namespaces/ns/services/svc"
+            }
+          }
+        }
+      }
+
+      options {
+        datasource {
+          big_query_max_billed_bytes = 1000000000
+        }
+      }
+
+      example_queries {
+        natural_language_question = "What is the staging order count?"
+        sql_query                 = "SELECT COUNT(*) FROM %{sales} WHERE order_id = @order_id"
+
+        parameters {
+          name        = "order_id"
+          description = "Staging order ID filter."
+          data_type   = "STRING"
+        }
+      }
+
+      looker_golden_queries {
+        natural_language_questions = ["What are staging sales?"]
+
+        looker_query {
+          model     = "sales_model"
+          explore   = "orders"
+          fields    = ["orders.id"]
+          sorts     = ["orders.id asc"]
+          limit     = "50"
+          query_id  = "202"
+          client_id = "def456uvw"
+
+          filters {
+            field = "orders.id"
+            value = "100"
+          }
+
+          dynamic_fields {
+            category          = "dimension"
+            name              = "order_bucket"
+            label             = "Order Bucket"
+            based_on          = "orders.id"
+            type              = "count"
+            description       = "Staging order bucket."
+            expression        = "if($${orders.id} > 100, \"high\", \"low\")"
+            filter_expression = "$${orders.id} > 0"
+            value_format      = "#,##0"
+            value_format_name = "decimal_0"
+            calculation_type  = "bin"
+            args              = ["orders.id", "10"]
+            kind_hint         = "dimension"
+            type_hint         = "string"
+            is_disabled       = false
+          }
+
+          dynamic_fields {
+            label = "Minimal Staging Field"
+          }
+        }
+      }
+
+      glossary_terms {
+        display_name = "StagingOrder"
+        description  = "A staging purchase transaction."
+        labels       = ["staging"]
+      }
+
+      schema_relationships {
+        left_schema_paths {
+          table_fqn = "${google_bigquery_dataset.dataset.project}.${google_bigquery_dataset.dataset.dataset_id}.${google_bigquery_table.table.table_id}"
+          paths     = ["order_id"]
+        }
+        right_schema_paths {
+          table_fqn = "${google_bigquery_dataset.dataset.project}.${google_bigquery_dataset.dataset.dataset_id}.${google_bigquery_table.table.table_id}"
+          paths     = ["order_total"]
+        }
+        sources          = ["BIGQUERY_JOB_HISTORY"]
+        confidence_score = 0.8
+      }
+
+      user_functions {
+        bq_routines {
+          description = "Staging scalar function."
+          routine_reference {
+            project_id = google_bigquery_dataset.dataset.project
+            dataset_id = google_bigquery_dataset.dataset.dataset_id
+            routine_id = google_bigquery_routine.routine.routine_id
+          }
+        }
+      }
+    }
+  }
+
+  depends_on = [google_bigquery_job.property_graph]
+}
+`, context)
+}
+
+func testAccGeminiDataAnalyticsDataAgent_geminiDataAnalyticsDataAgentUpdateUpdatedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "dataset" {
+  dataset_id                 = "%{data_agent_ds}"
+  location                   = "US"
+  delete_contents_on_destroy = true
+}
+
+resource "google_bigquery_table" "table" {
+  dataset_id          = google_bigquery_dataset.dataset.dataset_id
+  table_id            = "%{sales}"
+  deletion_protection = false
+
+  schema = jsonencode([
+    {
+      name = "order_id"
+      type = "STRING"
+      mode = "REQUIRED"
+    },
+    {
+      name = "order_total"
+      type = "FLOAT"
+      mode = "NULLABLE"
+    }
+  ])
+}
+
+resource "google_bigquery_routine" "routine" {
+  dataset_id      = google_bigquery_dataset.dataset.dataset_id
+  routine_id      = "%{routine}"
+  routine_type    = "SCALAR_FUNCTION"
+  language        = "SQL"
+  definition_body = "1"
+  return_type     = "{\"typeKind\" : \"INT64\"}"
+}
+
+resource "google_bigquery_job" "property_graph" {
+  job_id   = "%{job_pg}"
+  location = "US"
+
+  query {
+    query              = "CREATE OR REPLACE PROPERTY GRAPH `+"`"+`${google_bigquery_dataset.dataset.project}.${google_bigquery_dataset.dataset.dataset_id}.%{graph}`+"`"+` NODE TABLES (`+"`"+`${google_bigquery_dataset.dataset.project}.${google_bigquery_dataset.dataset.dataset_id}.${google_bigquery_table.table.table_id}`+"`"+` KEY (order_id))"
+    create_disposition = ""
+    write_disposition  = ""
+  }
+}
+
+resource "google_gemini_data_analytics_data_agent" "agent" {
+  location      = "global"
+  data_agent_id = "%{data_agent}"
+  display_name  = "Updated data agent"
+  description   = "Updated Gemini Data Analytics data agent."
+
+  labels = {
+    env     = "test"
+    updated = "true"
+  }
+
+  data_analytics_agent {
+    published_context {
+      system_instruction = "Updated published instruction for Looker."
+
+      datasource_references {
+        looker {
+          explore_references {
+            lookml_model        = "updated_sales_model"
+            explore             = "updated_orders"
+            looker_instance_uri = "https://updated.looker.com"
+
+            schema {
+              description  = "Updated Looker orders explore."
+              display_name = "Updated Orders Explore"
+              synonyms     = ["updated_orders_explore"]
+              tags         = ["looker", "updated"]
+
+              fields {
+                name         = "orders.total"
+                type         = "FLOAT"
+                description  = "Updated Looker order total."
+                mode         = "REQUIRED"
+                synonyms     = ["total"]
+                tags         = ["metric"]
+                category     = "MEASURE"
+                value_format = "$#,##0.00"
+                subfields = jsonencode([
+                  {
+                    name        = "updated_sub_id"
+                    type        = "INTEGER"
+                    description = "Updated sub ID."
+                    mode        = "REQUIRED"
+                  }
+                ])
+              }
+
+              filters {
+                field = "orders.total"
+                value = "200"
+                type  = "ALWAYS_FILTER"
+              }
+            }
+          }
+
+          explore_references {
+            lookml_model = "updated_private_model"
+            explore      = "updated_private_orders"
+
+            private_looker_instance_info {
+              looker_instance_id     = "private-instance-2"
+              service_directory_name = "projects/test-proj/locations/us-central1/namespaces/ns2/services/svc2"
+            }
+          }
+        }
+      }
+
+      options {
+        model = "MODEL_UNSPECIFIED"
+        datasource {
+          big_query_max_billed_bytes = 2000000000
+        }
+      }
+
+      example_queries {
+        natural_language_question = "Updated published question?"
+        sql_query                 = "SELECT COUNT(*) FROM %{sales} WHERE order_total > @min_total"
+
+        parameters {
+          name        = "min_total"
+          description = "Updated minimum total."
+          data_type   = "FLOAT64"
+        }
+      }
+
+      looker_golden_queries {
+        natural_language_questions = ["Updated published golden question?"]
+
+        looker_query {
+          model     = "updated_sales_model"
+          explore   = "updated_orders"
+          fields    = ["orders.total"]
+          sorts     = ["orders.total desc"]
+          limit     = "25"
+          query_id  = "303"
+          client_id = "ghi789rst"
+
+          filters {
+            field = "orders.status"
+            value = "SHIPPED"
+          }
+
+          dynamic_fields {
+            category          = "measure"
+            name              = "high_value_orders"
+            label             = "High Value Orders"
+            based_on          = "orders.total"
+            type              = "count"
+            description       = "Count of high value orders."
+            expression        = "count($${orders.total})"
+            filter_expression = "$${orders.total} > 100"
+            value_format      = "$#,##0.00"
+            value_format_name = "usd"
+            calculation_type  = "running_total"
+            args              = ["orders.total", "100"]
+            kind_hint         = "dimension"
+            type_hint         = "string"
+            is_disabled       = false
+          }
+        }
+      }
+
+      glossary_terms {
+        display_name = "UpdatedOrder"
+        description  = "An updated purchase transaction."
+        labels       = ["updated"]
+      }
+
+      schema_relationships {
+        left_schema_paths {
+          table_fqn = "${google_bigquery_dataset.dataset.project}.${google_bigquery_dataset.dataset.dataset_id}.${google_bigquery_table.table.table_id}"
+          paths     = ["order_total"]
+        }
+        right_schema_paths {
+          table_fqn = "${google_bigquery_dataset.dataset.project}.${google_bigquery_dataset.dataset.dataset_id}.${google_bigquery_table.table.table_id}"
+          paths     = ["order_id"]
+        }
+        sources          = ["BIGQUERY_TABLE_CONSTRAINTS"]
+        confidence_score = 0.95
+      }
+
+      user_functions {
+        bq_routines {
+          description = "Updated published scalar function."
+          routine_reference {
+            project_id = google_bigquery_dataset.dataset.project
+            dataset_id = google_bigquery_dataset.dataset.dataset_id
+            routine_id = google_bigquery_routine.routine.routine_id
+          }
+        }
+      }
+    }
+
+    staging_context {
+      system_instruction = "Answer concise questions about BigQuery sales orders."
+
+      datasource_references {
+        bq {
+          table_references {
+            project_id = google_bigquery_dataset.dataset.project
+            dataset_id = google_bigquery_dataset.dataset.dataset_id
+            table_id   = google_bigquery_table.table.table_id
+
+            schema {
+              description  = "Staging sales orders table."
+              display_name = "Staging Sales Orders"
+              synonyms     = ["staging_orders"]
+              tags         = ["staging", "bq"]
+
+              fields {
+                name         = "order_total"
+                type         = "FLOAT"
+                description  = "Staging order total."
+                mode         = "NULLABLE"
+                synonyms     = ["amount"]
+                tags         = ["staging_metric"]
+                category     = "MEASURE"
+                value_format = "$#,##0.00"
+                subfields = jsonencode([
+                  {
+                    name        = "staging_nested_id"
+                    type        = "STRING"
+                    description = "Staging nested ID."
+                    mode        = "NULLABLE"
+                  }
+                ])
+              }
+
+              filters {
+                field = "order_total"
+                value = "10"
+                type  = "ALWAYS_FILTER"
+              }
+            }
+          }
+
+          property_graph_references {
+            project_id        = google_bigquery_dataset.dataset.project
+            dataset_id        = google_bigquery_dataset.dataset.dataset_id
+            property_graph_id = "%{graph}"
+          }
+        }
+      }
+
+      options {
+        model = "LATEST_GA_MODEL"
+        analysis {
+          python {
+            enabled = true
+          }
+        }
+        datasource {
+          big_query_max_billed_bytes = 2000000000
+        }
+      }
+
+      example_queries {
+        natural_language_question = "How many orders exceed threshold?"
+        sql_query                 = "SELECT COUNT(*) FROM %{sales} WHERE order_total > @threshold"
+
+        parameters {
+          name        = "threshold"
+          description = "Order total threshold."
+          data_type   = "FLOAT64"
+        }
+      }
+
+      looker_golden_queries {
+        natural_language_questions = ["Updated staging golden question?"]
+
+        looker_query {
+          model     = "staging_model"
+          explore   = "staging_orders"
+          fields    = ["staging_orders.id"]
+          sorts     = ["staging_orders.id desc"]
+          limit     = "10"
+          query_id  = "404"
+          client_id = "jkl012mno"
+
+          filters {
+            field = "staging_orders.id"
+            value = "999"
+          }
+
+          dynamic_fields {
+            category          = "table_calculation"
+            name              = "staging_running_total"
+            label             = "Staging Running Total"
+            based_on          = "staging_orders.id"
+            type              = "sum"
+            description       = "Updated staging running total."
+            expression        = "running_total($${staging_orders.id})"
+            filter_expression = "$${staging_orders.id} > 10"
+            value_format      = "0.00"
+            value_format_name = "decimal_2"
+            calculation_type  = "percent_of_previous"
+            args              = ["staging_orders.id"]
+            kind_hint         = "measure"
+            type_hint         = "number"
+            is_disabled       = true
+          }
+        }
+      }
+
+      glossary_terms {
+        display_name = "Corpus"
+        description  = "A collection of written works."
+        labels       = ["literature", "text"]
+      }
+
+      schema_relationships {
+        left_schema_paths {
+          table_fqn = "bigquery-public-data.samples.shakespeare"
+          paths     = ["word"]
+        }
+        right_schema_paths {
+          table_fqn = "bigquery-public-data.samples.shakespeare"
+          paths     = ["word_count"]
+        }
+        sources          = ["LLM_SUGGESTED"]
+        confidence_score = 0.9
+      }
+
+      user_functions {
+        bq_routines {
+          description = "Updated staging scalar function."
+          routine_reference {
+            project_id = google_bigquery_dataset.dataset.project
+            dataset_id = google_bigquery_dataset.dataset.dataset_id
+            routine_id = google_bigquery_routine.routine.routine_id
+          }
+        }
+      }
+    }
+  }
+
+  depends_on = [google_bigquery_job.property_graph]
+}
+`, context)
+}
+
+func testAccGeminiDataAnalyticsDataAgent_geminiDataAnalyticsDataAgentUpdateStudioExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "dataset" {
+  dataset_id                 = "%{data_agent_ds}"
+  location                   = "US"
+  delete_contents_on_destroy = true
+}
+
+resource "google_bigquery_table" "table" {
+  dataset_id          = google_bigquery_dataset.dataset.dataset_id
+  table_id            = "%{sales}"
+  deletion_protection = false
+
+  schema = jsonencode([
+    {
+      name = "order_id"
+      type = "STRING"
+      mode = "REQUIRED"
+    },
+    {
+      name = "order_total"
+      type = "FLOAT"
+      mode = "NULLABLE"
+    }
+  ])
+}
+
+resource "google_bigquery_routine" "routine" {
+  dataset_id      = google_bigquery_dataset.dataset.dataset_id
+  routine_id      = "%{routine}"
+  routine_type    = "SCALAR_FUNCTION"
+  language        = "SQL"
+  definition_body = "1"
+  return_type     = "{\"typeKind\" : \"INT64\"}"
+}
+
+resource "google_bigquery_job" "property_graph" {
+  job_id   = "%{job_pg}"
+  location = "US"
+
+  query {
+    query              = "CREATE OR REPLACE PROPERTY GRAPH `+"`"+`${google_bigquery_dataset.dataset.project}.${google_bigquery_dataset.dataset.dataset_id}.%{graph}`+"`"+` NODE TABLES (`+"`"+`${google_bigquery_dataset.dataset.project}.${google_bigquery_dataset.dataset.dataset_id}.${google_bigquery_table.table.table_id}`+"`"+` KEY (order_id))"
+    create_disposition = ""
+    write_disposition  = ""
+  }
+}
+
+resource "google_gemini_data_analytics_data_agent" "agent" {
+  location      = "global"
+  data_agent_id = "%{data_agent}"
+  display_name  = "Studio data agent"
+  description   = "Gemini Data Analytics data agent backed by Looker Studio."
+
+  labels = {
+    env = "studio"
+  }
+
+  data_analytics_agent {
+    published_context {
+      system_instruction = "Answer questions using Looker Studio published datasource."
+
+      datasource_references {
+        studio {
+          studio_references {
+            datasource_id = "%{studio_published_ds}"
+          }
+        }
+      }
+    }
+
+    staging_context {
+      system_instruction = "Answer questions using Looker Studio staging datasource."
+
+      datasource_references {
+        studio {
+          studio_references {
+            datasource_id = "%{studio_staging_ds}"
+          }
+        }
+      }
+    }
+  }
+
+  depends_on = [google_bigquery_job.property_graph]
+}
+`, context)
+}
+
+func TestAccGeminiDataAnalyticsDataAgent_geminiDataAnalyticsDataAgentBigqueryAgentAnalyticsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"analytics_1":     "tf_test_analytics_1_" + randomSuffix,
+		"analytics_2":     "tf_test_analytics_2_" + randomSuffix,
+		"bq_analytics":    "tf-test-bq-analytics-" + randomSuffix,
+		"bq_analytics_ds": "tf_test_bq_analytics_ds_" + randomSuffix,
+		"sales":           "tf_test_sales_" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"analytics_1":     "tf_test_analytics_1_" + randomSuffix,
+		"analytics_2":     "tf_test_analytics_2_" + randomSuffix,
+		"bq_analytics":    "tf-test-bq-analytics-" + randomSuffix,
+		"bq_analytics_ds": "tf_test_bq_analytics_ds_" + randomSuffix,
+		"sales":           "tf_test_sales_" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"analytics_1":     "tf_test_analytics_1_" + randomSuffix,
+		"analytics_2":     "tf_test_analytics_2_" + randomSuffix,
+		"bq_analytics":    "tf-test-bq-analytics-" + randomSuffix,
+		"bq_analytics_ds": "tf_test_bq_analytics_ds_" + randomSuffix,
+		"sales":           "tf_test_sales_" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckGeminiDataAnalyticsDataAgentDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccGeminiDataAnalyticsDataAgent_geminiDataAnalyticsDataAgentBigqueryAgentAnalyticsBasicExample(context),
+			},
+			{
+				ResourceName:            "google_gemini_data_analytics_data_agent.agent",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"data_agent_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gemini_data_analytics_data_agent.agent",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGeminiDataAnalyticsDataAgent_geminiDataAnalyticsDataAgentBigqueryAgentAnalyticsUpdatedExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gemini_data_analytics_data_agent.agent", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_gemini_data_analytics_data_agent.agent",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"data_agent_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gemini_data_analytics_data_agent.agent",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGeminiDataAnalyticsDataAgent_geminiDataAnalyticsDataAgentBigqueryAgentAnalyticsClearedExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gemini_data_analytics_data_agent.agent", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_gemini_data_analytics_data_agent.agent",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"data_agent_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gemini_data_analytics_data_agent.agent",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccGeminiDataAnalyticsDataAgent_geminiDataAnalyticsDataAgentBigqueryAgentAnalyticsBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "dataset" {
+  dataset_id                 = "%{bq_analytics_ds}"
+  location                   = "US"
+  delete_contents_on_destroy = true
+}
+
+resource "google_bigquery_table" "table" {
+  dataset_id          = google_bigquery_dataset.dataset.dataset_id
+  table_id            = "%{sales}"
+  deletion_protection = false
+
+  schema = jsonencode([
+    {
+      name = "order_id"
+      type = "STRING"
+      mode = "REQUIRED"
+    }
+  ])
+}
+
+resource "google_bigquery_table" "analytics_table_1" {
+  dataset_id          = google_bigquery_dataset.dataset.dataset_id
+  table_id            = "%{analytics_1}"
+  deletion_protection = false
+
+  schema = jsonencode([
+    {
+      name = "event_id"
+      type = "STRING"
+      mode = "REQUIRED"
+    }
+  ])
+}
+
+resource "google_bigquery_table" "analytics_table_2" {
+  dataset_id          = google_bigquery_dataset.dataset.dataset_id
+  table_id            = "%{analytics_2}"
+  deletion_protection = false
+
+  schema = jsonencode([
+    {
+      name = "event_id"
+      type = "STRING"
+      mode = "REQUIRED"
+    }
+  ])
+}
+
+resource "google_gemini_data_analytics_data_agent" "agent" {
+  location                         = "global"
+  data_agent_id                    = "%{bq_analytics}"
+  display_name                     = "BQ Analytics Data Agent"
+  bigquery_agent_analytics_enabled = true
+
+  bigquery_agent_analytics_table {
+    project_id = google_bigquery_dataset.dataset.project
+    dataset_id = google_bigquery_dataset.dataset.dataset_id
+    table_id   = google_bigquery_table.analytics_table_1.table_id
+
+    schema {
+      description  = "Agent analytics trace table."
+      display_name = "Analytics Trace Table"
+      synonyms     = ["traces", "analytics"]
+      tags         = ["observability", "bq"]
+
+      fields {
+        name         = "event_id"
+        type         = "STRING"
+        description  = "Unique trace event ID."
+        mode         = "REQUIRED"
+        synonyms     = ["trace_id"]
+        tags         = ["identifier"]
+        category     = "DIMENSION"
+        value_format = "@"
+        subfields = jsonencode([
+          {
+            name        = "nested_event_id"
+            type        = "STRING"
+            description = "Nested event ID."
+            mode        = "NULLABLE"
+          }
+        ])
+      }
+
+      filters {
+        field = "event_id"
+        value = "1"
+        type  = "ALWAYS_FILTER"
+      }
+    }
+  }
+
+  data_analytics_agent {
+    published_context {
+      system_instruction = "Answer questions about sales orders."
+
+      datasource_references {
+        bq {
+          table_references {
+            project_id = google_bigquery_dataset.dataset.project
+            dataset_id = google_bigquery_dataset.dataset.dataset_id
+            table_id   = google_bigquery_table.table.table_id
+          }
+        }
+      }
+    }
+  }
+
+  depends_on = [
+    google_bigquery_table.table,
+    google_bigquery_table.analytics_table_1,
+    google_bigquery_table.analytics_table_2,
+  ]
+}
+`, context)
+}
+
+func testAccGeminiDataAnalyticsDataAgent_geminiDataAnalyticsDataAgentBigqueryAgentAnalyticsUpdatedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "dataset" {
+  dataset_id                 = "%{bq_analytics_ds}"
+  location                   = "US"
+  delete_contents_on_destroy = true
+}
+
+resource "google_bigquery_table" "table" {
+  dataset_id          = google_bigquery_dataset.dataset.dataset_id
+  table_id            = "%{sales}"
+  deletion_protection = false
+
+  schema = jsonencode([
+    {
+      name = "order_id"
+      type = "STRING"
+      mode = "REQUIRED"
+    }
+  ])
+}
+
+resource "google_bigquery_table" "analytics_table_1" {
+  dataset_id          = google_bigquery_dataset.dataset.dataset_id
+  table_id            = "%{analytics_1}"
+  deletion_protection = false
+
+  schema = jsonencode([
+    {
+      name = "event_id"
+      type = "STRING"
+      mode = "REQUIRED"
+    }
+  ])
+}
+
+resource "google_bigquery_table" "analytics_table_2" {
+  dataset_id          = google_bigquery_dataset.dataset.dataset_id
+  table_id            = "%{analytics_2}"
+  deletion_protection = false
+
+  schema = jsonencode([
+    {
+      name = "event_id"
+      type = "STRING"
+      mode = "REQUIRED"
+    }
+  ])
+}
+
+resource "google_gemini_data_analytics_data_agent" "agent" {
+  location                         = "global"
+  data_agent_id                    = "%{bq_analytics}"
+  display_name                     = "BQ Analytics Data Agent"
+  bigquery_agent_analytics_enabled = false
+
+  bigquery_agent_analytics_table {
+    project_id = google_bigquery_dataset.dataset.project
+    dataset_id = google_bigquery_dataset.dataset.dataset_id
+    table_id   = google_bigquery_table.analytics_table_2.table_id
+
+    schema {
+      description  = "Updated agent analytics trace table."
+      display_name = "Updated Analytics Trace Table"
+      synonyms     = ["updated_traces"]
+      tags         = ["updated_observability"]
+
+      fields {
+        name         = "event_id"
+        type         = "INTEGER"
+        description  = "Updated trace event ID."
+        mode         = "NULLABLE"
+        synonyms     = ["updated_trace_id"]
+        tags         = ["updated_identifier"]
+        category     = "MEASURE"
+        value_format = "#,##0"
+        subfields = jsonencode([
+          {
+            name        = "updated_nested_event_id"
+            type        = "INTEGER"
+            description = "Updated nested event ID."
+            mode        = "REQUIRED"
+          }
+        ])
+      }
+
+      filters {
+        field = "event_id"
+        value = "2"
+        type  = "ALWAYS_FILTER"
+      }
+    }
+  }
+
+  data_analytics_agent {
+    published_context {
+      system_instruction = "Answer questions about sales orders."
+
+      datasource_references {
+        bq {
+          table_references {
+            project_id = google_bigquery_dataset.dataset.project
+            dataset_id = google_bigquery_dataset.dataset.dataset_id
+            table_id   = google_bigquery_table.table.table_id
+          }
+        }
+      }
+    }
+  }
+
+  depends_on = [
+    google_bigquery_table.table,
+    google_bigquery_table.analytics_table_1,
+    google_bigquery_table.analytics_table_2,
+  ]
+}
+`, context)
+}
+
+func testAccGeminiDataAnalyticsDataAgent_geminiDataAnalyticsDataAgentBigqueryAgentAnalyticsClearedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "dataset" {
+  dataset_id                 = "%{bq_analytics_ds}"
+  location                   = "US"
+  delete_contents_on_destroy = true
+}
+
+resource "google_bigquery_table" "table" {
+  dataset_id          = google_bigquery_dataset.dataset.dataset_id
+  table_id            = "%{sales}"
+  deletion_protection = false
+
+  schema = jsonencode([
+    {
+      name = "order_id"
+      type = "STRING"
+      mode = "REQUIRED"
+    }
+  ])
+}
+
+resource "google_bigquery_table" "analytics_table_1" {
+  dataset_id          = google_bigquery_dataset.dataset.dataset_id
+  table_id            = "%{analytics_1}"
+  deletion_protection = false
+
+  schema = jsonencode([
+    {
+      name = "event_id"
+      type = "STRING"
+      mode = "REQUIRED"
+    }
+  ])
+}
+
+resource "google_bigquery_table" "analytics_table_2" {
+  dataset_id          = google_bigquery_dataset.dataset.dataset_id
+  table_id            = "%{analytics_2}"
+  deletion_protection = false
+
+  schema = jsonencode([
+    {
+      name = "event_id"
+      type = "STRING"
+      mode = "REQUIRED"
+    }
+  ])
+}
+
+resource "google_gemini_data_analytics_data_agent" "agent" {
+  location      = "global"
+  data_agent_id = "%{bq_analytics}"
+  display_name  = "BQ Analytics Data Agent"
+
+  data_analytics_agent {
+    published_context {
+      system_instruction = "Answer questions about sales orders."
+
+      datasource_references {
+        bq {
+          table_references {
+            project_id = google_bigquery_dataset.dataset.project
+            dataset_id = google_bigquery_dataset.dataset.dataset_id
+            table_id   = google_bigquery_table.table.table_id
+          }
+        }
+      }
+    }
+  }
+
+  depends_on = [
+    google_bigquery_table.table,
+    google_bigquery_table.analytics_table_1,
+    google_bigquery_table.analytics_table_2,
+  ]
 }
 `, context)
 }
