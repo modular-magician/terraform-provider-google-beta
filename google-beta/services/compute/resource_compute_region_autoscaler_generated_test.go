@@ -166,6 +166,112 @@ data "google_compute_image" "debian_9" {
 `, context)
 }
 
+func TestAccComputeRegionAutoscaler_regionAutoscalerScaleInControlExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"id_1_target_pool":       "tf-test-" + acctest.RandString(t, 10),
+		"id_2_igm":               "tf-test-" + acctest.RandString(t, 10),
+		"id_3_autoscaler":        "tf-test-region-autoscaler-" + acctest.RandString(t, 10),
+		"instance_template_name": "tf-test-" + randomSuffix,
+		"random_suffix":          randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionAutoscalerDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionAutoscaler_regionAutoscalerScaleInControlExample(context),
+			},
+			{
+				ResourceName:            "google_compute_region_autoscaler.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region"},
+			},
+			{
+				ResourceName:       "google_compute_region_autoscaler.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeRegionAutoscaler_regionAutoscalerScaleInControlExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_image" "my_image" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+resource "google_compute_instance_template" "foobar" {
+  name           = "%{instance_template_name}"
+  machine_type   = "e2-medium"
+  can_ip_forward = false
+  tags           = ["foo", "bar"]
+
+  disk {
+    source_image = data.google_compute_image.my_image.self_link
+    auto_delete  = true
+    boot         = true
+  }
+
+  network_interface {
+    network = "default"
+  }
+
+  service_account {
+    scopes = ["userinfo-email", "compute-ro", "storage-ro"]
+  }
+}
+
+resource "google_compute_target_pool" "foobar" {
+  description      = "Resource created for Terraform acceptance testing"
+  name             = "%{id_1_target_pool}"
+  session_affinity = "CLIENT_IP_PROTO"
+}
+
+resource "google_compute_region_instance_group_manager" "foobar" {
+  description = "Terraform test instance group manager"
+  name        = "%{id_2_igm}"
+  version {
+    instance_template = google_compute_instance_template.foobar.self_link
+    name              = "primary"
+  }
+  target_pools       = [google_compute_target_pool.foobar.self_link]
+  base_instance_name = "tf-test-foobar"
+  region             = "us-central1"
+}
+
+resource "google_compute_region_autoscaler" "foobar" {
+  description = "Resource created for Terraform acceptance testing"
+  name        = "%{id_3_autoscaler}"
+  region      = "us-central1"
+  target      = google_compute_region_instance_group_manager.foobar.self_link
+  autoscaling_policy {
+    max_replicas    = 10
+    min_replicas    = 1
+    cooldown_period = 60
+    cpu_utilization {
+      target = 0.5
+    }
+    scale_in_control {
+      max_scaled_in_replicas {
+        percent = 80
+      }
+      time_window_sec = 300
+    }
+  }
+}
+`, context)
+}
+
 func testAccCheckComputeRegionAutoscalerDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
