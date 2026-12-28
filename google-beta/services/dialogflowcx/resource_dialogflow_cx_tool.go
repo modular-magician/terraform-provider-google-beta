@@ -467,6 +467,23 @@ Format: projects/{project}/secrets/{secret}/versions/{version}`,
 											},
 										},
 									},
+									"service_account_auth_config": {
+										Type:     schema.TypeList,
+										Optional: true,
+										Description: `Configuration for service account authentication.
+This field is part of a union field 'auth_config': Only one of 'apiKeyConfig', 'oauthConfig', 'serviceAgentAuthConfig', 'bearerTokenConfig', or 'serviceAccountAuthConfig' may be set.`,
+										MaxItems: 1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"service_account": {
+													Type:     schema.TypeString,
+													Required: true,
+													Description: `The email address of the service account used to authenticate the tool call. Dialogflow uses this service account to exchange an access token and the access token is then sent in the 'Authorization' header of the tool request.
+The service account must have the 'roles/iam.serviceAccountTokenCreator' role granted to the [Dialogflow service agent](https://cloud.google.com/iam/docs/service-agents#dialogflow-service-agent).`,
+												},
+											},
+										},
+									},
 									"service_agent_auth_config": {
 										Type:     schema.TypeList,
 										Optional: true,
@@ -1154,6 +1171,8 @@ func flattenDialogflowCXToolOpenApiSpecAuthentication(v interface{}, d *schema.R
 		flattenDialogflowCXToolOpenApiSpecAuthenticationServiceAgentAuthConfig(original["serviceAgentAuthConfig"], d, config)
 	transformed["bearer_token_config"] =
 		flattenDialogflowCXToolOpenApiSpecAuthenticationBearerTokenConfig(original["bearerTokenConfig"], d, config)
+	transformed["service_account_auth_config"] =
+		flattenDialogflowCXToolOpenApiSpecAuthenticationServiceAccountAuthConfig(original["serviceAccountAuthConfig"], d, config)
 	return []interface{}{transformed}
 }
 func flattenDialogflowCXToolOpenApiSpecAuthenticationApiKeyConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1275,6 +1294,23 @@ func flattenDialogflowCXToolOpenApiSpecAuthenticationBearerTokenConfigToken(v in
 }
 
 func flattenDialogflowCXToolOpenApiSpecAuthenticationBearerTokenConfigSecretVersionForToken(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXToolOpenApiSpecAuthenticationServiceAccountAuthConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["service_account"] =
+		flattenDialogflowCXToolOpenApiSpecAuthenticationServiceAccountAuthConfigServiceAccount(original["serviceAccount"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowCXToolOpenApiSpecAuthenticationServiceAccountAuthConfigServiceAccount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1663,6 +1699,13 @@ func expandDialogflowCXToolOpenApiSpecAuthentication(v interface{}, d tpgresourc
 		transformed["bearerTokenConfig"] = transformedBearerTokenConfig
 	}
 
+	transformedServiceAccountAuthConfig, err := expandDialogflowCXToolOpenApiSpecAuthenticationServiceAccountAuthConfig(original["service_account_auth_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedServiceAccountAuthConfig); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["serviceAccountAuthConfig"] = transformedServiceAccountAuthConfig
+	}
+
 	return transformed, nil
 }
 
@@ -1866,6 +1909,32 @@ func expandDialogflowCXToolOpenApiSpecAuthenticationBearerTokenConfigToken(v int
 }
 
 func expandDialogflowCXToolOpenApiSpecAuthenticationBearerTokenConfigSecretVersionForToken(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXToolOpenApiSpecAuthenticationServiceAccountAuthConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedServiceAccount, err := expandDialogflowCXToolOpenApiSpecAuthenticationServiceAccountAuthConfigServiceAccount(original["service_account"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedServiceAccount); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["serviceAccount"] = transformedServiceAccount
+	}
+
+	return transformed, nil
+}
+
+func expandDialogflowCXToolOpenApiSpecAuthenticationServiceAccountAuthConfigServiceAccount(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 

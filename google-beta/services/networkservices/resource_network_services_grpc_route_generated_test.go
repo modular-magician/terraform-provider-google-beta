@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -316,6 +317,171 @@ resource "google_network_services_grpc_route" "default" {
       retry_policy {
           retry_conditions = ["cancelled"]
           num_retries = 1
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccNetworkServicesGrpcRoute_networkServicesGrpcRouteUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"grpc_route_name": "tf-test-grpc-route-" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"grpc_route_name": "tf-test-grpc-route-" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkServicesGrpcRouteDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkServicesGrpcRoute_networkServicesGrpcRouteUpdateStartExample(context),
+			},
+			{
+				ResourceName:            "google_network_services_grpc_route.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_grpc_route.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkServicesGrpcRoute_networkServicesGrpcRouteUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_services_grpc_route.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_services_grpc_route.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_grpc_route.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkServicesGrpcRoute_networkServicesGrpcRouteUpdateStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_services_grpc_route" "foobar" {
+  name = "%{grpc_route_name}"
+  labels = {
+    foo = "bar"
+  }
+  description = "my description"
+  hostnames   = ["example"]
+  rules {
+    matches {
+      headers {
+        key   = "key"
+        value = "value"
+      }
+      method {
+        grpc_service   = "foo"
+        grpc_method    = "bar"
+        case_sensitive = true
+        type           = "EXACT"
+      }
+    }
+    action {
+      idle_timeout = "30s"
+      retry_policy {
+        retry_conditions = ["cancelled"]
+        num_retries      = 1
+      }
+    }
+  }
+  rules {
+    matches {
+      headers {
+        key   = "key"
+        value = "value"
+      }
+    }
+    action {
+      fault_injection_policy {
+        delay {
+          fixed_delay = "1s"
+          percentage  = 1
+        }
+        abort {
+          http_status = 500
+          percentage  = 1
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccNetworkServicesGrpcRoute_networkServicesGrpcRouteUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_services_grpc_route" "foobar" {
+  name = "%{grpc_route_name}"
+  labels = {
+    foo = "bar"
+  }
+  description = "updated description"
+  hostnames   = ["example"]
+  rules {
+    matches {
+      headers {
+        key   = "key"
+        value = "value"
+      }
+      method {
+        grpc_service   = "foo.*"
+        grpc_method    = "bar.*"
+        case_sensitive = true
+        type           = "REGULAR_EXPRESSION"
+      }
+    }
+    action {
+      idle_timeout = "60s"
+      retry_policy {
+        retry_conditions = ["cancelled"]
+        num_retries      = 2
+      }
+    }
+  }
+  rules {
+    matches {
+      headers {
+        key   = "key1"
+        value = "value1"
+      }
+      method {
+        grpc_service = "baz"
+        grpc_method  = "qux"
+      }
+    }
+    action {
+      retry_policy {
+        retry_conditions = ["connect-failure"]
+        num_retries      = 1
       }
     }
   }

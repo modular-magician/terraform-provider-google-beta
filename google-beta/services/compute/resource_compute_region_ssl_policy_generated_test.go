@@ -64,6 +64,8 @@ func TestAccComputeRegionSslPolicy_regionSslPolicyBasicExample(t *testing.T) {
 		"random_suffix":          randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/sslPolicies", compute.ComputeRegionSslPolicyApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -107,6 +109,8 @@ func TestAccComputeRegionSslPolicy_regionSslPolicyPostQuantumExample(t *testing.
 		"post_quantum_region_ssl_policy_name": "tf-test-post-quantum-region-ssl-policy" + randomSuffix,
 		"random_suffix":                       randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/sslPolicies", compute.ComputeRegionSslPolicyApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -155,7 +159,7 @@ func testAccCheckComputeRegionSslPolicyDestroyProducer(t *testing.T) func(s *ter
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/sslPolicies/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/sslPolicies/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -167,11 +171,12 @@ func testAccCheckComputeRegionSslPolicyDestroyProducer(t *testing.T) func(s *ter
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeRegionSslPolicyApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeRegionSslPolicy still exists at %s", url)

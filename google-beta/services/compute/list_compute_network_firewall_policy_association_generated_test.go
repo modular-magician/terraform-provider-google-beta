@@ -31,7 +31,7 @@ import (
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
-	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
 )
 
 var (
@@ -53,6 +53,8 @@ func TestAccComputeNetworkFirewallPolicyAssociationListQuery_generated(t *testin
 		"project":          envvar.GetTestProjectFromEnv(),
 		"random_suffix":    randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/firewallPolicies/{{firewall_policy}}", compute.ComputeNetworkFirewallPolicyAssociationApiVersion)
 
 	var listDisplayName acctest.ListDisplayName
 	var listScope acctest.ListScopeCapture
