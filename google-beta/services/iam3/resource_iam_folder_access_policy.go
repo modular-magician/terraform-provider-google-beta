@@ -297,11 +297,23 @@ operators are not supported.`,
 													Type:     schema.TypeString,
 													Required: true,
 												},
+												"description": {
+													Type:     schema.TypeString,
+													Optional: true,
+													Description: `Description of the expression. This is a longer text which describes the
+expression, e.g. when hovered over it in a UI.`,
+												},
 												"expression": {
 													Type:     schema.TypeString,
 													Optional: true,
 													Description: `Textual representation of an expression in Common Expression Language
 syntax.`,
+												},
+												"title": {
+													Type:     schema.TypeString,
+													Optional: true,
+													Description: `Title for the expression, i.e. a short string describing its purpose.
+This can be used e.g. in UIs which allow to enter the expression.`,
 												},
 											},
 										},
@@ -815,13 +827,23 @@ func flattenIAM3FolderAccessPolicyDetailsRulesConditions(v interface{}, d *schem
 	for k, raw := range l {
 		original := raw.(map[string]interface{})
 		transformed = append(transformed, map[string]interface{}{
-			"service":    k,
-			"expression": flattenIAM3FolderAccessPolicyDetailsRulesConditionsExpression(original["expression"], d, config),
+			"service":     k,
+			"description": flattenIAM3FolderAccessPolicyDetailsRulesConditionsDescription(original["description"], d, config),
+			"expression":  flattenIAM3FolderAccessPolicyDetailsRulesConditionsExpression(original["expression"], d, config),
+			"title":       flattenIAM3FolderAccessPolicyDetailsRulesConditionsTitle(original["title"], d, config),
 		})
 	}
 	return transformed
 }
+func flattenIAM3FolderAccessPolicyDetailsRulesConditionsDescription(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenIAM3FolderAccessPolicyDetailsRulesConditionsExpression(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIAM3FolderAccessPolicyDetailsRulesConditionsTitle(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -979,11 +1001,25 @@ func expandIAM3FolderAccessPolicyDetailsRulesConditions(v interface{}, d tpgreso
 		original := raw.(map[string]interface{})
 		transformed := make(map[string]interface{})
 
+		transformedDescription, err := expandIAM3FolderAccessPolicyDetailsRulesConditionsDescription(original["description"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedDescription); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["description"] = transformedDescription
+		}
+
 		transformedExpression, err := expandIAM3FolderAccessPolicyDetailsRulesConditionsExpression(original["expression"], d, config)
 		if err != nil {
 			return nil, err
 		} else if val := reflect.ValueOf(transformedExpression); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 			transformed["expression"] = transformedExpression
+		}
+
+		transformedTitle, err := expandIAM3FolderAccessPolicyDetailsRulesConditionsTitle(original["title"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedTitle); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["title"] = transformedTitle
 		}
 
 		transformedService, err := tpgresource.ExpandString(original["service"], d, config)
@@ -995,7 +1031,15 @@ func expandIAM3FolderAccessPolicyDetailsRulesConditions(v interface{}, d tpgreso
 	return m, nil
 }
 
+func expandIAM3FolderAccessPolicyDetailsRulesConditionsDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandIAM3FolderAccessPolicyDetailsRulesConditionsExpression(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIAM3FolderAccessPolicyDetailsRulesConditionsTitle(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
