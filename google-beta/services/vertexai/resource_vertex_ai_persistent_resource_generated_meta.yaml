@@ -15,6 +15,7 @@ fields:
       provider_only: true
     - api_field: encryptionSpec.kmsKeyName
     - api_field: error.code
+    - api_field: error.details
     - api_field: error.message
     - api_field: labels
     - field: location
@@ -34,11 +35,20 @@ fields:
     - api_field: resourcePools.machineSpec.acceleratorCount
     - api_field: resourcePools.machineSpec.acceleratorType
     - api_field: resourcePools.machineSpec.machineType
+    - api_field: resourcePools.machineSpec.tpuTopology
     - api_field: resourcePools.replicaCount
     - api_field: resourcePools.usedReplicaCount
     - api_field: resourceRuntime.accessUris
+    - api_field: resourceRuntimeSpec.raySpec.headNodeResourcePoolId
     - api_field: resourceRuntimeSpec.raySpec.imageUri
+    - api_field: resourceRuntimeSpec.raySpec.rayClusterAutoscalingSpec.idleTimeoutMinutes
+    - api_field: resourceRuntimeSpec.raySpec.rayClusterAutoscalingSpec.upscalingSpeed
+    - api_field: resourceRuntimeSpec.raySpec.rayLogsSpec.disabled
+    - api_field: resourceRuntimeSpec.raySpec.rayMetricSpec.disabled
+    - api_field: resourceRuntimeSpec.raySpec.rayMetricSpec.enableUsageStatsCollection
+    - api_field: resourceRuntimeSpec.raySpec.resourcePoolImages
     - api_field: resourceRuntimeSpec.serviceAccountSpec.enableCustomServiceAccount
+    - api_field: resourceRuntimeSpec.serviceAccountSpec.serviceAccount
     - api_field: satisfiesPzi
     - api_field: satisfiesPzs
     - api_field: startTime

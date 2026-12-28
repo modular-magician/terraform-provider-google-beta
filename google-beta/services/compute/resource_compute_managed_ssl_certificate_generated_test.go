@@ -69,6 +69,8 @@ func TestAccComputeManagedSslCertificate_managedSslCertificateBasicExample(t *te
 		"random_suffix":          randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/sslCertificates", compute.ComputeManagedSslCertificateApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -169,6 +171,8 @@ func TestAccComputeManagedSslCertificate_managedSslCertificateRecreationExample(
 		"url_map_name":           "tf-test-url-map" + randomSuffix,
 		"random_suffix":          randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/sslCertificates", compute.ComputeManagedSslCertificateApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -280,7 +284,7 @@ func testAccCheckComputeManagedSslCertificateDestroyProducer(t *testing.T) func(
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/global/sslCertificates/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/global/sslCertificates/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -292,11 +296,12 @@ func testAccCheckComputeManagedSslCertificateDestroyProducer(t *testing.T) func(
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeManagedSslCertificateApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeManagedSslCertificate still exists at %s", url)

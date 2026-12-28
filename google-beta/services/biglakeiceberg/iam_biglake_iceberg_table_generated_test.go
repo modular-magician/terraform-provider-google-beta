@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -71,6 +72,11 @@ func TestAccBiglakeIcebergIcebergTableIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccBiglakeIcebergIcebergTableIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_biglake_iceberg_table_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_biglake_iceberg_table_iam_binding.foo",
@@ -149,6 +155,11 @@ func TestAccBiglakeIcebergIcebergTableIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccBiglakeIcebergIcebergTableIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_biglake_iceberg_table_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_biglake_iceberg_table_iam_policy.foo",
@@ -348,7 +359,7 @@ resource "google_biglake_iceberg_table" "my_iceberg_table" {
   }
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_biglake_iceberg_table_iam_policy" "foo" {
@@ -356,7 +367,7 @@ resource "google_biglake_iceberg_table_iam_policy" "foo" {
   catalog = google_biglake_iceberg_table.my_iceberg_table.catalog
   namespace = google_biglake_iceberg_table.my_iceberg_table.namespace
   name = google_biglake_iceberg_table.my_iceberg_table.name
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }
