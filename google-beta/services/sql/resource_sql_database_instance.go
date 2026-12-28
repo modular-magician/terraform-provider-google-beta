@@ -138,6 +138,7 @@ var (
 		"settings.0.insights_config.0.query_plans_per_minute",
 		"settings.0.insights_config.0.enhanced_query_insights_enabled",
 	}
+
 	performanceCaptureConfigKeys = []string{
 		"settings.0.performance_capture_config.0.enabled",
 		"settings.0.performance_capture_config.0.probing_interval_seconds",
@@ -259,6 +260,7 @@ func ResourceSqlDatabaseInstance() *schema.Resource {
 			}),
 			customdiff.IfValueChange("instance_type", isReplicaPromoteRequested, checkPromoteConfigurationsAndUpdateDiff),
 			privateNetworkCustomizeDiff,
+			databaseVersionDowngradeCustomizeDiff,
 			pitrSupportDbCustomizeDiff,
 			nodeCountCustomDiff,
 			autoUpgradeEnabledCustomizeDiff,
@@ -549,6 +551,11 @@ API (for read pools, effective_availability_type may differ from availability_ty
 										Computed:    true,
 										Description: `Backup tier that manages the backups for the instance.`,
 									},
+									"transactional_log_storage_state": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `The storage location of transactional logs used for point-in-time recovery (PITR) for the instance.`,
+									},
 								},
 							},
 						},
@@ -640,6 +647,11 @@ API (for read pools, effective_availability_type may differ from availability_ty
 										Set:         schema.HashResource(sqlDatabaseFlagSchemaElem),
 										Elem:        sqlDatabaseFlagSchemaElem,
 										Description: `List of connection pool configuration flags`,
+									},
+									"pooler_count": {
+										Type:        schema.TypeInt,
+										Computed:    true,
+										Description: `The number of running poolers per instance.`,
 									},
 								},
 							},
@@ -1832,6 +1844,59 @@ func privateNetworkCustomizeDiff(_ context.Context, d *schema.ResourceDiff, meta
 	return nil
 }
 
+// Makes database_version ForceNew when it moves to a lower version of the same engine. Cloud SQL
+// only supports in-place major version upgrades and rejects downgrades.
+func databaseVersionDowngradeCustomizeDiff(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+	if d.Id() == "" || !d.HasChange("database_version") {
+		return nil
+	}
+	// Blue-Green Deployment switchovers change database_version through their own validated path.
+	if v, ok := d.GetOk("blue_green_deployment"); ok {
+		if l := v.([]interface{}); len(l) > 0 && l[0] != nil {
+			return nil
+		}
+	}
+	oldVersion, newVersion := d.GetChange("database_version")
+	if isDatabaseVersionDowngrade(oldVersion.(string), newVersion.(string)) {
+		return d.ForceNew("database_version")
+	}
+	return nil
+}
+
+// Reports whether newVersion is a lower version of the same engine as oldVersion, e.g.
+// POSTGRES_18 -> POSTGRES_16 or MYSQL_8_0 -> MYSQL_5_7. Only the version components shared by both
+// values are compared, so MYSQL_8_0_35 -> MYSQL_8_0 is not a downgrade. SQL Server edition suffixes
+// are ignored.
+func isDatabaseVersionDowngrade(oldVersion, newVersion string) bool {
+	oldEngine, oldNums := parseDatabaseVersion(oldVersion)
+	newEngine, newNums := parseDatabaseVersion(newVersion)
+	if oldEngine == "" || oldEngine != newEngine {
+		return false
+	}
+	for i := 0; i < len(oldNums) && i < len(newNums); i++ {
+		if newNums[i] != oldNums[i] {
+			return newNums[i] < oldNums[i]
+		}
+	}
+	return false
+}
+
+func parseDatabaseVersion(version string) (string, []int) {
+	parts := strings.Split(version, "_")
+	var nums []int
+	for _, p := range parts[1:] {
+		n, err := strconv.Atoi(p)
+		if err != nil {
+			break
+		}
+		nums = append(nums, n)
+	}
+	if len(nums) == 0 {
+		return "", nil
+	}
+	return parts[0], nums
+}
+
 // Ensures auto_upgrade_enabled is never unset (in-place) if already set to true.
 func autoUpgradeEnabledCustomizeDiff(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
 	if !d.HasChange("settings.0.auto_upgrade_enabled") {
@@ -2619,6 +2684,7 @@ func expandInsightsConfig(configured []interface{}) *sqladmin.InsightsConfig {
 		ForceSendFields: []string{"EnhancedQueryInsightsEnabled"},
 	}
 }
+
 func expandPerformanceCaptureConfig(configured []interface{}) *sqladmin.PerformanceCaptureConfig {
 	if len(configured) == 0 || configured[0] == nil {
 		return nil
@@ -3684,6 +3750,7 @@ func flattenSettings(settings *sqladmin.Settings, iType string, d *schema.Resour
 	if settings.InsightsConfig != nil {
 		data["insights_config"] = flattenInsightsConfig(settings.InsightsConfig)
 	}
+
 	if settings.PerformanceCaptureConfig != nil {
 		data["performance_capture_config"] = flattenPerformanceCaptureConfig(settings.PerformanceCaptureConfig)
 	}
@@ -3750,14 +3817,15 @@ func flattenDataCacheConfig(d *sqladmin.DataCacheConfig) []map[string]interface{
 
 func flattenBackupConfiguration(backupConfiguration *sqladmin.BackupConfiguration) []map[string]interface{} {
 	data := map[string]interface{}{
-		"binary_log_enabled":             backupConfiguration.BinaryLogEnabled,
-		"enabled":                        backupConfiguration.Enabled,
-		"start_time":                     backupConfiguration.StartTime,
-		"location":                       backupConfiguration.Location,
-		"point_in_time_recovery_enabled": backupConfiguration.PointInTimeRecoveryEnabled,
-		"backup_retention_settings":      flattenBackupRetentionSettings(backupConfiguration.BackupRetentionSettings),
-		"transaction_log_retention_days": backupConfiguration.TransactionLogRetentionDays,
-		"backup_tier":                    backupConfiguration.BackupTier,
+		"binary_log_enabled":              backupConfiguration.BinaryLogEnabled,
+		"enabled":                         backupConfiguration.Enabled,
+		"start_time":                      backupConfiguration.StartTime,
+		"location":                        backupConfiguration.Location,
+		"point_in_time_recovery_enabled":  backupConfiguration.PointInTimeRecoveryEnabled,
+		"backup_retention_settings":       flattenBackupRetentionSettings(backupConfiguration.BackupRetentionSettings),
+		"transaction_log_retention_days":  backupConfiguration.TransactionLogRetentionDays,
+		"backup_tier":                     backupConfiguration.BackupTier,
+		"transactional_log_storage_state": backupConfiguration.TransactionalLogStorageState,
 	}
 
 	return []map[string]interface{}{data}
@@ -3908,12 +3976,14 @@ func flattenConnectionPoolConfig(connectionPoolConfig *sqladmin.ConnectionPoolCo
 			map[string]interface{}{
 				"connection_pooling_enabled": false,
 				"flags":                      make([]interface{}, 0), // Default to empty flags
+				"pooler_count":               0,
 			},
 		}
 	}
 	data := map[string]interface{}{
 		"connection_pooling_enabled": connectionPoolConfig.ConnectionPoolingEnabled,          // Corrected key
 		"flags":                      flattenConnectionPoolFlags(connectionPoolConfig.Flags), // Corrected key
+		"pooler_count":               int(connectionPoolConfig.PoolerCount),
 	}
 	return []interface{}{data}
 }
@@ -4107,6 +4177,7 @@ func flattenInsightsConfig(insightsConfig *sqladmin.InsightsConfig) interface{} 
 
 	return []map[string]interface{}{data}
 }
+
 func flattenPerformanceCaptureConfig(performanceCaptureConfig *sqladmin.PerformanceCaptureConfig) interface{} {
 	data := map[string]interface{}{
 		"enabled":                               performanceCaptureConfig.Enabled,
