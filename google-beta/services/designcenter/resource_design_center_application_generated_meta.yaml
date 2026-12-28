@@ -24,6 +24,21 @@ fields:
     - api_field: attributes.operatorOwners.channel.uri
     - api_field: attributes.operatorOwners.displayName
     - api_field: attributes.operatorOwners.email
+    - api_field: componentParameters.applicationInfo.apphubApplicationId
+    - api_field: componentParameters.applicationInfo.attributes.businessOwners.channel.uri
+    - api_field: componentParameters.applicationInfo.attributes.businessOwners.displayName
+    - api_field: componentParameters.applicationInfo.attributes.businessOwners.email
+    - api_field: componentParameters.applicationInfo.attributes.criticality.type
+    - api_field: componentParameters.applicationInfo.attributes.developerOwners.channel.uri
+    - api_field: componentParameters.applicationInfo.attributes.developerOwners.displayName
+    - api_field: componentParameters.applicationInfo.attributes.developerOwners.email
+    - api_field: componentParameters.applicationInfo.attributes.environment.type
+    - api_field: componentParameters.applicationInfo.attributes.operatorOwners.channel.uri
+    - api_field: componentParameters.applicationInfo.attributes.operatorOwners.displayName
+    - api_field: componentParameters.applicationInfo.attributes.operatorOwners.email
+    - api_field: componentParameters.applicationInfo.deploymentRegion
+    - api_field: componentParameters.applicationInfo.displayName
+    - api_field: componentParameters.applicationInfo.scope.type
     - api_field: componentParameters.component
     - api_field: componentParameters.parameters.key
     - api_field: componentParameters.parameters.value
@@ -64,6 +79,7 @@ fields:
     - field: location
       provider_only: true
     - api_field: name
+    - api_field: paramsUpdateStrategy
     - api_field: rolesApisConfig.apis.api
     - api_field: rolesApisConfig.apis.systemProvided
     - api_field: rolesApisConfig.projectId
@@ -72,6 +88,7 @@ fields:
     - api_field: scope.type
     - api_field: serviceAccount
     - api_field: source.applicationTemplateRevision
+    - api_field: source.sharedTemplateRevisionUri
     - field: space
       provider_only: true
     - api_field: state
