@@ -21,6 +21,7 @@ fields:
     - api_field: container.workingDir
     - api_field: createTime
     - api_field: degraded
+    - api_field: deleteTime
     - api_field: disableTcpConnections
     - api_field: displayName
     - field: effective_annotations
@@ -36,6 +37,7 @@ fields:
     - api_field: ephemeralDirectories.gcePd.sourceSnapshot
     - api_field: ephemeralDirectories.mountPath
     - api_field: etag
+    - api_field: grantWorkstationAdminRoleOnCreate
     - api_field: host.gceInstance.accelerators.count
     - api_field: host.gceInstance.accelerators.type
     - api_field: host.gceInstance.boostConfigs.accelerators.count
@@ -57,6 +59,7 @@ fields:
     - api_field: host.gceInstance.instanceMetadata
     - api_field: host.gceInstance.machineType
     - api_field: host.gceInstance.poolSize
+    - api_field: host.gceInstance.pooledInstances
     - api_field: host.gceInstance.reservationAffinity.consumeReservationType
     - api_field: host.gceInstance.reservationAffinity.key
     - api_field: host.gceInstance.reservationAffinity.values
@@ -65,6 +68,7 @@ fields:
     - api_field: host.gceInstance.shieldedInstanceConfig.enableIntegrityMonitoring
     - api_field: host.gceInstance.shieldedInstanceConfig.enableSecureBoot
     - api_field: host.gceInstance.shieldedInstanceConfig.enableVtpm
+    - api_field: host.gceInstance.startupScriptUri
     - api_field: host.gceInstance.tags
     - api_field: host.gceInstance.vmTags
     - api_field: idleAction
@@ -75,22 +79,29 @@ fields:
     - api_field: maxUsableWorkstations
     - api_field: name
     - api_field: persistentDirectories.gceHd.archiveTimeout
+    - api_field: persistentDirectories.gceHd.maxSizeGb
+    - api_field: persistentDirectories.gceHd.provisionedIops
+    - api_field: persistentDirectories.gceHd.provisionedThroughput
     - api_field: persistentDirectories.gceHd.reclaimPolicy
     - api_field: persistentDirectories.gceHd.sizeGb
     - api_field: persistentDirectories.gceHd.sourceSnapshot
+    - api_field: persistentDirectories.gcePd.archiveTimeout
     - api_field: persistentDirectories.gcePd.diskType
     - api_field: persistentDirectories.gcePd.fsType
+    - api_field: persistentDirectories.gcePd.maxSizeGb
     - api_field: persistentDirectories.gcePd.reclaimPolicy
     - api_field: persistentDirectories.gcePd.sizeGb
     - api_field: persistentDirectories.gcePd.sourceSnapshot
     - api_field: persistentDirectories.mountPath
     - api_field: readinessChecks.path
     - api_field: readinessChecks.port
+    - api_field: reconciling
     - api_field: replicaZones
     - api_field: runningTimeout
     - field: terraform_labels
       provider_only: true
     - api_field: uid
+    - api_field: updateTime
     - field: workstation_cluster_id
       provider_only: true
     - field: workstation_config_id
