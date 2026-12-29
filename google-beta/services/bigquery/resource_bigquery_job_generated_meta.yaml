@@ -183,3 +183,5 @@ fields:
     - field: terraform_labels
       provider_only: true
     - api_field: user_email
+    - api_field: jobReference.projectId
+      field: project
