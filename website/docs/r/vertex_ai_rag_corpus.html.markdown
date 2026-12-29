@@ -490,6 +490,12 @@ In addition to the arguments listed above, the following computed attributes are
   Output only. RagCorpus state.
   Structure is [documented below](#nested_corpus_status).
 
+* `satisfies_pzs` -
+  Reserved for future use.
+
+* `satisfies_pzi` -
+  Reserved for future use.
+
 
 <a name="nested_corpus_status"></a>The `corpus_status` block contains:
 

@@ -53,6 +53,23 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+var kmsCryptoKeyVersionNumericProjectRegex = regexp.MustCompile(`^projects/\d+/`)
+
+// kmsCryptoKeyVersionEkmConnectionBackendOverrideDiffSuppress suppresses diffs
+// when ekm_connection_backend_override differs only by project ID vs project
+// number, because the KMS API returns the project segment from the parent
+// crypto_key resource name.
+func kmsCryptoKeyVersionEkmConnectionBackendOverrideDiffSuppress(k, old, new string, d *schema.ResourceData) bool {
+	if old == new {
+		return true
+	}
+	if kmsCryptoKeyVersionNumericProjectRegex.MatchString(old) && kmsCryptoKeyVersionNumericProjectRegex.MatchString(new) {
+		return false
+	}
+	return tpgresource.ProjectIDDiffSuppress(k, old, new, d) ||
+		tpgresource.ProjectNumberDiffSuppress(k, old, new, d)
+}
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -140,6 +157,12 @@ Format: ''projects/{{project}}/locations/{{location}}/keyRings/{{keyring}}/crypt
 				MaxItems:    1,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
+						"ekm_connection_backend_override": {
+							Type:             schema.TypeString,
+							Optional:         true,
+							DiffSuppressFunc: kmsCryptoKeyVersionEkmConnectionBackendOverrideDiffSuppress,
+							Description:      `The resource name of the backend environment associated with the key material for this CryptoKeyVersion. Setting this field overrides the parent 'google_kms_crypto_key' resource's 'crypto_key_backend'. This field may be set when 'protection_level' is 'EXTERNAL_VPC'. Format: 'projects/*/locations/*/ekmConnections/*'.`,
+						},
 						"ekm_connection_key_path": {
 							Type:        schema.TypeString,
 							Optional:    true,
@@ -160,6 +183,14 @@ Format: ''projects/{{project}}/locations/{{location}}/keyRings/{{keyring}}/crypt
 				ValidateFunc: verify.ValidateEnum([]string{"PENDING_GENERATION", "ENABLED", "DISABLED", "DESTROYED", "DESTROY_SCHEDULED", "PENDING_IMPORT", "IMPORT_FAILED", ""}),
 				Description: `The current state of the CryptoKeyVersion. Note: you can only specify this field to manually 'ENABLE' or 'DISABLE' the CryptoKeyVersion,
 otherwise the value of this field is always retrieved automatically. Possible values: ["PENDING_GENERATION", "ENABLED", "DISABLED", "DESTROYED", "DESTROY_SCHEDULED", "PENDING_IMPORT", "IMPORT_FAILED"]`,
+			},
+			"trusted_wrapping_enabled": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				ForceNew: true,
+				Description: `Field indicating that the key may be wrapped by a trusted key.
+This field can be set for all key purposes except 'ENCRYPT_DECRYPT', and is only valid for keys with protection level 'HSM_SINGLE_TENANT'.
+This field can only be set at creation time; changing it forces a new resource to be created.`,
 			},
 			"algorithm": {
 				Type:        schema.TypeString,
@@ -293,6 +324,12 @@ func resourceKMSCryptoKeyVersionCreate(d *schema.ResourceData, meta interface{})
 		return err
 	} else if v, ok := d.GetOkExists("external_protection_level_options"); !tpgresource.IsEmptyValue(reflect.ValueOf(externalProtectionLevelOptionsProp)) && (ok || !reflect.DeepEqual(v, externalProtectionLevelOptionsProp)) {
 		obj["externalProtectionLevelOptions"] = externalProtectionLevelOptionsProp
+	}
+	trustedWrappingEnabledProp, err := expandKMSCryptoKeyVersionTrustedWrappingEnabled(d.Get("trusted_wrapping_enabled"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("trusted_wrapping_enabled"); ok || !reflect.DeepEqual(v, trustedWrappingEnabledProp) {
+		obj["trustedWrappingEnabled"] = trustedWrappingEnabledProp
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"{{crypto_key}}/cryptoKeyVersions")
@@ -495,17 +532,24 @@ func resourceKMSCryptoKeyVersionUpdate(d *schema.ResourceData, meta interface{})
 		newUpdateMask = append(newUpdateMask, "state")
 	}
 
-	// Validate updated fields based on protection level (EXTERNAL vs EXTERNAL_VPC)
-	if d.HasChange("external_protection_level_options") {
-		if d.Get("protection_level") == "EXTERNAL" {
-			newUpdateMask = append(newUpdateMask, "externalProtectionLevelOptions.externalKeyUri")
-		} else if d.Get("protection_level") == "EXTERNAL_VPC" {
-			newUpdateMask = append(newUpdateMask, "externalProtectionLevelOptions.ekmConnectionKeyPath")
+	// Build per-subfield updateMask entries because the API rejects the parent
+	// externalProtectionLevelOptions path and validates protection-level compatibility.
+	if d.HasChange("external_protection_level_options.0.external_key_uri") {
+		newUpdateMask = append(newUpdateMask, "externalProtectionLevelOptions.externalKeyUri")
+	}
+	if d.HasChange("external_protection_level_options.0.ekm_connection_key_path") {
+		newUpdateMask = append(newUpdateMask, "externalProtectionLevelOptions.ekmConnectionKeyPath")
+	}
+	if d.HasChange("external_protection_level_options.0.ekm_connection_backend_override") {
+		newUpdateMask = append(newUpdateMask, "externalProtectionLevelOptions.ekmConnectionBackendOverride")
+		if obj["externalProtectionLevelOptions"] == nil {
+			obj["externalProtectionLevelOptions"] = map[string]interface{}{}
 		}
 	}
+	updateMask = newUpdateMask
 	// updateMask is a URL parameter but not present in the schema, so ReplaceVars
 	// won't set it
-	url, err = transport_tpg.AddQueryParams(url, map[string]string{"updateMask": strings.Join(newUpdateMask, ",")})
+	url, err = transport_tpg.AddQueryParams(url, map[string]string{"updateMask": strings.Join(updateMask, ",")})
 	if err != nil {
 		return err
 	}
@@ -716,6 +760,8 @@ func flattenKMSCryptoKeyVersionExternalProtectionLevelOptions(v interface{}, d *
 		flattenKMSCryptoKeyVersionExternalProtectionLevelOptionsExternalKeyUri(original["externalKeyUri"], d, config)
 	transformed["ekm_connection_key_path"] =
 		flattenKMSCryptoKeyVersionExternalProtectionLevelOptionsEkmConnectionKeyPath(original["ekmConnectionKeyPath"], d, config)
+	transformed["ekm_connection_backend_override"] =
+		flattenKMSCryptoKeyVersionExternalProtectionLevelOptionsEkmConnectionBackendOverride(original["ekmConnectionBackendOverride"], d, config)
 	return []interface{}{transformed}
 }
 func flattenKMSCryptoKeyVersionExternalProtectionLevelOptionsExternalKeyUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -723,6 +769,14 @@ func flattenKMSCryptoKeyVersionExternalProtectionLevelOptionsExternalKeyUri(v in
 }
 
 func flattenKMSCryptoKeyVersionExternalProtectionLevelOptionsEkmConnectionKeyPath(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenKMSCryptoKeyVersionExternalProtectionLevelOptionsEkmConnectionBackendOverride(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenKMSCryptoKeyVersionTrustedWrappingEnabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -756,6 +810,13 @@ func expandKMSCryptoKeyVersionExternalProtectionLevelOptions(v interface{}, d tp
 		transformed["ekmConnectionKeyPath"] = transformedEkmConnectionKeyPath
 	}
 
+	transformedEkmConnectionBackendOverride, err := expandKMSCryptoKeyVersionExternalProtectionLevelOptionsEkmConnectionBackendOverride(original["ekm_connection_backend_override"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEkmConnectionBackendOverride); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["ekmConnectionBackendOverride"] = transformedEkmConnectionBackendOverride
+	}
+
 	return transformed, nil
 }
 
@@ -764,6 +825,14 @@ func expandKMSCryptoKeyVersionExternalProtectionLevelOptionsExternalKeyUri(v int
 }
 
 func expandKMSCryptoKeyVersionExternalProtectionLevelOptionsEkmConnectionKeyPath(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandKMSCryptoKeyVersionExternalProtectionLevelOptionsEkmConnectionBackendOverride(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandKMSCryptoKeyVersionTrustedWrappingEnabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -797,6 +866,9 @@ func ResourceKMSCryptoKeyVersionFlatten(d *schema.ResourceData, meta interface{}
 		return fmt.Errorf("Error reading CryptoKeyVersion: %s", err)
 	}
 	if err = d.Set("external_protection_level_options", flattenKMSCryptoKeyVersionExternalProtectionLevelOptions(res["externalProtectionLevelOptions"], d, config)); err != nil {
+		return fmt.Errorf("Error reading CryptoKeyVersion: %s", err)
+	}
+	if err = d.Set("trusted_wrapping_enabled", flattenKMSCryptoKeyVersionTrustedWrappingEnabled(res["trustedWrappingEnabled"], d, config)); err != nil {
 		return fmt.Errorf("Error reading CryptoKeyVersion: %s", err)
 	}
 
