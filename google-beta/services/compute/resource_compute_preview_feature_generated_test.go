@@ -64,6 +64,8 @@ func TestAccComputePreviewFeature_previewFeatureBasicExample(t *testing.T) {
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/previewFeatures", compute.ComputePreviewFeatureApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),

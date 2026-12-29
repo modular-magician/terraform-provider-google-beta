@@ -82,7 +82,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "archive" { 
   name   = "index.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "path/to/index.zip"
+  source = "/path/to/index.zip"
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
@@ -206,7 +206,7 @@ resource "google_storage_bucket" "appengine_neg" {
 resource "google_storage_bucket_object" "appengine_neg" {
   name   = "hello-world.zip"
   bucket = google_storage_bucket.appengine_neg.name
-  source = "./test-fixtures/hello-world.zip"
+  source = "/path/to/hello-world.zip"
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
@@ -341,6 +341,10 @@ resource "google_compute_region_network_endpoint_group" "region_network_endpoint
   network               = google_compute_network.default.id
 
   network_endpoint_type = "INTERNET_IP_PORT"
+  default_port          = 80
+  annotations = {
+    "example-key" = "example-value"
+  }
 }
 
 resource "google_compute_network" "default" {
@@ -433,6 +437,20 @@ The following arguments are supported:
   Type of network endpoints in this network endpoint group. Defaults to SERVERLESS.
   Default value is `SERVERLESS`.
   Possible values are: `SERVERLESS`, `PRIVATE_SERVICE_CONNECT`, `INTERNET_IP_PORT`, `INTERNET_FQDN_PORT`, `GCE_VM_IP_PORTMAP`.
+
+* `default_port` -
+  (Optional)
+  The default port used if the port number is not specified in the
+  network endpoint.
+  If the network endpoint type is either `GCE_VM_IP`, `SERVERLESS` or
+  `PRIVATE_SERVICE_CONNECT`, this field must not be specified.
+
+* `annotations` -
+  (Optional)
+  Metadata defined as annotations on the network endpoint group.
+
+  **Note**: This field is non-authoritative, and will only manage the annotations present in your configuration.
+  Please refer to the field `effective_annotations` for all of the annotations present on the resource.
 
 * `psc_target_service` -
   (Optional)
@@ -612,8 +630,17 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `id` - an identifier for the resource with format `projects/{{project}}/regions/{{region}}/networkEndpointGroups/{{name}}`
 
+* `creation_timestamp` -
+  Creation timestamp in RFC3339 text format.
+
+* `size` -
+  Number of network endpoints in the network endpoint group.
+
 * `generated_id` -
   The uniquely generated identifier for the resource. This identifier is defined by the server.
+
+* `effective_annotations` -
+  All of annotations (key/value pairs) present on the resource in GCP, including the annotations configured through Terraform, other clients and services.
 * `self_link` - The URI of the created resource.
 
 
