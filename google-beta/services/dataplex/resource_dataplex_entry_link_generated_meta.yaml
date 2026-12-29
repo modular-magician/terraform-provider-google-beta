@@ -7,16 +7,25 @@ api_service_name: dataplex.googleapis.com
 api_version: v1
 api_resource_type_kind: EntryLink
 fields:
-    - api_field: aspects.aspect.aspectSource.createTime
-    - api_field: aspects.aspect.aspectSource.dataVersion
-    - api_field: aspects.aspect.aspectSource.updateTime
-    - api_field: aspects.aspect.aspectType
-    - api_field: aspects.aspect.createTime
-    - api_field: aspects.aspect.data
+    - api_field: aspects.value.aspectSource.createTime
+      field: aspects.aspect.aspect_source.create_time
+    - api_field: aspects.value.aspectSource.dataVersion
+      field: aspects.aspect.aspect_source.data_version
+    - api_field: aspects.value.aspectSource.updateTime
+      field: aspects.aspect.aspect_source.update_time
+    - api_field: aspects.value.aspectType
+      field: aspects.aspect.aspect_type
+    - api_field: aspects.value.createTime
+      field: aspects.aspect.create_time
+    - api_field: aspects.value.data
+      field: aspects.aspect.data
       json: true
-    - api_field: aspects.aspect.path
-    - api_field: aspects.aspect.updateTime
-    - api_field: aspects.aspectKey
+    - api_field: aspects.value.path
+      field: aspects.aspect.path
+    - api_field: aspects.value.updateTime
+      field: aspects.aspect.update_time
+    - api_field: aspects.key
+      field: aspects.aspect_key
     - api_field: createTime
     - field: entry_group_id
       provider_only: true
