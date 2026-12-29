@@ -218,6 +218,17 @@ resource "google_gkeonprem_bare_metal_node_pool" "nodepool-full" {
       value = "test-value"
       effect = "NO_EXECUTE"
     }
+    kubelet_config {
+      registry_pull_qps = 10
+      registry_burst = 12
+      serialize_image_pulls_disabled = true
+    }
+  }
+  upgrade_policy {
+    parallel_upgrade_config {
+      concurrent_nodes = 2
+      minimum_available_nodes = 1
+    }
   }
 }
 ```
@@ -263,6 +274,11 @@ The following arguments are supported:
   **Note**: This field is non-authoritative, and will only manage the annotations present in your configuration.
   Please refer to the field `effective_annotations` for all of the annotations present on the resource.
 
+* `upgrade_policy` -
+  (Optional)
+  The worker node pool upgrade policy.
+  Structure is [documented below](#nested_upgrade_policy).
+
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
 
@@ -303,6 +319,11 @@ The following arguments are supported:
   An object containing a list of "key": value pairs.
   For example: { "name": "wrench", "mass": "1.3kg", "count": "3" }.
 
+* `kubelet_config` -
+  (Optional)
+  The modifiable kubelet configurations for the bare metal machines.
+  Structure is [documented below](#nested_node_pool_config_kubelet_config).
+
 
 <a name="nested_node_pool_config_node_configs"></a>The `node_configs` block supports:
 
@@ -338,6 +359,58 @@ The following arguments are supported:
   (Optional)
   Specifies the nodes operating system (default: LINUX).
   Possible values are: `EFFECT_UNSPECIFIED`, `PREFER_NO_SCHEDULE`, `NO_EXECUTE`.
+
+<a name="nested_node_pool_config_kubelet_config"></a>The `kubelet_config` block supports:
+
+* `registry_pull_qps` -
+  (Optional)
+  The limit of registry pulls per second.
+  Setting this value to 0 means no limit.
+  Updating this field may impact scalability by changing the amount of
+  traffic produced by image pulls.
+  Defaults to 5.
+
+* `registry_burst` -
+  (Optional)
+  The maximum size of bursty pulls, temporarily allows pulls to burst to this
+  number, while still not exceeding `registry_pull_qps`.
+  The value must not be a negative number.
+  Updating this field may impact scalability by changing the amount of
+  traffic produced by image pulls.
+  Defaults to 10.
+
+* `serialize_image_pulls_disabled` -
+  (Optional)
+  When set to `true`, disables serializing image pulls so the Kubelet can
+  pull multiple images at a time. When `false` (the default), the Kubelet
+  pulls images one at a time.
+  We recommend *not* changing the default value on nodes that run docker
+  daemon with version < 1.9 or an Another Union File System (Aufs) storage
+  backend. Issue https://github.com/kubernetes/kubernetes/issues/10959 has
+  more details.
+
+<a name="nested_upgrade_policy"></a>The `upgrade_policy` block supports:
+
+* `parallel_upgrade_config` -
+  (Optional)
+  The parallel upgrade settings for worker node pools.
+  Structure is [documented below](#nested_upgrade_policy_parallel_upgrade_config).
+
+
+<a name="nested_upgrade_policy_parallel_upgrade_config"></a>The `parallel_upgrade_config` block supports:
+
+* `concurrent_nodes` -
+  (Optional)
+  The maximum number of nodes that can be upgraded at once.
+
+* `minimum_available_nodes` -
+  (Optional)
+  The minimum number of nodes that should be healthy and available
+  during an upgrade. Setting this value to `0` allows zero nodes to remain
+  available during an upgrade. When omitted, a node-count-based availability
+  floor is used instead. See
+  https://cloud.google.com/anthos/clusters/docs/bare-metal/latest/how-to/upgrade#np-strategy
+  for details.
 
 ## Attributes Reference
 

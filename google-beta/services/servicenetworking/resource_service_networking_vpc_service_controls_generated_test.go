@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -117,6 +118,101 @@ resource "google_service_networking_vpc_service_controls" "default" {
   network    = google_compute_network.default.name
   service    = "servicenetworking.googleapis.com"
   enabled    = true
+  depends_on = [google_service_networking_connection.default]
+}
+`, context)
+}
+
+func TestAccServiceNetworkingVPCServiceControls_serviceNetworkingVpcServiceControlsUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"enabled":        true,
+		"network_name":   "tf-test-example-network" + randomSuffix,
+		"psa_range_name": "tf-test-psa-range" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"enabled":        false,
+		"network_name":   "tf-test-example-network" + randomSuffix,
+		"psa_range_name": "tf-test-psa-range" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccServiceNetworkingVPCServiceControls_serviceNetworkingVpcServiceControlsUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_service_networking_vpc_service_controls.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"network", "project", "service"},
+			},
+			{
+				ResourceName:       "google_service_networking_vpc_service_controls.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccServiceNetworkingVPCServiceControls_serviceNetworkingVpcServiceControlsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_service_networking_vpc_service_controls.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_service_networking_vpc_service_controls.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"network", "project", "service"},
+			},
+			{
+				ResourceName:       "google_service_networking_vpc_service_controls.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccServiceNetworkingVPCServiceControls_serviceNetworkingVpcServiceControlsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+# Create a VPC
+resource "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+# Create an IP address
+resource "google_compute_global_address" "default" {
+  name          = "%{psa_range_name}"
+  purpose       = "VPC_PEERING"
+  address_type  = "INTERNAL"
+  prefix_length = 16
+  network       = google_compute_network.default.id
+}
+
+# Create a private connection
+resource "google_service_networking_connection" "default" {
+  network                 = google_compute_network.default.id
+  service                 = "servicenetworking.googleapis.com"
+  reserved_peering_ranges = [google_compute_global_address.default.name]
+}
+
+# Enable VPC-SC on the producer network
+resource "google_service_networking_vpc_service_controls" "default" {
+  network    = google_compute_network.default.name
+  service    = "servicenetworking.googleapis.com"
+  enabled    = %{enabled}
   depends_on = [google_service_networking_connection.default]
 }
 `, context)
