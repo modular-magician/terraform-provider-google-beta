@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -69,6 +70,11 @@ func TestAccBigqueryAnalyticsHubDataExchangeIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccBigqueryAnalyticsHubDataExchangeIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_analytics_hub_data_exchange_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_bigquery_analytics_hub_data_exchange_iam_binding.foo",
@@ -145,6 +151,11 @@ func TestAccBigqueryAnalyticsHubDataExchangeIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccBigqueryAnalyticsHubDataExchangeIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_analytics_hub_data_exchange_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_bigquery_analytics_hub_data_exchange_iam_policy.foo",
@@ -218,14 +229,14 @@ resource "google_bigquery_analytics_hub_data_exchange" "data_exchange" {
   description      = "%{desc}"
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_bigquery_analytics_hub_data_exchange_iam_policy" "foo" {
   project = google_bigquery_analytics_hub_data_exchange.data_exchange.project
   location = google_bigquery_analytics_hub_data_exchange.data_exchange.location
   data_exchange_id = google_bigquery_analytics_hub_data_exchange.data_exchange.data_exchange_id
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }
