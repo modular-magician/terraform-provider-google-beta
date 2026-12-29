@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -68,6 +69,11 @@ func TestAccBigqueryDatapolicyv2DataPolicyIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccBigqueryDatapolicyv2DataPolicyIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_datapolicyv2_data_policy_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_bigquery_datapolicyv2_data_policy_iam_binding.foo",
@@ -142,6 +148,11 @@ func TestAccBigqueryDatapolicyv2DataPolicyIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccBigqueryDatapolicyv2DataPolicyIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_datapolicyv2_data_policy_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_bigquery_datapolicyv2_data_policy_iam_policy.foo",
@@ -212,14 +223,14 @@ resource "google_bigquery_datapolicyv2_data_policy" "basic_data_policy" {
   data_policy_id   = "%{data_policy_id}"
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_bigquery_datapolicyv2_data_policy_iam_policy" "foo" {
   project = google_bigquery_datapolicyv2_data_policy.basic_data_policy.project
   location = google_bigquery_datapolicyv2_data_policy.basic_data_policy.location
   data_policy_id = google_bigquery_datapolicyv2_data_policy.basic_data_policy.data_policy_id
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }
