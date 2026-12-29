@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -117,6 +118,99 @@ resource "google_contact_center_insights_qa_question" "default" {
   answer_choices {
     str_value = "No"
     score     = 0.5
+  }
+}
+`, context)
+}
+
+func TestAccContactCenterInsightsQaQuestion_contactCenterInsightsQaQuestionUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"scorecard_id":  "tf-test-qa-scorecard" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"scorecard_id":  "tf-test-qa-scorecard" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckContactCenterInsightsQaQuestionDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccContactCenterInsightsQaQuestion_contactCenterInsightsQaQuestionBasicExample(context),
+			},
+			{
+				ResourceName:            "google_contact_center_insights_qa_question.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "qa_scorecard", "revision"},
+			},
+			{
+				ResourceName:       "google_contact_center_insights_qa_question.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccContactCenterInsightsQaQuestion_contactCenterInsightsQaQuestionUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_contact_center_insights_qa_question.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_contact_center_insights_qa_question.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "qa_scorecard", "revision"},
+			},
+			{
+				ResourceName:       "google_contact_center_insights_qa_question.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccContactCenterInsightsQaQuestion_contactCenterInsightsQaQuestionUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_contact_center_insights_qa_scorecard" "scorecard" {
+  qa_scorecard_id = "%{scorecard_id}"
+  location        = "us-central1"
+  display_name    = "My Scorecard"
+  source          = "QA_SCORECARD_SOURCE_CUSTOMER_DEFINED"
+}
+
+resource "google_contact_center_insights_qa_scorecard_revision" "rev" {
+  qa_scorecard = google_contact_center_insights_qa_scorecard.scorecard.qa_scorecard_id
+  location     = "us-central1"
+}
+
+resource "google_contact_center_insights_qa_question" "default" {
+  qa_scorecard    = google_contact_center_insights_qa_scorecard.scorecard.qa_scorecard_id
+  revision       = google_contact_center_insights_qa_scorecard_revision.rev.qa_scorecard_revision_id
+  location       = "us-central1"
+
+  question_body  = "Did the agent greet the customer? Updated"
+  question_type  = "CUSTOMIZABLE"
+
+  answer_choices {
+    str_value = "Yes1"
+    score     = 1.0
+  }
+  answer_choices {
+    str_value = "No"
+    score     = 0.25
   }
 }
 `, context)

@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -102,6 +103,79 @@ resource "google_chronicle_data_access_label" "example" {
 `, context)
 }
 
+func TestAccChronicleDataAccessLabel_chronicleDataaccesslabelUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"chronicle_id":         envvar.GetTestChronicleInstanceIdFromEnv(t),
+		"data_access_label_id": "tf-test-label-id" + randomSuffix,
+		"description":          "tf-test-label-description" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"chronicle_id":  envvar.GetTestChronicleInstanceIdFromEnv(t),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckChronicleDataAccessLabelDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccChronicleDataAccessLabel_chronicleDataaccesslabelBasicExample(context),
+			},
+			{
+				ResourceName:            "google_chronicle_data_access_label.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"data_access_label_id", "instance", "location"},
+			},
+			{
+				ResourceName:       "google_chronicle_data_access_label.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccChronicleDataAccessLabel_chronicleDataaccesslabelUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_chronicle_data_access_label.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_chronicle_data_access_label.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"data_access_label_id", "instance", "location"},
+			},
+			{
+				ResourceName:       "google_chronicle_data_access_label.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccChronicleDataAccessLabel_chronicleDataaccesslabelUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_chronicle_data_access_label" "example" {
+  location             = "us"
+  instance             = "%{chronicle_id}"
+  data_access_label_id = "tf-test-label-id%{random_suffix}"
+  udm_query            = "principal.hostname=\"google-updated.com\""
+  description          = "tf-test-label-updated-description%{random_suffix}"
+}
+`, context)
+}
+
 func testAccCheckChronicleDataAccessLabelDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -113,12 +187,19 @@ func testAccCheckChronicleDataAccessLabelDestroyProducer(t *testing.T) func(s *t
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(chronicle.Product, config)+"projects/{{project}}/locations/{{location}}/instances/{{instance}}/dataAccessLabels/{{data_access_label_id}}")
+			baseUrl := transport_tpg.BaseUrl(chronicle.Product, config)
+			if strings.Contains(baseUrl, "{{location}}") {
+				regionalVal, err := tpgresource.ReplaceVarsForTest(config, rs, "{{location}}")
+				if err != nil {
+					return err
+				}
+				if regionalVal == "" {
+					return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", baseUrl)
+				}
+			}
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, baseUrl+"projects/{{project}}/locations/{{location}}/instances/{{instance}}/dataAccessLabels/{{data_access_label_id}}")
 			if err != nil {
 				return err
-			}
-			if strings.Contains(url, "{{location}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 			}
 
 			billingProject := ""
