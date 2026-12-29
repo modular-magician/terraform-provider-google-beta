@@ -12,6 +12,7 @@ fields:
     - field: big_query_export_id
       provider_only: true
     - api_field: createTime
+    - api_field: cryptoKeyName
     - api_field: dataset
     - api_field: deletionNotificationsEnabled
     - api_field: description

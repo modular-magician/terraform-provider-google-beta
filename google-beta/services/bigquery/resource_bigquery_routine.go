@@ -139,8 +139,8 @@ If language=SQL, it is the substring inside (but excluding) the parentheses.`,
 				Type:         schema.TypeString,
 				Required:     true,
 				ForceNew:     true,
-				ValidateFunc: verify.ValidateEnum([]string{"SCALAR_FUNCTION", "PROCEDURE", "TABLE_VALUED_FUNCTION"}),
-				Description:  `The type of routine. Possible values: ["SCALAR_FUNCTION", "PROCEDURE", "TABLE_VALUED_FUNCTION"]`,
+				ValidateFunc: verify.ValidateEnum([]string{"SCALAR_FUNCTION", "PROCEDURE", "TABLE_VALUED_FUNCTION", "AGGREGATE_FUNCTION"}),
+				Description:  `The type of routine. Possible values: ["SCALAR_FUNCTION", "PROCEDURE", "TABLE_VALUED_FUNCTION", "AGGREGATE_FUNCTION"]`,
 			},
 			"arguments": {
 				Type:        schema.TypeList,
@@ -167,6 +167,14 @@ a different value for the same schema, e.g. it switched the order of values
 or replaced STRUCT field type with RECORD field type, we currently cannot
 suppress the recurring diff this causes. As a workaround, we recommend using
 the schema as returned by the API.`,
+						},
+						"is_aggregate": {
+							Type:     schema.TypeBool,
+							Optional: true,
+							Description: `Whether the argument is an aggregate function parameter. Can only be set when
+'routine_type' is 'AGGREGATE_FUNCTION'. If 'false', it is equivalent to adding a
+'NOT AGGREGATE' clause in DDL; if unset or 'true', it is equivalent to omitting the
+'NOT AGGREGATE' clause.`,
 						},
 						"mode": {
 							Type:         schema.TypeString,
@@ -513,6 +521,15 @@ An object containing a list of "key": value pairs. Example: { "name": "wrench", 
 					},
 				},
 			},
+			"strict_mode": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				Description: `Use this option to catch many common errors in a procedure body. If 'true' (the API
+default), the procedure body is further checked for errors such as non-existent tables or
+columns, and the request fails if the body fails any of these checks. If 'false', the
+procedure body is checked only for syntax. For procedures that invoke themselves
+recursively, set this to 'false' to avoid non-existent procedure errors during validation.`,
+			},
 			"creation_time": {
 				Type:     schema.TypeInt,
 				Computed: true,
@@ -628,6 +645,12 @@ func resourceBigQueryRoutineCreate(d *schema.ResourceData, meta interface{}) err
 	} else if v, ok := d.GetOkExists("security_mode"); !tpgresource.IsEmptyValue(reflect.ValueOf(securityModeProp)) && (ok || !reflect.DeepEqual(v, securityModeProp)) {
 		obj["securityMode"] = securityModeProp
 	}
+	strictModeProp, err := expandBigQueryRoutineStrictMode(d.Get("strict_mode"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("strict_mode"); !tpgresource.IsEmptyValue(reflect.ValueOf(strictModeProp)) && (ok || !reflect.DeepEqual(v, strictModeProp)) {
+		obj["strictMode"] = strictModeProp
+	}
 	sparkOptionsProp, err := expandBigQueryRoutineSparkOptions(d.Get("spark_options"), d, config)
 	if err != nil {
 		return err
@@ -651,6 +674,11 @@ func resourceBigQueryRoutineCreate(d *schema.ResourceData, meta interface{}) err
 		return err
 	} else if v, ok := d.GetOkExists("external_runtime_options"); !tpgresource.IsEmptyValue(reflect.ValueOf(externalRuntimeOptionsProp)) && (ok || !reflect.DeepEqual(v, externalRuntimeOptionsProp)) {
 		obj["externalRuntimeOptions"] = externalRuntimeOptionsProp
+	}
+
+	obj, err = resourceBigQueryRoutineEncoder(d, meta, obj)
+	if err != nil {
+		return err
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/datasets/{{dataset_id}}/routines")
@@ -865,6 +893,12 @@ func resourceBigQueryRoutineUpdate(d *schema.ResourceData, meta interface{}) err
 	} else if v, ok := d.GetOkExists("security_mode"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, securityModeProp)) {
 		obj["securityMode"] = securityModeProp
 	}
+	strictModeProp, err := expandBigQueryRoutineStrictMode(d.Get("strict_mode"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("strict_mode"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, strictModeProp)) {
+		obj["strictMode"] = strictModeProp
+	}
 	sparkOptionsProp, err := expandBigQueryRoutineSparkOptions(d.Get("spark_options"), d, config)
 	if err != nil {
 		return err
@@ -888,6 +922,11 @@ func resourceBigQueryRoutineUpdate(d *schema.ResourceData, meta interface{}) err
 		return err
 	} else if v, ok := d.GetOkExists("external_runtime_options"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, externalRuntimeOptionsProp)) {
 		obj["externalRuntimeOptions"] = externalRuntimeOptionsProp
+	}
+
+	obj, err = resourceBigQueryRoutineEncoder(d, meta, obj)
+	if err != nil {
+		return err
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/datasets/{{dataset_id}}/routines/{{routine_id}}")
@@ -1081,6 +1120,7 @@ func flattenBigQueryRoutineArguments(v interface{}, d *schema.ResourceData, conf
 			"mode":          flattenBigQueryRoutineArgumentsMode(original["mode"], d, config),
 			"data_type":     flattenBigQueryRoutineArgumentsDataType(original["dataType"], d, config),
 			"table_type":    flattenBigQueryRoutineArgumentsTableType(original["tableType"], d, config),
+			"is_aggregate":  flattenBigQueryRoutineArgumentsIsAggregate(original["isAggregate"], d, config),
 		})
 	}
 	return transformed
@@ -1156,6 +1196,10 @@ func flattenBigQueryRoutineArgumentsTableTypeColumnsType(v interface{}, d *schem
 	return string(b)
 }
 
+func flattenBigQueryRoutineArgumentsIsAggregate(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenBigQueryRoutineReturnType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -1199,6 +1243,10 @@ func flattenBigQueryRoutineDataGovernanceType(v interface{}, d *schema.ResourceD
 }
 
 func flattenBigQueryRoutineSecurityMode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigQueryRoutineStrictMode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1475,6 +1523,13 @@ func expandBigQueryRoutineArguments(v interface{}, d tpgresource.TerraformResour
 			transformed["tableType"] = transformedTableType
 		}
 
+		transformedIsAggregate, err := expandBigQueryRoutineArgumentsIsAggregate(original["is_aggregate"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedIsAggregate); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["isAggregate"] = transformedIsAggregate
+		}
+
 		req = append(req, transformed)
 	}
 	return req, nil
@@ -1574,6 +1629,10 @@ func expandBigQueryRoutineArgumentsTableTypeColumnsType(v interface{}, d tpgreso
 	return j, nil
 }
 
+func expandBigQueryRoutineArgumentsIsAggregate(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandBigQueryRoutineReturnType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	b := []byte(v.(string))
 	if len(b) == 0 {
@@ -1619,6 +1678,10 @@ func expandBigQueryRoutineDataGovernanceType(v interface{}, d tpgresource.Terraf
 }
 
 func expandBigQueryRoutineSecurityMode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandBigQueryRoutineStrictMode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1985,6 +2048,32 @@ func expandBigQueryRoutineExternalRuntimeOptionsVolumeMountsMountPath(v interfac
 	return v, nil
 }
 
+func resourceBigQueryRoutineEncoder(d *schema.ResourceData, meta interface{}, obj map[string]interface{}) (map[string]interface{}, error) {
+
+	// Preserve explicit `strict_mode = false` in API payloads without sending
+	// `"strictMode": false` when the attribute is omitted (the API defaults to true).
+	if val, diags := d.GetRawConfigAt(cty.GetAttrPath("strict_mode")); !diags.HasError() && !val.IsNull() && val.IsKnown() && val.Type() == cty.Bool && val.False() {
+		obj["strictMode"] = false
+	}
+
+	// Preserve explicit `is_aggregate = false` on AGGREGATE_FUNCTION arguments
+	// without sending `"isAggregate": false` when omitted or on other routine types
+	// (the API rejects `isAggregate` on non-AGGREGATE_FUNCTION routines).
+	if rawArgs, ok := obj["arguments"].([]interface{}); ok {
+		for i, rawArg := range rawArgs {
+			argMap, ok := rawArg.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			path := cty.GetAttrPath("arguments").IndexInt(i).GetAttr("is_aggregate")
+			if val, diags := d.GetRawConfigAt(path); !diags.HasError() && !val.IsNull() && val.IsKnown() && val.Type() == cty.Bool && val.False() {
+				argMap["isAggregate"] = false
+			}
+		}
+	}
+	return obj, nil
+}
+
 func ResourceBigQueryRoutineFlatten(d *schema.ResourceData, meta interface{}, res map[string]interface{}, config *transport_tpg.Config, project string, userAgent string, billingProject string, url string, headers http.Header) error {
 	var err error
 
@@ -2040,6 +2129,9 @@ func ResourceBigQueryRoutineFlatten(d *schema.ResourceData, meta interface{}, re
 		return fmt.Errorf("Error reading Routine: %s", err)
 	}
 	if err = d.Set("security_mode", flattenBigQueryRoutineSecurityMode(res["securityMode"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Routine: %s", err)
+	}
+	if err = d.Set("strict_mode", flattenBigQueryRoutineStrictMode(res["strictMode"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Routine: %s", err)
 	}
 	if err = d.Set("spark_options", flattenBigQueryRoutineSparkOptions(res["sparkOptions"], d, config)); err != nil {

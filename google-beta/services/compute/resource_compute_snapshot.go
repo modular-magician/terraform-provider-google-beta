@@ -330,6 +330,31 @@ RFC 4648 base64 to either encrypt or decrypt this resource.`,
 				Description:      `A reference to the instant snapshot used to create this snapshot.`,
 				ExactlyOneOf:     []string{"source_disk", "source_instant_snapshot"},
 			},
+			"source_instant_snapshot_encryption_key": {
+				Type:     schema.TypeList,
+				Optional: true,
+				ForceNew: true,
+				Description: `The customer-managed encryption key (CMEK) of the source instant snapshot. Required if
+the source instant snapshot is protected by a customer-managed encryption key.`,
+				MaxItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"kms_key_name": {
+							Type:        schema.TypeString,
+							Required:    true,
+							ForceNew:    true,
+							Description: `The name of the encryption key that is stored in Google Cloud KMS.`,
+						},
+						"kms_key_service_account": {
+							Type:     schema.TypeString,
+							Optional: true,
+							ForceNew: true,
+							Description: `The service account used for the encryption request for the given KMS key.
+If absent, the Compute Engine Service Agent service account is used.`,
+						},
+					},
+				},
+			},
 			"storage_locations": {
 				Type:        schema.TypeList,
 				Computed:    true,
@@ -446,6 +471,12 @@ func resourceComputeSnapshotCreate(d *schema.ResourceData, meta interface{}) err
 		return err
 	} else if v, ok := d.GetOkExists("source_instant_snapshot"); !tpgresource.IsEmptyValue(reflect.ValueOf(sourceInstantSnapshotProp)) && (ok || !reflect.DeepEqual(v, sourceInstantSnapshotProp)) {
 		obj["sourceInstantSnapshot"] = sourceInstantSnapshotProp
+	}
+	sourceInstantSnapshotEncryptionKeyProp, err := expandComputeSnapshotSourceInstantSnapshotEncryptionKey(d.Get("source_instant_snapshot_encryption_key"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("source_instant_snapshot_encryption_key"); !tpgresource.IsEmptyValue(reflect.ValueOf(sourceInstantSnapshotEncryptionKeyProp)) && (ok || !reflect.DeepEqual(v, sourceInstantSnapshotEncryptionKeyProp)) {
+		obj["sourceInstantSnapshotEncryptionKey"] = sourceInstantSnapshotEncryptionKeyProp
 	}
 	chainNameProp, err := expandComputeSnapshotChainName(d.Get("chain_name"), d, config)
 	if err != nil {
@@ -1101,6 +1132,43 @@ func expandComputeSnapshotSourceInstantSnapshot(v interface{}, d tpgresource.Ter
 		return nil, fmt.Errorf("Invalid value for source_instant_snapshot: %s", err)
 	}
 	return f.RelativeLink(), nil
+}
+
+func expandComputeSnapshotSourceInstantSnapshotEncryptionKey(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedKmsKeyName, err := expandComputeSnapshotSourceInstantSnapshotEncryptionKeyKmsKeyName(original["kms_key_name"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedKmsKeyName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["kmsKeyName"] = transformedKmsKeyName
+	}
+
+	transformedKmsKeyServiceAccount, err := expandComputeSnapshotSourceInstantSnapshotEncryptionKeyKmsKeyServiceAccount(original["kms_key_service_account"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedKmsKeyServiceAccount); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["kmsKeyServiceAccount"] = transformedKmsKeyServiceAccount
+	}
+
+	return transformed, nil
+}
+
+func expandComputeSnapshotSourceInstantSnapshotEncryptionKeyKmsKeyName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandComputeSnapshotSourceInstantSnapshotEncryptionKeyKmsKeyServiceAccount(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
 }
 
 func expandComputeSnapshotChainName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {

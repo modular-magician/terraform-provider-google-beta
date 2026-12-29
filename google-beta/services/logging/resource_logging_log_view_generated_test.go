@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -91,16 +92,11 @@ func TestAccLoggingLogView_loggingLogViewBasicExample(t *testing.T) {
 
 func testAccLoggingLogView_loggingLogViewBasicExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
-resource "google_logging_project_bucket_config" "logging_log_view" {
-    project        = "%{project}"
-    location       = "global"
-    retention_days = 30
-    bucket_id      = "_Default"
-}
-
 resource "google_logging_log_view" "logging_log_view" {
   name        = "%{log_view_name}"
-  bucket      = google_logging_project_bucket_config.logging_log_view.id
+  parent      = "projects/%{project}"
+  location    = "global"
+  bucket      = "_Default"
   description = "A logging view configured with Terraform"
   filter      = "SOURCE(\"projects/myproject\") AND resource.type = \"gce_instance\" AND LOG_ID(\"stdout\")"
 }
@@ -143,18 +139,85 @@ func TestAccLoggingLogView_loggingLogViewLongNameExample(t *testing.T) {
 
 func testAccLoggingLogView_loggingLogViewLongNameExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
-resource "google_logging_project_bucket_config" "logging_log_view" {
-    project        = "%{project}"
-    location       = "global"
-    retention_days = 30
-    bucket_id      = "_Default"
-}
-
 resource "google_logging_log_view" "logging_log_view" {
   name        = "projects/%{project}/locations/global/buckets/_Default/views/tf-test-view%{random_suffix}"
-  bucket      = google_logging_project_bucket_config.logging_log_view.id
+  bucket      = "projects/%{project}/locations/global/buckets/_Default"
   description = "A logging view configured with Terraform"
   filter      = "SOURCE(\"projects/myproject\") AND resource.type = \"gce_instance\" AND LOG_ID(\"stdout\")"
+}
+`, context)
+}
+
+func TestAccLoggingLogView_loggingLogViewUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project":       envvar.GetTestProjectFromEnv(),
+		"log_view_name": "tf-test-my-view" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project":       envvar.GetTestProjectFromEnv(),
+		"log_view_name": "tf-test-my-view" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckLoggingLogViewDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccLoggingLogView_loggingLogViewBasicExample(context),
+			},
+			{
+				ResourceName:            "google_logging_log_view.logging_log_view",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"bucket", "location", "name", "parent"},
+			},
+			{
+				ResourceName:       "google_logging_log_view.logging_log_view",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccLoggingLogView_loggingLogViewUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_logging_log_view.logging_log_view", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_logging_log_view.logging_log_view",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"bucket", "location", "name", "parent"},
+			},
+			{
+				ResourceName:       "google_logging_log_view.logging_log_view",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccLoggingLogView_loggingLogViewUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_logging_log_view" "logging_log_view" {
+  name        = "%{log_view_name}"
+  parent      = "projects/%{project}"
+  location    = "global"
+  bucket      = "_Default"
+  description = "An updated logging view configured with Terraform"
+  filter      = "SOURCE(\"projects/myproject\") AND resource.type = \"gce_instance\""
 }
 `, context)
 }
