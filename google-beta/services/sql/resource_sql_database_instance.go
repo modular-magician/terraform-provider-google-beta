@@ -138,6 +138,7 @@ var (
 		"settings.0.insights_config.0.query_plans_per_minute",
 		"settings.0.insights_config.0.enhanced_query_insights_enabled",
 	}
+
 	performanceCaptureConfigKeys = []string{
 		"settings.0.performance_capture_config.0.enabled",
 		"settings.0.performance_capture_config.0.probing_interval_seconds",
@@ -259,6 +260,7 @@ func ResourceSqlDatabaseInstance() *schema.Resource {
 			}),
 			customdiff.IfValueChange("instance_type", isReplicaPromoteRequested, checkPromoteConfigurationsAndUpdateDiff),
 			privateNetworkCustomizeDiff,
+			databaseVersionDowngradeCustomizeDiff,
 			pitrSupportDbCustomizeDiff,
 			nodeCountCustomDiff,
 			autoUpgradeEnabledCustomizeDiff,
@@ -280,6 +282,14 @@ func ResourceSqlDatabaseInstance() *schema.Resource {
 				Default:     true,
 				Optional:    true,
 				Description: `Used to block Terraform from deleting a SQL Instance. Defaults to true.`,
+			},
+			"tags": {
+				Type:          schema.TypeMap,
+				Optional:      true,
+				ForceNew:      true,
+				ConflictsWith: []string{"clone", "point_in_time_restore_context"},
+				Elem:          &schema.Schema{Type: schema.TypeString},
+				Description:   `A map of resource manager tags. Resource manager tag keys and values have the same definition as resource manager tags. Keys must be the namespaced name of the tag key, in the format {parent_id}/{tag_key_short_name}, and values must be the short name of the tag value. For example: "123456789012/environment" = "production". The field is ignored when empty. This field is only set at create time and modifying this field after creation will trigger recreation. To apply tags to an existing resource, see the google_tags_location_tag_binding resource.`,
 			},
 			"enforce_new_sql_network_architecture": {
 				Type:             schema.TypeBool,
@@ -549,6 +559,11 @@ API (for read pools, effective_availability_type may differ from availability_ty
 										Computed:    true,
 										Description: `Backup tier that manages the backups for the instance.`,
 									},
+									"transactional_log_storage_state": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `The storage location of transactional logs used for point-in-time recovery (PITR) for the instance.`,
+									},
 								},
 							},
 						},
@@ -622,6 +637,12 @@ API (for read pools, effective_availability_type may differ from availability_ty
 							Computed:    true,
 							Description: `The acceptable replication lag, in seconds, after which a read replica recreates itself. The lag must persist for at least five minutes before recreation is triggered. This is a replica level field, and must be between 300 seconds (five minutes) and 31536000 seconds (one year).`,
 						},
+						"database_replication_enabled": {
+							Type:        schema.TypeBool,
+							Optional:    true,
+							Computed:    true,
+							Description: `Configuration specific to read replica instances. Indicates whether replication is enabled or not. WARNING: Changing this restarts the instance.`,
+						},
 						"connection_pool_config": {
 							Type:        schema.TypeSet,
 							Optional:    true,
@@ -640,6 +661,11 @@ API (for read pools, effective_availability_type may differ from availability_ty
 										Set:         schema.HashResource(sqlDatabaseFlagSchemaElem),
 										Elem:        sqlDatabaseFlagSchemaElem,
 										Description: `List of connection pool configuration flags`,
+									},
+									"pooler_count": {
+										Type:        schema.TypeInt,
+										Computed:    true,
+										Description: `The number of running poolers per instance.`,
 									},
 								},
 							},
@@ -1832,6 +1858,59 @@ func privateNetworkCustomizeDiff(_ context.Context, d *schema.ResourceDiff, meta
 	return nil
 }
 
+// Makes database_version ForceNew when it moves to a lower version of the same engine. Cloud SQL
+// only supports in-place major version upgrades and rejects downgrades.
+func databaseVersionDowngradeCustomizeDiff(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+	if d.Id() == "" || !d.HasChange("database_version") {
+		return nil
+	}
+	// Blue-Green Deployment switchovers change database_version through their own validated path.
+	if v, ok := d.GetOk("blue_green_deployment"); ok {
+		if l := v.([]interface{}); len(l) > 0 && l[0] != nil {
+			return nil
+		}
+	}
+	oldVersion, newVersion := d.GetChange("database_version")
+	if isDatabaseVersionDowngrade(oldVersion.(string), newVersion.(string)) {
+		return d.ForceNew("database_version")
+	}
+	return nil
+}
+
+// Reports whether newVersion is a lower version of the same engine as oldVersion, e.g.
+// POSTGRES_18 -> POSTGRES_16 or MYSQL_8_0 -> MYSQL_5_7. Only the version components shared by both
+// values are compared, so MYSQL_8_0_35 -> MYSQL_8_0 is not a downgrade. SQL Server edition suffixes
+// are ignored.
+func isDatabaseVersionDowngrade(oldVersion, newVersion string) bool {
+	oldEngine, oldNums := parseDatabaseVersion(oldVersion)
+	newEngine, newNums := parseDatabaseVersion(newVersion)
+	if oldEngine == "" || oldEngine != newEngine {
+		return false
+	}
+	for i := 0; i < len(oldNums) && i < len(newNums); i++ {
+		if newNums[i] != oldNums[i] {
+			return newNums[i] < oldNums[i]
+		}
+	}
+	return false
+}
+
+func parseDatabaseVersion(version string) (string, []int) {
+	parts := strings.Split(version, "_")
+	var nums []int
+	for _, p := range parts[1:] {
+		n, err := strconv.Atoi(p)
+		if err != nil {
+			break
+		}
+		nums = append(nums, n)
+	}
+	if len(nums) == 0 {
+		return "", nil
+	}
+	return parts[0], nums
+}
+
 // Ensures auto_upgrade_enabled is never unset (in-place) if already set to true.
 func autoUpgradeEnabledCustomizeDiff(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
 	if !d.HasChange("settings.0.auto_upgrade_enabled") {
@@ -1954,6 +2033,10 @@ func resourceSqlDatabaseInstanceCreate(d *schema.ResourceData, meta interface{})
 		instance.SqlNetworkArchitecture = "NEW_NETWORK_ARCHITECTURE"
 	}
 
+	if _, ok := d.GetOk("tags"); ok {
+		instance.Tags = tpgresource.ExpandStringMap(d, "tags")
+	}
+
 	cloneContext, cloneSourceInstance := expandCloneContext(d.Get("clone").([]interface{}))
 
 	cloneSourceProject := expandCloneSourceProject(d.Get("clone").([]interface{}))
@@ -1969,7 +2052,7 @@ func resourceSqlDatabaseInstanceCreate(d *schema.ResourceData, meta interface{})
 	}
 
 	s, ok := d.GetOk("settings")
-	desiredSettings := expandSqlDatabaseInstanceSettings(s.([]interface{}), databaseVersion)
+	desiredSettings := expandSqlDatabaseInstanceSettings(d, s.([]interface{}), databaseVersion)
 	if ok {
 		instance.Settings = desiredSettings
 	}
@@ -2019,7 +2102,7 @@ func resourceSqlDatabaseInstanceCreate(d *schema.ResourceData, meta interface{})
 
 	// BinaryLogging can be enabled on replica instances but only after creation.
 	if instance.MasterInstanceName != "" && instance.Settings != nil && instance.Settings.BackupConfiguration != nil && instance.Settings.BackupConfiguration.BinaryLogEnabled {
-		settingsCopy := expandSqlDatabaseInstanceSettings(s.([]interface{}), databaseVersion)
+		settingsCopy := expandSqlDatabaseInstanceSettings(d, s.([]interface{}), databaseVersion)
 		bc := settingsCopy.BackupConfiguration
 		patchData = &sqladmin.DatabaseInstance{Settings: &sqladmin.Settings{BackupConfiguration: bc}}
 
@@ -2185,8 +2268,35 @@ func resourceSqlDatabaseInstanceCreate(d *schema.ResourceData, meta interface{})
 	return nil
 }
 
+// rawConfigHasBoolInSettings reports whether key inside settings.0 is
+// explicitly set to a known boolean in Terraform configuration.
+// Returns false when unset, unknown, or when raw config is unavailable.
+func rawConfigHasBoolInSettings(d *schema.ResourceData, key string) bool {
+	if d == nil {
+		return false
+	}
+	rawConfig := d.GetRawConfig()
+	if rawConfig.IsNull() || !rawConfig.IsKnown() || !rawConfig.Type().IsObjectType() || !rawConfig.Type().HasAttribute("settings") {
+		return false
+	}
+	settingsAttr := rawConfig.GetAttr("settings")
+	if settingsAttr.IsNull() || !settingsAttr.IsKnown() || (!settingsAttr.Type().IsListType() && !settingsAttr.Type().IsTupleType()) {
+		return false
+	}
+	settingsSlice := settingsAttr.AsValueSlice()
+	if len(settingsSlice) == 0 {
+		return false
+	}
+	first := settingsSlice[0]
+	if first.IsNull() || !first.IsKnown() || !first.Type().IsObjectType() || !first.Type().HasAttribute(key) {
+		return false
+	}
+	val := first.GetAttr(key)
+	return !val.IsNull() && val.IsKnown() && val.Type() == cty.Bool
+}
+
 // Available fields for settings vary between database versions.
-func expandSqlDatabaseInstanceSettings(configured []interface{}, databaseVersion string) *sqladmin.Settings {
+func expandSqlDatabaseInstanceSettings(d *schema.ResourceData, configured []interface{}, databaseVersion string) *sqladmin.Settings {
 	if len(configured) == 0 || configured[0] == nil {
 		return nil
 	}
@@ -2240,6 +2350,13 @@ func expandSqlDatabaseInstanceSettings(configured []interface{}, databaseVersion
 
 	if _settings["auto_upgrade_enabled"] != nil {
 		settings.AutoUpgradeEnabled = _settings["auto_upgrade_enabled"].(bool)
+	}
+
+	if rawConfigHasBoolInSettings(d, "database_replication_enabled") {
+		if v, ok := _settings["database_replication_enabled"].(bool); ok {
+			settings.DatabaseReplicationEnabled = v
+			settings.ForceSendFields = append(settings.ForceSendFields, "DatabaseReplicationEnabled")
+		}
 	}
 
 	return settings
@@ -2619,6 +2736,7 @@ func expandInsightsConfig(configured []interface{}) *sqladmin.InsightsConfig {
 		ForceSendFields: []string{"EnhancedQueryInsightsEnabled"},
 	}
 }
+
 func expandPerformanceCaptureConfig(configured []interface{}) *sqladmin.PerformanceCaptureConfig {
 	if len(configured) == 0 || configured[0] == nil {
 		return nil
@@ -3187,7 +3305,7 @@ func resourceSqlDatabaseInstanceUpdate(d *schema.ResourceData, meta interface{})
 
 		desiredSetting := d.Get("settings")
 		instance = &sqladmin.DatabaseInstance{
-			Settings:                  expandSqlDatabaseInstanceSettings(desiredSetting.([]interface{}), databaseVersion),
+			Settings:                  expandSqlDatabaseInstanceSettings(d, desiredSetting.([]interface{}), databaseVersion),
 			DatabaseCenterIntegration: d.Get("database_center_integration").(string),
 		}
 
@@ -3220,6 +3338,13 @@ func resourceSqlDatabaseInstanceUpdate(d *schema.ResourceData, meta interface{})
 		if v, ok := d.GetOk("master_instance_name"); ok {
 			transport_tpg.MutexStore.Lock(instanceMutexKey(project, v.(string)))
 			defer transport_tpg.MutexStore.Unlock(instanceMutexKey(project, v.(string)))
+
+			// MasterInstanceName is required in update requests when
+			// database_replication_enabled is set, or the API rejects it as a
+			// non-replica update.
+			if rawConfigHasBoolInSettings(d, "database_replication_enabled") {
+				instance.MasterInstanceName = v.(string)
+			}
 		}
 
 		if _, ok := d.GetOk("instance_type"); ok {
@@ -3613,6 +3738,7 @@ func flattenSettings(settings *sqladmin.Settings, iType string, d *schema.Resour
 		"data_disk_provisioned_iops":       settings.DataDiskProvisionedIops,
 		"data_disk_provisioned_throughput": settings.DataDiskProvisionedThroughput,
 		"replication_lag_max_seconds":      settings.ReplicationLagMaxSeconds,
+		"database_replication_enabled":     settings.DatabaseReplicationEnabled,
 		"pricing_plan":                     settings.PricingPlan,
 		"user_labels":                      settings.UserLabels,
 		"password_validation_policy":       settings.PasswordValidationPolicy,
@@ -3684,6 +3810,7 @@ func flattenSettings(settings *sqladmin.Settings, iType string, d *schema.Resour
 	if settings.InsightsConfig != nil {
 		data["insights_config"] = flattenInsightsConfig(settings.InsightsConfig)
 	}
+
 	if settings.PerformanceCaptureConfig != nil {
 		data["performance_capture_config"] = flattenPerformanceCaptureConfig(settings.PerformanceCaptureConfig)
 	}
@@ -3750,14 +3877,15 @@ func flattenDataCacheConfig(d *sqladmin.DataCacheConfig) []map[string]interface{
 
 func flattenBackupConfiguration(backupConfiguration *sqladmin.BackupConfiguration) []map[string]interface{} {
 	data := map[string]interface{}{
-		"binary_log_enabled":             backupConfiguration.BinaryLogEnabled,
-		"enabled":                        backupConfiguration.Enabled,
-		"start_time":                     backupConfiguration.StartTime,
-		"location":                       backupConfiguration.Location,
-		"point_in_time_recovery_enabled": backupConfiguration.PointInTimeRecoveryEnabled,
-		"backup_retention_settings":      flattenBackupRetentionSettings(backupConfiguration.BackupRetentionSettings),
-		"transaction_log_retention_days": backupConfiguration.TransactionLogRetentionDays,
-		"backup_tier":                    backupConfiguration.BackupTier,
+		"binary_log_enabled":              backupConfiguration.BinaryLogEnabled,
+		"enabled":                         backupConfiguration.Enabled,
+		"start_time":                      backupConfiguration.StartTime,
+		"location":                        backupConfiguration.Location,
+		"point_in_time_recovery_enabled":  backupConfiguration.PointInTimeRecoveryEnabled,
+		"backup_retention_settings":       flattenBackupRetentionSettings(backupConfiguration.BackupRetentionSettings),
+		"transaction_log_retention_days":  backupConfiguration.TransactionLogRetentionDays,
+		"backup_tier":                     backupConfiguration.BackupTier,
+		"transactional_log_storage_state": backupConfiguration.TransactionalLogStorageState,
 	}
 
 	return []map[string]interface{}{data}
@@ -3908,12 +4036,14 @@ func flattenConnectionPoolConfig(connectionPoolConfig *sqladmin.ConnectionPoolCo
 			map[string]interface{}{
 				"connection_pooling_enabled": false,
 				"flags":                      make([]interface{}, 0), // Default to empty flags
+				"pooler_count":               0,
 			},
 		}
 	}
 	data := map[string]interface{}{
 		"connection_pooling_enabled": connectionPoolConfig.ConnectionPoolingEnabled,          // Corrected key
 		"flags":                      flattenConnectionPoolFlags(connectionPoolConfig.Flags), // Corrected key
+		"pooler_count":               int(connectionPoolConfig.PoolerCount),
 	}
 	return []interface{}{data}
 }
@@ -4107,6 +4237,7 @@ func flattenInsightsConfig(insightsConfig *sqladmin.InsightsConfig) interface{} 
 
 	return []map[string]interface{}{data}
 }
+
 func flattenPerformanceCaptureConfig(performanceCaptureConfig *sqladmin.PerformanceCaptureConfig) interface{} {
 	data := map[string]interface{}{
 		"enabled":                               performanceCaptureConfig.Enabled,
@@ -4557,11 +4688,12 @@ var skipGreenComparisonFields = map[string]bool{
 	"root_password":            true, // root_password is not returned by Cloud SQL Admin API and cannot be read on Green instance.
 	"root_password_wo_version": true, // Write-only version tracker for root_password is not returned by the API.
 	// Settings sub-fields expected to differ on the Green replica before switchover:
-	"settings.0.backup_configuration":        true, // Backups are disabled on the Green instance until switchover completes.
-	"settings.0.password_validation_policy":  true, // Password validation policy is not returned on the Green replica before switchover.
-	"settings.0.ip_configuration":            true, // IP and PSC configuration can differ between Blue and Green before switchover.
-	"settings.0.replication_lag_max_seconds": true, // Replica-only setting populated on Green while replicating from Blue.
-	"settings.0.location_preference":         true, // Primary zone preference can differ between Blue and Green instances.
+	"settings.0.backup_configuration":         true, // Backups are disabled on the Green instance until switchover completes.
+	"settings.0.password_validation_policy":   true, // Password validation policy is not returned on the Green replica before switchover.
+	"settings.0.ip_configuration":             true, // IP and PSC configuration can differ between Blue and Green before switchover.
+	"settings.0.replication_lag_max_seconds":  true, // Replica-only setting populated on Green while replicating from Blue.
+	"settings.0.database_replication_enabled": true, // Replica-only setting populated on Green while replicating from Blue.
+	"settings.0.location_preference":          true, // Primary zone preference can differ between Blue and Green instances.
 }
 
 func validateSwitchoverMatchesGreenInstance(d *schema.ResourceDiff, config *transport_tpg.Config, deploymentName, targetInstanceName string) error {

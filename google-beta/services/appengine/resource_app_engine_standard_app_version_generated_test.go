@@ -186,7 +186,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "hello-world.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "./test-fixtures/hello-world.zip"
+  source = "../../test-fixtures/hello-world.zip"
 }
 `, context)
 }
@@ -614,6 +614,443 @@ resource "google_app_engine_standard_app_version" "gae-std-app-ver-vpc-access" {
 
   delete_service_on_destroy = true
   service_account = google_service_account.service_account.email
+
+  depends_on = [
+    google_project_iam_member.gae_api,
+    google_project_iam_member.storage_viewer,
+  ]
+}
+`, context)
+}
+
+func TestAccAppEngineStandardAppVersion_appEngineStandardAppVersionErrorHandlersExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":        "tf-test-gae-bkt-err-handlers" + randomSuffix,
+		"first_error_code":   "ERROR_CODE_DEFAULT",
+		"first_mime_type":    "text/html",
+		"sa_email":           "tf-test-gae-err-sa" + randomSuffix,
+		"second_error_code":  "ERROR_CODE_OVER_QUOTA",
+		"second_mime_type":   "text/plain",
+		"second_static_file": "error_over_quota.txt",
+		"service_id":         "tf-test-err-service" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"bucket_name":        "tf-test-gae-bkt-err-handlers" + randomSuffix,
+		"first_error_code":   "ERROR_CODE_DOS_API_DENIAL",
+		"first_mime_type":    "application/xhtml+xml",
+		"sa_email":           "tf-test-gae-err-sa" + randomSuffix,
+		"second_error_code":  "ERROR_CODE_TIMEOUT",
+		"second_mime_type":   "text/xml",
+		"second_static_file": "error_timeout.html",
+		"service_id":         "tf-test-err-service" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"bucket_name":   "tf-test-gae-bkt-err-handlers" + randomSuffix,
+		"sa_email":      "tf-test-gae-err-sa" + randomSuffix,
+		"service_id":    "tf-test-err-service" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"bucket_name":   "tf-test-gae-bkt-err-handlers" + randomSuffix,
+		"sa_email":      "tf-test-gae-err-sa" + randomSuffix,
+		"service_id":    "tf-test-err-service" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAppEngineStandardAppVersionDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAppEngineStandardAppVersion_appEngineStandardAppVersionErrorHandlersExample(context),
+			},
+			{
+				ResourceName:            "google_app_engine_standard_app_version.gae_std_app_ver_err",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_engine_bundled_services", "delete_service_on_destroy", "deployment", "entrypoint", "env_variables", "error_handlers.0.mime_type", "error_handlers.1.mime_type", "service", "threadsafe"},
+			},
+			{
+				ResourceName:       "google_app_engine_standard_app_version.gae_std_app_ver_err",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccAppEngineStandardAppVersion_appEngineStandardAppVersionErrorHandlersExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_app_engine_standard_app_version.gae_std_app_ver_err", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_app_engine_standard_app_version.gae_std_app_ver_err",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_engine_bundled_services", "delete_service_on_destroy", "deployment", "entrypoint", "env_variables", "error_handlers.0.mime_type", "error_handlers.1.mime_type", "service", "threadsafe"},
+			},
+			{
+				ResourceName:       "google_app_engine_standard_app_version.gae_std_app_ver_err",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccAppEngineStandardAppVersion_appEngineStandardAppVersionErrorHandlersDefaultsExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_app_engine_standard_app_version.gae_std_app_ver_err", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_app_engine_standard_app_version.gae_std_app_ver_err",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_engine_bundled_services", "delete_service_on_destroy", "deployment", "entrypoint", "env_variables", "service", "threadsafe"},
+			},
+			{
+				ResourceName:       "google_app_engine_standard_app_version.gae_std_app_ver_err",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccAppEngineStandardAppVersion_appEngineStandardAppVersionErrorHandlersUnsetExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_app_engine_standard_app_version.gae_std_app_ver_err", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_app_engine_standard_app_version.gae_std_app_ver_err",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_engine_bundled_services", "delete_service_on_destroy", "deployment", "entrypoint", "env_variables", "service", "threadsafe"},
+			},
+			{
+				ResourceName:       "google_app_engine_standard_app_version.gae_std_app_ver_err",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccAppEngineStandardAppVersion_appEngineStandardAppVersionErrorHandlersExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_service_account" "service_account" {
+  account_id   = "%{sa_email}"
+  display_name = "Test Service Account for GAE"
+}
+
+resource "google_project_iam_member" "gae_api" {
+  project = google_service_account.service_account.project
+  role    = "roles/compute.networkUser"
+  member  = "serviceAccount:${google_service_account.service_account.email}"
+}
+
+resource "google_project_iam_member" "storage_viewer" {
+  project = google_service_account.service_account.project
+  role    = "roles/storage.objectViewer"
+  member  = "serviceAccount:${google_service_account.service_account.email}"
+}
+
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "US"
+  uniform_bucket_level_access = true
+}
+
+resource "google_storage_bucket_object" "requirements" {
+  name   = "requirements.txt"
+  bucket = google_storage_bucket.bucket.name
+  source = "./test-fixtures/hello-world-flask/requirements.txt"
+}
+
+resource "google_storage_bucket_object" "main" {
+  name   = "main.py"
+  bucket = google_storage_bucket.bucket.name
+  source = "./test-fixtures/hello-world-flask/main.py"
+}
+
+resource "google_storage_bucket_object" "error_default" {
+  name    = "error_default.html"
+  bucket  = google_storage_bucket.bucket.name
+  content = "<html><body>Default error</body></html>"
+}
+
+resource "google_storage_bucket_object" "error_over_quota" {
+  name    = "error_over_quota.txt"
+  bucket  = google_storage_bucket.bucket.name
+  content = "Over quota error"
+}
+
+resource "google_storage_bucket_object" "error_timeout" {
+  name    = "error_timeout.html"
+  bucket  = google_storage_bucket.bucket.name
+  content = "<html><body>Timeout error</body></html>"
+}
+
+resource "google_app_engine_standard_app_version" "gae_std_app_ver_err" {
+  version_id = "v1"
+  service    = "%{service_id}"
+  runtime    = "python312"
+
+  deployment {
+    files {
+      name       = "main.py"
+      source_url = "https://storage.googleapis.com/${google_storage_bucket.bucket.name}/${google_storage_bucket_object.main.name}"
+    }
+    files {
+      name       = "requirements.txt"
+      source_url = "https://storage.googleapis.com/${google_storage_bucket.bucket.name}/${google_storage_bucket_object.requirements.name}"
+    }
+    files {
+      name       = "error_default.html"
+      source_url = "https://storage.googleapis.com/${google_storage_bucket.bucket.name}/${google_storage_bucket_object.error_default.name}"
+    }
+    files {
+      name       = "error_over_quota.txt"
+      source_url = "https://storage.googleapis.com/${google_storage_bucket.bucket.name}/${google_storage_bucket_object.error_over_quota.name}"
+    }
+    files {
+      name       = "error_timeout.html"
+      source_url = "https://storage.googleapis.com/${google_storage_bucket.bucket.name}/${google_storage_bucket_object.error_timeout.name}"
+    }
+  }
+
+  entrypoint {
+    shell = "gunicorn -b :$PORT main:app"
+  }
+
+  error_handlers {
+    error_code  = "%{first_error_code}"
+    mime_type   = "%{first_mime_type}"
+    static_file = "error_default.html"
+  }
+
+  error_handlers {
+    error_code  = "%{second_error_code}"
+    mime_type   = "%{second_mime_type}"
+    static_file = "%{second_static_file}"
+  }
+
+  delete_service_on_destroy = true
+  service_account           = google_service_account.service_account.email
+
+  depends_on = [
+    google_project_iam_member.gae_api,
+    google_project_iam_member.storage_viewer,
+  ]
+}
+`, context)
+}
+
+func testAccAppEngineStandardAppVersion_appEngineStandardAppVersionErrorHandlersDefaultsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_service_account" "service_account" {
+  account_id   = "%{sa_email}"
+  display_name = "Test Service Account for GAE"
+}
+
+resource "google_project_iam_member" "gae_api" {
+  project = google_service_account.service_account.project
+  role    = "roles/compute.networkUser"
+  member  = "serviceAccount:${google_service_account.service_account.email}"
+}
+
+resource "google_project_iam_member" "storage_viewer" {
+  project = google_service_account.service_account.project
+  role    = "roles/storage.objectViewer"
+  member  = "serviceAccount:${google_service_account.service_account.email}"
+}
+
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "US"
+  uniform_bucket_level_access = true
+}
+
+resource "google_storage_bucket_object" "requirements" {
+  name   = "requirements.txt"
+  bucket = google_storage_bucket.bucket.name
+  source = "./test-fixtures/hello-world-flask/requirements.txt"
+}
+
+resource "google_storage_bucket_object" "main" {
+  name   = "main.py"
+  bucket = google_storage_bucket.bucket.name
+  source = "./test-fixtures/hello-world-flask/main.py"
+}
+
+resource "google_storage_bucket_object" "error_default" {
+  name    = "error_default.html"
+  bucket  = google_storage_bucket.bucket.name
+  content = "<html><body>Default error</body></html>"
+}
+
+resource "google_storage_bucket_object" "error_over_quota" {
+  name    = "error_over_quota.txt"
+  bucket  = google_storage_bucket.bucket.name
+  content = "Over quota error"
+}
+
+resource "google_storage_bucket_object" "error_timeout" {
+  name    = "error_timeout.html"
+  bucket  = google_storage_bucket.bucket.name
+  content = "<html><body>Timeout error</body></html>"
+}
+
+resource "google_app_engine_standard_app_version" "gae_std_app_ver_err" {
+  version_id = "v1"
+  service    = "%{service_id}"
+  runtime    = "python312"
+
+  deployment {
+    files {
+      name       = "main.py"
+      source_url = "https://storage.googleapis.com/${google_storage_bucket.bucket.name}/${google_storage_bucket_object.main.name}"
+    }
+    files {
+      name       = "requirements.txt"
+      source_url = "https://storage.googleapis.com/${google_storage_bucket.bucket.name}/${google_storage_bucket_object.requirements.name}"
+    }
+    files {
+      name       = "error_default.html"
+      source_url = "https://storage.googleapis.com/${google_storage_bucket.bucket.name}/${google_storage_bucket_object.error_default.name}"
+    }
+    files {
+      name       = "error_over_quota.txt"
+      source_url = "https://storage.googleapis.com/${google_storage_bucket.bucket.name}/${google_storage_bucket_object.error_over_quota.name}"
+    }
+    files {
+      name       = "error_timeout.html"
+      source_url = "https://storage.googleapis.com/${google_storage_bucket.bucket.name}/${google_storage_bucket_object.error_timeout.name}"
+    }
+  }
+
+  entrypoint {
+    shell = "gunicorn -b :$PORT main:app"
+  }
+
+  error_handlers {
+    static_file = "error_default.html"
+  }
+
+  delete_service_on_destroy = true
+  service_account           = google_service_account.service_account.email
+
+  depends_on = [
+    google_project_iam_member.gae_api,
+    google_project_iam_member.storage_viewer,
+  ]
+}
+`, context)
+}
+
+func testAccAppEngineStandardAppVersion_appEngineStandardAppVersionErrorHandlersUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_service_account" "service_account" {
+  account_id   = "%{sa_email}"
+  display_name = "Test Service Account for GAE"
+}
+
+resource "google_project_iam_member" "gae_api" {
+  project = google_service_account.service_account.project
+  role    = "roles/compute.networkUser"
+  member  = "serviceAccount:${google_service_account.service_account.email}"
+}
+
+resource "google_project_iam_member" "storage_viewer" {
+  project = google_service_account.service_account.project
+  role    = "roles/storage.objectViewer"
+  member  = "serviceAccount:${google_service_account.service_account.email}"
+}
+
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "US"
+  uniform_bucket_level_access = true
+}
+
+resource "google_storage_bucket_object" "requirements" {
+  name   = "requirements.txt"
+  bucket = google_storage_bucket.bucket.name
+  source = "./test-fixtures/hello-world-flask/requirements.txt"
+}
+
+resource "google_storage_bucket_object" "main" {
+  name   = "main.py"
+  bucket = google_storage_bucket.bucket.name
+  source = "./test-fixtures/hello-world-flask/main.py"
+}
+
+resource "google_storage_bucket_object" "error_default" {
+  name    = "error_default.html"
+  bucket  = google_storage_bucket.bucket.name
+  content = "<html><body>Default error</body></html>"
+}
+
+resource "google_storage_bucket_object" "error_over_quota" {
+  name    = "error_over_quota.txt"
+  bucket  = google_storage_bucket.bucket.name
+  content = "Over quota error"
+}
+
+resource "google_storage_bucket_object" "error_timeout" {
+  name    = "error_timeout.html"
+  bucket  = google_storage_bucket.bucket.name
+  content = "<html><body>Timeout error</body></html>"
+}
+
+resource "google_app_engine_standard_app_version" "gae_std_app_ver_err" {
+  version_id = "v1"
+  service    = "%{service_id}"
+  runtime    = "python312"
+
+  deployment {
+    files {
+      name       = "main.py"
+      source_url = "https://storage.googleapis.com/${google_storage_bucket.bucket.name}/${google_storage_bucket_object.main.name}"
+    }
+    files {
+      name       = "requirements.txt"
+      source_url = "https://storage.googleapis.com/${google_storage_bucket.bucket.name}/${google_storage_bucket_object.requirements.name}"
+    }
+    files {
+      name       = "error_default.html"
+      source_url = "https://storage.googleapis.com/${google_storage_bucket.bucket.name}/${google_storage_bucket_object.error_default.name}"
+    }
+    files {
+      name       = "error_over_quota.txt"
+      source_url = "https://storage.googleapis.com/${google_storage_bucket.bucket.name}/${google_storage_bucket_object.error_over_quota.name}"
+    }
+    files {
+      name       = "error_timeout.html"
+      source_url = "https://storage.googleapis.com/${google_storage_bucket.bucket.name}/${google_storage_bucket_object.error_timeout.name}"
+    }
+  }
+
+  entrypoint {
+    shell = "gunicorn -b :$PORT main:app"
+  }
+
+  delete_service_on_destroy = true
+  service_account           = google_service_account.service_account.email
 
   depends_on = [
     google_project_iam_member.gae_api,

@@ -38,6 +38,12 @@ func init() {
 		ListAndAction:  listAndActionComputeRouter,
 		DeleteFunction: testSweepComputeRouter,
 	}
+	// Add dependencies
+	s.Dependencies = []string{
+		"google_network_services_gateway",
+		"google_compute_vpn_tunnel",
+		"ComputeRouterBgpPeer",
+	}
 
 	// Register the sweeper
 	sweeper.AddTestSweepers(s)
@@ -57,13 +63,17 @@ func listAndActionComputeRouter(action sweeper.ResourceAction) error {
 	t := &testing.T{}
 	billingId := envvar.GetTestBillingAccountFromEnv(t)
 	// Build URL substitution maps individually to ensure proper formatting
-	intermediateValues := make([]map[string]string, 3)
+	intermediateValues := make([]map[string]string, 5)
 	intermediateValues[0] = map[string]string{}
 	intermediateValues[0]["region"] = "us-central1"
 	intermediateValues[1] = map[string]string{}
 	intermediateValues[1]["region"] = "us-east1"
 	intermediateValues[2] = map[string]string{}
 	intermediateValues[2]["region"] = "us-east4"
+	intermediateValues[3] = map[string]string{}
+	intermediateValues[3]["region"] = "us-west1"
+	intermediateValues[4] = map[string]string{}
+	intermediateValues[4]["region"] = "us-west2"
 
 	// Create configs from intermediate values
 	for _, values := range intermediateValues {
@@ -118,7 +128,7 @@ func listAndActionComputeRouter(action sweeper.ResourceAction) error {
 		}
 
 		// Prepare list URL
-		listTemplate := "https://compute.googleapis.com/compute/beta/projects/{{project}}/regions/{{region}}/routers"
+		listTemplate := "https://compute.googleapis.com/compute/v1/projects/{{project}}/regions/{{region}}/routers"
 		listUrl, err := tpgresource.ReplaceVars(mockConfig, config, listTemplate)
 		if err != nil {
 			log.Printf("[INFO][SWEEPER_LOG] error preparing sweeper list url: %s", err)
@@ -133,11 +143,12 @@ func listAndActionComputeRouter(action sweeper.ResourceAction) error {
 		pageUrl := listUrl
 		for {
 			res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   config.Project,
-				RawURL:    pageUrl,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    config.Project,
+				RawURL:     pageUrl,
+				UserAgent:  config.UserAgent,
+				ApiVersion: ComputeRouterApiVersion,
 			})
 			if err != nil {
 				log.Printf("[INFO][SWEEPER_LOG] Error in response from request %s: %s", pageUrl, err)
@@ -216,7 +227,7 @@ func deleteResourceComputeRouter(config *transport_tpg.Config, d *tpgresource.Re
 		return nil
 	}
 
-	deleteTemplate := "https://compute.googleapis.com/compute/beta/projects/{{project}}/regions/{{region}}/routers/{{name}}"
+	deleteTemplate := "https://compute.googleapis.com/compute/v1/projects/{{project}}/regions/{{region}}/routers/{{name}}"
 
 	url, err := tpgresource.ReplaceVars(d, config, deleteTemplate)
 	if err != nil {
@@ -227,11 +238,12 @@ func deleteResourceComputeRouter(config *transport_tpg.Config, d *tpgresource.Re
 
 	// Don't wait on operations as we may have a lot to delete
 	_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "DELETE",
-		Project:   config.Project,
-		RawURL:    url,
-		UserAgent: config.UserAgent,
+		Config:     config,
+		Method:     "DELETE",
+		Project:    config.Project,
+		RawURL:     url,
+		UserAgent:  config.UserAgent,
+		ApiVersion: ComputeRouterApiVersion,
 	})
 	if err != nil {
 		log.Printf("[INFO][SWEEPER_LOG] Error deleting for url %s : %s", url, err)

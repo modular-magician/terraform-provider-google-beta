@@ -111,6 +111,7 @@ func ResourceDNSResponsePolicy() *schema.Resource {
 		},
 
 		CustomizeDiff: customdiff.All(
+			tpgresource.SetLabelsDiff,
 			tpgresource.DefaultProviderProject,
 			tpgresource.DefaultProviderDeletionPolicy("DELETE"),
 		),
@@ -160,8 +161,23 @@ func ResourceDNSResponsePolicy() *schema.Resource {
 This should be specified in the format like
 'projects/*/locations/*/clusters/*'`,
 						},
+						"kind": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Identifies what kind of resource this is. Value: the fixed string 'dns#responsePolicyGKECluster'.`,
+						},
 					},
 				},
+			},
+			"labels": {
+				Type:     schema.TypeMap,
+				Optional: true,
+				Description: `A set of key/value label pairs to assign to this ResponsePolicy.
+
+
+**Note**: This field is non-authoritative, and will only manage the labels present in your configuration.
+Please refer to the field 'effective_labels' for all of the labels present on the resource.`,
+				Elem: &schema.Schema{Type: schema.TypeString},
 			},
 			"networks": {
 				Type:        schema.TypeList,
@@ -177,8 +193,26 @@ This should be specified in the format like
 This should be formatted like
 'https://www.googleapis.com/compute/v1/projects/{project}/global/networks/{network}'`,
 						},
+						"kind": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Identifies what kind of resource this is. Value: the fixed string 'dns#responsePolicyNetwork'.`,
+						},
 					},
 				},
+			},
+			"effective_labels": {
+				Type:        schema.TypeMap,
+				Computed:    true,
+				Description: `All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.`,
+				Elem:        &schema.Schema{Type: schema.TypeString},
+			},
+			"terraform_labels": {
+				Type:     schema.TypeMap,
+				Computed: true,
+				Description: `The combination of labels configured directly on the resource
+ and default labels configured on the provider.`,
+				Elem: &schema.Schema{Type: schema.TypeString},
 			},
 			"project": {
 				Type:     schema.TypeString,
@@ -234,6 +268,12 @@ func resourceDNSResponsePolicyCreate(d *schema.ResourceData, meta interface{}) e
 		return err
 	} else if v, ok := d.GetOkExists("gke_clusters"); !tpgresource.IsEmptyValue(reflect.ValueOf(gkeClustersProp)) && (ok || !reflect.DeepEqual(v, gkeClustersProp)) {
 		obj["gkeClusters"] = gkeClustersProp
+	}
+	effectiveLabelsProp, err := expandDNSResponsePolicyEffectiveLabels(d.Get("effective_labels"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("effective_labels"); !tpgresource.IsEmptyValue(reflect.ValueOf(effectiveLabelsProp)) && (ok || !reflect.DeepEqual(v, effectiveLabelsProp)) {
+		obj["labels"] = effectiveLabelsProp
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/responsePolicies")
@@ -443,6 +483,12 @@ func resourceDNSResponsePolicyUpdate(d *schema.ResourceData, meta interface{}) e
 	} else if v, ok := d.GetOkExists("gke_clusters"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, gkeClustersProp)) {
 		obj["gkeClusters"] = gkeClustersProp
 	}
+	effectiveLabelsProp, err := expandDNSResponsePolicyEffectiveLabels(d.Get("effective_labels"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("effective_labels"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, effectiveLabelsProp)) {
+		obj["labels"] = effectiveLabelsProp
+	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/responsePolicies/{{response_policy_name}}")
 	if err != nil {
@@ -451,6 +497,47 @@ func resourceDNSResponsePolicyUpdate(d *schema.ResourceData, meta interface{}) e
 
 	log.Printf("[DEBUG] Updating ResponsePolicy %q: %#v", d.Id(), obj)
 	headers := make(http.Header)
+
+	if d.HasChange("effective_labels") {
+		oldLabelsRaw, newLabelsRaw := d.GetChange("effective_labels")
+		oldLabels, _ := oldLabelsRaw.(map[string]interface{})
+		newLabels, _ := newLabelsRaw.(map[string]interface{})
+		if len(newLabels) == 0 {
+			// Cloud DNS PATCH ignores empty maps ({}) and only clears labels when set to null.
+			obj["labels"] = nil
+		} else {
+			// Cloud DNS PATCH merges map entries rather than replacing them, so if any label key
+			// was removed we must clear labels via PATCH {"labels": null} before applying the new map.
+			removedKey := false
+			for k := range oldLabels {
+				if _, ok := newLabels[k]; !ok {
+					removedKey = true
+					break
+				}
+			}
+			if removedKey {
+				if bp, err := tpgresource.GetBillingProject(d, config); err == nil {
+					billingProject = bp
+				}
+				clearLabels := map[string]interface{}{
+					"labels": nil,
+				}
+				_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+					Config:    config,
+					Method:    "PATCH",
+					Project:   billingProject,
+					RawURL:    url,
+					UserAgent: userAgent,
+					Body:      clearLabels,
+					Timeout:   d.Timeout(schema.TimeoutUpdate),
+					Headers:   headers,
+				})
+				if err != nil {
+					return fmt.Errorf("Error clearing labels on ResponsePolicy %q: %s", d.Id(), err)
+				}
+			}
+		}
+	}
 
 	// err == nil indicates that the billing_project value was found
 	if bp, err := tpgresource.GetBillingProject(d, config); err == nil {
@@ -621,11 +708,16 @@ func flattenDNSResponsePolicyNetworks(v interface{}, d *schema.ResourceData, con
 		}
 		transformed = append(transformed, map[string]interface{}{
 			"network_url": flattenDNSResponsePolicyNetworksNetworkUrl(original["networkUrl"], d, config),
+			"kind":        flattenDNSResponsePolicyNetworksKind(original["kind"], d, config),
 		})
 	}
 	return transformed
 }
 func flattenDNSResponsePolicyNetworksNetworkUrl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDNSResponsePolicyNetworksKind(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -644,11 +736,50 @@ func flattenDNSResponsePolicyGkeClusters(v interface{}, d *schema.ResourceData, 
 		}
 		transformed = append(transformed, map[string]interface{}{
 			"gke_cluster_name": flattenDNSResponsePolicyGkeClustersGkeClusterName(original["gkeClusterName"], d, config),
+			"kind":             flattenDNSResponsePolicyGkeClustersKind(original["kind"], d, config),
 		})
 	}
 	return transformed
 }
 func flattenDNSResponsePolicyGkeClustersGkeClusterName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDNSResponsePolicyGkeClustersKind(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDNSResponsePolicyLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+
+	transformed := make(map[string]interface{})
+	if l, ok := d.GetOkExists("labels"); ok {
+		for k := range l.(map[string]interface{}) {
+			transformed[k] = v.(map[string]interface{})[k]
+		}
+	}
+
+	return transformed
+}
+
+func flattenDNSResponsePolicyTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+
+	transformed := make(map[string]interface{})
+	if l, ok := d.GetOkExists("terraform_labels"); ok {
+		for k := range l.(map[string]interface{}) {
+			transformed[k] = v.(map[string]interface{})[k]
+		}
+	}
+
+	return transformed
+}
+
+func flattenDNSResponsePolicyEffectiveLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -680,6 +811,13 @@ func expandDNSResponsePolicyNetworks(v interface{}, d tpgresource.TerraformResou
 			transformed["networkUrl"] = transformedNetworkUrl
 		}
 
+		transformedKind, err := expandDNSResponsePolicyNetworksKind(original["kind"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedKind); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["kind"] = transformedKind
+		}
+
 		req = append(req, transformed)
 	}
 	return req, nil
@@ -696,6 +834,10 @@ func expandDNSResponsePolicyNetworksNetworkUrl(v interface{}, d tpgresource.Terr
 		return "", err
 	}
 	return tpgresource.ConvertSelfLinkToV1(url), nil
+}
+
+func expandDNSResponsePolicyNetworksKind(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
 }
 
 func expandDNSResponsePolicyGkeClusters(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -718,6 +860,13 @@ func expandDNSResponsePolicyGkeClusters(v interface{}, d tpgresource.TerraformRe
 			transformed["gkeClusterName"] = transformedGkeClusterName
 		}
 
+		transformedKind, err := expandDNSResponsePolicyGkeClustersKind(original["kind"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedKind); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["kind"] = transformedKind
+		}
+
 		req = append(req, transformed)
 	}
 	return req, nil
@@ -725,6 +874,21 @@ func expandDNSResponsePolicyGkeClusters(v interface{}, d tpgresource.TerraformRe
 
 func expandDNSResponsePolicyGkeClustersGkeClusterName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
+}
+
+func expandDNSResponsePolicyGkeClustersKind(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDNSResponsePolicyEffectiveLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
 }
 
 func ResourceDNSResponsePolicyFlatten(d *schema.ResourceData, meta interface{}, res map[string]interface{}, config *transport_tpg.Config, project string, userAgent string, billingProject string, url string, headers http.Header) error {
@@ -740,6 +904,15 @@ func ResourceDNSResponsePolicyFlatten(d *schema.ResourceData, meta interface{}, 
 		return fmt.Errorf("Error reading ResponsePolicy: %s", err)
 	}
 	if err = d.Set("gke_clusters", flattenDNSResponsePolicyGkeClusters(res["gkeClusters"], d, config)); err != nil {
+		return fmt.Errorf("Error reading ResponsePolicy: %s", err)
+	}
+	if err = d.Set("labels", flattenDNSResponsePolicyLabels(res["labels"], d, config)); err != nil {
+		return fmt.Errorf("Error reading ResponsePolicy: %s", err)
+	}
+	if err = d.Set("terraform_labels", flattenDNSResponsePolicyTerraformLabels(res["labels"], d, config)); err != nil {
+		return fmt.Errorf("Error reading ResponsePolicy: %s", err)
+	}
+	if err = d.Set("effective_labels", flattenDNSResponsePolicyEffectiveLabels(res["labels"], d, config)); err != nil {
 		return fmt.Errorf("Error reading ResponsePolicy: %s", err)
 	}
 
