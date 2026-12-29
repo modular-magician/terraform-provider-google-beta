@@ -1,0 +1,33 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_integrations_integration_version
+generation_type: mmv1
+source_file: products/integrations/IntegrationVersion.yaml
+api_service_name: integrations.googleapis.com
+api_version: v1
+api_resource_type_kind: IntegrationVersion
+fields:
+    - api_field: cloudLoggingDetails.cloudLoggingSeverity
+    - api_field: cloudLoggingDetails.enableCloudLogging
+    - api_field: createTime
+    - api_field: createdFromTemplate
+    - api_field: databasePersistencePolicy
+    - api_field: description
+    - api_field: enableVariableMasking
+    - api_field: eucHardeningDisposition
+    - field: integration
+      provider_only: true
+    - api_field: lastModifierEmail
+    - field: location
+      provider_only: true
+    - api_field: lockHolder
+    - api_field: name
+    - api_field: runAsServiceAccount
+    - api_field: snapshotNumber
+    - api_field: state
+    - api_field: updateTime
+    - api_field: userLabel
+    - api_field: name
+      field: version_id
+    - field: deletion_policy
+      provider_only: true

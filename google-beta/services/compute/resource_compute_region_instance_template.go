@@ -17,10 +17,12 @@
 package compute
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"time"
 
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/customdiff"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/id"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -49,7 +51,7 @@ func ResourceComputeRegionInstanceTemplate() *schema.Resource {
 			resourceComputeInstanceTemplateSourceImageCustomizeDiff,
 			resourceComputeInstanceTemplateScratchDiskCustomizeDiff,
 			resourceComputeInstanceTemplateBootDiskCustomizeDiff,
-			tpgresource.SetLabelsDiff,
+			resourceComputeRegionInstanceTemplateSetLabelsDiff,
 		),
 
 		Timeouts: &schema.ResourceTimeout{
@@ -97,10 +99,12 @@ func ResourceComputeRegionInstanceTemplate() *schema.Resource {
 			},
 
 			"disk": {
-				Type:        schema.TypeList,
-				Required:    true,
-				ForceNew:    true,
-				Description: `Disks to attach to instances created from this template. This can be specified multiple times for multiple disks.`,
+				Type:         schema.TypeList,
+				Optional:     true,
+				Computed:     true,
+				ForceNew:     true,
+				ExactlyOneOf: []string{"disk", "source_instance"},
+				Description:  `Disks to attach to instances created from this template. This can be specified multiple times for multiple disks.`,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
 						"auto_delete": {
@@ -381,15 +385,59 @@ Google Cloud KMS. Only one of kms_key_self_link, rsa_encrypted_key and raw_key m
 							DiffSuppressFunc: tpgresource.CompareResourceNames,
 							Description:      `The self_link or ID of the Storage Pool to create this disk in.`,
 						},
+
+						"description": {
+							Type:        schema.TypeString,
+							Optional:    true,
+							ForceNew:    true,
+							Description: `An optional description of this disk. Provide this property when you create the resource.`,
+						},
+
+						"enable_confidential_compute": {
+							Type:        schema.TypeBool,
+							Optional:    true,
+							ForceNew:    true,
+							Description: `Whether this disk is using confidential compute mode. Note: Only supported on hyperdisk skus, disk_encryption_key is required when setting to true.`,
+						},
+
+						"index": {
+							Type:        schema.TypeInt,
+							Computed:    true,
+							Description: `A zero-based index to this disk, where 0 is reserved for the boot disk.`,
+						},
+
+						"licenses": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							ForceNew:    true,
+							Description: `A list of publicly visible licenses. Reserved for Google's use. A License represents billing and aggregate usage data for public and marketplace images.`,
+							Elem: &schema.Schema{
+								Type:             schema.TypeString,
+								DiffSuppressFunc: tpgresource.CompareSelfLinkOrResourceName,
+							},
+						},
+
+						"replica_zones": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							ForceNew:    true,
+							Description: `URLs of the zones where the disk should be replicated to. Only applicable for regional disks.`,
+							Elem: &schema.Schema{
+								Type:             schema.TypeString,
+								DiffSuppressFunc: tpgresource.CompareSelfLinkOrResourceName,
+							},
+						},
 					},
 				},
 			},
 
 			"machine_type": {
-				Type:        schema.TypeString,
-				Required:    true,
-				ForceNew:    true,
-				Description: `The machine type to create. To create a machine with a custom type (such as extended memory), format the value like custom-VCPUS-MEM_IN_MB like custom-6-20480 for 6 vCPU and 20GB of RAM.`,
+				Type:         schema.TypeString,
+				Optional:     true,
+				Computed:     true,
+				ForceNew:     true,
+				ExactlyOneOf: []string{"machine_type", "source_instance"},
+				Description:  `The machine type to create. To create a machine with a custom type (such as extended memory), format the value like custom-VCPUS-MEM_IN_MB like custom-6-20480 for 6 vCPU and 20GB of RAM.`,
 			},
 
 			"can_ip_forward": {
@@ -474,6 +522,7 @@ Google Cloud KMS. Only one of kms_key_self_link, rsa_encrypted_key and raw_key m
 			"network_interface": {
 				Type:        schema.TypeList,
 				Optional:    true,
+				Computed:    true,
 				ForceNew:    true,
 				Description: `Networks to attach to instances created from this template. This can be specified multiple times for multiple networks.`,
 				Elem: &schema.Resource{
@@ -1315,6 +1364,13 @@ be from 0 to 999,999,999 inclusive.`,
 				ValidateFunc: validation.StringInSlice([]string{"NONE", "STOP", ""}, false),
 				Description:  `Action to be taken when a customer's encryption key is revoked. Supports "STOP" and "NONE", with "NONE" being the default.`,
 			},
+			"private_ipv6_google_access": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ForceNew:     true,
+				ValidateFunc: validation.StringInSlice([]string{"INHERIT_FROM_SUBNETWORK", "ENABLE_OUTBOUND_VM_ACCESS_TO_GOOGLE", "ENABLE_BIDIRECTIONAL_ACCESS_TO_GOOGLE", ""}, false),
+				Description:  `The private IPv6 google access type for VMs. If not specified, use INHERIT_FROM_SUBNETWORK as default. Possible values are "INHERIT_FROM_SUBNETWORK", "ENABLE_OUTBOUND_VM_ACCESS_TO_GOOGLE", and "ENABLE_BIDIRECTIONAL_ACCESS_TO_GOOGLE".`,
+			},
 
 			"workload_identity_config": {
 				Type:        schema.TypeList,
@@ -1339,12 +1395,188 @@ be from 0 to 999,999,999 inclusive.`,
 					},
 				},
 			},
+
+			"source_instance": {
+				Type:             schema.TypeString,
+				Optional:         true,
+				ForceNew:         true,
+				DiffSuppressFunc: tpgresource.CompareSelfLinkRelativePaths,
+				ConflictsWith: []string{
+					"can_ip_forward",
+					"instance_description",
+					"metadata",
+					"metadata_startup_script",
+					"network_performance_config",
+					"network_interface",
+					"resource_manager_tags",
+					"scheduling",
+					"service_account",
+					"shielded_instance_config",
+					"confidential_instance_config",
+					"advanced_machine_features",
+					"guest_accelerator",
+					"min_cpu_platform",
+					"tags",
+					"labels",
+					"resource_policies",
+					"reservation_affinity",
+					"key_revocation_action_type",
+					"private_ipv6_google_access",
+					"workload_identity_config",
+					"enable_display",
+					"partner_metadata",
+				},
+				Description: `The source instance used to create the template. You can provide this as a partial or full URL to the resource.`,
+			},
+
+			"source_instance_params": {
+				Type:         schema.TypeList,
+				MaxItems:     1,
+				Optional:     true,
+				ForceNew:     true,
+				RequiredWith: []string{"source_instance"},
+				Description:  `The source instance params to use to create this instance template.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"disk_configs": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							ForceNew:    true,
+							Description: `Attached disks configuration. If not provided, defaults are applied: For boot disk and any other R/W disks, the source images for each disk will be used. For read-only disks, they will be attached in read-only mode. Local SSD disks will be created as blank volumes.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"auto_delete": {
+										Type:        schema.TypeBool,
+										Optional:    true,
+										ForceNew:    true,
+										Description: `Specifies whether the disk will be auto-deleted when the instance is deleted (but not when the disk is detached from the instance).`,
+									},
+									"custom_image": {
+										Type:             schema.TypeString,
+										Optional:         true,
+										ForceNew:         true,
+										DiffSuppressFunc: tpgresource.CompareSelfLinkRelativePaths,
+										Description:      `The custom source image to be used to restore this disk when instantiating this instance template.`,
+									},
+									"device_name": {
+										Type:        schema.TypeString,
+										Required:    true,
+										ForceNew:    true,
+										Description: `Specifies the device name of the disk to which the configurations apply to.`,
+									},
+									"instantiate_from": {
+										Type:         schema.TypeString,
+										Optional:     true,
+										ForceNew:     true,
+										ValidateFunc: validation.StringInSlice([]string{"ATTACH_READ_ONLY", "BLANK", "CUSTOM_IMAGE", "DEFAULT", "DO_NOT_INCLUDE", "SOURCE_IMAGE", "SOURCE_IMAGE_FAMILY"}, false),
+										Description:  `Specifies whether to include the disk and what image to use. Possible values are: "ATTACH_READ_ONLY", "BLANK", "CUSTOM_IMAGE", "DEFAULT", "DO_NOT_INCLUDE", "SOURCE_IMAGE", "SOURCE_IMAGE_FAMILY".`,
+									},
+								},
+							},
+						},
+					},
+				},
+			},
 			//UDP schema start
 			"deletion_policy": tpgresource.DeletionPolicySchemaEntry("DELETE"),
 			//UDP schema end
 		},
 		UseJSONNumber: true,
 	}
+}
+
+func isRegionInstanceTemplateSourceInstanceConfigured(d *schema.ResourceDiff) bool {
+	if d.Get("source_instance").(string) != "" {
+		return true
+	}
+	rawConfig := d.GetRawConfig()
+	if rawConfig != cty.NilVal && !rawConfig.IsNull() && rawConfig.IsKnown() && rawConfig.Type().IsObjectType() && rawConfig.Type().HasAttribute("source_instance") {
+		siVal := rawConfig.GetAttr("source_instance")
+		if !siVal.IsNull() && (!siVal.IsKnown() || siVal.AsString() != "") {
+			return true
+		}
+	}
+	return false
+}
+
+func resourceComputeRegionInstanceTemplateSetLabelsDiff(ctx context.Context, d *schema.ResourceDiff, meta interface{}) error {
+	if !isRegionInstanceTemplateSourceInstanceConfigured(d) {
+		return tpgresource.SetLabelsDiff(ctx, d, meta)
+	}
+	// When creating from a source_instance, labels cannot be sent in properties
+	// (Compute Engine rejects requests specifying both sourceInstance and properties);
+	// clear terraform_labels so provider default_labels and attribution labels are not
+	// planned, and mark effective_labels computed on create or any ForceNew replacement.
+	if err := d.SetNew("terraform_labels", map[string]interface{}{}); err != nil {
+		return fmt.Errorf("error setting terraform_labels diff: %w", err)
+	}
+	replace := d.Id() == ""
+	if !replace {
+		// Use GetChangedKeysPrefix rather than HasChange so DiffSuppressFunc-equivalent
+		// values (e.g. relative vs full self_link) do not trigger a spurious ForceNew on
+		// effective_labels, while "" -> unknown transitions on existing resources are caught.
+		for _, field := range []string{"source_instance", "source_instance_params", "description", "name", "name_prefix", "project", "region"} {
+			if len(d.GetChangedKeysPrefix(field)) > 0 {
+				replace = true
+				break
+			}
+		}
+	}
+	if replace {
+		if err := d.SetNewComputed("effective_labels"); err != nil {
+			return fmt.Errorf("error setting effective_labels to computed: %w", err)
+		}
+	}
+	return nil
+}
+
+func expandRegionInstanceTemplateSourceInstanceParams(d *schema.ResourceData) map[string]interface{} {
+	v, ok := d.GetOk("source_instance_params")
+	if !ok {
+		return nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil
+	}
+	raw := l[0].(map[string]interface{})
+	transformed := make(map[string]interface{})
+	if diskConfigsRaw, ok := raw["disk_configs"].([]interface{}); ok && len(diskConfigsRaw) > 0 {
+		diskConfigs := make([]map[string]interface{}, 0, len(diskConfigsRaw))
+		for i, rawDC := range diskConfigsRaw {
+			if rawDC == nil {
+				continue
+			}
+			dc := rawDC.(map[string]interface{})
+			dcMap := make(map[string]interface{})
+			// Only send autoDelete when explicitly configured so GCE preserves the
+			// source disk's autoDelete setting when omitted (e.g. Local SSDs cannot
+			// have autoDelete set to false).
+			autoDeletePath := cty.GetAttrPath("source_instance_params").IndexInt(0).
+				GetAttr("disk_configs").IndexInt(i).
+				GetAttr("auto_delete")
+			if val, diags := d.GetRawConfigAt(autoDeletePath); !diags.HasError() && !val.IsNull() && val.IsKnown() {
+				dcMap["autoDelete"] = val.True()
+			}
+			if v, ok := dc["custom_image"].(string); ok && v != "" {
+				dcMap["customImage"] = v
+			}
+			if v, ok := dc["device_name"].(string); ok && v != "" {
+				dcMap["deviceName"] = v
+			}
+			if v, ok := dc["instantiate_from"].(string); ok && v != "" {
+				dcMap["instantiateFrom"] = v
+			}
+			diskConfigs = append(diskConfigs, dcMap)
+		}
+		if len(diskConfigs) > 0 {
+			transformed["diskConfigs"] = diskConfigs
+		}
+	}
+	if len(transformed) == 0 {
+		return nil
+	}
+	return transformed
 }
 
 func resourceComputeRegionInstanceTemplateCreate(d *schema.ResourceData, meta interface{}) error {
@@ -1364,120 +1596,6 @@ func resourceComputeRegionInstanceTemplateCreate(d *schema.ResourceData, meta in
 		return err
 	}
 
-	disks, err := buildDisks(d, config)
-	if err != nil {
-		return err
-	}
-
-	metadata, err := resourceInstanceMetadata(d)
-	if err != nil {
-		return err
-	}
-
-	partnerMetadataMap, err := resourceInstancePartnerMetadata(d)
-	if err != nil {
-		return err
-	}
-	partnerMetadata, err := convertPartnerMetadataToCompute(partnerMetadataMap)
-	if err != nil {
-		return err
-	}
-
-	networks, err := expandNetworkInterfaces(d, config)
-	if err != nil {
-		return err
-	}
-
-	scheduling, err := expandResourceComputeInstanceTemplateScheduling(d, config)
-	if err != nil {
-		return err
-	}
-	networkPerformanceConfig, err := expandNetworkPerformanceConfig(d, config)
-	if err != nil {
-		return nil
-	}
-	reservationAffinity, err := expandReservationAffinity(d)
-	if err != nil {
-		return err
-	}
-	resourcePolicies := expandInstanceTemplateResourcePolicies(d, "resource_policies")
-
-	// network interfaces are already expanded to the map-based representation.
-	// Service accounts are already expanded to the map-based representation.
-	serviceAccountsIface := expandServiceAccounts(d.Get("service_account").([]interface{}))
-
-	instanceProperties := map[string]interface{}{
-		"machineType": d.Get("machine_type").(string),
-	}
-	if len(disks) > 0 {
-		instanceProperties["disks"] = disks
-	}
-	if len(networks) > 0 {
-		instanceProperties["networkInterfaces"] = networks
-	}
-	if scheduling != nil {
-		instanceProperties["scheduling"] = scheduling
-	}
-	if d.Get("can_ip_forward").(bool) {
-		instanceProperties["canIpForward"] = true
-	}
-	if v := d.Get("instance_description").(string); v != "" {
-		instanceProperties["description"] = v
-	}
-	if ga := expandInstanceTemplateGuestAccelerators(d, config); len(ga) > 0 {
-		instanceProperties["guestAccelerators"] = ga
-	}
-	if len(serviceAccountsIface) > 0 {
-		instanceProperties["serviceAccounts"] = serviceAccountsIface
-	}
-	if len(resourcePolicies) > 0 {
-		instanceProperties["resourcePolicies"] = resourcePolicies
-	}
-	if v := d.Get("min_cpu_platform").(string); v != "" {
-		instanceProperties["minCpuPlatform"] = v
-	}
-	if v := d.Get("key_revocation_action_type").(string); v != "" {
-		instanceProperties["keyRevocationActionType"] = v
-	}
-	instanceProperties["metadata"] = metadata
-	if networkPerformanceConfig != nil {
-		instanceProperties["networkPerformanceConfig"] = networkPerformanceConfig
-	}
-	if tagsMap := resourceInstanceTags(d); tagsMap != nil {
-		instanceProperties["tags"] = tagsMap
-	}
-	if cic := expandConfidentialInstanceConfig(d); cic != nil {
-		instanceProperties["confidentialInstanceConfig"] = cic
-	}
-	if sic := expandShieldedVmConfigs(d); sic != nil {
-		instanceProperties["shieldedInstanceConfig"] = sic
-	}
-	if amf := expandAdvancedMachineFeatures(d); amf != nil {
-		instanceProperties["advancedMachineFeatures"] = amf
-	}
-	if reservationAffinity != nil {
-		instanceProperties["reservationAffinity"] = reservationAffinity
-	}
-	if len(partnerMetadata) > 0 {
-		instanceProperties["partnerMetadata"] = partnerMetadata
-	}
-	if dd := expandDisplayDevice(d); dd != nil {
-		ddMap, err := tpgresource.ConvertToMap(dd)
-		if err != nil {
-			return fmt.Errorf("Error converting displayDevice: %s", err)
-		}
-		instanceProperties["displayDevice"] = ddMap
-	}
-	if _, ok := d.GetOk("effective_labels"); ok {
-		instanceProperties["labels"] = tpgresource.ExpandEffectiveLabels(d)
-	}
-	if _, ok := d.GetOk("resource_manager_tags"); ok {
-		instanceProperties["resourceManagerTags"] = tpgresource.ExpandStringMap(d, "resource_manager_tags")
-	}
-	if workloadIdentityConfig := expandWorkloadIdentityConfig(d); workloadIdentityConfig != nil {
-		instanceProperties["workloadIdentityConfig"] = workloadIdentityConfig
-	}
-
 	var itName string
 	if v, ok := d.GetOk("name"); ok {
 		itName = v.(string)
@@ -1493,11 +1611,140 @@ func resourceComputeRegionInstanceTemplateCreate(d *schema.ResourceData, meta in
 	}
 
 	instanceTemplate := map[string]interface{}{
-		"properties": instanceProperties,
-		"name":       itName,
+		"name": itName,
 	}
 	if v := d.Get("description").(string); v != "" {
 		instanceTemplate["description"] = v
+	}
+
+	if sourceInstance, ok := d.GetOk("source_instance"); ok {
+		sourceInstanceVal, err := tpgresource.ParseZonalFieldValue("instances", sourceInstance.(string), "project", "", d, config, false)
+		if err != nil {
+			return fmt.Errorf("Invalid value for source_instance: %s", err)
+		}
+		instanceTemplate["sourceInstance"] = sourceInstanceVal.RelativeLink()
+		if sip := expandRegionInstanceTemplateSourceInstanceParams(d); sip != nil {
+			instanceTemplate["sourceInstanceParams"] = sip
+		}
+	} else {
+		disks, err := buildDisks(d, config)
+		if err != nil {
+			return err
+		}
+
+		metadata, err := resourceInstanceMetadata(d)
+		if err != nil {
+			return err
+		}
+
+		partnerMetadataMap, err := resourceInstancePartnerMetadata(d)
+		if err != nil {
+			return err
+		}
+		partnerMetadata, err := convertPartnerMetadataToCompute(partnerMetadataMap)
+		if err != nil {
+			return err
+		}
+
+		networks, err := expandNetworkInterfaces(d, config)
+		if err != nil {
+			return err
+		}
+
+		scheduling, err := expandResourceComputeInstanceTemplateScheduling(d, config)
+		if err != nil {
+			return err
+		}
+		networkPerformanceConfig, err := expandNetworkPerformanceConfig(d, config)
+		if err != nil {
+			return nil
+		}
+		reservationAffinity, err := expandReservationAffinity(d)
+		if err != nil {
+			return err
+		}
+		resourcePolicies := expandInstanceTemplateResourcePolicies(d, "resource_policies")
+
+		// network interfaces are already expanded to the map-based representation.
+		// Service accounts are already expanded to the map-based representation.
+		serviceAccountsIface := expandServiceAccounts(d.Get("service_account").([]interface{}))
+
+		instanceProperties := map[string]interface{}{
+			"machineType": d.Get("machine_type").(string),
+		}
+		if len(disks) > 0 {
+			instanceProperties["disks"] = disks
+		}
+		if len(networks) > 0 {
+			instanceProperties["networkInterfaces"] = networks
+		}
+		if scheduling != nil {
+			instanceProperties["scheduling"] = scheduling
+		}
+		if d.Get("can_ip_forward").(bool) {
+			instanceProperties["canIpForward"] = true
+		}
+		if v := d.Get("instance_description").(string); v != "" {
+			instanceProperties["description"] = v
+		}
+		if ga := expandInstanceTemplateGuestAccelerators(d, config); len(ga) > 0 {
+			instanceProperties["guestAccelerators"] = ga
+		}
+		if len(serviceAccountsIface) > 0 {
+			instanceProperties["serviceAccounts"] = serviceAccountsIface
+		}
+		if len(resourcePolicies) > 0 {
+			instanceProperties["resourcePolicies"] = resourcePolicies
+		}
+		if v := d.Get("min_cpu_platform").(string); v != "" {
+			instanceProperties["minCpuPlatform"] = v
+		}
+		if v := d.Get("key_revocation_action_type").(string); v != "" {
+			instanceProperties["keyRevocationActionType"] = v
+		}
+		if v := d.Get("private_ipv6_google_access").(string); v != "" {
+			instanceProperties["privateIpv6GoogleAccess"] = v
+		}
+		instanceProperties["metadata"] = metadata
+		if networkPerformanceConfig != nil {
+			instanceProperties["networkPerformanceConfig"] = networkPerformanceConfig
+		}
+		if tagsMap := resourceInstanceTags(d); tagsMap != nil {
+			instanceProperties["tags"] = tagsMap
+		}
+		if cic := expandConfidentialInstanceConfig(d); cic != nil {
+			instanceProperties["confidentialInstanceConfig"] = cic
+		}
+		if sic := expandShieldedVmConfigs(d); sic != nil {
+			instanceProperties["shieldedInstanceConfig"] = sic
+		}
+		if amf := expandAdvancedMachineFeatures(d); amf != nil {
+			instanceProperties["advancedMachineFeatures"] = amf
+		}
+		if reservationAffinity != nil {
+			instanceProperties["reservationAffinity"] = reservationAffinity
+		}
+		if len(partnerMetadata) > 0 {
+			instanceProperties["partnerMetadata"] = partnerMetadata
+		}
+		if dd := expandDisplayDevice(d); dd != nil {
+			ddMap, err := tpgresource.ConvertToMap(dd)
+			if err != nil {
+				return fmt.Errorf("Error converting displayDevice: %s", err)
+			}
+			instanceProperties["displayDevice"] = ddMap
+		}
+		if _, ok := d.GetOk("effective_labels"); ok {
+			instanceProperties["labels"] = tpgresource.ExpandEffectiveLabels(d)
+		}
+		if _, ok := d.GetOk("resource_manager_tags"); ok {
+			instanceProperties["resourceManagerTags"] = tpgresource.ExpandStringMap(d, "resource_manager_tags")
+		}
+		if workloadIdentityConfig := expandWorkloadIdentityConfig(d); workloadIdentityConfig != nil {
+			instanceProperties["workloadIdentityConfig"] = workloadIdentityConfig
+		}
+
+		instanceTemplate["properties"] = instanceProperties
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, "{{ComputeBasePath}}projects/{{project}}/regions/{{region}}/instanceTemplates")
@@ -1587,6 +1834,12 @@ func resourceComputeRegionInstanceTemplateRead(d *schema.ResourceData, meta inte
 		properties = make(map[string]interface{})
 	}
 
+	// source_instance and source_instance_params are create-only fields that the
+	// Compute Engine API does not return on GET; preserve their state values and
+	// avoid overwriting non-computed properties fields that would conflict with
+	// a source_instance configuration.
+	_, isSourceInstance := d.GetOk("source_instance")
+
 	if properties["metadata"] != nil {
 		mdRaw, _ := properties["metadata"].(map[string]interface{})
 		if fingerprint, ok := mdRaw["fingerprint"].(string); ok {
@@ -1595,29 +1848,31 @@ func resourceComputeRegionInstanceTemplateRead(d *schema.ResourceData, meta inte
 			}
 		}
 
-		_md := make(map[string]interface{})
-		if itemsRaw, ok := mdRaw["items"].([]interface{}); ok {
-			for _, itemRaw := range itemsRaw {
-				if item, ok := itemRaw.(map[string]interface{}); ok {
-					k := item["key"].(string)
-					v := ""
-					if val, ok := item["value"].(string); ok {
-						v = val
+		if !isSourceInstance {
+			_md := make(map[string]interface{})
+			if itemsRaw, ok := mdRaw["items"].([]interface{}); ok {
+				for _, itemRaw := range itemsRaw {
+					if item, ok := itemRaw.(map[string]interface{}); ok {
+						k := item["key"].(string)
+						v := ""
+						if val, ok := item["value"].(string); ok {
+							v = val
+						}
+						_md[k] = v
 					}
-					_md[k] = v
 				}
 			}
-		}
 
-		if script, scriptExists := d.GetOk("metadata_startup_script"); scriptExists {
-			if err = d.Set("metadata_startup_script", script); err != nil {
-				return fmt.Errorf("Error setting metadata_startup_script: %s", err)
+			if script, scriptExists := d.GetOk("metadata_startup_script"); scriptExists {
+				if err = d.Set("metadata_startup_script", script); err != nil {
+					return fmt.Errorf("Error setting metadata_startup_script: %s", err)
+				}
+				delete(_md, "startup-script")
 			}
-			delete(_md, "startup-script")
-		}
 
-		if err = d.Set("metadata", _md); err != nil {
-			return fmt.Errorf("Error setting metadata: %s", err)
+			if err = d.Set("metadata", _md); err != nil {
+				return fmt.Errorf("Error setting metadata: %s", err)
+			}
 		}
 	}
 
@@ -1625,7 +1880,7 @@ func resourceComputeRegionInstanceTemplateRead(d *schema.ResourceData, meta inte
 		return fmt.Errorf("Error setting numeric_id: %s", err)
 	}
 
-	if properties["partnerMetadata"] != nil {
+	if !isSourceInstance && properties["partnerMetadata"] != nil {
 		partnerMetadata, err := flattenPartnerMetadata(properties["partnerMetadata"].(map[string]interface{}))
 		if err != nil {
 			return fmt.Errorf("Error parsing partner metadata: %s", err)
@@ -1643,21 +1898,25 @@ func resourceComputeRegionInstanceTemplateRead(d *schema.ResourceData, meta inte
 				return fmt.Errorf("Error setting tags_fingerprint: %s", err)
 			}
 		}
-		if items, ok := tags["items"].([]interface{}); ok {
-			if err = d.Set("tags", items); err != nil {
-				return fmt.Errorf("Error setting tags: %s", err)
-			}
-		} else {
-			if err = d.Set("tags", nil); err != nil {
-				return fmt.Errorf("Error setting empty tags: %s", err)
+		if !isSourceInstance {
+			if items, ok := tags["items"].([]interface{}); ok {
+				if err = d.Set("tags", items); err != nil {
+					return fmt.Errorf("Error setting tags: %s", err)
+				}
+			} else {
+				if err = d.Set("tags", nil); err != nil {
+					return fmt.Errorf("Error setting empty tags: %s", err)
+				}
 			}
 		}
 	} else {
 		if err := d.Set("tags_fingerprint", ""); err != nil {
 			return fmt.Errorf("Error setting tags_fingerprint: %s", err)
 		}
-		if err := d.Set("tags", nil); err != nil {
-			return fmt.Errorf("Error setting empty tags: %s", err)
+		if !isSourceInstance {
+			if err := d.Set("tags", nil); err != nil {
+				return fmt.Errorf("Error setting empty tags: %s", err)
+			}
 		}
 	}
 
@@ -1709,38 +1968,52 @@ func resourceComputeRegionInstanceTemplateRead(d *schema.ResourceData, meta inte
 	if err = d.Set("machine_type", mt); err != nil {
 		return fmt.Errorf("Error setting machine_type: %s", err)
 	}
-	mcp, _ := properties["minCpuPlatform"].(string)
-	if err = d.Set("min_cpu_platform", mcp); err != nil {
-		return fmt.Errorf("Error setting min_cpu_platform: %s", err)
-	}
+	if !isSourceInstance {
+		mcp, _ := properties["minCpuPlatform"].(string)
+		if err = d.Set("min_cpu_platform", mcp); err != nil {
+			return fmt.Errorf("Error setting min_cpu_platform: %s", err)
+		}
 
-	if cif, ok := properties["canIpForward"].(bool); ok {
-		if err = d.Set("can_ip_forward", cif); err != nil {
-			return fmt.Errorf("Error setting can_ip_forward: %s", err)
+		if cif, ok := properties["canIpForward"].(bool); ok {
+			if err = d.Set("can_ip_forward", cif); err != nil {
+				return fmt.Errorf("Error setting can_ip_forward: %s", err)
+			}
+		} else {
+			if err = d.Set("can_ip_forward", false); err != nil {
+				return fmt.Errorf("Error setting can_ip_forward: %s", err)
+			}
+		}
+
+		idesc, _ := properties["description"].(string)
+		if err = d.Set("instance_description", idesc); err != nil {
+			return fmt.Errorf("Error setting instance_description: %s", err)
+		}
+		krat, _ := properties["keyRevocationActionType"].(string)
+		if err = d.Set("key_revocation_action_type", krat); err != nil {
+			return fmt.Errorf("Error setting key_revocation_action_type: %s", err)
+		}
+		piga, _ := properties["privateIpv6GoogleAccess"].(string)
+		if err = d.Set("private_ipv6_google_access", piga); err != nil {
+			return fmt.Errorf("Error setting private_ipv6_google_access: %s", err)
 		}
 	} else {
-		if err = d.Set("can_ip_forward", false); err != nil {
-			return fmt.Errorf("Error setting can_ip_forward: %s", err)
+		for _, k := range []string{"min_cpu_platform", "instance_description", "key_revocation_action_type", "private_ipv6_google_access"} {
+			if err = d.Set(k, ""); err != nil {
+				return fmt.Errorf("Error setting %s: %s", k, err)
+			}
 		}
-	}
-
-	idesc, _ := properties["description"].(string)
-	if err = d.Set("instance_description", idesc); err != nil {
-		return fmt.Errorf("Error setting instance_description: %s", err)
-	}
-	krat, _ := properties["keyRevocationActionType"].(string)
-	if err = d.Set("key_revocation_action_type", krat); err != nil {
-		return fmt.Errorf("Error setting key_revocation_action_type: %s", err)
 	}
 	if err = d.Set("project", project); err != nil {
 		return fmt.Errorf("Error setting project: %s", err)
 	}
-	var npcMap map[string]interface{}
-	if properties["networkPerformanceConfig"] != nil {
-		npcMap = properties["networkPerformanceConfig"].(map[string]interface{})
-	}
-	if err := d.Set("network_performance_config", flattenNetworkPerformanceConfig(npcMap)); err != nil {
-		return err
+	if !isSourceInstance {
+		var npcMap map[string]interface{}
+		if properties["networkPerformanceConfig"] != nil {
+			npcMap = properties["networkPerformanceConfig"].(map[string]interface{})
+		}
+		if err := d.Set("network_performance_config", flattenNetworkPerformanceConfig(npcMap)); err != nil {
+			return err
+		}
 	}
 	if properties["networkInterfaces"] != nil {
 		networkInterfacesRaw := properties["networkInterfaces"].([]interface{})
@@ -1774,14 +2047,16 @@ func resourceComputeRegionInstanceTemplateRead(d *schema.ResourceData, meta inte
 			return fmt.Errorf("Error setting scheduling: %s", err)
 		}
 	}
-	if properties["serviceAccounts"] != nil {
-		if err = d.Set("service_account", flattenServiceAccounts(properties["serviceAccounts"].([]interface{}))); err != nil {
-			return fmt.Errorf("Error setting service_account: %s", err)
+	if !isSourceInstance {
+		if properties["serviceAccounts"] != nil {
+			if err = d.Set("service_account", flattenServiceAccounts(properties["serviceAccounts"].([]interface{}))); err != nil {
+				return fmt.Errorf("Error setting service_account: %s", err)
+			}
 		}
-	}
-	if properties["guestAccelerators"] != nil {
-		if err = d.Set("guest_accelerator", flattenGuestAccelerators(properties["guestAccelerators"].([]interface{}))); err != nil {
-			return fmt.Errorf("Error setting guest_accelerator: %s", err)
+		if properties["guestAccelerators"] != nil {
+			if err = d.Set("guest_accelerator", flattenGuestAccelerators(properties["guestAccelerators"].([]interface{}))); err != nil {
+				return fmt.Errorf("Error setting guest_accelerator: %s", err)
+			}
 		}
 	}
 	if sicRaw, ok := properties["shieldedInstanceConfig"]; ok && sicRaw != nil {
@@ -1796,26 +2071,28 @@ func resourceComputeRegionInstanceTemplateRead(d *schema.ResourceData, meta inte
 			return fmt.Errorf("Error setting confidential_instance_config: %s", err)
 		}
 	}
-	if amfRaw, ok := properties["advancedMachineFeatures"]; ok && amfRaw != nil {
-		if err = d.Set("advanced_machine_features", flattenAdvancedMachineFeatures(amfRaw.(map[string]interface{}))); err != nil {
-			return fmt.Errorf("Error setting advanced_machine_features: %s", err)
+	if !isSourceInstance {
+		if amfRaw, ok := properties["advancedMachineFeatures"]; ok && amfRaw != nil {
+			if err = d.Set("advanced_machine_features", flattenAdvancedMachineFeatures(amfRaw.(map[string]interface{}))); err != nil {
+				return fmt.Errorf("Error setting advanced_machine_features: %s", err)
+			}
 		}
-	}
-	if ddRaw, ok := properties["displayDevice"]; ok && ddRaw != nil {
-		if err = d.Set("enable_display", flattenEnableDisplay(ddRaw.(map[string]interface{}))); err != nil {
-			return fmt.Errorf("Error setting enable_display: %s", err)
+		if ddRaw, ok := properties["displayDevice"]; ok && ddRaw != nil {
+			if err = d.Set("enable_display", flattenEnableDisplay(ddRaw.(map[string]interface{}))); err != nil {
+				return fmt.Errorf("Error setting enable_display: %s", err)
+			}
 		}
-	}
 
-	if rpRaw, ok := properties["resourcePolicies"]; ok && rpRaw != nil {
-		if err = d.Set("resource_policies", rpRaw); err != nil {
-			return fmt.Errorf("Error setting resource_policies: %s", err)
+		if rpRaw, ok := properties["resourcePolicies"]; ok && rpRaw != nil {
+			if err = d.Set("resource_policies", rpRaw); err != nil {
+				return fmt.Errorf("Error setting resource_policies: %s", err)
+			}
 		}
-	}
 
-	if raRaw, ok := properties["reservationAffinity"]; ok && raRaw != nil {
-		if err = d.Set("reservation_affinity", flattenReservationAffinity(raRaw.(map[string]interface{}))); err != nil {
-			return fmt.Errorf("Error setting reservation_affinity: %s", err)
+		if raRaw, ok := properties["reservationAffinity"]; ok && raRaw != nil {
+			if err = d.Set("reservation_affinity", flattenReservationAffinity(raRaw.(map[string]interface{}))); err != nil {
+				return fmt.Errorf("Error setting reservation_affinity: %s", err)
+			}
 		}
 	}
 
@@ -1823,9 +2100,11 @@ func resourceComputeRegionInstanceTemplateRead(d *schema.ResourceData, meta inte
 		return err
 	}
 
-	if wic, ok := properties["workloadIdentityConfig"]; ok && wic != nil {
-		if err = d.Set("workload_identity_config", FlattenWorkloadIdentityConfigHTTP(wic)); err != nil {
-			return fmt.Errorf("Error setting workload_identity_config: %s", err)
+	if !isSourceInstance {
+		if wic, ok := properties["workloadIdentityConfig"]; ok && wic != nil {
+			if err = d.Set("workload_identity_config", FlattenWorkloadIdentityConfigHTTP(wic)); err != nil {
+				return fmt.Errorf("Error setting workload_identity_config: %s", err)
+			}
 		}
 	}
 
