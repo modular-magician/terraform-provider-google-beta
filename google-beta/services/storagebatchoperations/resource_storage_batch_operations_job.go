@@ -273,6 +273,157 @@ See [LoggingConfig](https://cloud.google.com/storage/docs/batch-operations/refer
 					},
 				},
 			},
+			"project_source": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				ForceNew:    true,
+				Description: `Specifies a project source and filters to identify objects to be transformed.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"insights_dataset_config": {
+							Type:     schema.TypeString,
+							Required: true,
+							ForceNew: true,
+							Description: `The resource identifier of the Storage Insights dataset configuration.
+Storage batch operations uses the latest snapshot from this dataset as the
+source to list and filter target objects. Format:
+'projects/{project_id}/locations/{location}/datasetConfigs/{dataset_config}'.`,
+						},
+						"project": {
+							Type:        schema.TypeString,
+							Required:    true,
+							ForceNew:    true,
+							Description: `Project name of the objects to be transformed. e.g. 'projects/my-project' or 'projects/123456'.`,
+						},
+						"bucket_filters": {
+							Type:     schema.TypeList,
+							Optional: true,
+							ForceNew: true,
+							Description: `Filters expressed in Common Expression Language (CEL) to apply to buckets
+to identify buckets with objects to be transformed.`,
+							MaxItems: 1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"expression": {
+										Type:        schema.TypeString,
+										Required:    true,
+										ForceNew:    true,
+										Description: `Textual representation of an expression in Common Expression Language syntax.`,
+									},
+									"description": {
+										Type:     schema.TypeString,
+										Optional: true,
+										ForceNew: true,
+										Description: `Description of the expression. This is a longer text which describes the expression,
+e.g. when hovered over it in a UI.`,
+									},
+									"location": {
+										Type:     schema.TypeString,
+										Optional: true,
+										ForceNew: true,
+										Description: `String indicating the location of the expression for error reporting, e.g. a file
+name and a position in the file.`,
+									},
+									"title": {
+										Type:     schema.TypeString,
+										Optional: true,
+										ForceNew: true,
+										Description: `Title for the expression, i.e. a short string describing its purpose.
+This can be used e.g. in UIs which allow to enter the expression.`,
+									},
+								},
+							},
+						},
+						"object_filters": {
+							Type:     schema.TypeList,
+							Optional: true,
+							ForceNew: true,
+							Description: `Filters expressed in Common Expression Language (CEL) to apply to objects
+to identify objects to be transformed.`,
+							MaxItems: 1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"expression": {
+										Type:        schema.TypeString,
+										Required:    true,
+										ForceNew:    true,
+										Description: `Textual representation of an expression in Common Expression Language syntax.`,
+									},
+									"description": {
+										Type:     schema.TypeString,
+										Optional: true,
+										ForceNew: true,
+										Description: `Description of the expression. This is a longer text which describes the expression,
+e.g. when hovered over it in a UI.`,
+									},
+									"location": {
+										Type:     schema.TypeString,
+										Optional: true,
+										ForceNew: true,
+										Description: `String indicating the location of the expression for error reporting, e.g. a file
+name and a position in the file.`,
+									},
+									"title": {
+										Type:     schema.TypeString,
+										Optional: true,
+										ForceNew: true,
+										Description: `Title for the expression, i.e. a short string describing its purpose.
+This can be used e.g. in UIs which allow to enter the expression.`,
+									},
+								},
+							},
+						},
+						"target_locations": {
+							Type:     schema.TypeList,
+							Optional: true,
+							ForceNew: true,
+							Description: `Specifies the Cloud Storage locations to include in the job.
+If provided, only buckets and objects within these locations will be
+discovered from the Storage Insights dataset as configured in the
+'insights_dataset_config'.
+If omitted, the job will discover buckets and objects from all locations
+configured in the 'insights_dataset_config'.`,
+							MaxItems: 1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"locations": {
+										Type:     schema.TypeList,
+										Required: true,
+										ForceNew: true,
+										Description: `A list of Cloud Storage locations (e.g., 'us-central1') to include in the job.
+If 'snapshot_time' is omitted, the job automatically defaults to the most recent
+snapshot timestamp that is successfully populated in both the 'object_attributes_view'
+and 'bucket_attributes_view' across all specified locations.`,
+										MinItems: 1,
+										Elem: &schema.Schema{
+											Type: schema.TypeString,
+										},
+									},
+									"snapshot_time": {
+										Type:     schema.TypeString,
+										Optional: true,
+										ForceNew: true,
+										Description: `The exact Storage Insights snapshot timestamp to use for the job compatible
+with the RFC 3339 format (e.g., '2024-01-02T03:04:05Z').
+If specified, this exact snapshot must exist in both the 'object_attributes_view'
+and 'bucket_attributes_view' for every location listed in 'locations'. If the
+snapshot is missing from either view in any of the locations, the job fails.`,
+									},
+								},
+							},
+						},
+						"snapshot_time": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `The snapshot time used by the job to read the Storage Insights dataset for bucket
+and object discovery. This field is populated by the service and reflects the exact
+timestamp of the dataset snapshot used.`,
+						},
+					},
+				},
+				ConflictsWith: []string{"bucket_list"},
+			},
 			"put_metadata": {
 				Type:        schema.TypeList,
 				Optional:    true,
@@ -395,10 +546,106 @@ If Autoclass is enabled on the bucket, storage class changes are ignored by Clou
 				Computed:    true,
 				Description: `The time that the job was completed.`,
 			},
+			"counters": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `Information about the progress of the job.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"failed_object_count": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The number of objects that failed due to user errors or service errors.`,
+						},
+						"object_custom_contexts_created": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Number of object custom contexts created. This field is only populated for jobs with the UpdateObjectCustomContext transformation.`,
+						},
+						"object_custom_contexts_deleted": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Number of object custom contexts deleted. This field is only populated for jobs with the UpdateObjectCustomContext transformation.`,
+						},
+						"object_custom_contexts_updated": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Number of object custom contexts updated. This counter tracks custom contexts where the key already existed, but the payload was modified. This field is only populated for jobs with the UpdateObjectCustomContext transformation.`,
+						},
+						"succeeded_object_count": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Number of objects completed.`,
+						},
+						"total_bytes_found": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Number of bytes found from source. This field is only populated for jobs with a prefix list object configuration.`,
+						},
+						"total_bytes_transformed": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The total number of bytes affected by the transformation. For example, this counts bytes deleted for 'DeleteObject' operations and bytes rewritten for 'RewriteObject' operations.`,
+						},
+						"total_object_count": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Number of objects listed.`,
+						},
+					},
+				},
+			},
 			"create_time": {
 				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `The timestamp at which this storage batch operation was created.`,
+			},
+			"error_summaries": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `Summarizes errors encountered with sample error log entries.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"error_code": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `The canonical error code.
+See [Code](https://docs.cloud.google.com/storage/docs/storagebatchoperations/reference/rest/v1/ErrorSummary#Code) for possible values.`,
+						},
+						"error_count": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Number of errors encountered per 'error_code'.`,
+						},
+						"error_log_entries": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `Sample error logs.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"error_details": {
+										Type:        schema.TypeList,
+										Computed:    true,
+										Description: `At most 5 error log entries are recorded for a given error code for a job.`,
+										Elem: &schema.Schema{
+											Type: schema.TypeString,
+										},
+									},
+									"object_uri": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `Object URL. e.g. 'gs://my_bucket/object.txt'.`,
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+			"is_multi_bucket_job": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `If true, this job operates on multiple buckets. Multi-bucket jobs are subject to different quota limits than single-bucket jobs.`,
 			},
 			"schedule_time": {
 				Type:        schema.TypeString,
@@ -457,6 +704,12 @@ func resourceStorageBatchOperationsJobCreate(d *schema.ResourceData, meta interf
 		return err
 	} else if v, ok := d.GetOkExists("bucket_list"); !tpgresource.IsEmptyValue(reflect.ValueOf(bucketListProp)) && (ok || !reflect.DeepEqual(v, bucketListProp)) {
 		obj["bucketList"] = bucketListProp
+	}
+	projectSourceProp, err := expandStorageBatchOperationsJobProjectSource(d.Get("project_source"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("project_source"); !tpgresource.IsEmptyValue(reflect.ValueOf(projectSourceProp)) && (ok || !reflect.DeepEqual(v, projectSourceProp)) {
+		obj["projectSource"] = projectSourceProp
 	}
 	deleteObjectProp, err := expandStorageBatchOperationsJobDeleteObject(d.Get("delete_object"), d, config)
 	if err != nil {
@@ -790,6 +1043,126 @@ func flattenStorageBatchOperationsJobState(v interface{}, d *schema.ResourceData
 	return v
 }
 
+func flattenStorageBatchOperationsJobCounters(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["total_object_count"] =
+		flattenStorageBatchOperationsJobCountersTotalObjectCount(original["totalObjectCount"], d, config)
+	transformed["succeeded_object_count"] =
+		flattenStorageBatchOperationsJobCountersSucceededObjectCount(original["succeededObjectCount"], d, config)
+	transformed["failed_object_count"] =
+		flattenStorageBatchOperationsJobCountersFailedObjectCount(original["failedObjectCount"], d, config)
+	transformed["total_bytes_found"] =
+		flattenStorageBatchOperationsJobCountersTotalBytesFound(original["totalBytesFound"], d, config)
+	transformed["object_custom_contexts_created"] =
+		flattenStorageBatchOperationsJobCountersObjectCustomContextsCreated(original["objectCustomContextsCreated"], d, config)
+	transformed["object_custom_contexts_deleted"] =
+		flattenStorageBatchOperationsJobCountersObjectCustomContextsDeleted(original["objectCustomContextsDeleted"], d, config)
+	transformed["object_custom_contexts_updated"] =
+		flattenStorageBatchOperationsJobCountersObjectCustomContextsUpdated(original["objectCustomContextsUpdated"], d, config)
+	transformed["total_bytes_transformed"] =
+		flattenStorageBatchOperationsJobCountersTotalBytesTransformed(original["totalBytesTransformed"], d, config)
+	return []interface{}{transformed}
+}
+func flattenStorageBatchOperationsJobCountersTotalObjectCount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageBatchOperationsJobCountersSucceededObjectCount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageBatchOperationsJobCountersFailedObjectCount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageBatchOperationsJobCountersTotalBytesFound(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageBatchOperationsJobCountersObjectCustomContextsCreated(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageBatchOperationsJobCountersObjectCustomContextsDeleted(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageBatchOperationsJobCountersObjectCustomContextsUpdated(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageBatchOperationsJobCountersTotalBytesTransformed(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageBatchOperationsJobErrorSummaries(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"error_code":        flattenStorageBatchOperationsJobErrorSummariesErrorCode(original["errorCode"], d, config),
+			"error_count":       flattenStorageBatchOperationsJobErrorSummariesErrorCount(original["errorCount"], d, config),
+			"error_log_entries": flattenStorageBatchOperationsJobErrorSummariesErrorLogEntries(original["errorLogEntries"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenStorageBatchOperationsJobErrorSummariesErrorCode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageBatchOperationsJobErrorSummariesErrorCount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageBatchOperationsJobErrorSummariesErrorLogEntries(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"object_uri":    flattenStorageBatchOperationsJobErrorSummariesErrorLogEntriesObjectUri(original["objectUri"], d, config),
+			"error_details": flattenStorageBatchOperationsJobErrorSummariesErrorLogEntriesErrorDetails(original["errorDetails"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenStorageBatchOperationsJobErrorSummariesErrorLogEntriesObjectUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageBatchOperationsJobErrorSummariesErrorLogEntriesErrorDetails(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageBatchOperationsJobIsMultiBucketJob(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenStorageBatchOperationsJobBucketList(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -859,6 +1232,134 @@ func flattenStorageBatchOperationsJobBucketListBucketsManifest(v interface{}, d 
 	return []interface{}{transformed}
 }
 func flattenStorageBatchOperationsJobBucketListBucketsManifestManifestLocation(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageBatchOperationsJobProjectSource(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["project"] =
+		flattenStorageBatchOperationsJobProjectSourceProject(original["project"], d, config)
+	transformed["insights_dataset_config"] =
+		flattenStorageBatchOperationsJobProjectSourceInsightsDatasetConfig(original["insightsDatasetConfig"], d, config)
+	transformed["bucket_filters"] =
+		flattenStorageBatchOperationsJobProjectSourceBucketFilters(original["bucketFilters"], d, config)
+	transformed["object_filters"] =
+		flattenStorageBatchOperationsJobProjectSourceObjectFilters(original["objectFilters"], d, config)
+	transformed["target_locations"] =
+		flattenStorageBatchOperationsJobProjectSourceTargetLocations(original["targetLocations"], d, config)
+	transformed["snapshot_time"] =
+		flattenStorageBatchOperationsJobProjectSourceSnapshotTime(original["snapshotTime"], d, config)
+	return []interface{}{transformed}
+}
+func flattenStorageBatchOperationsJobProjectSourceProject(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageBatchOperationsJobProjectSourceInsightsDatasetConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageBatchOperationsJobProjectSourceBucketFilters(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["expression"] =
+		flattenStorageBatchOperationsJobProjectSourceBucketFiltersExpression(original["expression"], d, config)
+	transformed["title"] =
+		flattenStorageBatchOperationsJobProjectSourceBucketFiltersTitle(original["title"], d, config)
+	transformed["description"] =
+		flattenStorageBatchOperationsJobProjectSourceBucketFiltersDescription(original["description"], d, config)
+	transformed["location"] =
+		flattenStorageBatchOperationsJobProjectSourceBucketFiltersLocation(original["location"], d, config)
+	return []interface{}{transformed}
+}
+func flattenStorageBatchOperationsJobProjectSourceBucketFiltersExpression(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageBatchOperationsJobProjectSourceBucketFiltersTitle(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageBatchOperationsJobProjectSourceBucketFiltersDescription(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageBatchOperationsJobProjectSourceBucketFiltersLocation(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageBatchOperationsJobProjectSourceObjectFilters(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["expression"] =
+		flattenStorageBatchOperationsJobProjectSourceObjectFiltersExpression(original["expression"], d, config)
+	transformed["title"] =
+		flattenStorageBatchOperationsJobProjectSourceObjectFiltersTitle(original["title"], d, config)
+	transformed["description"] =
+		flattenStorageBatchOperationsJobProjectSourceObjectFiltersDescription(original["description"], d, config)
+	transformed["location"] =
+		flattenStorageBatchOperationsJobProjectSourceObjectFiltersLocation(original["location"], d, config)
+	return []interface{}{transformed}
+}
+func flattenStorageBatchOperationsJobProjectSourceObjectFiltersExpression(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageBatchOperationsJobProjectSourceObjectFiltersTitle(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageBatchOperationsJobProjectSourceObjectFiltersDescription(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageBatchOperationsJobProjectSourceObjectFiltersLocation(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageBatchOperationsJobProjectSourceTargetLocations(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["locations"] =
+		flattenStorageBatchOperationsJobProjectSourceTargetLocationsLocations(original["locations"], d, config)
+	transformed["snapshot_time"] =
+		flattenStorageBatchOperationsJobProjectSourceTargetLocationsSnapshotTime(original["snapshotTime"], d, config)
+	return []interface{}{transformed}
+}
+func flattenStorageBatchOperationsJobProjectSourceTargetLocationsLocations(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageBatchOperationsJobProjectSourceTargetLocationsSnapshotTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageBatchOperationsJobProjectSourceSnapshotTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1127,6 +1628,230 @@ func expandStorageBatchOperationsJobBucketListBucketsManifestManifestLocation(v 
 	return v, nil
 }
 
+func expandStorageBatchOperationsJobProjectSource(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedProject, err := expandStorageBatchOperationsJobProjectSourceProject(original["project"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProject); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["project"] = transformedProject
+	}
+
+	transformedInsightsDatasetConfig, err := expandStorageBatchOperationsJobProjectSourceInsightsDatasetConfig(original["insights_dataset_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedInsightsDatasetConfig); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["insightsDatasetConfig"] = transformedInsightsDatasetConfig
+	}
+
+	transformedBucketFilters, err := expandStorageBatchOperationsJobProjectSourceBucketFilters(original["bucket_filters"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedBucketFilters); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["bucketFilters"] = transformedBucketFilters
+	}
+
+	transformedObjectFilters, err := expandStorageBatchOperationsJobProjectSourceObjectFilters(original["object_filters"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedObjectFilters); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["objectFilters"] = transformedObjectFilters
+	}
+
+	transformedTargetLocations, err := expandStorageBatchOperationsJobProjectSourceTargetLocations(original["target_locations"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTargetLocations); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["targetLocations"] = transformedTargetLocations
+	}
+
+	transformedSnapshotTime, err := expandStorageBatchOperationsJobProjectSourceSnapshotTime(original["snapshot_time"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSnapshotTime); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["snapshotTime"] = transformedSnapshotTime
+	}
+
+	return transformed, nil
+}
+
+func expandStorageBatchOperationsJobProjectSourceProject(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandStorageBatchOperationsJobProjectSourceInsightsDatasetConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandStorageBatchOperationsJobProjectSourceBucketFilters(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedExpression, err := expandStorageBatchOperationsJobProjectSourceBucketFiltersExpression(original["expression"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedExpression); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["expression"] = transformedExpression
+	}
+
+	transformedTitle, err := expandStorageBatchOperationsJobProjectSourceBucketFiltersTitle(original["title"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTitle); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["title"] = transformedTitle
+	}
+
+	transformedDescription, err := expandStorageBatchOperationsJobProjectSourceBucketFiltersDescription(original["description"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDescription); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["description"] = transformedDescription
+	}
+
+	transformedLocation, err := expandStorageBatchOperationsJobProjectSourceBucketFiltersLocation(original["location"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedLocation); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["location"] = transformedLocation
+	}
+
+	return transformed, nil
+}
+
+func expandStorageBatchOperationsJobProjectSourceBucketFiltersExpression(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandStorageBatchOperationsJobProjectSourceBucketFiltersTitle(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandStorageBatchOperationsJobProjectSourceBucketFiltersDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandStorageBatchOperationsJobProjectSourceBucketFiltersLocation(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandStorageBatchOperationsJobProjectSourceObjectFilters(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedExpression, err := expandStorageBatchOperationsJobProjectSourceObjectFiltersExpression(original["expression"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedExpression); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["expression"] = transformedExpression
+	}
+
+	transformedTitle, err := expandStorageBatchOperationsJobProjectSourceObjectFiltersTitle(original["title"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTitle); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["title"] = transformedTitle
+	}
+
+	transformedDescription, err := expandStorageBatchOperationsJobProjectSourceObjectFiltersDescription(original["description"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDescription); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["description"] = transformedDescription
+	}
+
+	transformedLocation, err := expandStorageBatchOperationsJobProjectSourceObjectFiltersLocation(original["location"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedLocation); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["location"] = transformedLocation
+	}
+
+	return transformed, nil
+}
+
+func expandStorageBatchOperationsJobProjectSourceObjectFiltersExpression(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandStorageBatchOperationsJobProjectSourceObjectFiltersTitle(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandStorageBatchOperationsJobProjectSourceObjectFiltersDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandStorageBatchOperationsJobProjectSourceObjectFiltersLocation(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandStorageBatchOperationsJobProjectSourceTargetLocations(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedLocations, err := expandStorageBatchOperationsJobProjectSourceTargetLocationsLocations(original["locations"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedLocations); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["locations"] = transformedLocations
+	}
+
+	transformedSnapshotTime, err := expandStorageBatchOperationsJobProjectSourceTargetLocationsSnapshotTime(original["snapshot_time"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSnapshotTime); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["snapshotTime"] = transformedSnapshotTime
+	}
+
+	return transformed, nil
+}
+
+func expandStorageBatchOperationsJobProjectSourceTargetLocationsLocations(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandStorageBatchOperationsJobProjectSourceTargetLocationsSnapshotTime(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandStorageBatchOperationsJobProjectSourceSnapshotTime(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandStorageBatchOperationsJobDeleteObject(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	if v == nil {
 		return nil, nil
@@ -1389,7 +2114,19 @@ func ResourceStorageBatchOperationsJobFlatten(d *schema.ResourceData, meta inter
 	if err = d.Set("state", flattenStorageBatchOperationsJobState(res["state"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Job: %s", err)
 	}
+	if err = d.Set("counters", flattenStorageBatchOperationsJobCounters(res["counters"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Job: %s", err)
+	}
+	if err = d.Set("error_summaries", flattenStorageBatchOperationsJobErrorSummaries(res["errorSummaries"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Job: %s", err)
+	}
+	if err = d.Set("is_multi_bucket_job", flattenStorageBatchOperationsJobIsMultiBucketJob(res["isMultiBucketJob"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Job: %s", err)
+	}
 	if err = d.Set("bucket_list", flattenStorageBatchOperationsJobBucketList(res["bucketList"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Job: %s", err)
+	}
+	if err = d.Set("project_source", flattenStorageBatchOperationsJobProjectSource(res["projectSource"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Job: %s", err)
 	}
 	if err = d.Set("delete_object", flattenStorageBatchOperationsJobDeleteObject(res["deleteObject"], d, config)); err != nil {

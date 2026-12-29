@@ -101,6 +101,37 @@ resource "google_discovery_engine_search_engine" "agentspace_basic" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=discoveryengine_searchengine_kms_key_name&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Discoveryengine Searchengine Kms Key Name
+
+
+```hcl
+resource "google_discovery_engine_data_store" "kms_key_name" {
+  location                    = "us"
+  data_store_id               = "example-datastore-id"
+  display_name                = "tf-test-structured-datastore"
+  industry_vertical           = "GENERIC"
+  content_config              = "NO_CONTENT"
+  solution_types              = ["SOLUTION_TYPE_SEARCH"]
+  kms_key_name                = "kms-key"
+  create_advanced_site_search = false
+}
+
+resource "google_discovery_engine_search_engine" "kms_key_name" {
+  engine_id      = "example-engine-id"
+  collection_id  = "default_collection"
+  location       = google_discovery_engine_data_store.kms_key_name.location
+  display_name   = "Example Display Name"
+  data_store_ids = [google_discovery_engine_data_store.kms_key_name.data_store_id]
+  search_engine_config {
+  }
+}
+```
 
 ## Argument Reference
 
@@ -186,6 +217,11 @@ The following arguments are supported:
   `MODEL_ENABLED`, or `MODEL_DISABLED`; see the [ModelState API reference](https://cloud.google.com/generative-ai-app-builder/docs/reference/rest/v1/projects.locations.collections.engines#modelstate)
   for details.
 
+* `session_config` -
+  (Optional)
+  Configurations for the session.
+  Structure is [documented below](#nested_session_config).
+
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
 
@@ -260,6 +296,25 @@ The following arguments are supported:
   (Optional)
   Whether to disable the private KG for query UI chips.
 
+<a name="nested_session_config"></a>The `session_config` block supports:
+
+* `session_management_policy` -
+  (Optional)
+  Session management policy that defines who will manage the session.
+  Possible values are: `NOT_MANAGED`, `VERTEX_AI_MANAGED`.
+
+* `session_ttl` -
+  (Optional)
+  The TTL for the session. If unset, the default value is 60 days.
+  Structure is [documented below](#nested_session_config_session_ttl).
+
+
+<a name="nested_session_config_session_ttl"></a>The `session_ttl` block supports:
+
+* `days` -
+  (Optional)
+  Defines the number of days for session TTL.
+
 ## Attributes Reference
 
 In addition to the arguments listed above, the following computed attributes are exported:
@@ -278,6 +333,23 @@ In addition to the arguments listed above, the following computed attributes are
 * `update_time` -
   Timestamp the Engine was last updated.
 
+* `cmek_config` -
+  CMEK-related information for the Engine.
+  Structure is [documented below](#nested_cmek_config).
+
+
+<a name="nested_cmek_config"></a>The `cmek_config` block contains:
+
+* `name` -
+  (Output)
+  The unique full resource name of the CmekConfig. Values are of the
+  format `projects/{project}/locations/{location}/cmekConfig` or
+  `projects/{project}/locations/{location}/cmekConfigs/{cmek_config}`.
+
+* `kms_key` -
+  (Output)
+  KMS key resource name which will be used to encrypt resources
+  `projects/{project}/locations/{location}/keyRings/{keyRing}/cryptoKeys/{keyId}`.
 
 ## Timeouts
 

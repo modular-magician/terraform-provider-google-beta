@@ -67,6 +67,8 @@ func TestAccComputeTargetTcpProxy_targetTcpProxyBasicExample(t *testing.T) {
 		"random_suffix":         randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/targetTcpProxies", compute.ComputeTargetTcpProxyApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -130,6 +132,8 @@ func TestAccComputeTargetTcpProxy_targetTcpProxyBackendlessExample(t *testing.T)
 		"random_suffix":         randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/targetTcpProxies", compute.ComputeTargetTcpProxyApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -175,6 +179,8 @@ func TestAccComputeTargetTcpProxy_targetTcpProxyTlsRouteExample(t *testing.T) {
 		"tls_route_name":        "tf-test-tls-route-check" + randomSuffix,
 		"random_suffix":         randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/targetTcpProxies", compute.ComputeTargetTcpProxyApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -254,7 +260,7 @@ func testAccCheckComputeTargetTcpProxyDestroyProducer(t *testing.T) func(s *terr
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/global/targetTcpProxies/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/global/targetTcpProxies/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -266,11 +272,12 @@ func testAccCheckComputeTargetTcpProxyDestroyProducer(t *testing.T) func(s *terr
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeTargetTcpProxyApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeTargetTcpProxy still exists at %s", url)

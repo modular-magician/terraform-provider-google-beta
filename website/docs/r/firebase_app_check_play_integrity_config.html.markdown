@@ -116,6 +116,18 @@ resource "google_firebase_app_check_play_integrity_config" "default" {
   app_id    = google_firebase_android_app.default.app_id
   token_ttl = "7200s"
 
+  account_details {
+    require_licensed = true
+  }
+
+  app_integrity {
+    allow_unrecognized_version = false
+  }
+
+  device_integrity {
+    min_device_recognition_level = "MEETS_DEVICE_INTEGRITY"
+  }
+
   depends_on = [time_sleep.wait_30s]
 
   lifecycle {
@@ -144,6 +156,21 @@ The following arguments are supported:
   If unset, a default value of 1 hour is assumed. Must be between 30 minutes and 7 days, inclusive.
   A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.5s".
 
+* `account_details` -
+  (Optional)
+  Specifies account requirements for Android devices running your app. These settings correspond to requirements on the [**account details** field](https://developer.android.com/google/play/integrity/verdicts#account-details-field) obtained from the Play Integrity API. See the [default responses table](https://developer.android.com/google/play/integrity/setup#default) for a quick summary. The default values for these settings work for most apps, and are recommended.
+  Structure is [documented below](#nested_account_details).
+
+* `app_integrity` -
+  (Optional)
+  Specifies application integrity requirements for Android devices running your app. These settings correspond to requirements on the [**application integrity** field](https://developer.android.com/google/play/integrity/verdicts#application-integrity-field) obtained from the Play Integrity API. See the [default responses table](https://developer.android.com/google/play/integrity/setup#default) for a quick summary. The default values for these settings work for most apps, and are recommended.
+  Structure is [documented below](#nested_app_integrity).
+
+* `device_integrity` -
+  (Optional)
+  Specifies device integrity requirements for Android devices running your app. These settings correspond to requirements on the [**device integrity** field](https://developer.android.com/google/play/integrity/verdicts#device-integrity-field) obtained from the Play Integrity API. See the [default responses table](https://developer.android.com/google/play/integrity/setup#default) for a quick summary. Warning: There are also [conditional](https://developer.android.com/google/play/integrity/setup#conditional) as well as [optional](https://developer.android.com/google/play/integrity/setup#optional_device_information) responses that you can receive, but requires additional explicit opt-in from you. The App Check API is **not** responsible for any such opt-ins. The default values for these settings work for most apps, and are recommended.
+  Structure is [documented below](#nested_device_integrity).
+
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
 
@@ -154,6 +181,29 @@ The following arguments are supported:
 	management without updating or deleting the resource in the API.
 	When set to "DELETE", deleting the resource is allowed.
 
+
+<a name="nested_account_details"></a>The `account_details` block supports:
+
+* `require_licensed` -
+  (Optional)
+  Specifies whether the caller must have received the [`LICENSED` verdict](https://developer.android.com/google/play/integrity/verdicts#account-details-field). For additional details about scenarios where your users will receive this `LICENSED` label, see [the default responses table](https://developer.android.com/google/play/integrity/setup#default).
+  If set to `true`, apps without the `LICENSED` app licensing verdict will be rejected. If set to `false`, any app licensing verdict is allowed. The default value is `false`.
+
+<a name="nested_app_integrity"></a>The `app_integrity` block supports:
+
+* `allow_unrecognized_version` -
+  (Optional)
+  Specifies whether your running app is allowed to have the `UNRECOGNIZED_VERSION` [app recognition verdict](https://developer.android.com/google/play/integrity/verdicts#application-integrity-field). Note that the app recognition verdict `PLAY_RECOGNIZED` is a strong, comprehensive integrity signal that takes into account various other signals, including conditional and optional device integrity responses that you have opted into.
+  If your app is published off-Play, this field should be set to `true` to allow instances of your app installed from off-Play sources to function.
+  If set to `false`, only `PLAY_RECOGNIZED` verdicts are allowed, and both `UNRECOGNIZED_VERSION` and `UNEVALUATED` will be rejected. If set to `true`, any app recognition verdict is allowed. The default value is `false`.
+
+<a name="nested_device_integrity"></a>The `device_integrity` block supports:
+
+* `min_device_recognition_level` -
+  (Optional)
+  Specifies the minimum device integrity level in order for the device to be considered valid. Any device with a device recognition verdict lower than this level will be rejected.
+  If this is unspecified, the default level is `NO_INTEGRITY`.
+  Possible values are: `NO_INTEGRITY`, `MEETS_BASIC_INTEGRITY`, `MEETS_DEVICE_INTEGRITY`, `MEETS_STRONG_INTEGRITY`.
 
 ## Attributes Reference
 
