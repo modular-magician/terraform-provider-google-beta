@@ -20,6 +20,8 @@ fields:
     - field: location
       provider_only: true
     - api_field: name
+    - api_field: persistentDirectories.mountPath
+    - api_field: persistentDirectories.sizeGb
     - api_field: sourceWorkstation
     - api_field: state
     - field: terraform_labels
