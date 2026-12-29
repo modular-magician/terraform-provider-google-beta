@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -99,6 +100,93 @@ resource "google_service_account" "service_account" {
 #Create the HMAC key for the associated service account 
 resource "google_storage_hmac_key" "key" {
   service_account_email = google_service_account.service_account.email
+}
+`, context)
+}
+
+func TestAccStorageHmacKey_storageHmacKeyUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"account_id":    "tf-test-sa-" + randomSuffix,
+		"state":         "ACTIVE",
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"account_id":    "tf-test-sa-" + randomSuffix,
+		"state":         "INACTIVE",
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckStorageHmacKeyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccStorageHmacKey_storageHmacKeyUpdateActiveExample(context),
+			},
+			{
+				ResourceName:            "google_storage_hmac_key.key",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"secret"},
+			},
+			{
+				ResourceName:       "google_storage_hmac_key.key",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccStorageHmacKey_storageHmacKeyUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_storage_hmac_key.key", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_storage_hmac_key.key",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"secret"},
+			},
+			{
+				ResourceName:       "google_storage_hmac_key.key",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccStorageHmacKey_storageHmacKeyUpdateActiveExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_service_account" "service_account" {
+  account_id = "%{account_id}"
+}
+
+resource "google_storage_hmac_key" "key" {
+  service_account_email = google_service_account.service_account.email
+  state                 = "%{state}"
+}
+`, context)
+}
+
+func testAccStorageHmacKey_storageHmacKeyUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_service_account" "service_account" {
+  account_id = "%{account_id}"
+}
+
+resource "google_storage_hmac_key" "key" {
+  service_account_email = google_service_account.service_account.email
+  state                 = "%{state}"
 }
 `, context)
 }

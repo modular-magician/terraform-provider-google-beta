@@ -109,6 +109,12 @@ The following arguments are supported:
   specified in org configs will be set to CROSS_PROJECT_METADATA_ENABLED.
   Possible values are: `CROSS_PROJECT_METADATA_ENABLED`, `CROSS_PROJECT_METADATA_DISABLED`.
 
+* `connection_logging` -
+  (Optional)
+  Configures whether connection logging is enabled for VPC Flow Logs.
+  If not specified, will default to CONNECTION_LOGGING_DISABLED.
+  Possible values are: `CONNECTION_LOGGING_ENABLED`, `CONNECTION_LOGGING_DISABLED`.
+
 * `deletion_policy` - (Optional) Whether Terraform will be prevented from destroying the resource. Defaults to DELETE.
 	When a 'terraform destroy' or 'terraform apply' would delete the resource,
 	the command will fail if this field is set to "PREVENT" in Terraform state.
