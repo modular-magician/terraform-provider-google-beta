@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -115,6 +116,149 @@ resource "google_kms_crypto_key_iam_member" "iam" {
   crypto_key_id = "%{key_name}"
   role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
   member        = "serviceAccount:${data.google_logging_folder_settings.settings.kms_service_account_id}"
+}
+`, context)
+}
+
+func TestAccLoggingFolderSettings_loggingFolderSettingsUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgFromEnv(t),
+		"key_name":      kms.BootstrapKMSKeyInLocation(t, "us-central1").CryptoKey.Name,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgFromEnv(t),
+		"key_name":      kms.BootstrapKMSKeyInLocation(t, "us-central1").CryptoKey.Name,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccLoggingFolderSettings_loggingFolderSettingsUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_logging_folder_settings.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"folder"},
+			},
+			{
+				ResourceName:       "google_logging_folder_settings.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccLoggingFolderSettings_loggingFolderSettingsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_logging_folder_settings.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_logging_folder_settings.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"folder"},
+			},
+			{
+				ResourceName:       "google_logging_folder_settings.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccLoggingFolderSettings_loggingFolderSettingsUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_folder" "my_folder" {
+  display_name = "tf-test-folder-%{random_suffix}"
+  parent       = "organizations/%{org_id}"
+  deletion_protection = false
+}
+
+data "google_logging_folder_settings" "settings" {
+  folder = google_folder.my_folder.folder_id
+}
+
+resource "google_kms_crypto_key_iam_member" "iam_folder" {
+  crypto_key_id = "%{key_name}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:${data.google_logging_folder_settings.settings.kms_service_account_id}"
+}
+
+data "google_logging_organization_settings" "settings" {
+  organization = "%{org_id}"
+  depends_on   = [
+    google_kms_crypto_key_iam_member.iam_folder
+  ]
+}
+
+resource "google_kms_crypto_key_iam_member" "iam_org" {
+  crypto_key_id = "%{key_name}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:${data.google_logging_organization_settings.settings.kms_service_account_id}"
+}
+
+resource "google_logging_folder_settings" "example" {
+  folder       = google_folder.my_folder.folder_id
+  depends_on   = [
+    google_kms_crypto_key_iam_member.iam_org
+  ]
+}
+`, context)
+}
+
+func testAccLoggingFolderSettings_loggingFolderSettingsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_folder" "my_folder" {
+  display_name = "tf-test-folder-%{random_suffix}"
+  parent       = "organizations/%{org_id}"
+  deletion_protection = false
+}
+
+data "google_logging_folder_settings" "settings" {
+  folder = google_folder.my_folder.folder_id
+}
+
+resource "google_kms_crypto_key_iam_member" "iam_folder" {
+  crypto_key_id = "%{key_name}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:${data.google_logging_folder_settings.settings.kms_service_account_id}"
+}
+
+data "google_logging_organization_settings" "settings" {
+  organization = "%{org_id}"
+  depends_on   = [
+    google_kms_crypto_key_iam_member.iam_folder
+  ]
+}
+
+resource "google_kms_crypto_key_iam_member" "iam_org" {
+  crypto_key_id = "%{key_name}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:${data.google_logging_organization_settings.settings.kms_service_account_id}"
+}
+
+resource "google_logging_folder_settings" "example" {
+  disable_default_sink = true
+  folder               = google_folder.my_folder.folder_id
+  kms_key_name         = "%{key_name}"
+  storage_location     = "us-central1"
+  depends_on   = [
+    google_kms_crypto_key_iam_member.iam_org
+  ]
 }
 `, context)
 }
