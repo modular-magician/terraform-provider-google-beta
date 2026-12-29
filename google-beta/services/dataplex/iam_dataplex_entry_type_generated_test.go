@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -63,6 +64,11 @@ func TestAccDataplexEntryTypeIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccDataplexEntryTypeIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataplex_entry_type_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 		},
 	})
@@ -115,6 +121,11 @@ func TestAccDataplexEntryTypeIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccDataplexEntryTypeIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataplex_entry_type_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 		},
 	})
@@ -179,14 +190,14 @@ resource "google_dataplex_entry_type" "test_entry_type_basic" {
   location = "us-central1"
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_dataplex_entry_type_iam_policy" "foo" {
   project = google_dataplex_entry_type.test_entry_type_basic.project
   location = google_dataplex_entry_type.test_entry_type_basic.location
   entry_type_id = google_dataplex_entry_type.test_entry_type_basic.entry_type_id
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }
