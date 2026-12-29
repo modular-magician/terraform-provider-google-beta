@@ -11,16 +11,42 @@ fields:
     - api_field: bucketList.buckets.manifest.manifestLocation
     - api_field: bucketList.buckets.prefixList.includedObjectPrefixes
     - api_field: completeTime
+    - api_field: counters.failedObjectCount
+    - api_field: counters.objectCustomContextsCreated
+    - api_field: counters.objectCustomContextsDeleted
+    - api_field: counters.objectCustomContextsUpdated
+    - api_field: counters.succeededObjectCount
+    - api_field: counters.totalBytesFound
+    - api_field: counters.totalBytesTransformed
+    - api_field: counters.totalObjectCount
     - api_field: createTime
     - api_field: deleteObject.permanentObjectDeletionEnabled
     - field: delete_protection
       provider_only: true
     - api_field: description
     - api_field: dryRun
+    - api_field: errorSummaries.errorCode
+    - api_field: errorSummaries.errorCount
+    - api_field: errorSummaries.errorLogEntries.errorDetails
+    - api_field: errorSummaries.errorLogEntries.objectUri
+    - api_field: isMultiBucketJob
     - field: job_id
       provider_only: true
     - api_field: loggingConfig.logActionStates
     - api_field: loggingConfig.logActions
+    - api_field: projectSource.bucketFilters.description
+    - api_field: projectSource.bucketFilters.expression
+    - api_field: projectSource.bucketFilters.location
+    - api_field: projectSource.bucketFilters.title
+    - api_field: projectSource.insightsDatasetConfig
+    - api_field: projectSource.objectFilters.description
+    - api_field: projectSource.objectFilters.expression
+    - api_field: projectSource.objectFilters.location
+    - api_field: projectSource.objectFilters.title
+    - api_field: projectSource.project
+    - api_field: projectSource.snapshotTime
+    - api_field: projectSource.targetLocations.locations
+    - api_field: projectSource.targetLocations.snapshotTime
     - api_field: putMetadata.cacheControl
     - api_field: putMetadata.contentDisposition
     - api_field: putMetadata.contentEncoding
