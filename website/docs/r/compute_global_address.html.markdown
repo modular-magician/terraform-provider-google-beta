@@ -46,6 +46,21 @@ resource "google_compute_global_address" "default" {
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=global_address_network_tier&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Global Address Network Tier
+
+
+```hcl
+resource "google_compute_global_address" "default" {
+  name         = "global-appserver-ip"
+  network_tier = "PREMIUM"
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
   <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=global_address_private_services_connect&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
     <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
   </a>
@@ -183,6 +198,12 @@ The following arguments are supported:
   Partial URL, as in:
     * `projects/{{projectId}}/locations/global/internalRanges/{{internal-range-name}}`
 
+* `network_tier` -
+  (Optional)
+  The networking tier used for configuring this address. If this field is not
+  specified, it is assumed to be PREMIUM.
+  Possible values are: `PREMIUM`.
+
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
 
@@ -206,6 +227,15 @@ In addition to the arguments listed above, the following computed attributes are
 * `label_fingerprint` -
   The fingerprint used for optimistic locking of this resource.  Used
   internally during updates.
+
+* `status` -
+  The status of the address, which can be one of `RESERVING`, `RESERVED`, or `IN_USE`.
+  An address that is `RESERVING` is currently in the process of being reserved.
+  A `RESERVED` address is currently reserved and available to use. An `IN_USE` address is
+  currently being used by another resource and is not available.
+
+* `users` -
+  The URLs of the resources that are using this address.
 
 * `terraform_labels` -
   The combination of labels configured directly on the resource

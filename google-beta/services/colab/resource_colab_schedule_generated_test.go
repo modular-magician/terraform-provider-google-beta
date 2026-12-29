@@ -796,6 +796,534 @@ resource "google_colab_schedule" "schedule" {
 `, context)
 }
 
+func TestAccColabSchedule_colabScheduleWorkbenchRuntimeVmExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"service_account": envvar.GetTestServiceAccountFromEnv(t),
+		"bucket":          "tf_test_my_bucket" + randomSuffix,
+		"display_name":    "tf-test-workbench-vm-schedule" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckColabScheduleDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccColabSchedule_colabScheduleWorkbenchRuntimeVmExample(context),
+			},
+			{
+				ResourceName:            "google_colab_schedule.schedule",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"last_scheduled_run_response", "location", "next_run_time", "started_run_count"},
+			},
+			{
+				ResourceName:       "google_colab_schedule.schedule",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccColabSchedule_colabScheduleWorkbenchRuntimeVmExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "output_bucket" {
+  name                        = "%{bucket}"
+  location                    = "US"
+  force_destroy               = true
+  uniform_bucket_level_access = true
+}
+
+resource "google_storage_bucket_object" "notebook" {
+  name   = "hello_world.ipynb"
+  bucket = google_storage_bucket.output_bucket.name
+  content = <<EOF
+    {
+      "cells": [
+        {
+          "cell_type": "code",
+          "execution_count": null,
+          "metadata": {},
+          "outputs": [],
+          "source": [
+            "print(\"Hello, World!\")"
+          ]
+        }
+      ],
+      "metadata": {
+        "kernelspec": {
+          "display_name": "Python 3",
+          "language": "python",
+          "name": "python3"
+        },
+        "language_info": {
+          "codemirror_mode": {
+            "name": "ipython",
+            "version": 3
+          },
+          "file_extension": ".py",
+          "mimetype": "text/x-python",
+          "name": "python",
+          "nbconvert_exporter": "python",
+          "pygments_lexer": "ipython3",
+          "version": "3.8.5"
+        }
+      },
+      "nbformat": 4,
+      "nbformat_minor": 4
+    }
+    EOF
+}
+
+resource "google_colab_schedule" "schedule" {
+  display_name             = "%{display_name}"
+  location                 = "us-central1"
+  max_concurrent_run_count = 2
+  cron                     = "*/5 * * * *"
+  start_time               = "2030-01-01T00:00:00Z"
+
+  create_notebook_execution_job_request {
+    notebook_execution_job {
+      display_name = "Notebook execution workbench runtime vm"
+
+      gcs_notebook_source {
+        uri        = "gs://${google_storage_bucket_object.notebook.bucket}/${google_storage_bucket_object.notebook.name}"
+        generation = google_storage_bucket_object.notebook.generation
+      }
+
+      custom_environment_spec {
+        machine_spec {
+          machine_type = "n1-standard-2"
+        }
+
+        persistent_disk_spec {
+          disk_type    = "pd-standard"
+          disk_size_gb = "200"
+        }
+
+        shielded_instance_config {
+          enable_integrity_monitoring = true
+          enable_secure_boot          = true
+          enable_vtpm                 = true
+        }
+      }
+
+      workbench_runtime {
+        vm_image {
+          project = "cloud-notebooks-managed"
+          family  = "workbench-instances"
+        }
+      }
+
+      gcs_output_uri  = "gs://${google_storage_bucket.output_bucket.name}"
+      service_account = "%{service_account}"
+    }
+  }
+}
+`, context)
+}
+
+func TestAccColabSchedule_colabScheduleWorkbenchRuntimeVmNameExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"service_account": envvar.GetTestServiceAccountFromEnv(t),
+		"bucket":          "tf_test_my_bucket" + randomSuffix,
+		"display_name":    "tf-test-workbench-vm-name-schedule" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckColabScheduleDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccColabSchedule_colabScheduleWorkbenchRuntimeVmNameExample(context),
+			},
+			{
+				ResourceName:            "google_colab_schedule.schedule",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"last_scheduled_run_response", "location", "next_run_time", "started_run_count"},
+			},
+			{
+				ResourceName:       "google_colab_schedule.schedule",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccColabSchedule_colabScheduleWorkbenchRuntimeVmNameExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "output_bucket" {
+  name                        = "%{bucket}"
+  location                    = "US"
+  force_destroy               = true
+  uniform_bucket_level_access = true
+}
+
+resource "google_storage_bucket_object" "notebook" {
+  name   = "hello_world.ipynb"
+  bucket = google_storage_bucket.output_bucket.name
+  content = <<EOF
+    {
+      "cells": [
+        {
+          "cell_type": "code",
+          "execution_count": null,
+          "metadata": {},
+          "outputs": [],
+          "source": [
+            "print(\"Hello, World!\")"
+          ]
+        }
+      ],
+      "metadata": {
+        "kernelspec": {
+          "display_name": "Python 3",
+          "language": "python",
+          "name": "python3"
+        },
+        "language_info": {
+          "codemirror_mode": {
+            "name": "ipython",
+            "version": 3
+          },
+          "file_extension": ".py",
+          "mimetype": "text/x-python",
+          "name": "python",
+          "nbconvert_exporter": "python",
+          "pygments_lexer": "ipython3",
+          "version": "3.8.5"
+        }
+      },
+      "nbformat": 4,
+      "nbformat_minor": 4
+    }
+    EOF
+}
+
+resource "google_colab_schedule" "schedule" {
+  display_name             = "%{display_name}"
+  location                 = "us-central1"
+  max_concurrent_run_count = 2
+  cron                     = "*/5 * * * *"
+  start_time               = "2030-01-01T00:00:00Z"
+
+  create_notebook_execution_job_request {
+    notebook_execution_job {
+      display_name = "Notebook execution workbench runtime vm name"
+
+      gcs_notebook_source {
+        uri        = "gs://${google_storage_bucket_object.notebook.bucket}/${google_storage_bucket_object.notebook.name}"
+        generation = google_storage_bucket_object.notebook.generation
+      }
+
+      custom_environment_spec {
+        machine_spec {
+          machine_type = "n1-standard-2"
+        }
+
+        persistent_disk_spec {
+          disk_type    = "pd-standard"
+          disk_size_gb = "200"
+        }
+
+        shielded_instance_config {
+          enable_secure_boot = false
+        }
+      }
+
+      workbench_runtime {
+        vm_image {
+          project = "cloud-notebooks-managed"
+          name    = "workbench-instances-v20260713"
+        }
+      }
+
+      gcs_output_uri  = "gs://${google_storage_bucket.output_bucket.name}"
+      service_account = "%{service_account}"
+    }
+  }
+}
+`, context)
+}
+
+func TestAccColabSchedule_colabScheduleWorkbenchRuntimeCustomContainerExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"service_account": envvar.GetTestServiceAccountFromEnv(t),
+		"bucket":          "tf_test_my_bucket" + randomSuffix,
+		"display_name":    "tf-test-workbench-container-schedule" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckColabScheduleDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccColabSchedule_colabScheduleWorkbenchRuntimeCustomContainerExample(context),
+			},
+			{
+				ResourceName:            "google_colab_schedule.schedule",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"last_scheduled_run_response", "location", "next_run_time", "started_run_count"},
+			},
+			{
+				ResourceName:       "google_colab_schedule.schedule",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccColabSchedule_colabScheduleWorkbenchRuntimeCustomContainerExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "output_bucket" {
+  name                        = "%{bucket}"
+  location                    = "US"
+  force_destroy               = true
+  uniform_bucket_level_access = true
+}
+
+resource "google_storage_bucket_object" "notebook" {
+  name   = "hello_world.ipynb"
+  bucket = google_storage_bucket.output_bucket.name
+  content = <<EOF
+    {
+      "cells": [
+        {
+          "cell_type": "code",
+          "execution_count": null,
+          "metadata": {},
+          "outputs": [],
+          "source": [
+            "print(\"Hello, World!\")"
+          ]
+        }
+      ],
+      "metadata": {
+        "kernelspec": {
+          "display_name": "Python 3",
+          "language": "python",
+          "name": "python3"
+        },
+        "language_info": {
+          "codemirror_mode": {
+            "name": "ipython",
+            "version": 3
+          },
+          "file_extension": ".py",
+          "mimetype": "text/x-python",
+          "name": "python",
+          "nbconvert_exporter": "python",
+          "pygments_lexer": "ipython3",
+          "version": "3.8.5"
+        }
+      },
+      "nbformat": 4,
+      "nbformat_minor": 4
+    }
+    EOF
+}
+
+resource "google_colab_schedule" "schedule" {
+  display_name             = "%{display_name}"
+  location                 = "us-central1"
+  max_concurrent_run_count = 2
+  cron                     = "*/5 * * * *"
+  start_time               = "2030-01-01T00:00:00Z"
+
+  create_notebook_execution_job_request {
+    notebook_execution_job {
+      display_name = "Notebook execution workbench runtime custom container"
+
+      gcs_notebook_source {
+        uri        = "gs://${google_storage_bucket_object.notebook.bucket}/${google_storage_bucket_object.notebook.name}"
+        generation = google_storage_bucket_object.notebook.generation
+      }
+
+      custom_environment_spec {
+        machine_spec {
+          machine_type = "n1-standard-2"
+        }
+
+        persistent_disk_spec {
+          disk_type    = "pd-ssd"
+          disk_size_gb = "100"
+        }
+
+        shielded_instance_config {
+          enable_integrity_monitoring = false
+          enable_vtpm                 = false
+        }
+      }
+
+      workbench_runtime {
+        custom_container_image {
+          repository = "gcr.io/deeplearning-platform-release/base-cpu"
+          tag        = "latest"
+        }
+      }
+
+      kernel_name     = "python3"
+      gcs_output_uri  = "gs://${google_storage_bucket.output_bucket.name}"
+      service_account = "%{service_account}"
+    }
+  }
+}
+`, context)
+}
+
+func TestAccColabSchedule_colabScheduleWorkbenchRuntimeCustomContainerNoTagExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"service_account": envvar.GetTestServiceAccountFromEnv(t),
+		"bucket":          "tf_test_my_bucket" + randomSuffix,
+		"display_name":    "tf-test-workbench-container-no-tag-schedule" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckColabScheduleDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccColabSchedule_colabScheduleWorkbenchRuntimeCustomContainerNoTagExample(context),
+			},
+			{
+				ResourceName:            "google_colab_schedule.schedule",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"last_scheduled_run_response", "location", "next_run_time", "started_run_count"},
+			},
+			{
+				ResourceName:       "google_colab_schedule.schedule",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccColabSchedule_colabScheduleWorkbenchRuntimeCustomContainerNoTagExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "output_bucket" {
+  name                        = "%{bucket}"
+  location                    = "US"
+  force_destroy               = true
+  uniform_bucket_level_access = true
+}
+
+resource "google_storage_bucket_object" "notebook" {
+  name   = "hello_world.ipynb"
+  bucket = google_storage_bucket.output_bucket.name
+  content = <<EOF
+    {
+      "cells": [
+        {
+          "cell_type": "code",
+          "execution_count": null,
+          "metadata": {},
+          "outputs": [],
+          "source": [
+            "print(\"Hello, World!\")"
+          ]
+        }
+      ],
+      "metadata": {
+        "kernelspec": {
+          "display_name": "Python 3",
+          "language": "python",
+          "name": "python3"
+        },
+        "language_info": {
+          "codemirror_mode": {
+            "name": "ipython",
+            "version": 3
+          },
+          "file_extension": ".py",
+          "mimetype": "text/x-python",
+          "name": "python",
+          "nbconvert_exporter": "python",
+          "pygments_lexer": "ipython3",
+          "version": "3.8.5"
+        }
+      },
+      "nbformat": 4,
+      "nbformat_minor": 4
+    }
+    EOF
+}
+
+resource "google_colab_schedule" "schedule" {
+  display_name             = "%{display_name}"
+  location                 = "us-central1"
+  max_concurrent_run_count = 2
+  cron                     = "*/5 * * * *"
+  start_time               = "2030-01-01T00:00:00Z"
+
+  create_notebook_execution_job_request {
+    notebook_execution_job {
+      display_name = "Notebook execution workbench runtime custom container no tag"
+
+      gcs_notebook_source {
+        uri        = "gs://${google_storage_bucket_object.notebook.bucket}/${google_storage_bucket_object.notebook.name}"
+        generation = google_storage_bucket_object.notebook.generation
+      }
+
+      custom_environment_spec {
+        machine_spec {
+          machine_type = "n1-standard-2"
+        }
+
+        persistent_disk_spec {
+          disk_type    = "pd-ssd"
+          disk_size_gb = "100"
+        }
+      }
+
+      workbench_runtime {
+        custom_container_image {
+          repository = "gcr.io/deeplearning-platform-release/base-cpu"
+        }
+      }
+
+      kernel_name     = "python3"
+      gcs_output_uri  = "gs://${google_storage_bucket.output_bucket.name}"
+      service_account = "%{service_account}"
+    }
+  }
+}
+`, context)
+}
+
 func testAccCheckColabScheduleDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -807,12 +1335,19 @@ func testAccCheckColabScheduleDestroyProducer(t *testing.T) func(s *terraform.St
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(colab.Product, config)+"projects/{{project}}/locations/{{location}}/schedules/{{name}}")
+			baseUrl := transport_tpg.BaseUrl(colab.Product, config)
+			if strings.Contains(baseUrl, "{{location}}") {
+				regionalVal, err := tpgresource.ReplaceVarsForTest(config, rs, "{{location}}")
+				if err != nil {
+					return err
+				}
+				if regionalVal == "" {
+					return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", baseUrl)
+				}
+			}
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, baseUrl+"projects/{{project}}/locations/{{location}}/schedules/{{name}}")
 			if err != nil {
 				return err
-			}
-			if strings.Contains(url, "{{location}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 			}
 
 			billingProject := ""
