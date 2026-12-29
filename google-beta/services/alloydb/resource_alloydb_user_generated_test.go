@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -196,6 +197,252 @@ resource "google_alloydb_user" "user2" {
 
   database_roles = ["alloydbiamuser"]
   depends_on = [google_alloydb_instance.default]
+}
+`, context)
+}
+
+func TestAccAlloydbUser_alloydbUserBuiltinUpdateRolesExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"alloydb_cluster_name":  "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_cluster_pass":  "tf_test_cluster_secret" + randomSuffix,
+		"alloydb_instance_name": "tf-test-alloydb-instance" + randomSuffix,
+		"alloydb_user_name":     "user1" + randomSuffix,
+		"alloydb_user_pass":     "tf_test_user_secret" + randomSuffix,
+		"network_name":          servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"random_suffix":         randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"alloydb_cluster_name":  "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_cluster_pass":  "tf_test_cluster_secret" + randomSuffix,
+		"alloydb_instance_name": "tf-test-alloydb-instance" + randomSuffix,
+		"alloydb_user_name":     "user1" + randomSuffix,
+		"alloydb_user_pass":     "tf_test_user_secret" + randomSuffix,
+		"network_name":          servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"random_suffix":         randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAlloydbUserDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAlloydbUser_alloydbUserBuiltinTestExample(context),
+			},
+			{
+				ResourceName:            "google_alloydb_user.user1",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cluster", "password", "password_wo", "password_wo_version", "user_id"},
+			},
+			{
+				Config: testAccAlloydbUser_alloydbUserBuiltinUpdateRolesExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_alloydb_user.user1", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_alloydb_user.user1",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cluster", "password", "password_wo", "password_wo_version", "user_id"},
+			},
+		},
+	})
+}
+
+func testAccAlloydbUser_alloydbUserBuiltinUpdateRolesExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_instance" "default" {
+  cluster       = google_alloydb_cluster.default.name
+  instance_id   = "%{alloydb_instance_name}"
+  instance_type = "PRIMARY"
+}
+
+resource "google_alloydb_cluster" "default" {
+  cluster_id = "%{alloydb_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = data.google_compute_network.default.id
+  }
+  initial_user {
+    password = "%{alloydb_cluster_pass}"
+  }
+
+  deletion_protection = false
+}
+
+data "google_project" "project" {}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+resource "google_alloydb_user" "user1" {
+  cluster   = google_alloydb_cluster.default.name
+  user_id   = "%{alloydb_user_name}"
+  user_type = "ALLOYDB_BUILT_IN"
+
+  password       = "%{alloydb_user_pass}"
+  database_roles = []
+  depends_on     = [google_alloydb_instance.default]
+}
+`, context)
+}
+
+func TestAccAlloydbUser_alloydbUserBuiltinUpdatePasswordExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"alloydb_cluster_name":  "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_cluster_pass":  "tf_test_cluster_secret" + randomSuffix,
+		"alloydb_instance_name": "tf-test-alloydb-instance" + randomSuffix,
+		"alloydb_user_name":     "user1" + randomSuffix,
+		"alloydb_user_pass":     "tf_test_user_secret" + randomSuffix,
+		"network_name":          servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"random_suffix":         randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"alloydb_cluster_name":  "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_cluster_pass":  "tf_test_cluster_secret" + randomSuffix,
+		"alloydb_instance_name": "tf-test-alloydb-instance" + randomSuffix,
+		"alloydb_user_name":     "user1" + randomSuffix,
+		"alloydb_user_pass":     "tf_test_user_secret" + randomSuffix + "-foo",
+		"network_name":          servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"random_suffix":         randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAlloydbUserDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAlloydbUser_alloydbUserBuiltinTestExample(context),
+			},
+			{
+				ResourceName:            "google_alloydb_user.user1",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cluster", "password", "password_wo", "password_wo_version", "user_id"},
+			},
+			{
+				Config: testAccAlloydbUser_alloydbUserBuiltinTestExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_alloydb_user.user1", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_alloydb_user.user1",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cluster", "password", "password_wo", "password_wo_version", "user_id"},
+			},
+		},
+	})
+}
+
+func TestAccAlloydbUser_alloydbUserIamUpdateRolesExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"alloydb_cluster_name":  "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_cluster_pass":  "tf_test_cluster_secret" + randomSuffix,
+		"alloydb_instance_name": "tf-test-alloydb-instance" + randomSuffix,
+		"alloydb_user_name":     "user2@foo.com" + randomSuffix,
+		"network_name":          servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"random_suffix":         randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"alloydb_cluster_name":  "tf-test-alloydb-cluster" + randomSuffix,
+		"alloydb_cluster_pass":  "tf_test_cluster_secret" + randomSuffix,
+		"alloydb_instance_name": "tf-test-alloydb-instance" + randomSuffix,
+		"alloydb_user_name":     "user2@foo.com" + randomSuffix,
+		"network_name":          servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "alloydb-1"),
+		"random_suffix":         randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAlloydbUserDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAlloydbUser_alloydbUserIamTestExample(context),
+			},
+			{
+				ResourceName:            "google_alloydb_user.user2",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cluster", "password", "password_wo", "password_wo_version", "user_id"},
+			},
+			{
+				Config: testAccAlloydbUser_alloydbUserIamUpdateRolesExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_alloydb_user.user2", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_alloydb_user.user2",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cluster", "password", "password_wo", "password_wo_version", "user_id"},
+			},
+		},
+	})
+}
+
+func testAccAlloydbUser_alloydbUserIamUpdateRolesExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_alloydb_instance" "default" {
+  cluster       = google_alloydb_cluster.default.name
+  instance_id   = "%{alloydb_instance_name}"
+  instance_type = "PRIMARY"
+}
+
+resource "google_alloydb_cluster" "default" {
+  cluster_id = "%{alloydb_cluster_name}"
+  location   = "us-east1"
+  network_config {
+    network = data.google_compute_network.default.id
+  }
+  initial_user {
+    password = "%{alloydb_cluster_pass}"
+  }
+
+  deletion_protection = false
+}
+
+data "google_project" "project" {}
+
+data "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+resource "google_alloydb_user" "user2" {
+  cluster   = google_alloydb_cluster.default.name
+  user_id   = "%{alloydb_user_name}"
+  user_type = "ALLOYDB_IAM_USER"
+
+  database_roles = ["alloydbiamuser", "alloydbsuperuser"]
+  depends_on     = [google_alloydb_instance.default]
 }
 `, context)
 }

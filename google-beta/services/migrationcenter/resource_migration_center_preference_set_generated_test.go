@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -232,6 +233,104 @@ resource "google_migration_center_preference_set" "default" {
         }
       }
       persistent_disk_type = "PERSISTENT_DISK_TYPE_SSD"
+    }
+  }
+}
+`, context)
+}
+
+func TestAccMigrationCenterPreferenceSet_preferenceSetUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"set_name":      "tf-test-preference-set-test" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"set_name":      "tf-test-preference-set-test" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckMigrationCenterPreferenceSetDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccMigrationCenterPreferenceSet_preferenceSetUpdateStartExample(context),
+			},
+			{
+				ResourceName:            "google_migration_center_preference_set.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "preference_set_id"},
+			},
+			{
+				ResourceName:       "google_migration_center_preference_set.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccMigrationCenterPreferenceSet_preferenceSetUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_migration_center_preference_set.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_migration_center_preference_set.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "preference_set_id"},
+			},
+			{
+				ResourceName:       "google_migration_center_preference_set.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccMigrationCenterPreferenceSet_preferenceSetUpdateStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_migration_center_preference_set" "default" {
+  location          = "us-central1"
+  preference_set_id = "%{set_name}"
+  description       = "Terraform integration test description"
+  display_name      = "Terraform integration test display"
+  virtual_machine_preferences {
+    vmware_engine_preferences {
+      cpu_overcommit_ratio    = 1.5
+      memory_overcommit_ratio = 2.0
+    }
+    sizing_optimization_strategy = "SIZING_OPTIMIZATION_STRATEGY_SAME_AS_SOURCE"
+  }
+}
+`, context)
+}
+
+func testAccMigrationCenterPreferenceSet_preferenceSetUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_migration_center_preference_set" "default" {
+  location          = "us-central1"
+  preference_set_id = "%{set_name}"
+  description       = "Terraform integration test updated description"
+  display_name      = "Terraform integration test updated display"
+  virtual_machine_preferences {
+    vmware_engine_preferences {
+      cpu_overcommit_ratio = 1.4
+    }
+    sizing_optimization_strategy = "SIZING_OPTIMIZATION_STRATEGY_MODERATE"
+    commitment_plan              = "COMMITMENT_PLAN_ONE_YEAR"
+    region_preferences {
+      preferred_regions = ["us-central1"]
     }
   }
 }

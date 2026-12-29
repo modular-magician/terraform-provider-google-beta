@@ -321,6 +321,11 @@ The following arguments are supported:
   (Output)
   A developer-facing error message.
 
+* `details` -
+  (Output)
+  A list of messages that carry the error details, each encoded as a JSON string.
+  There is a common set of message types for APIs to use.
+
 <a name="nested_evaluation_request_candidate_responses"></a>The `candidate_responses` block supports:
 
 * `candidate` -
@@ -360,6 +365,11 @@ The following arguments are supported:
 * `message` -
   (Output)
   A developer-facing error message.
+
+* `details` -
+  (Output)
+  A list of messages that carry the error details, each encoded as a JSON string.
+  There is a common set of message types for APIs to use.
 
 <a name="nested_evaluation_request_rubrics"></a>The `rubrics` block supports:
 
@@ -515,6 +525,11 @@ In addition to the arguments listed above, the following computed attributes are
   (Output)
   A developer-facing error message.
 
+* `details` -
+  (Output)
+  A list of messages that carry the error details, each encoded as a JSON string.
+  There is a common set of message types for APIs to use.
+
 <a name="nested_evaluation_response_candidate_results_rubric_verdicts"></a>The `rubric_verdicts` block contains:
 
 * `verdict` -
@@ -539,13 +554,18 @@ In addition to the arguments listed above, the following computed attributes are
   (Output)
   A developer-facing error message.
 
+* `details` -
+  (Output)
+  A list of messages that carry the error details, each encoded as a JSON string.
+  There is a common set of message types for APIs to use.
+
 ## Timeouts
 
 This resource provides the following
 [Timeouts](https://developer.hashicorp.com/terraform/plugin/sdkv2/resources/retries-and-customizable-timeouts) configuration options:
 
 - `create` - Default is 20 minutes.
-- `update` - Default is 0 minutes.
+- `update` - Default is 20 minutes.
 - `delete` - Default is 20 minutes.
 
 ## Import

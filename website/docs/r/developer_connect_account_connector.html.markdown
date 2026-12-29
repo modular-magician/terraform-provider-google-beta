@@ -389,6 +389,11 @@ The following arguments are supported:
   Setting this to true allows the git and http proxies to perform actions on
   behalf of the user configured under the account connector.
 
+* `http_proxy_base_uri` -
+  (Output)
+  The base URI of the HTTP proxy endpoint when the proxy is enabled.
+  Has the format `https://{generatedID}-a-h-{shortRegion}.developerconnect.dev`.
+
 ## Attributes Reference
 
 In addition to the arguments listed above, the following computed attributes are exported:
@@ -404,6 +409,9 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `oauth_start_uri` -
   Start OAuth flow by clicking on this URL.
+
+* `uid` -
+  A system-assigned unique identifier for the Account Connector.
 
 * `update_time` -
   The timestamp when the accountConnector was updated.
