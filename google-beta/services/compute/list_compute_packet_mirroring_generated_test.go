@@ -31,7 +31,7 @@ import (
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
-	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
 )
 
 var (
@@ -57,6 +57,8 @@ func TestAccComputePacketMirroringListQuery_generated(t *testing.T) {
 		"project":         envvar.GetTestProjectFromEnv(),
 		"random_suffix":   randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/packetMirrorings", compute.ComputePacketMirroringApiVersion)
 
 	var listDisplayName acctest.ListDisplayName
 	var listScope acctest.ListScopeCapture

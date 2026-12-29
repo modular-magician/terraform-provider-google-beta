@@ -185,7 +185,7 @@ resource "google_secret_manager_secret_version" "secret-version-base64" {
   secret = google_secret_manager_secret.secret-basic.id
 
   is_secret_data_base64 = true
-  secret_data = filebase64("secret-data.pfx")
+  secret_data = filebase64("/path/to/binary-file.pfx")
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
@@ -215,7 +215,7 @@ resource "google_secret_manager_secret_version" "secret-version-base64-write-onl
 
   is_secret_data_base64 = true
   secret_data_wo_version = 1
-  secret_data_wo = filebase64("secret-data-base64-write-only.pfx")
+  secret_data_wo = filebase64("/path/to/binary-file.pfx")
 }
 ```
 
