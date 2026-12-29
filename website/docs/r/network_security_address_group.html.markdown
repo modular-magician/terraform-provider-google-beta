@@ -26,7 +26,7 @@ AddressGroup is a resource that specifies how a collection of IP/DNS used in Fir
 
 To get more information about AddressGroup, see:
 
-* [API documentation](https://cloud.google.com/traffic-director/docs/reference/network-security/rest/v1beta1/organizations.locations.addressGroups)
+* [API documentation](https://docs.cloud.google.com/firewall/docs/reference/network-security/rest/v1/organizations.locations.addressGroups)
 * How-to Guides
     * [Use AddressGroups](https://cloud.google.com/vpc/docs/use-address-groups-firewall-policies)
 
@@ -79,7 +79,6 @@ resource "google_network_security_address_group" "default" {
 
 ```hcl
 resource "google_network_security_address_group" "default" {
-  provider    = google-beta
   name        = "my-address-groups"
   parent      = "projects/my-project-name"
   location    = "global"
@@ -131,7 +130,7 @@ The following arguments are supported:
   List of items.
 
 * `purpose` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   List of supported purposes of the Address Group.
   Each value may be one of: `DEFAULT`, `CLOUD_ARMOR`.
 
