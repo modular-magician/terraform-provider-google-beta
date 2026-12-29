@@ -26,15 +26,20 @@ fields:
     - api_field: certificateDescription.subjectDescription.subject.organizationalUnit
     - api_field: certificateDescription.subjectDescription.subject.postalCode
     - api_field: certificateDescription.subjectDescription.subject.province
+    - api_field: certificateDescription.subjectDescription.subject.rdnSequence.attributes.objectId.objectIdPath
+    - api_field: certificateDescription.subjectDescription.subject.rdnSequence.attributes.type
+    - api_field: certificateDescription.subjectDescription.subject.rdnSequence.attributes.value
     - api_field: certificateDescription.subjectDescription.subject.streetAddress
     - api_field: certificateDescription.subjectDescription.subjectAltName.customSans.critical
     - api_field: certificateDescription.subjectDescription.subjectAltName.customSans.obectId.objectIdPath
+    - api_field: certificateDescription.subjectDescription.subjectAltName.customSans.objectId.objectIdPath
     - api_field: certificateDescription.subjectDescription.subjectAltName.customSans.value
     - api_field: certificateDescription.subjectDescription.subjectAltName.dnsNames
     - api_field: certificateDescription.subjectDescription.subjectAltName.emailAddresses
     - api_field: certificateDescription.subjectDescription.subjectAltName.ipAddresses
     - api_field: certificateDescription.subjectDescription.subjectAltName.uris
     - api_field: certificateDescription.subjectKeyId.keyId
+    - api_field: certificateDescription.tbsCertificateDigest
     - api_field: certificateDescription.x509Description.additionalExtensions.critical
     - api_field: certificateDescription.x509Description.additionalExtensions.objectId.objectIdPath
     - api_field: certificateDescription.x509Description.additionalExtensions.value
@@ -77,7 +82,13 @@ fields:
     - api_field: config.subjectConfig.subject.organizationalUnit
     - api_field: config.subjectConfig.subject.postalCode
     - api_field: config.subjectConfig.subject.province
+    - api_field: config.subjectConfig.subject.rdnSequence.attributes.objectId.objectIdPath
+    - api_field: config.subjectConfig.subject.rdnSequence.attributes.type
+    - api_field: config.subjectConfig.subject.rdnSequence.attributes.value
     - api_field: config.subjectConfig.subject.streetAddress
+    - api_field: config.subjectConfig.subjectAltName.customSans.critical
+    - api_field: config.subjectConfig.subjectAltName.customSans.objectId.objectIdPath
+    - api_field: config.subjectConfig.subjectAltName.customSans.value
     - api_field: config.subjectConfig.subjectAltName.dnsNames
     - api_field: config.subjectConfig.subjectAltName.emailAddresses
     - api_field: config.subjectConfig.subjectAltName.ipAddresses
@@ -137,6 +148,7 @@ fields:
     - api_field: requestedNotBeforeTime
     - api_field: revocationDetails.revocationState
     - api_field: revocationDetails.revocationTime
+    - api_field: subjectMode
     - field: terraform_labels
       provider_only: true
     - api_field: updateTime

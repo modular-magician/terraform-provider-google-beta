@@ -117,7 +117,7 @@ func listAndActionComputeStoragePool(action sweeper.ResourceAction) error {
 		}
 
 		// Prepare list URL
-		listTemplate := "https://compute.googleapis.com/compute/beta/projects/{{project}}/aggregated/storagePools"
+		listTemplate := "https://compute.googleapis.com/compute/v1/projects/{{project}}/aggregated/storagePools"
 		listUrl, err := tpgresource.ReplaceVars(mockConfig, config, listTemplate)
 		if err != nil {
 			log.Printf("[INFO][SWEEPER_LOG] error preparing sweeper list url: %s", err)
@@ -132,11 +132,12 @@ func listAndActionComputeStoragePool(action sweeper.ResourceAction) error {
 		pageUrl := listUrl
 		for {
 			res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   config.Project,
-				RawURL:    pageUrl,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    config.Project,
+				RawURL:     pageUrl,
+				UserAgent:  config.UserAgent,
+				ApiVersion: ComputeStoragePoolApiVersion,
 			})
 			if err != nil {
 				log.Printf("[INFO][SWEEPER_LOG] Error in response from request %s: %s", pageUrl, err)
@@ -224,7 +225,7 @@ func deleteResourceComputeStoragePool(config *transport_tpg.Config, d *tpgresour
 		return nil
 	}
 
-	deleteTemplate := "https://compute.googleapis.com/compute/beta/projects/{{project}}/zones/{{zone}}/storagePools/{{name}}"
+	deleteTemplate := "https://compute.googleapis.com/compute/v1/projects/{{project}}/zones/{{zone}}/storagePools/{{name}}"
 	if obj["zone"] == nil {
 		log.Printf("[INFO][SWEEPER_LOG] %s resource zone was nil", resourceName)
 		return fmt.Errorf("%s resource zone was nil", resourceName)
@@ -241,11 +242,12 @@ func deleteResourceComputeStoragePool(config *transport_tpg.Config, d *tpgresour
 
 	// Don't wait on operations as we may have a lot to delete
 	_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "DELETE",
-		Project:   config.Project,
-		RawURL:    url,
-		UserAgent: config.UserAgent,
+		Config:     config,
+		Method:     "DELETE",
+		Project:    config.Project,
+		RawURL:     url,
+		UserAgent:  config.UserAgent,
+		ApiVersion: ComputeStoragePoolApiVersion,
 	})
 	if err != nil {
 		log.Printf("[INFO][SWEEPER_LOG] Error deleting for url %s : %s", url, err)
