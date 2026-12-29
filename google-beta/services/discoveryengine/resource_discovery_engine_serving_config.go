@@ -107,7 +107,7 @@ func ResourceDiscoveryEngineServingConfig() *schema.Resource {
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(5 * time.Minute),
 			Update: schema.DefaultTimeout(5 * time.Minute),
-			Delete: schema.DefaultTimeout(0 * time.Minute),
+			Delete: schema.DefaultTimeout(5 * time.Minute),
 		},
 
 		CustomizeDiff: customdiff.All(
@@ -213,11 +213,21 @@ only be one of "global", "us" and "eu".`,
 					Type: schema.TypeString,
 				},
 			},
+			"create_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Timestamp the ServingConfig was created at.`,
+			},
 			"name": {
 				Type:     schema.TypeString,
 				Computed: true,
 				Description: `The unique full resource name of the serving config. Values are of the format
 'projects/{project}/locations/{location}/collections/{collection_id}/engines/{engine_id}/servingConfigs/{serving_config_id}'.`,
+			},
+			"update_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Timestamp the ServingConfig was last updated.`,
 			},
 			"project": {
 				Type:     schema.TypeString,
@@ -618,6 +628,14 @@ func flattenDiscoveryEngineServingConfigName(v interface{}, d *schema.ResourceDa
 	return v
 }
 
+func flattenDiscoveryEngineServingConfigCreateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDiscoveryEngineServingConfigUpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenDiscoveryEngineServingConfigFilterControlIds(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -662,6 +680,12 @@ func ResourceDiscoveryEngineServingConfigFlatten(d *schema.ResourceData, meta in
 	var err error
 
 	if err = d.Set("name", flattenDiscoveryEngineServingConfigName(res["name"], d, config)); err != nil {
+		return fmt.Errorf("Error reading ServingConfig: %s", err)
+	}
+	if err = d.Set("create_time", flattenDiscoveryEngineServingConfigCreateTime(res["createTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading ServingConfig: %s", err)
+	}
+	if err = d.Set("update_time", flattenDiscoveryEngineServingConfigUpdateTime(res["updateTime"], d, config)); err != nil {
 		return fmt.Errorf("Error reading ServingConfig: %s", err)
 	}
 	if err = d.Set("filter_control_ids", flattenDiscoveryEngineServingConfigFilterControlIds(res["filterControlIds"], d, config)); err != nil {

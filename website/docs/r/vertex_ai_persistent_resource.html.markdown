@@ -135,24 +135,25 @@ resource "google_vertex_ai_persistent_resource" "persistent_resource" {
   }
 
   # Network peering for Vertex AI
-  network = "projects/${data.google_project.project.number}/global/networks/${google_compute_network.vertex_network.name}"
+  network = "projects/${data.google_project.project.number}/global/networks/${data.google_compute_network.vertex_network.name}"
 
   # Reserved IP ranges under the VPC for the persistent resource
-  reserved_ip_ranges = [google_compute_global_address.vertex_range.name]
+  reserved_ip_ranges = [data.google_compute_global_address.vertex_range.name]
 
-  # Customer-managed encryption key
+  # Customer-managed encryption key (requires roles/cloudkms.cryptoKeyEncrypterDecrypter
+  # on the Vertex AI service agent)
   encryption_spec {
     kms_key_name = "example-key"
   }
 
   # PSC-I configuration
   psc_interface_config {
-    network_attachment = google_compute_network_attachment.psc_attachment.id
+    network_attachment = data.google_compute_network_attachment.psc_attachment.id
 
     dns_peering_configs {
       domain         = "example.com."
       target_project = data.google_project.project.project_id
-      target_network = google_compute_network.vertex_network.name
+      target_network = data.google_compute_network.vertex_network.name
     }
   }
 
@@ -176,77 +177,197 @@ resource "google_vertex_ai_persistent_resource" "persistent_resource" {
       enable_custom_service_account = true
     }
   }
-
-  depends_on = [
-    google_service_networking_connection.vertex_vpc_connection,
-    google_kms_crypto_key_iam_member.crypto_key,
-    # Give the google_vertex_ai_persistent_resource a change to fully delete
-    # before deleting other resources.
-    time_sleep.wait_for_deletion,
-  ]
 }
 
-# VPC network for Vertex AI peering
-resource "google_compute_network" "vertex_network" {
-  name                    = "vertex-network"
-  auto_create_subnetworks = false
+# Existing VPC network peered with servicenetworking.googleapis.com
+data "google_compute_network" "vertex_network" {
+  name = "vertex-network"
 }
 
-# Service networking connection for Vertex AI
-resource "google_service_networking_connection" "vertex_vpc_connection" {
-  network                 = google_compute_network.vertex_network.id
-  service                 = "servicenetworking.googleapis.com"
-  reserved_peering_ranges = [google_compute_global_address.vertex_range.name]
+# Existing reserved IP range for Vertex AI peering
+data "google_compute_global_address" "vertex_range" {
+  name = "vertex-ip-range"
 }
 
-# Reserved IP range for Vertex AI peering
-resource "google_compute_global_address" "vertex_range" {
-  name          = "vertex-ip-range"
-  purpose       = "VPC_PEERING"
-  address_type  = "INTERNAL"
-  prefix_length = 24
-  network       = google_compute_network.vertex_network.id
-}
-
-resource "time_sleep" "wait_for_deletion" {
-  depends_on = [
-    google_compute_network_attachment.psc_attachment,
-    google_service_networking_connection.vertex_vpc_connection
-  ]
-  destroy_duration = "300s"
-}
-
-# Network attachment for PSC-I
-resource "google_compute_network_attachment" "psc_attachment" {
-  name                  = "psc-attachment"
-  region                = "us-central1"
-  connection_preference = "ACCEPT_MANUAL"
-
-  subnetworks = [
-    google_compute_subnetwork.psc_subnetwork.id
-  ]
-
-  lifecycle {
-    ignore_changes = [producer_accept_lists]
-  }
-}
-
-# Subnetwork for the network attachment
-resource "google_compute_subnetwork" "psc_subnetwork" {
-  name          = "psc-subnetwork"
-  region        = "us-central1"
-  ip_cidr_range = "10.0.0.0/16"
-  network       = google_compute_network.vertex_network.id
-}
-
-# Grant Vertex AI service agent access to the KMS key
-resource "google_kms_crypto_key_iam_member" "crypto_key" {
-  crypto_key_id = "example-key"
-  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
-  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-aiplatform.iam.gserviceaccount.com"
+# Existing network attachment for PSC-I
+# Vertex AI retains PSC-I endpoints on the network attachment for 24 hours
+# after PersistentResource deletion, so manage it independently.
+data "google_compute_network_attachment" "psc_attachment" {
+  name   = "psc-attachment"
+  region = "us-central1"
 }
 
 data "google_project" "project" {}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=vertex_ai_persistent_resource_ray&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Vertex Ai Persistent Resource Ray
+
+
+```hcl
+resource "google_service_account" "ray_sa" {
+  account_id   = "ray-sa"
+  display_name = "Ray PersistentResource Service Account"
+}
+
+resource "google_vertex_ai_persistent_resource" "persistent_resource" {
+  name         = "example-persistent-resource"
+  location     = "us-central1"
+  display_name = "Ray persistent resource"
+
+  resource_pools {
+    id = "ray-head-pool"
+
+    machine_spec {
+      machine_type = "n1-standard-8"
+    }
+
+    replica_count = "1"
+  }
+
+  resource_runtime_spec {
+    service_account_spec {
+      enable_custom_service_account = true
+      service_account               = google_service_account.ray_sa.email
+    }
+
+    ray_spec {
+      resource_pool_images = {
+        "ray-head-pool" = "us-docker.pkg.dev/vertex-ai/training/ray-cpu.2-33.py310:latest"
+      }
+      head_node_resource_pool_id = "ray-head-pool"
+
+      ray_metric_spec {
+        disabled = true
+      }
+
+      ray_logs_spec {
+        disabled = true
+      }
+    }
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=vertex_ai_persistent_resource_ray_autoscaling&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Vertex Ai Persistent Resource Ray Autoscaling
+
+
+```hcl
+resource "google_vertex_ai_persistent_resource" "persistent_resource" {
+  name         = "example-persistent-resource"
+  location     = "us-central1"
+  display_name = "Ray autoscaling persistent resource"
+
+  resource_pools {
+    id = "ray-pool"
+
+    machine_spec {
+      machine_type = "n1-standard-8"
+    }
+
+    autoscaling_spec {
+      min_replica_count = "0"
+      max_replica_count = "2"
+    }
+  }
+
+  resource_runtime_spec {
+    ray_spec {
+      image_uri = "us-docker.pkg.dev/vertex-ai/training/ray-cpu.2-33.py310:latest"
+
+      ray_cluster_autoscaling_spec {
+        upscaling_speed = 2
+      }
+
+      ray_metric_spec {
+        enable_usage_stats_collection = true
+      }
+
+      ray_logs_spec {
+        disabled = false
+      }
+    }
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=vertex_ai_persistent_resource_ray_autoscaling_idle_timeout&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Vertex Ai Persistent Resource Ray Autoscaling Idle Timeout
+
+
+```hcl
+resource "google_vertex_ai_persistent_resource" "persistent_resource" {
+  name         = "example-persistent-resource"
+  location     = "us-central1"
+  display_name = "Ray autoscaling idle timeout persistent resource"
+
+  resource_pools {
+    id = "ray-pool"
+
+    machine_spec {
+      machine_type = "n1-standard-8"
+    }
+
+    autoscaling_spec {
+      min_replica_count = "0"
+      max_replica_count = "2"
+    }
+  }
+
+  resource_runtime_spec {
+    ray_spec {
+      image_uri = "us-docker.pkg.dev/vertex-ai/training/ray-cpu.2-33.py310:latest"
+
+      ray_cluster_autoscaling_spec {
+        upscaling_speed      = 1
+        idle_timeout_minutes = 10
+      }
+
+      ray_metric_spec {
+        disabled                      = false
+        enable_usage_stats_collection = false
+      }
+    }
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=vertex_ai_persistent_resource_tpu&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Vertex Ai Persistent Resource Tpu
+
+
+```hcl
+resource "google_vertex_ai_persistent_resource" "persistent_resource" {
+  name         = "example-persistent-resource"
+  location     = "us-central1"
+  display_name = "TPU persistent resource"
+
+  resource_pools {
+    machine_spec {
+      machine_type = "ct5lp-hightpu-1t"
+      tpu_topology = "1x1"
+    }
+
+    replica_count = "1"
+  }
+}
 ```
 
 ## Argument Reference
@@ -409,6 +530,11 @@ The following arguments are supported:
   (Optional)
   The number of accelerators to attach to the machine.
 
+* `tpu_topology` -
+  (Optional)
+  The topology of the TPUs. Corresponds to the TPU topologies available from
+  GKE. (Example: tpu_topology: "2x2x1").
+
 <a name="nested_resource_pools_disk_spec"></a>The `disk_spec` block supports:
 
 * `boot_disk_size_gb` -
@@ -512,6 +638,17 @@ The following arguments are supported:
   Otherwise, uses the [Vertex AI Custom Code Service
   Agent](https://cloud.google.com/vertex-ai/docs/general/access-control#service-agents).
 
+* `service_account` -
+  (Optional)
+  Service account to run the workloads on the PersistentResource.
+  Required when `enable_custom_service_account` is true and any runtime
+  is specified via `resource_runtime_spec` on creation time (for example, Ray).
+  The users must have `iam.serviceAccounts.actAs` permission on this service
+  account and then the specified runtime containers will run as it.
+  Do not set this field if you want to submit jobs using custom service
+  account to this PersistentResource after creation, but only specify the
+  `service_account` inside the job.
+
 <a name="nested_resource_runtime_spec_ray_spec"></a>The `ray_spec` block supports:
 
 * `image_uri` -
@@ -522,6 +659,63 @@ The following arguments are supported:
   Either this or the resource_pool_images is required. Use this field if
   you need all the resource pools to have the same Ray image. Otherwise, use
   the `resource_pool_images` field.
+
+* `resource_pool_images` -
+  (Optional)
+  A map of resource_pool_id to prebuilt Ray image if user needs to use
+  different images for different head/worker pools. Required if `image_uri`
+  isn't set. This map needs to cover all the resource pool ids.
+
+* `head_node_resource_pool_id` -
+  (Optional)
+  Indicates which resource pool will serve as the Ray head node (the first
+  node within that pool). Will use the machine from the first workerpool as
+  the head node by default if this field isn't set.
+
+* `ray_metric_spec` -
+  (Optional)
+  Ray metrics configurations.
+  Structure is [documented below](#nested_resource_runtime_spec_ray_spec_ray_metric_spec).
+
+* `ray_cluster_autoscaling_spec` -
+  (Optional)
+  Ray autoscaling configurations.
+  Structure is [documented below](#nested_resource_runtime_spec_ray_spec_ray_cluster_autoscaling_spec).
+
+* `ray_logs_spec` -
+  (Optional)
+  OSS Ray logging configurations.
+  Structure is [documented below](#nested_resource_runtime_spec_ray_spec_ray_logs_spec).
+
+
+<a name="nested_resource_runtime_spec_ray_spec_ray_metric_spec"></a>The `ray_metric_spec` block supports:
+
+* `disabled` -
+  (Optional)
+  Flag to disable the Ray metrics collection.
+
+* `enable_usage_stats_collection` -
+  (Optional)
+  Flag to enable the Ray usage stats collection by Anyscale.
+  Disabled by default.
+
+<a name="nested_resource_runtime_spec_ray_spec_ray_cluster_autoscaling_spec"></a>The `ray_cluster_autoscaling_spec` block supports:
+
+* `upscaling_speed` -
+  (Required)
+  The number of nodes allowed to be pending as a multiple of the current
+  number of nodes. Must be >= 1.
+
+* `idle_timeout_minutes` -
+  (Optional)
+  The number of minutes that need to pass before an idle worker node is
+  removed by the autoscaler. Default is 5 mins.
+
+<a name="nested_resource_runtime_spec_ray_spec_ray_logs_spec"></a>The `ray_logs_spec` block supports:
+
+* `disabled` -
+  (Optional)
+  Flag to disable the export of Ray OSS logs to Cloud Logging.
 
 ## Attributes Reference
 
@@ -587,6 +781,11 @@ In addition to the arguments listed above, the following computed attributes are
   A developer-facing error message, which should be in English. Any
   user-facing error message should be localized and sent in the
   google.rpc.Status.details field, or localized by the client.
+
+* `details` -
+  (Output)
+  A list of messages that carry the error details. There is a common set of
+  message types for APIs to use.
 
 <a name="nested_resource_runtime"></a>The `resource_runtime` block contains:
 
