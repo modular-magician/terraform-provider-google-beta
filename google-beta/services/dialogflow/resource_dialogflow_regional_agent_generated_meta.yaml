@@ -1,0 +1,26 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_dialogflow_regional_agent
+generation_type: mmv1
+source_file: products/dialogflow/RegionalAgent.yaml
+api_service_name: dialogflow.googleapis.com
+api_version: v2beta1
+api_resource_type_kind: Agent
+api_variant_patterns:
+    - projects/{project}/locations/{location}/agent
+fields:
+    - api_field: apiVersion
+    - api_field: avatarUri
+    - api_field: classificationThreshold
+    - api_field: defaultLanguageCode
+    - api_field: description
+    - api_field: displayName
+    - api_field: enableLogging
+    - field: location
+      provider_only: true
+    - api_field: matchMode
+    - api_field: supportedLanguageCodes
+    - api_field: tier
+    - api_field: timeZone
+    - field: deletion_policy
+      provider_only: true
