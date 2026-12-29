@@ -489,7 +489,7 @@ Defaults to 1 second. Must be smaller than period_seconds.`,
 									"source_code": {
 										Type:        schema.TypeList,
 										Optional:    true,
-										Description: `Location of the source.`,
+										Description: `Location of the source. Only one of 'cloud_storage_source' or 'inlined_source' can be set.`,
 										MaxItems:    1,
 										Elem: &schema.Resource{
 											Schema: map[string]*schema.Schema{
@@ -514,6 +514,38 @@ Defaults to 1 second. Must be smaller than period_seconds.`,
 																Type:        schema.TypeString,
 																Optional:    true,
 																Description: `The Cloud Storage object generation. The is an int64 value. As with most Google APIs, its JSON representation will be a string instead of an integer.`,
+															},
+														},
+													},
+												},
+												"inlined_source": {
+													Type:     schema.TypeList,
+													Optional: true,
+													Description: `Source code inlined in the configuration. Cloud Run stores it in Cloud Storage and returns a Cloud Storage source instead.
+Terraform keeps the configured value in state rather than reading it back, so it isn't populated on import.`,
+													MaxItems: 1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"sources": {
+																Type:        schema.TypeList,
+																Required:    true,
+																Description: `The source code files.`,
+																Elem: &schema.Resource{
+																	Schema: map[string]*schema.Schema{
+																		"content": {
+																			Type:        schema.TypeString,
+																			Required:    true,
+																			Description: `Represents the exact, literal, and complete source code of the file.`,
+																		},
+																		"filename": {
+																			Type:     schema.TypeString,
+																			Required: true,
+																			Description: `The file name for the source code, for example 'index.js' or 'node_modules/dependency.js'.
+The file name must be at most 255 characters, can't contain '..', './' or '//', and can't end with '/'.
+Cloud Run places the files in subdirectories of the container, so use relative paths to access them.`,
+																		},
+																	},
+																},
 															},
 														},
 													},
@@ -2003,6 +2035,18 @@ func resourceCloudRunV2ServiceRead(d *schema.ResourceData, meta interface{}) err
 	}
 
 	log.Printf("[DEBUG] Finished reading CloudRunV2Service %q: %#v", d.Id(), res)
+
+	res, err = resourceCloudRunV2ServiceDecoder(d, meta, res)
+	if err != nil {
+		return err
+	}
+
+	if res == nil {
+		// Decoding the object has resulted in it being gone. It may be marked deleted
+		log.Printf("[DEBUG] Removing CloudRunV2Service because it no longer exists.")
+		d.SetId("")
+		return nil
+	}
 
 	// Explicitly set virtual fields to default values if unset
 	if _, ok := d.GetOkExists("deletion_protection"); !ok {
@@ -3577,7 +3621,7 @@ func flattenCloudRunV2ServiceTemplateContainersBuildInfo(v interface{}, d *schem
 	transformed["function_target"] =
 		flattenCloudRunV2ServiceTemplateContainersBuildInfoFunctionTarget(original["functionTarget"], d, config)
 	transformed["source_location"] =
-		flattenCloudRunV2ServiceTemplateContainersBuildInfoSourceLocation(original["source_location"], d, config)
+		flattenCloudRunV2ServiceTemplateContainersBuildInfoSourceLocation(original["sourceLocation"], d, config)
 	return []interface{}{transformed}
 }
 func flattenCloudRunV2ServiceTemplateContainersBuildInfoFunctionTarget(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -3599,6 +3643,8 @@ func flattenCloudRunV2ServiceTemplateContainersSourceCode(v interface{}, d *sche
 	transformed := make(map[string]interface{})
 	transformed["cloud_storage_source"] =
 		flattenCloudRunV2ServiceTemplateContainersSourceCodeCloudStorageSource(original["cloudStorageSource"], d, config)
+	transformed["inlined_source"] =
+		flattenCloudRunV2ServiceTemplateContainersSourceCodeInlinedSource(original["inlinedSource"], d, config)
 	return []interface{}{transformed}
 }
 func flattenCloudRunV2ServiceTemplateContainersSourceCodeCloudStorageSource(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -3627,6 +3673,47 @@ func flattenCloudRunV2ServiceTemplateContainersSourceCodeCloudStorageSourceObjec
 }
 
 func flattenCloudRunV2ServiceTemplateContainersSourceCodeCloudStorageSourceGeneration(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunV2ServiceTemplateContainersSourceCodeInlinedSource(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["sources"] =
+		flattenCloudRunV2ServiceTemplateContainersSourceCodeInlinedSourceSources(original["sources"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCloudRunV2ServiceTemplateContainersSourceCodeInlinedSourceSources(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"filename": flattenCloudRunV2ServiceTemplateContainersSourceCodeInlinedSourceSourcesFilename(original["filename"], d, config),
+			"content":  flattenCloudRunV2ServiceTemplateContainersSourceCodeInlinedSourceSourcesContent(original["content"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenCloudRunV2ServiceTemplateContainersSourceCodeInlinedSourceSourcesFilename(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunV2ServiceTemplateContainersSourceCodeInlinedSourceSourcesContent(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -5983,7 +6070,7 @@ func expandCloudRunV2ServiceTemplateContainersBuildInfo(v interface{}, d tpgreso
 	if err != nil {
 		return nil, err
 	} else if val := reflect.ValueOf(transformedSourceLocation); val.IsValid() && !tpgresource.IsEmptyValue(val) {
-		transformed["source_location"] = transformedSourceLocation
+		transformed["sourceLocation"] = transformedSourceLocation
 	}
 
 	return transformed, nil
@@ -6014,6 +6101,13 @@ func expandCloudRunV2ServiceTemplateContainersSourceCode(v interface{}, d tpgres
 		return nil, err
 	} else if val := reflect.ValueOf(transformedCloudStorageSource); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 		transformed["cloudStorageSource"] = transformedCloudStorageSource
+	}
+
+	transformedInlinedSource, err := expandCloudRunV2ServiceTemplateContainersSourceCodeInlinedSource(original["inlined_source"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedInlinedSource); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["inlinedSource"] = transformedInlinedSource
 	}
 
 	return transformed, nil
@@ -6064,6 +6158,68 @@ func expandCloudRunV2ServiceTemplateContainersSourceCodeCloudStorageSourceObject
 }
 
 func expandCloudRunV2ServiceTemplateContainersSourceCodeCloudStorageSourceGeneration(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunV2ServiceTemplateContainersSourceCodeInlinedSource(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedSources, err := expandCloudRunV2ServiceTemplateContainersSourceCodeInlinedSourceSources(original["sources"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSources); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["sources"] = transformedSources
+	}
+
+	return transformed, nil
+}
+
+func expandCloudRunV2ServiceTemplateContainersSourceCodeInlinedSourceSources(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedFilename, err := expandCloudRunV2ServiceTemplateContainersSourceCodeInlinedSourceSourcesFilename(original["filename"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedFilename); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["filename"] = transformedFilename
+		}
+
+		transformedContent, err := expandCloudRunV2ServiceTemplateContainersSourceCodeInlinedSourceSourcesContent(original["content"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedContent); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["content"] = transformedContent
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandCloudRunV2ServiceTemplateContainersSourceCodeInlinedSourceSourcesFilename(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunV2ServiceTemplateContainersSourceCodeInlinedSourceSourcesContent(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -6963,6 +7119,47 @@ func expandCloudRunV2ServiceEffectiveAnnotations(v interface{}, d tpgresource.Te
 		m[k] = val.(string)
 	}
 	return m, nil
+}
+
+func resourceCloudRunV2ServiceDecoder(d *schema.ResourceData, meta interface{}, res map[string]interface{}) (map[string]interface{}, error) {
+	// Cloud Run stores the input-only inlinedSource in Cloud Storage and returns a
+	// cloudStorageSource instead. Keep the inlined source from state so it doesn't
+	// cause a permanent diff.
+	template, ok := res["template"].(map[string]interface{})
+	if !ok {
+		return res, nil
+	}
+	containers, ok := template["containers"].([]interface{})
+	if !ok {
+		return res, nil
+	}
+	for i, raw := range containers {
+		container, ok := raw.(map[string]interface{})
+		if !ok || container["sourceCode"] == nil {
+			continue
+		}
+		sources, ok := d.GetOk(fmt.Sprintf("template.0.containers.%d.source_code.0.inlined_source.0.sources", i))
+		if !ok {
+			continue
+		}
+		apiSources := make([]interface{}, 0)
+		for _, s := range sources.([]interface{}) {
+			source, ok := s.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			apiSources = append(apiSources, map[string]interface{}{
+				"filename": source["filename"],
+				"content":  source["content"],
+			})
+		}
+		container["sourceCode"] = map[string]interface{}{
+			"inlinedSource": map[string]interface{}{
+				"sources": apiSources,
+			},
+		}
+	}
+	return res, nil
 }
 
 func ResourceCloudRunV2ServiceFlatten(d *schema.ResourceData, meta interface{}, res map[string]interface{}, config *transport_tpg.Config, project string, userAgent string, billingProject string, url string, headers http.Header) error {

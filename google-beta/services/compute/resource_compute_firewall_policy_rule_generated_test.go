@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -469,6 +470,798 @@ resource "google_tags_tag_value" "basic_value" {
   description = "For valuename resources."
   parent      = google_tags_tag_key.basic_key.id
   short_name  = "%{tag_value}"
+}
+`, context)
+}
+
+func TestAccComputeFirewallPolicyRule_firewallPolicyRuleBasicTestExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgFromEnv(t),
+		"folder_name":   "tf-test-folder-" + randomSuffix,
+		"policy_name":   "tf-test-policy-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeFirewallPolicyRuleDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeFirewallPolicyRule_firewallPolicyRuleBasicTestExample(context),
+			},
+			{
+				ResourceName:            "google_compute_firewall_policy_rule.fw_policy_rule",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"firewall_policy"},
+			},
+			{
+				ResourceName:       "google_compute_firewall_policy_rule.fw_policy_rule",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeFirewallPolicyRule_firewallPolicyRuleBasicTestExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_folder" "folder" {
+  display_name        = "%{folder_name}"
+  parent              = "organizations/%{org_id}"
+  deletion_protection = false
+}
+
+resource "google_compute_firewall_policy" "fw_policy" {
+  parent      = google_folder.folder.name
+  short_name  = "%{policy_name}"
+  description = "Resource created for Terraform acceptance testing"
+}
+
+resource "google_network_security_address_group" "address_group" {
+  name        = "%{policy_name}"
+  parent      = "organizations/%{org_id}"
+  description = "Sample global networksecurity_address_group"
+  location    = "global"
+  items       = ["208.80.154.224/32"]
+  type        = "IPV4"
+  capacity    = 100
+}
+
+resource "google_compute_firewall_policy_rule" "fw_policy_rule" {
+  firewall_policy = google_compute_firewall_policy.fw_policy.id
+  description     = "Resource created for Terraform acceptance testing"
+  priority        = 9000
+  enable_logging  = true
+  action          = "allow"
+  direction       = "EGRESS"
+  disabled        = false
+  tls_inspect     = false
+
+  match {
+    layer4_configs {
+      ip_protocol = "tcp"
+      ports       = [80, 8080]
+    }
+    dest_ip_ranges            = ["11.100.0.1/32"]
+    dest_fqdns                = ["google.com"]
+    dest_region_codes         = ["US"]
+    dest_threat_intelligences = ["iplist-known-malicious-ips"]
+    dest_address_groups       = [google_network_security_address_group.address_group.id]
+  }
+}
+`, context)
+}
+
+func TestAccComputeFirewallPolicyRule_firewallPolicyRuleSecureTagsUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":         envvar.GetTestOrgFromEnv(t),
+		"folder_name":    "tf-test-folder-" + randomSuffix,
+		"policy_name":    "tf-test-policy-" + randomSuffix,
+		"tag_key_name":   "tf-test-tagkey-" + randomSuffix,
+		"tag_value_name": "tf-test-tagvalue-" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":         envvar.GetTestOrgFromEnv(t),
+		"folder_name":    "tf-test-folder-" + randomSuffix,
+		"policy_name":    "tf-test-policy-" + randomSuffix,
+		"tag_key_name":   "tf-test-tagkey-" + randomSuffix,
+		"tag_value_name": "tf-test-tagvalue-" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeFirewallPolicyRuleDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeFirewallPolicyRule_firewallPolicyRuleSecureTagsStartExample(context),
+			},
+			{
+				ResourceName:            "google_compute_firewall_policy_rule.fw_policy_rule",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"firewall_policy", "project"},
+			},
+			{
+				ResourceName:       "google_compute_firewall_policy_rule.fw_policy_rule",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeFirewallPolicyRule_firewallPolicyRuleSecureTagsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_firewall_policy_rule.fw_policy_rule", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_firewall_policy_rule.fw_policy_rule",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"firewall_policy", "project"},
+			},
+			{
+				ResourceName:       "google_compute_firewall_policy_rule.fw_policy_rule",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeFirewallPolicyRule_firewallPolicyRuleSecureTagsStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_folder" "folder" {
+  display_name        = "%{folder_name}"
+  parent              = "organizations/%{org_id}"
+  deletion_protection = false
+}
+
+resource "google_compute_firewall_policy" "fw_policy" {
+  parent      = google_folder.folder.name
+  short_name  = "%{policy_name}"
+  description = "Resource created for Terraform acceptance testing"
+}
+
+resource "google_compute_firewall_policy_rule" "fw_policy_rule" {
+  firewall_policy = google_compute_firewall_policy.fw_policy.id
+  description     = "Resource created for Terraform acceptance testing"
+  priority        = 9000
+  enable_logging  = true
+  action          = "allow"
+  direction       = "INGRESS"
+  disabled        = false
+  tls_inspect     = false
+
+  match {
+    src_ip_ranges = ["11.100.0.1/32"]
+
+    src_secure_tags {
+      name = google_tags_tag_value.basic_value.id
+    }
+
+    layer4_configs {
+      ip_protocol = "tcp"
+      ports       = [8080]
+    }
+  }
+}
+
+resource "google_tags_tag_key" "basic_key" {
+  description = "For keyname resources."
+  parent      = "organizations/%{org_id}"
+  purpose     = "GCE_FIREWALL"
+  short_name  = "%{tag_key_name}"
+
+  purpose_data = {
+    organization = "auto"
+  }
+}
+
+resource "google_tags_tag_value" "basic_value" {
+  description = "For valuename resources."
+  parent      = google_tags_tag_key.basic_key.id
+  short_name  = "%{tag_value_name}"
+}
+`, context)
+}
+
+func testAccComputeFirewallPolicyRule_firewallPolicyRuleSecureTagsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_folder" "folder" {
+  display_name        = "%{folder_name}"
+  parent              = "organizations/%{org_id}"
+  deletion_protection = false
+}
+
+resource "google_compute_firewall_policy" "fw_policy" {
+  parent      = google_folder.folder.name
+  short_name  = "%{policy_name}"
+  description = "Resource created for Terraform acceptance testing"
+}
+
+resource "google_compute_firewall_policy_rule" "fw_policy_rule" {
+  firewall_policy = google_compute_firewall_policy.fw_policy.id
+  description     = "Resource created for Terraform acceptance testing"
+  priority        = 9000
+  enable_logging  = true
+  action          = "allow"
+  direction       = "INGRESS"
+  disabled        = false
+  tls_inspect     = false
+
+  target_secure_tags {
+    name = google_tags_tag_value.basic_value.id
+  }
+
+  match {
+    src_ip_ranges = ["11.100.0.1/32"]
+
+    layer4_configs {
+      ip_protocol = "tcp"
+      ports       = [8080]
+    }
+  }
+}
+
+resource "google_tags_tag_key" "basic_key" {
+  description = "For keyname resources."
+  parent      = "organizations/%{org_id}"
+  purpose     = "GCE_FIREWALL"
+  short_name  = "%{tag_key_name}"
+  purpose_data = {
+    organization = "auto"
+  }
+}
+
+resource "google_tags_tag_value" "basic_value" {
+  description = "For valuename resources."
+  parent      = google_tags_tag_key.basic_key.id
+  short_name  = "%{tag_value_name}"
+}
+`, context)
+}
+
+func TestAccComputeFirewallPolicyRule_firewallPolicyRuleSecurityProfileGroupUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgFromEnv(t),
+		"folder_name":   "tf-test-folder-" + randomSuffix,
+		"policy_name":   "tf-test-policy-" + randomSuffix,
+		"sp_name":       "tf-test-my-sp" + randomSuffix,
+		"spg_name":      "tf-test-my-spg" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":           envvar.GetTestOrgFromEnv(t),
+		"folder_name":      "tf-test-folder-" + randomSuffix,
+		"policy_name":      "tf-test-policy-" + randomSuffix,
+		"sp_name":          "tf-test-my-sp" + randomSuffix,
+		"spg_name":         "tf-test-my-spg" + randomSuffix,
+		"spg_updated_name": "tf-test-my-spg-updated" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeFirewallPolicyRuleDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeFirewallPolicyRule_firewallPolicyRuleSecurityProfileGroupStartExample(context),
+			},
+			{
+				ResourceName:            "google_compute_firewall_policy_rule.fw_policy_rule1",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"firewall_policy"},
+			},
+			{
+				ResourceName:       "google_compute_firewall_policy_rule.fw_policy_rule1",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeFirewallPolicyRule_firewallPolicyRuleSecurityProfileGroupUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_firewall_policy_rule.fw_policy_rule1", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_firewall_policy_rule.fw_policy_rule1",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"firewall_policy", "target_resources"},
+			},
+			{
+				ResourceName:       "google_compute_firewall_policy_rule.fw_policy_rule1",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeFirewallPolicyRule_firewallPolicyRuleSecurityProfileGroupStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_folder" "folder" {
+  display_name        = "%{folder_name}"
+  parent              = "organizations/%{org_id}"
+  deletion_protection = false
+}
+
+resource "google_network_security_security_profile" "security_profile" {
+  name     = "%{sp_name}"
+  type     = "THREAT_PREVENTION"
+  parent   = "organizations/%{org_id}"
+  location = "global"
+}
+
+resource "google_network_security_security_profile_group" "security_profile_group" {
+  name                      = "%{spg_name}"
+  parent                    = "organizations/%{org_id}"
+  location                  = "global"
+  description               = "My security profile group."
+  threat_prevention_profile = google_network_security_security_profile.security_profile.id
+}
+
+resource "google_compute_firewall_policy" "fw_policy" {
+  parent      = google_folder.folder.name
+  short_name  = "%{policy_name}"
+  description = "Resource created for Terraform acceptance testing"
+}
+
+resource "google_compute_firewall_policy_rule" "fw_policy_rule1" {
+  firewall_policy        = google_compute_firewall_policy.fw_policy.id
+  description            = "Resource created for Terraform acceptance testing"
+  priority               = 9000
+  enable_logging         = true
+  action                 = "apply_security_profile_group"
+  security_profile_group = "//networksecurity.googleapis.com/${google_network_security_security_profile_group.security_profile_group.id}"
+  direction              = "INGRESS"
+  disabled               = false
+
+  match {
+    layer4_configs {
+      ip_protocol = "tcp"
+      ports       = [80, 8080]
+    }
+    src_ip_ranges = ["11.100.0.1/32"]
+  }
+}
+`, context)
+}
+
+func testAccComputeFirewallPolicyRule_firewallPolicyRuleSecurityProfileGroupUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_folder" "folder" {
+  display_name        = "%{folder_name}"
+  parent              = "organizations/%{org_id}"
+  deletion_protection = false
+}
+
+resource "google_network_security_security_profile" "security_profile" {
+  name     = "%{sp_name}"
+  type     = "THREAT_PREVENTION"
+  parent   = "organizations/%{org_id}"
+  location = "global"
+}
+
+resource "google_network_security_security_profile_group" "security_profile_group" {
+  name                      = "%{spg_name}"
+  parent                    = "organizations/%{org_id}"
+  location                  = "global"
+  description               = "My security profile group."
+  threat_prevention_profile = google_network_security_security_profile.security_profile.id
+}
+
+resource "google_network_security_security_profile_group" "security_profile_group_updated" {
+  name                      = "%{spg_updated_name}"
+  parent                    = "organizations/%{org_id}"
+  location                  = "global"
+  description               = "My security profile group."
+  threat_prevention_profile = google_network_security_security_profile.security_profile.id
+}
+
+resource "google_compute_firewall_policy" "fw_policy" {
+  parent      = google_folder.folder.name
+  short_name  = "%{policy_name}"
+  description = "Resource created for Terraform acceptance testing"
+}
+
+resource "google_compute_firewall_policy_rule" "fw_policy_rule1" {
+  firewall_policy        = google_compute_firewall_policy.fw_policy.id
+  description            = "Resource created for Terraform acceptance testing"
+  priority               = 9000
+  enable_logging         = true
+  action                 = "apply_security_profile_group"
+  security_profile_group = "//networksecurity.googleapis.com/${google_network_security_security_profile_group.security_profile_group_updated.id}"
+  direction              = "INGRESS"
+  disabled               = false
+
+  match {
+    layer4_configs {
+      ip_protocol = "tcp"
+      ports       = [80, 8080]
+    }
+    src_ip_ranges = ["11.100.0.1/32"]
+  }
+}
+`, context)
+}
+
+func TestAccComputeFirewallPolicyRule_firewallPolicyRuleUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":             envvar.GetTestOrgFromEnv(t),
+		"address_group_name": "tf-test-policy" + randomSuffix,
+		"folder_name":        "tf-test-folder-" + randomSuffix,
+		"network1_name":      "tf-test-" + randomSuffix,
+		"network2_name":      "tf-test-2-" + randomSuffix,
+		"policy_name":        "tf-test-policy-" + randomSuffix,
+		"sa2_name":           "tf-test-sa2-" + randomSuffix,
+		"sa_name":            "tf-test-sa-" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":             envvar.GetTestOrgFromEnv(t),
+		"address_group_name": "tf-test-policy" + randomSuffix,
+		"folder_name":        "tf-test-folder-" + randomSuffix,
+		"network1_name":      "tf-test-" + randomSuffix,
+		"network2_name":      "tf-test-2-" + randomSuffix,
+		"policy_name":        "tf-test-policy-" + randomSuffix,
+		"sa2_name":           "tf-test-sa2-" + randomSuffix,
+		"sa_name":            "tf-test-sa-" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"org_id":             envvar.GetTestOrgFromEnv(t),
+		"address_group_name": "tf-test-policy" + randomSuffix,
+		"folder_name":        "tf-test-folder-" + randomSuffix,
+		"network1_name":      "tf-test-" + randomSuffix,
+		"network2_name":      "tf-test-2-" + randomSuffix,
+		"policy_name":        "tf-test-policy-" + randomSuffix,
+		"sa2_name":           "tf-test-sa2-" + randomSuffix,
+		"sa_name":            "tf-test-sa-" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"org_id":             envvar.GetTestOrgFromEnv(t),
+		"address_group_name": "tf-test-policy" + randomSuffix,
+		"folder_name":        "tf-test-folder-" + randomSuffix,
+		"network1_name":      "tf-test-" + randomSuffix,
+		"network2_name":      "tf-test-2-" + randomSuffix,
+		"policy_name":        "tf-test-policy-" + randomSuffix,
+		"sa2_name":           "tf-test-sa2-" + randomSuffix,
+		"sa_name":            "tf-test-sa-" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeFirewallPolicyRuleDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeFirewallPolicyRule_firewallPolicyRuleUpdateStartExample(context),
+			},
+			{
+				ResourceName:            "google_compute_firewall_policy_rule.fw_policy_rule1",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"firewall_policy"},
+			},
+			{
+				ResourceName:       "google_compute_firewall_policy_rule.fw_policy_rule1",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeFirewallPolicyRule_firewallPolicyRuleUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_firewall_policy_rule.fw_policy_rule1", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_firewall_policy_rule.fw_policy_rule1",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"firewall_policy", "target_resources"},
+			},
+			{
+				ResourceName:       "google_compute_firewall_policy_rule.fw_policy_rule1",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeFirewallPolicyRule_firewallPolicyRuleUpdateRemoveConfigsExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_firewall_policy_rule.fw_policy_rule1", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_firewall_policy_rule.fw_policy_rule1",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"firewall_policy", "target_resources"},
+			},
+			{
+				ResourceName:       "google_compute_firewall_policy_rule.fw_policy_rule1",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeFirewallPolicyRule_firewallPolicyRuleUpdateStartExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_firewall_policy_rule.fw_policy_rule1", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_firewall_policy_rule.fw_policy_rule1",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"firewall_policy"},
+			},
+			{
+				ResourceName:       "google_compute_firewall_policy_rule.fw_policy_rule1",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeFirewallPolicyRule_firewallPolicyRuleUpdateStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_service_account" "service_account" {
+  account_id = "%{sa_name}"
+}
+
+resource "google_service_account" "service_account2" {
+  account_id = "%{sa2_name}"
+}
+
+resource "google_compute_network" "network1" {
+  name                    = "%{network1_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_network" "network2" {
+  name                    = "%{network2_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_folder" "folder" {
+  display_name        = "%{folder_name}"
+  parent              = "organizations/%{org_id}"
+  deletion_protection = false
+}
+
+resource "google_compute_firewall_policy" "fw_policy" {
+  parent      = google_folder.folder.name
+  short_name  = "%{policy_name}"
+  description = "Resource created for Terraform acceptance testing"
+}
+
+resource "google_network_security_address_group" "address_group" {
+  name        = "%{address_group_name}"
+  parent      = "organizations/%{org_id}"
+  description = "Sample global networksecurity_address_group"
+  location    = "global"
+  items       = ["208.80.154.224/32"]
+  type        = "IPV4"
+  capacity    = 100
+}
+
+resource "google_compute_firewall_policy_rule" "fw_policy_rule1" {
+  firewall_policy = google_compute_firewall_policy.fw_policy.id
+  description     = "Resource created for Terraform acceptance testing"
+  priority        = 9000
+  enable_logging  = true
+  action          = "allow"
+  direction       = "EGRESS"
+  disabled        = false
+
+  match {
+    layer4_configs {
+      ip_protocol = "tcp"
+      ports       = [80, 8080]
+    }
+    dest_ip_ranges            = ["11.100.0.1/32"]
+    dest_fqdns                = []
+    dest_region_codes         = []
+    dest_threat_intelligences = []
+    dest_address_groups       = [google_network_security_address_group.address_group.id]
+  }
+}
+`, context)
+}
+
+func testAccComputeFirewallPolicyRule_firewallPolicyRuleUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_service_account" "service_account" {
+  account_id = "%{sa_name}"
+}
+
+resource "google_service_account" "service_account2" {
+  account_id = "%{sa2_name}"
+}
+
+resource "google_compute_network" "network1" {
+  name                    = "%{network1_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_network" "network2" {
+  name                    = "%{network2_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_folder" "folder" {
+  display_name        = "%{folder_name}"
+  parent              = "organizations/%{org_id}"
+  deletion_protection = false
+}
+
+resource "google_compute_firewall_policy" "fw_policy" {
+  parent      = google_folder.folder.name
+  short_name  = "%{policy_name}"
+  description = "Resource created for Terraform acceptance testing"
+}
+
+resource "google_network_security_address_group" "address_group" {
+  name        = "%{address_group_name}"
+  parent      = "organizations/%{org_id}"
+  description = "Sample global networksecurity_address_group"
+  location    = "global"
+  items       = ["208.80.154.224/32"]
+  type        = "IPV4"
+  capacity    = 100
+}
+
+resource "google_compute_firewall_policy_rule" "fw_policy_rule1" {
+  firewall_policy = google_compute_firewall_policy.fw_policy.id
+  description     = "Resource created for Terraform acceptance testing"
+  priority        = 9000
+  enable_logging  = true
+  action          = "allow"
+  direction       = "EGRESS"
+  disabled        = false
+
+  target_service_accounts = [google_service_account.service_account.email]
+  target_resources = [
+    google_compute_network.network1.self_link,
+    google_compute_network.network2.self_link
+  ]
+
+  match {
+    layer4_configs {
+      ip_protocol = "tcp"
+      ports       = [8080]
+    }
+    layer4_configs {
+      ip_protocol = "udp"
+      ports       = [22]
+    }
+    dest_ip_ranges            = ["11.100.0.1/32", "10.0.0.0/24"]
+    dest_fqdns                = ["google.com"]
+    dest_region_codes         = ["US"]
+    dest_threat_intelligences = ["iplist-known-malicious-ips"]
+    src_address_groups        = []
+    dest_address_groups       = [google_network_security_address_group.address_group.id]
+  }
+}
+`, context)
+}
+
+func testAccComputeFirewallPolicyRule_firewallPolicyRuleUpdateRemoveConfigsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_service_account" "service_account" {
+  account_id = "%{sa_name}"
+}
+
+resource "google_service_account" "service_account2" {
+  account_id = "%{sa2_name}"
+}
+
+resource "google_compute_network" "network1" {
+  name                    = "%{network1_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_network" "network2" {
+  name                    = "%{network2_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_folder" "folder" {
+  display_name        = "%{folder_name}"
+  parent              = "organizations/%{org_id}"
+  deletion_protection = false
+}
+
+resource "google_compute_firewall_policy" "fw_policy" {
+  parent      = google_folder.folder.name
+  short_name  = "%{policy_name}"
+  description = "Resource created for Terraform acceptance testing"
+}
+
+resource "google_network_security_address_group" "address_group" {
+  name        = "%{address_group_name}"
+  parent      = "organizations/%{org_id}"
+  description = "Sample global networksecurity_address_group"
+  location    = "global"
+  items       = ["208.80.154.224/32"]
+  type        = "IPV4"
+  capacity    = 100
+}
+
+resource "google_compute_firewall_policy_rule" "fw_policy_rule1" {
+  firewall_policy = google_compute_firewall_policy.fw_policy.id
+  description     = "Test description"
+  priority        = 9000
+  enable_logging  = false
+  action          = "deny"
+  direction       = "INGRESS"
+  disabled        = false
+
+  target_resources = [google_compute_network.network1.self_link]
+  target_service_accounts = [
+    google_service_account.service_account.email,
+    google_service_account.service_account2.email
+  ]
+
+  match {
+    layer4_configs {
+      ip_protocol = "udp"
+      ports       = [22]
+    }
+    src_ip_ranges            = ["11.100.0.1/32", "10.0.0.0/24"]
+    src_fqdns                = ["google.com"]
+    src_region_codes         = ["US"]
+    src_threat_intelligences = ["iplist-known-malicious-ips"]
+  }
 }
 `, context)
 }
