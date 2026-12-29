@@ -632,6 +632,172 @@ data "google_project" "test_project" {
 `, context)
 }
 
+func TestAccDialogflowCXToolVersion_dialogflowcxToolVersionServiceAccountAuthExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"account_id":    "tf-test-dfcx-" + randomSuffix,
+		"agent_name":    "tf-test-dfcx-agent-sa-" + randomSuffix,
+		"tool_name":     "tf-test-dfcx-tool-sa-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDialogflowCXToolVersionDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDialogflowCXToolVersion_dialogflowcxToolVersionServiceAccountAuthExample(context),
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_tool_version.open_api_tool_version",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"parent", "tool.0.open_api_spec.0.authentication.0.api_key_config.0.api_key", "tool.0.open_api_spec.0.authentication.0.bearer_token_config.0.token", "tool.0.open_api_spec.0.authentication.0.oauth_config.0.client_secret"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_tool_version.open_api_tool_version",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDialogflowCXToolVersion_dialogflowcxToolVersionServiceAccountAuthExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name          = "%{agent_name}"
+  location              = "global"
+  default_language_code = "en"
+  time_zone             = "America/New_York"
+  description           = "Example description."
+}
+
+resource "google_service_account" "service_account" {
+  account_id   = "%{account_id}"
+  display_name = "Dialogflow CX Tool Version Service Account"
+}
+
+resource "google_dialogflow_cx_tool" "tool" {
+  parent       = google_dialogflow_cx_agent.agent.id
+  display_name = "%{tool_name}"
+  description  = "Example Description"
+  open_api_spec {
+    authentication {
+      service_account_auth_config {
+        service_account = google_service_account.service_account.email
+      }
+    }
+    text_schema = <<EOF
+      {
+        "openapi": "3.0.0",
+        "info": {
+          "title": "Time API",
+          "version": "1.0.0",
+          "description": "A simple API to get the current time."
+        },
+        "servers": [
+          {
+            "url": "https://example.googleapis.com"
+          }
+        ],
+        "paths": {
+          "/time": {
+            "get": {
+              "operationId": "getCurrentTime",
+              "summary": "Gets the current server time.",
+              "responses": {
+                "200": {
+                  "description": "Successful response with the current time.",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "type": "object",
+                        "properties": {
+                          "currentTime": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "The current time in ISO 8601 format."
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      EOF
+  }
+}
+
+resource "google_dialogflow_cx_tool_version" "open_api_tool_version" {
+  parent       = google_dialogflow_cx_tool.tool.id
+  display_name = "Example Open API Tool Version with Service Account Auth"
+  tool {
+    display_name = "%{tool_name}"
+    description  = "Example Description"
+    open_api_spec {
+      authentication {
+        service_account_auth_config {
+          service_account = google_service_account.service_account.email
+        }
+      }
+      text_schema = <<EOF
+      {
+        "openapi": "3.0.0",
+        "info": {
+          "title": "Time API",
+          "version": "1.0.0",
+          "description": "A simple API to get the current time."
+        },
+        "servers": [
+          {
+            "url": "https://example.googleapis.com"
+          }
+        ],
+        "paths": {
+          "/time": {
+            "get": {
+              "operationId": "getCurrentTime",
+              "summary": "Gets the current server time.",
+              "responses": {
+                "200": {
+                  "description": "Successful response with the current time.",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "type": "object",
+                        "properties": {
+                          "currentTime": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "The current time in ISO 8601 format."
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      EOF
+    }
+  }
+}
+`, context)
+}
+
 func testAccCheckDialogflowCXToolVersionDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -647,12 +813,26 @@ func testAccCheckDialogflowCXToolVersionDestroyProducer(t *testing.T) func(s *te
 			if err != nil {
 				return err
 			}
-			if strings.Contains(url, "{{location}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
+
+			location := ""
+			if parts := regexp.MustCompile(`locations\/([^\/]+)\/`).FindStringSubmatch(rs.Primary.Attributes["parent"]); parts != nil {
+				location = parts[1]
+			} else {
+				return fmt.Errorf(
+					"Saw %s when the parent is expected to contain location %s",
+					rs.Primary.Attributes["parent"],
+					"projects/{{project}}/locations/{{location}}/...",
+				)
+			}
+
+			if strings.HasPrefix(url, "https://-dialogflow.googleapis.com/v3/") ||
+				strings.HasPrefix(url, "https://-dialogflow."+config.UniverseDomain+"/v3/") ||
+				strings.HasPrefix(url, "https://-dialogflow.googleapis.com/v3beta1/") ||
+				strings.HasPrefix(url, "https://-dialogflow."+config.UniverseDomain+"/v3beta1/") {
+				url = strings.Replace(url, "https://-dialogflow", fmt.Sprintf("https://%s-dialogflow", location), 1)
 			}
 
 			billingProject := ""
-
 			if config.BillingProject != "" {
 				billingProject = config.BillingProject
 			}

@@ -28,14 +28,12 @@ Observability buckets that AAD monitors for anomalous agent behavior within
 a location. Creating a scope provisions a dedicated tenant project for
 detection. Only one scope may exist per location.
 
-~> **Warning:** This resource is in beta, and should be used with the terraform-provider-google-beta provider.
-See [Provider Versions](../guides/provider_versions.html.markdown) for more details on beta resources.
 
 To get more information about AgentAnomalyDetectionScope, see:
 
-* [API documentation](https://cloud.google.com/vertex-ai/docs/reference/rest/v1beta1/projects.locations.agentAnomalyDetectionScopes)
+* [API documentation](https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/rest)
 * How-to Guides
-    * [Agent Anomaly Detection](https://cloud.google.com/vertex-ai/generative-ai/docs/agent-engine/)
+    * [Agent Anomaly Detection](https://docs.cloud.google.com/gemini-enterprise-agent-platform/agent-anomalies-overview)
 
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
   <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=vertex_ai_agent_anomaly_detection_scope_basic&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
@@ -48,7 +46,6 @@ To get more information about AgentAnomalyDetectionScope, see:
 
 ```hcl
 resource "google_logging_project_bucket_config" "aad-log-bucket" {
-  provider         = google-beta
   project          = data.google_project.project.project_id
   location         = "us"
   retention_days   = 30
@@ -57,7 +54,6 @@ resource "google_logging_project_bucket_config" "aad-log-bucket" {
 }
 
 resource "google_vertex_ai_agent_anomaly_detection_scope" "scope" {
-  provider                         = google-beta
   region                           = "us"
   agent_anomaly_detection_scope_id = "agent-anomaly-detection-scope"
   display_name                     = "Basic AAD scope"
@@ -74,7 +70,6 @@ resource "google_vertex_ai_agent_anomaly_detection_scope" "scope" {
 }
 
 data "google_project" "project" {
-  provider = google-beta
 }
 ```
 
@@ -96,7 +91,7 @@ The following arguments are supported:
 
 * `region` -
   (Required)
-  The region of the AgentAnomalyDetectionScope, e.g. us-central1.
+  The region of the AgentAnomalyDetectionScope, e.g. us or eu.
 
 * `agent_anomaly_detection_scope_id` -
   (Required)
