@@ -168,6 +168,201 @@ func ResourceDialogflowCXEnvironment() *schema.Resource {
 				Description: `The Agent to create an Environment for.
 Format: projects/<Project ID>/locations/<Location ID>/agents/<Agent ID>.`,
 			},
+			"webhook_config": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `The webhook configuration for this environment.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"webhook_overrides": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `The list of webhooks to override for the agent environment. The webhook must exist in the agent. You can override fields in 'generic_web_service' and 'service_directory'.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"generic_web_service": {
+										Type:        schema.TypeList,
+										Required:    true,
+										Description: `Configuration for a generic web service.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"uri": {
+													Type:        schema.TypeString,
+													Required:    true,
+													Description: `The webhook URI for receiving POST requests. It must use https protocol.`,
+												},
+												"allowed_ca_certs": {
+													Type:     schema.TypeList,
+													Optional: true,
+													Description: `Specifies a list of allowed custom CA certificates (in DER format) for
+HTTPS verification. This overrides the default SSL trust store. If this
+is empty or unspecified, Dialogflow will use Google's default trust store
+to verify certificates.
+N.B. Make sure the HTTPS server certificates are signed with "subject alt
+name". For instance a certificate can be self-signed using the following
+command,
+'''
+openssl x509 -req -days 200 -in example.com.csr \
+  -signkey example.com.key \
+  -out example.com.crt \
+  -extfile <(printf "\nsubjectAltName='DNS:www.example.com'")
+'''`,
+													Elem: &schema.Schema{
+														Type: schema.TypeString,
+													},
+												},
+												"http_method": {
+													Type:         schema.TypeString,
+													Optional:     true,
+													ValidateFunc: verify.ValidateEnum([]string{"POST", "GET", "HEAD", "PUT", "DELETE", "PATCH", "OPTIONS", ""}),
+													Description: `HTTP method for the flexible webhook calls. Standard webhook always uses
+POST. Possible values: ["POST", "GET", "HEAD", "PUT", "DELETE", "PATCH", "OPTIONS"]`,
+												},
+												"oauth_config": {
+													Type:     schema.TypeList,
+													Optional: true,
+													Description: `The OAuth configuration of the webhook. If specified, Dialogflow will
+initiate the OAuth client credential flow to exchange an access token
+from the 3rd party platform and put it in the auth header.`,
+													MaxItems: 1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"client_id": {
+																Type:        schema.TypeString,
+																Required:    true,
+																Description: `The client ID provided by the 3rd party platform.`,
+															},
+															"token_endpoint": {
+																Type:     schema.TypeString,
+																Required: true,
+																Description: `The token endpoint provided by the 3rd party platform to exchange an
+access token.`,
+															},
+															"client_secret": {
+																Type:     schema.TypeString,
+																Optional: true,
+																Description: `The client secret provided by the 3rd party platform. If the
+'secret_version_for_client_secret' field is set, this field will be
+ignored.`,
+																Sensitive: true,
+															},
+															"scopes": {
+																Type:        schema.TypeList,
+																Optional:    true,
+																Description: `The OAuth scopes to grant.`,
+																Elem: &schema.Schema{
+																	Type: schema.TypeString,
+																},
+															},
+															"secret_version_for_client_secret": {
+																Type:     schema.TypeString,
+																Optional: true,
+																Description: `The name of the SecretManager secret version resource storing the
+client secret. If this field is set, the 'client_secret' field will be
+ignored.
+Format: 'projects/{project}/secrets/{secret}/versions/{version}'`,
+															},
+														},
+													},
+												},
+												"parameter_mapping": {
+													Type:     schema.TypeMap,
+													Optional: true,
+													Description: `Maps the values extracted from specific fields of the flexible webhook
+response into session parameters.
+- Key: session parameter name
+- Value: field path in the webhook response`,
+													Elem: &schema.Schema{Type: schema.TypeString},
+												},
+												"request_body": {
+													Type:        schema.TypeString,
+													Optional:    true,
+													Description: `Defines a custom JSON object as request body to send to flexible webhook.`,
+												},
+												"request_headers": {
+													Type:        schema.TypeMap,
+													Optional:    true,
+													Description: `The HTTP request headers to send together with webhook requests.`,
+													Elem:        &schema.Schema{Type: schema.TypeString},
+												},
+												"secret_version_for_username_password": {
+													Type:     schema.TypeString,
+													Optional: true,
+													Description: `The SecretManager secret version resource storing the username:password
+pair for HTTP Basic authentication.
+Format: 'projects/{project}/secrets/{secret}/versions/{version}'`,
+												},
+												"secret_versions_for_request_headers": {
+													Type:     schema.TypeSet,
+													Optional: true,
+													Description: `The HTTP request headers to send together with webhook requests. Header
+values are stored in SecretManager secret versions.
+
+When the same header name is specified in both 'request_headers' and
+'secret_versions_for_request_headers', the value in
+'secret_versions_for_request_headers' will be used.`,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"key": {
+																Type:     schema.TypeString,
+																Required: true,
+															},
+															"secret_version": {
+																Type:     schema.TypeString,
+																Required: true,
+																Description: `The SecretManager secret version resource storing the header value.
+Format: 'projects/{project}/secrets/{secret}/versions/{version}'`,
+															},
+														},
+													},
+												},
+												"service_agent_auth": {
+													Type:         schema.TypeString,
+													Optional:     true,
+													ValidateFunc: verify.ValidateEnum([]string{"NONE", "ID_TOKEN", "ACCESS_TOKEN", ""}),
+													Description: `Indicate the auth token type generated from the [Dialogflow service
+agent](https://cloud.google.com/iam/docs/service-agents#dialogflow-service-agent).
+The generated token is sent in the Authorization header. Possible values: ["NONE", "ID_TOKEN", "ACCESS_TOKEN"]`,
+												},
+												"webhook_type": {
+													Type:         schema.TypeString,
+													Optional:     true,
+													ValidateFunc: verify.ValidateEnum([]string{"STANDARD", "FLEXIBLE", ""}),
+													Description:  `Type of the webhook. Possible values: ["STANDARD", "FLEXIBLE"]`,
+												},
+											},
+										},
+									},
+									"name": {
+										Type:     schema.TypeString,
+										Required: true,
+										Description: `The unique identifier of the webhook.
+Format: 'projects/<ProjectID>/locations/<LocationID>/agents/<AgentID>/webhooks/<WebhookID>'.`,
+									},
+									"disabled": {
+										Type:        schema.TypeBool,
+										Optional:    true,
+										Description: `Indicates whether the webhook is disabled.`,
+									},
+									"display_name": {
+										Type:        schema.TypeString,
+										Optional:    true,
+										Description: `The human-readable name of the webhook, unique within the agent.`,
+									},
+									"timeout": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Description: `Webhook execution timeout. Execution is considered failed if Dialogflow doesn't receive a response from webhook at the end of the timeout period. Defaults to 5 seconds, maximum allowed timeout is 30 seconds.
+A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.5s".`,
+									},
+								},
+							},
+						},
+					},
+				},
+			},
 			"name": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -221,6 +416,12 @@ func resourceDialogflowCXEnvironmentCreate(d *schema.ResourceData, meta interfac
 		return err
 	} else if v, ok := d.GetOkExists("version_configs"); !tpgresource.IsEmptyValue(reflect.ValueOf(versionConfigsProp)) && (ok || !reflect.DeepEqual(v, versionConfigsProp)) {
 		obj["versionConfigs"] = versionConfigsProp
+	}
+	webhookConfigProp, err := expandDialogflowCXEnvironmentWebhookConfig(d.Get("webhook_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("webhook_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(webhookConfigProp)) && (ok || !reflect.DeepEqual(v, webhookConfigProp)) {
+		obj["webhookConfig"] = webhookConfigProp
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"{{parent}}/environments")
@@ -294,6 +495,14 @@ func resourceDialogflowCXEnvironmentCreate(d *schema.ResourceData, meta interfac
 		d.SetId("")
 
 		return fmt.Errorf("Error waiting to create Environment: %s", err)
+	}
+
+	opRes, err = resourceDialogflowCXEnvironmentDecoder(d, meta, opRes)
+	if err != nil {
+		return fmt.Errorf("Error decoding response from operation: %s", err)
+	}
+	if opRes == nil {
+		return fmt.Errorf("Error decoding response from operation, could not find object")
 	}
 
 	if err := d.Set("name", flattenDialogflowCXEnvironmentName(opRes["name"], d, config)); err != nil {
@@ -384,6 +593,18 @@ func resourceDialogflowCXEnvironmentRead(d *schema.ResourceData, meta interface{
 	}
 
 	log.Printf("[DEBUG] Finished reading DialogflowCXEnvironment %q: %#v", d.Id(), res)
+
+	res, err = resourceDialogflowCXEnvironmentDecoder(d, meta, res)
+	if err != nil {
+		return err
+	}
+
+	if res == nil {
+		// Decoding the object has resulted in it being gone. It may be marked deleted
+		log.Printf("[DEBUG] Removing DialogflowCXEnvironment because it no longer exists.")
+		d.SetId("")
+		return nil
+	}
 
 	// Explicitly set virtual fields to default values if unset
 	if _, ok := d.GetOkExists("deletion_policy"); !ok {
@@ -481,6 +702,12 @@ func resourceDialogflowCXEnvironmentUpdate(d *schema.ResourceData, meta interfac
 	} else if v, ok := d.GetOkExists("version_configs"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, versionConfigsProp)) {
 		obj["versionConfigs"] = versionConfigsProp
 	}
+	webhookConfigProp, err := expandDialogflowCXEnvironmentWebhookConfig(d.Get("webhook_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("webhook_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, webhookConfigProp)) {
+		obj["webhookConfig"] = webhookConfigProp
+	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"{{parent}}/environments/{{name}}")
 	if err != nil {
@@ -504,6 +731,10 @@ func resourceDialogflowCXEnvironmentUpdate(d *schema.ResourceData, meta interfac
 
 	if d.HasChange("version_configs") {
 		updateMask = append(updateMask, "versionConfigs")
+	}
+
+	if d.HasChange("webhook_config") {
+		updateMask = append(updateMask, "webhookConfig")
 	}
 	// updateMask is a URL parameter but not present in the schema, so ReplaceVars
 	// won't set it
@@ -706,6 +937,187 @@ func flattenDialogflowCXEnvironmentUpdateTime(v interface{}, d *schema.ResourceD
 	return v
 }
 
+func flattenDialogflowCXEnvironmentWebhookConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["webhook_overrides"] =
+		flattenDialogflowCXEnvironmentWebhookConfigWebhookOverrides(original["webhookOverrides"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowCXEnvironmentWebhookConfigWebhookOverrides(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"name":                flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesName(original["name"], d, config),
+			"display_name":        flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesDisplayName(original["displayName"], d, config),
+			"timeout":             flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesTimeout(original["timeout"], d, config),
+			"disabled":            flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesDisabled(original["disabled"], d, config),
+			"generic_web_service": flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebService(original["genericWebService"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesDisplayName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesTimeout(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesDisabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebService(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["uri"] =
+		flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceUri(original["uri"], d, config)
+	transformed["allowed_ca_certs"] =
+		flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceAllowedCaCerts(original["allowedCaCerts"], d, config)
+	transformed["http_method"] =
+		flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceHttpMethod(original["httpMethod"], d, config)
+	transformed["oauth_config"] =
+		flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceOauthConfig(original["oauthConfig"], d, config)
+	transformed["parameter_mapping"] =
+		flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceParameterMapping(original["parameterMapping"], d, config)
+	transformed["request_body"] =
+		flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceRequestBody(original["requestBody"], d, config)
+	transformed["request_headers"] =
+		flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceRequestHeaders(original["requestHeaders"], d, config)
+	transformed["secret_version_for_username_password"] =
+		flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceSecretVersionForUsernamePassword(original["secretVersionForUsernamePassword"], d, config)
+	transformed["secret_versions_for_request_headers"] =
+		flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceSecretVersionsForRequestHeaders(original["secretVersionsForRequestHeaders"], d, config)
+	transformed["service_agent_auth"] =
+		flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceServiceAgentAuth(original["serviceAgentAuth"], d, config)
+	transformed["webhook_type"] =
+		flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceWebhookType(original["webhookType"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceAllowedCaCerts(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceHttpMethod(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceOauthConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["client_id"] =
+		flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceOauthConfigClientId(original["clientId"], d, config)
+	transformed["client_secret"] =
+		flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceOauthConfigClientSecret(original["clientSecret"], d, config)
+	transformed["scopes"] =
+		flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceOauthConfigScopes(original["scopes"], d, config)
+	transformed["secret_version_for_client_secret"] =
+		flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceOauthConfigSecretVersionForClientSecret(original["secretVersionForClientSecret"], d, config)
+	transformed["token_endpoint"] =
+		flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceOauthConfigTokenEndpoint(original["tokenEndpoint"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceOauthConfigClientId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceOauthConfigClientSecret(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceOauthConfigScopes(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceOauthConfigSecretVersionForClientSecret(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceOauthConfigTokenEndpoint(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceParameterMapping(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceRequestBody(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceRequestHeaders(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceSecretVersionForUsernamePassword(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceSecretVersionsForRequestHeaders(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.(map[string]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for k, raw := range l {
+		original := raw.(map[string]interface{})
+		transformed = append(transformed, map[string]interface{}{
+			"key":            k,
+			"secret_version": flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceSecretVersionsForRequestHeadersSecretVersion(original["secretVersion"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceSecretVersionsForRequestHeadersSecretVersion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceServiceAgentAuth(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceWebhookType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandDialogflowCXEnvironmentDisplayName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -743,6 +1155,397 @@ func expandDialogflowCXEnvironmentVersionConfigsVersion(v interface{}, d tpgreso
 	return v, nil
 }
 
+func expandDialogflowCXEnvironmentWebhookConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedWebhookOverrides, err := expandDialogflowCXEnvironmentWebhookConfigWebhookOverrides(original["webhook_overrides"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedWebhookOverrides); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["webhookOverrides"] = transformedWebhookOverrides
+	}
+
+	return transformed, nil
+}
+
+func expandDialogflowCXEnvironmentWebhookConfigWebhookOverrides(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedName, err := expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesName(original["name"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["name"] = transformedName
+		}
+
+		transformedDisplayName, err := expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesDisplayName(original["display_name"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedDisplayName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["displayName"] = transformedDisplayName
+		}
+
+		transformedTimeout, err := expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesTimeout(original["timeout"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedTimeout); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["timeout"] = transformedTimeout
+		}
+
+		transformedDisabled, err := expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesDisabled(original["disabled"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedDisabled); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["disabled"] = transformedDisabled
+		}
+
+		transformedGenericWebService, err := expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebService(original["generic_web_service"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedGenericWebService); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["genericWebService"] = transformedGenericWebService
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesDisplayName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesTimeout(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesDisabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebService(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedUri, err := expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceUri(original["uri"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedUri); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["uri"] = transformedUri
+	}
+
+	transformedAllowedCaCerts, err := expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceAllowedCaCerts(original["allowed_ca_certs"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedAllowedCaCerts); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["allowedCaCerts"] = transformedAllowedCaCerts
+	}
+
+	transformedHttpMethod, err := expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceHttpMethod(original["http_method"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedHttpMethod); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["httpMethod"] = transformedHttpMethod
+	}
+
+	transformedOauthConfig, err := expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceOauthConfig(original["oauth_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedOauthConfig); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["oauthConfig"] = transformedOauthConfig
+	}
+
+	transformedParameterMapping, err := expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceParameterMapping(original["parameter_mapping"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedParameterMapping); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["parameterMapping"] = transformedParameterMapping
+	}
+
+	transformedRequestBody, err := expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceRequestBody(original["request_body"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRequestBody); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["requestBody"] = transformedRequestBody
+	}
+
+	transformedRequestHeaders, err := expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceRequestHeaders(original["request_headers"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRequestHeaders); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["requestHeaders"] = transformedRequestHeaders
+	}
+
+	transformedSecretVersionForUsernamePassword, err := expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceSecretVersionForUsernamePassword(original["secret_version_for_username_password"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSecretVersionForUsernamePassword); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["secretVersionForUsernamePassword"] = transformedSecretVersionForUsernamePassword
+	}
+
+	transformedSecretVersionsForRequestHeaders, err := expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceSecretVersionsForRequestHeaders(original["secret_versions_for_request_headers"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSecretVersionsForRequestHeaders); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["secretVersionsForRequestHeaders"] = transformedSecretVersionsForRequestHeaders
+	}
+
+	transformedServiceAgentAuth, err := expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceServiceAgentAuth(original["service_agent_auth"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedServiceAgentAuth); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["serviceAgentAuth"] = transformedServiceAgentAuth
+	}
+
+	transformedWebhookType, err := expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceWebhookType(original["webhook_type"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedWebhookType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["webhookType"] = transformedWebhookType
+	}
+
+	return transformed, nil
+}
+
+func expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceAllowedCaCerts(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceHttpMethod(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceOauthConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedClientId, err := expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceOauthConfigClientId(original["client_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedClientId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["clientId"] = transformedClientId
+	}
+
+	transformedClientSecret, err := expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceOauthConfigClientSecret(original["client_secret"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedClientSecret); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["clientSecret"] = transformedClientSecret
+	}
+
+	transformedScopes, err := expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceOauthConfigScopes(original["scopes"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedScopes); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["scopes"] = transformedScopes
+	}
+
+	transformedSecretVersionForClientSecret, err := expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceOauthConfigSecretVersionForClientSecret(original["secret_version_for_client_secret"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSecretVersionForClientSecret); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["secretVersionForClientSecret"] = transformedSecretVersionForClientSecret
+	}
+
+	transformedTokenEndpoint, err := expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceOauthConfigTokenEndpoint(original["token_endpoint"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTokenEndpoint); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["tokenEndpoint"] = transformedTokenEndpoint
+	}
+
+	return transformed, nil
+}
+
+func expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceOauthConfigClientId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceOauthConfigClientSecret(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceOauthConfigScopes(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceOauthConfigSecretVersionForClientSecret(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceOauthConfigTokenEndpoint(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceParameterMapping(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
+func expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceRequestBody(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceRequestHeaders(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
+func expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceSecretVersionForUsernamePassword(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceSecretVersionsForRequestHeaders(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]interface{}, error) {
+	if v == nil {
+		return map[string]interface{}{}, nil
+	}
+	m := make(map[string]interface{})
+	for _, raw := range v.(*schema.Set).List() {
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedSecretVersion, err := expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceSecretVersionsForRequestHeadersSecretVersion(original["secret_version"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedSecretVersion); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["secretVersion"] = transformedSecretVersion
+		}
+
+		transformedKey, err := tpgresource.ExpandString(original["key"], d, config)
+		if err != nil {
+			return nil, err
+		}
+		m[transformedKey] = transformed
+	}
+	return m, nil
+}
+
+func expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceSecretVersionsForRequestHeadersSecretVersion(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceServiceAgentAuth(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXEnvironmentWebhookConfigWebhookOverridesGenericWebServiceWebhookType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func resourceDialogflowCXEnvironmentDecoder(d *schema.ResourceData, meta interface{}, res map[string]interface{}) (map[string]interface{}, error) {
+	// Preserve oauth_config.client_secret values from Terraform state per webhook override name
+	// because the Dialogflow API redacts client_secret to "REDACTED" on read.
+	if webhookConfigRaw, ok := res["webhookConfig"].(map[string]interface{}); ok {
+		if overridesRaw, ok := webhookConfigRaw["webhookOverrides"].([]interface{}); ok {
+			stateSecretsByName := make(map[string]string)
+			if cfgList, ok := d.Get("webhook_config").([]interface{}); ok && len(cfgList) > 0 {
+				if cfgMap, ok := cfgList[0].(map[string]interface{}); ok {
+					if stateOverrides, ok := cfgMap["webhook_overrides"].([]interface{}); ok {
+						for _, rawOverride := range stateOverrides {
+							overrideMap, ok := rawOverride.(map[string]interface{})
+							if !ok {
+								continue
+							}
+							name, _ := overrideMap["name"].(string)
+							if name == "" {
+								continue
+							}
+							if gwsList, ok := overrideMap["generic_web_service"].([]interface{}); ok && len(gwsList) > 0 {
+								if gwsMap, ok := gwsList[0].(map[string]interface{}); ok {
+									if oauthList, ok := gwsMap["oauth_config"].([]interface{}); ok && len(oauthList) > 0 {
+										if oauthMap, ok := oauthList[0].(map[string]interface{}); ok {
+											if secret, ok := oauthMap["client_secret"].(string); ok && secret != "" {
+												stateSecretsByName[name] = secret
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+
+			for _, rawOverride := range overridesRaw {
+				overrideMap, ok := rawOverride.(map[string]interface{})
+				if !ok {
+					continue
+				}
+				name, _ := overrideMap["name"].(string)
+				if gwsMap, ok := overrideMap["genericWebService"].(map[string]interface{}); ok {
+					if oauthMap, ok := gwsMap["oauthConfig"].(map[string]interface{}); ok {
+						if v, exists := oauthMap["clientSecret"]; exists {
+							if s, ok := v.(string); ok && s == "REDACTED" {
+								if stateSecret, found := stateSecretsByName[name]; found {
+									oauthMap["clientSecret"] = stateSecret
+								} else {
+									delete(oauthMap, "clientSecret")
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	return res, nil
+}
+
 func ResourceDialogflowCXEnvironmentFlatten(d *schema.ResourceData, meta interface{}, res map[string]interface{}, config *transport_tpg.Config, userAgent string, billingProject string, url string, headers http.Header) error {
 	var err error
 
@@ -759,6 +1562,9 @@ func ResourceDialogflowCXEnvironmentFlatten(d *schema.ResourceData, meta interfa
 		return fmt.Errorf("Error reading Environment: %s", err)
 	}
 	if err = d.Set("update_time", flattenDialogflowCXEnvironmentUpdateTime(res["updateTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Environment: %s", err)
+	}
+	if err = d.Set("webhook_config", flattenDialogflowCXEnvironmentWebhookConfig(res["webhookConfig"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Environment: %s", err)
 	}
 

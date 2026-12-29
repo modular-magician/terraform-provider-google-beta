@@ -1,0 +1,26 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_data_loss_prevention_connection
+generation_type: mmv1
+source_file: products/dlp/Connection.yaml
+api_service_name: dlp.googleapis.com
+api_version: v2
+api_resource_type_kind: Connection
+fields:
+    - api_field: cloudSql.cloudSqlIam
+    - api_field: cloudSql.connectionName
+    - api_field: cloudSql.databaseEngine
+    - api_field: cloudSql.maxConnections
+    - api_field: cloudSql.usernamePassword.passwordSecretVersionName
+    - api_field: cloudSql.usernamePassword.username
+    - api_field: errors.details.code
+    - api_field: errors.details.details
+    - api_field: errors.details.message
+    - api_field: errors.extraInfo
+    - api_field: errors.timestamps
+    - api_field: name
+    - field: parent
+      provider_only: true
+    - api_field: state
+    - field: deletion_policy
+      provider_only: true
