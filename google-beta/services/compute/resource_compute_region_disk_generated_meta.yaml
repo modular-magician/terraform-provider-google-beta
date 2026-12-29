@@ -8,6 +8,7 @@ api_version: beta
 api_resource_type_kind: RegionDisk
 fields:
     - api_field: accessMode
+    - api_field: architecture
     - api_field: asyncPrimaryDisk.disk
     - field: create_snapshot_before_destroy
       provider_only: true
@@ -16,6 +17,7 @@ fields:
     - api_field: creationTimestamp
     - api_field: description
     - api_field: diskEncryptionKey.kmsKeyName
+    - api_field: diskEncryptionKey.kmsKeyServiceAccount
     - api_field: diskEncryptionKey.rawKey
     - api_field: diskEncryptionKey.rawKey
       field: disk_encryption_key.raw_key_wo
@@ -41,13 +43,16 @@ fields:
     - api_field: labels
     - api_field: lastAttachTimestamp
     - api_field: lastDetachTimestamp
+    - api_field: licenseCodes
     - api_field: licenses
     - api_field: name
+    - api_field: params.resourceManagerTags
     - api_field: physicalBlockSizeBytes
     - api_field: provisionedIops
     - api_field: provisionedThroughput
     - api_field: region
     - api_field: replicaZones
+    - api_field: resourcePolicies
     - api_field: sizeGb
       field: size
     - api_field: sourceSnapshot
@@ -60,12 +65,15 @@ fields:
     - api_field: sourceImageEncryptionKey.rsaEncryptedKey
     - api_field: sourceImageEncryptionKey.sha256
     - api_field: sourceImageId
+    - api_field: sourceInstantSnapshot
+    - api_field: sourceInstantSnapshotId
     - api_field: sourceMachineImage
     - api_field: sourceMachineImageDiskDeviceName
     - api_field: sourceMachineImageEncryptionKey.kmsKeyName
     - api_field: sourceMachineImageEncryptionKey.kmsKeyServiceAccount
     - api_field: sourceMachineImageId
     - api_field: sourceSnapshotEncryptionKey.kmsKeyName
+    - api_field: sourceSnapshotEncryptionKey.kmsKeyServiceAccount
     - api_field: sourceSnapshotEncryptionKey.rawKey
     - api_field: sourceSnapshotEncryptionKey.sha256
     - api_field: sourceSnapshotId

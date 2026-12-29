@@ -107,7 +107,7 @@ func ResourceDiscoveryEngineLicenseConfig() *schema.Resource {
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(5 * time.Minute),
 			Update: schema.DefaultTimeout(5 * time.Minute),
-			Delete: schema.DefaultTimeout(0 * time.Minute),
+			Delete: schema.DefaultTimeout(5 * time.Minute),
 		},
 
 		CustomizeDiff: customdiff.All(
@@ -242,11 +242,54 @@ for the full list of supported values.`,
 				Optional:    true,
 				Description: `Timestamp of the most recent user-initiated update.`,
 			},
+			"early_terminated": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Indication of whether the subscription is terminated earlier than the expiration date.`,
+			},
+			"early_termination_date": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `The date when the subscription is terminated earlier than the expiration date.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"day": {
+							Type:        schema.TypeInt,
+							Computed:    true,
+							Description: `Day of a month. Must be from 1 to 31 and valid for the year and month, or 0 to specify a year by itself or a year and month where the day isn't significant.`,
+						},
+						"month": {
+							Type:        schema.TypeInt,
+							Computed:    true,
+							Description: `Month of a year. Must be from 1 to 12, or 0 to specify a year without a month and day.`,
+						},
+						"year": {
+							Type:        schema.TypeInt,
+							Computed:    true,
+							Description: `Year of the date. Must be from 1 to 9999, or 0 to specify a date without a year.`,
+						},
+					},
+				},
+			},
+			"gemini_bundle": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Whether the license config is for Gemini bundle.`,
+			},
 			"name": {
 				Type:     schema.TypeString,
 				Computed: true,
 				Description: `The unique full resource name of the license config. Values are of the format
 'projects/{project}/locations/{location}/licenseConfigs/{license_config}'.`,
+			},
+			"state": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The state of the license config.
+Possible values include: 'STATE_UNSPECIFIED', 'ACTIVE', 'EXPIRED',
+'NOT_STARTED', 'WITHDRAWN', and 'DEACTIVATING'.
+See the [API documentation](https://cloud.google.com/generative-ai-app-builder/docs/reference/rest/v1/projects.locations.licenseConfigs#State)
+for the full list of supported values.`,
 			},
 			"project": {
 				Type:     schema.TypeString,
@@ -684,6 +727,10 @@ func flattenDiscoveryEngineLicenseConfigSubscriptionTier(v interface{}, d *schem
 	return v
 }
 
+func flattenDiscoveryEngineLicenseConfigState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenDiscoveryEngineLicenseConfigAutoRenew(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -832,6 +879,82 @@ func flattenDiscoveryEngineLicenseConfigFreeTrial(v interface{}, d *schema.Resou
 	return v
 }
 
+func flattenDiscoveryEngineLicenseConfigGeminiBundle(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDiscoveryEngineLicenseConfigEarlyTerminated(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDiscoveryEngineLicenseConfigEarlyTerminationDate(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["year"] =
+		flattenDiscoveryEngineLicenseConfigEarlyTerminationDateYear(original["year"], d, config)
+	transformed["month"] =
+		flattenDiscoveryEngineLicenseConfigEarlyTerminationDateMonth(original["month"], d, config)
+	transformed["day"] =
+		flattenDiscoveryEngineLicenseConfigEarlyTerminationDateDay(original["day"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDiscoveryEngineLicenseConfigEarlyTerminationDateYear(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenDiscoveryEngineLicenseConfigEarlyTerminationDateMonth(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenDiscoveryEngineLicenseConfigEarlyTerminationDateDay(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
 func flattenDiscoveryEngineLicenseConfigLastUserUpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -968,6 +1091,9 @@ func ResourceDiscoveryEngineLicenseConfigFlatten(d *schema.ResourceData, meta in
 	if err = d.Set("subscription_tier", flattenDiscoveryEngineLicenseConfigSubscriptionTier(res["subscriptionTier"], d, config)); err != nil {
 		return fmt.Errorf("Error reading LicenseConfig: %s", err)
 	}
+	if err = d.Set("state", flattenDiscoveryEngineLicenseConfigState(res["state"], d, config)); err != nil {
+		return fmt.Errorf("Error reading LicenseConfig: %s", err)
+	}
 	if err = d.Set("auto_renew", flattenDiscoveryEngineLicenseConfigAutoRenew(res["autoRenew"], d, config)); err != nil {
 		return fmt.Errorf("Error reading LicenseConfig: %s", err)
 	}
@@ -981,6 +1107,15 @@ func ResourceDiscoveryEngineLicenseConfigFlatten(d *schema.ResourceData, meta in
 		return fmt.Errorf("Error reading LicenseConfig: %s", err)
 	}
 	if err = d.Set("free_trial", flattenDiscoveryEngineLicenseConfigFreeTrial(res["freeTrial"], d, config)); err != nil {
+		return fmt.Errorf("Error reading LicenseConfig: %s", err)
+	}
+	if err = d.Set("gemini_bundle", flattenDiscoveryEngineLicenseConfigGeminiBundle(res["geminiBundle"], d, config)); err != nil {
+		return fmt.Errorf("Error reading LicenseConfig: %s", err)
+	}
+	if err = d.Set("early_terminated", flattenDiscoveryEngineLicenseConfigEarlyTerminated(res["earlyTerminated"], d, config)); err != nil {
+		return fmt.Errorf("Error reading LicenseConfig: %s", err)
+	}
+	if err = d.Set("early_termination_date", flattenDiscoveryEngineLicenseConfigEarlyTerminationDate(res["earlyTerminationDate"], d, config)); err != nil {
 		return fmt.Errorf("Error reading LicenseConfig: %s", err)
 	}
 	if err = d.Set("last_user_update_time", flattenDiscoveryEngineLicenseConfigLastUserUpdateTime(res["lastUserUpdateTime"], d, config)); err != nil {
