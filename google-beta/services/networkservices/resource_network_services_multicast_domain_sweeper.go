@@ -38,6 +38,11 @@ func init() {
 		ListAndAction:  listAndActionNetworkServicesMulticastDomain,
 		DeleteFunction: testSweepNetworkServicesMulticastDomain,
 	}
+	// Add dependencies
+	s.Dependencies = []string{
+		"google_network_services_multicast_domain_activation",
+		"google_network_services_multicast_group_range",
+	}
 
 	// Register the sweeper
 	sweeper.AddTestSweepers(s)

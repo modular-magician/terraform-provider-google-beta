@@ -25,6 +25,10 @@ fields:
     - api_field: poolProvisionedIops
     - api_field: poolProvisionedThroughput
     - api_field: resourceStatus.diskCount
+    - api_field: resourceStatus.exapoolMaxReadIops
+    - api_field: resourceStatus.exapoolMaxReadThroughput
+    - api_field: resourceStatus.exapoolMaxWriteIops
+    - api_field: resourceStatus.exapoolMaxWriteThroughput
     - api_field: resourceStatus.lastResizeTimestamp
     - api_field: resourceStatus.maxTotalProvisionedDiskCapacityGb
     - api_field: resourceStatus.poolUsedCapacityBytes
@@ -34,7 +38,13 @@ fields:
     - api_field: resourceStatus.totalProvisionedDiskCapacityGb
     - api_field: resourceStatus.totalProvisionedDiskIops
     - api_field: resourceStatus.totalProvisionedDiskThroughput
+    - api_field: selfLinkWithId
+    - api_field: state
     - api_field: status.diskCount
+    - api_field: status.exapoolMaxReadIops
+    - api_field: status.exapoolMaxReadThroughput
+    - api_field: status.exapoolMaxWriteIops
+    - api_field: status.exapoolMaxWriteThroughput
     - api_field: status.lastResizeTimestamp
     - api_field: status.maxTotalProvisionedDiskCapacityGb
     - api_field: status.poolUsedCapacityBytes
