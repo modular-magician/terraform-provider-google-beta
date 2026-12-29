@@ -46,7 +46,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
 	name   = "hello-world.zip"
 	bucket = google_storage_bucket.bucket.name
-	source = "./test-fixtures/hello-world.zip"
+	source = "/path/to/hello-world.zip"
 }
 
 resource "google_app_engine_standard_app_version" "internalapp" {

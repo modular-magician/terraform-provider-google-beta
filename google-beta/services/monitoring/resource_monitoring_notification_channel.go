@@ -266,6 +266,44 @@ to a different credential configuration in the config will require an apply to u
 				Description: `User-supplied key/value data that does not need to conform to the corresponding NotificationChannelDescriptor's schema, unlike the labels field. This field is intended to be used for organizing and identifying the NotificationChannel objects.The field can contain up to 64 entries. Each key and value is limited to 63 Unicode characters or 128 bytes, whichever is smaller. Labels and values can contain only lowercase letters, numerals, underscores, and dashes. Keys must begin with a letter.`,
 				Elem:        &schema.Schema{Type: schema.TypeString},
 			},
+			"creation_record": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `Record of the creation of this channel.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"mutate_time": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `When the change occurred.`,
+						},
+						"mutated_by": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The email address of the user making the change.`,
+						},
+					},
+				},
+			},
+			"mutation_records": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `Records of the modification of this channel.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"mutate_time": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `When the change occurred.`,
+						},
+						"mutated_by": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The email address of the user making the change.`,
+						},
+					},
+				},
+			},
 			"name": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -778,6 +816,57 @@ func flattenMonitoringNotificationChannelEnabled(v interface{}, d *schema.Resour
 	return v
 }
 
+func flattenMonitoringNotificationChannelCreationRecord(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["mutate_time"] =
+		flattenMonitoringNotificationChannelCreationRecordMutateTime(original["mutateTime"], d, config)
+	transformed["mutated_by"] =
+		flattenMonitoringNotificationChannelCreationRecordMutatedBy(original["mutatedBy"], d, config)
+	return []interface{}{transformed}
+}
+func flattenMonitoringNotificationChannelCreationRecordMutateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMonitoringNotificationChannelCreationRecordMutatedBy(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMonitoringNotificationChannelMutationRecords(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"mutate_time": flattenMonitoringNotificationChannelMutationRecordsMutateTime(original["mutateTime"], d, config),
+			"mutated_by":  flattenMonitoringNotificationChannelMutationRecordsMutatedBy(original["mutatedBy"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenMonitoringNotificationChannelMutationRecordsMutateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenMonitoringNotificationChannelMutationRecordsMutatedBy(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandMonitoringNotificationChannelLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
 	if v == nil {
 		return map[string]string{}, nil
@@ -1015,6 +1104,12 @@ func ResourceMonitoringNotificationChannelFlatten(d *schema.ResourceData, meta i
 		return fmt.Errorf("Error reading NotificationChannel: %s", err)
 	}
 	if err = d.Set("enabled", flattenMonitoringNotificationChannelEnabled(res["enabled"], d, config)); err != nil {
+		return fmt.Errorf("Error reading NotificationChannel: %s", err)
+	}
+	if err = d.Set("creation_record", flattenMonitoringNotificationChannelCreationRecord(res["creationRecord"], d, config)); err != nil {
+		return fmt.Errorf("Error reading NotificationChannel: %s", err)
+	}
+	if err = d.Set("mutation_records", flattenMonitoringNotificationChannelMutationRecords(res["mutationRecords"], d, config)); err != nil {
 		return fmt.Errorf("Error reading NotificationChannel: %s", err)
 	}
 

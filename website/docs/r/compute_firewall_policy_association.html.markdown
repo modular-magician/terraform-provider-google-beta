@@ -65,7 +65,8 @@ resource "google_folder" "folder" {
 
 resource "google_compute_firewall_policy" "policy" {
   parent      = "organizations/123456789"
-  short_name  = "my-policy" -> "my-policy-recreate"
+  # Update short_name (e.g. from "my-policy") to recreate the policy
+  short_name  = "my-policy-recreate"
   description = "Example Resource"
   lifecycle {
     create_before_destroy = true

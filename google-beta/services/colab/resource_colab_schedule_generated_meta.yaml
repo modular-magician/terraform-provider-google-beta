@@ -24,6 +24,9 @@ fields:
     - api_field: createNotebookExecutionJobRequest.notebookExecutionJob.customEnvironmentSpec.networkSpec.subnetwork
     - api_field: createNotebookExecutionJobRequest.notebookExecutionJob.customEnvironmentSpec.persistentDiskSpec.diskSizeGb
     - api_field: createNotebookExecutionJobRequest.notebookExecutionJob.customEnvironmentSpec.persistentDiskSpec.diskType
+    - api_field: createNotebookExecutionJobRequest.notebookExecutionJob.customEnvironmentSpec.shieldedInstanceConfig.enableIntegrityMonitoring
+    - api_field: createNotebookExecutionJobRequest.notebookExecutionJob.customEnvironmentSpec.shieldedInstanceConfig.enableSecureBoot
+    - api_field: createNotebookExecutionJobRequest.notebookExecutionJob.customEnvironmentSpec.shieldedInstanceConfig.enableVtpm
     - api_field: createNotebookExecutionJobRequest.notebookExecutionJob.dataformRepositorySource.commitSha
     - api_field: createNotebookExecutionJobRequest.notebookExecutionJob.dataformRepositorySource.dataformRepositoryResourceName
     - api_field: createNotebookExecutionJobRequest.notebookExecutionJob.displayName
@@ -40,8 +43,15 @@ fields:
     - api_field: createNotebookExecutionJobRequest.notebookExecutionJob.notebookRuntimeTemplateResourceName
     - api_field: createNotebookExecutionJobRequest.notebookExecutionJob.scheduleResourceName
     - api_field: createNotebookExecutionJobRequest.notebookExecutionJob.serviceAccount
+    - api_field: createNotebookExecutionJobRequest.notebookExecutionJob.status.code
+    - api_field: createNotebookExecutionJobRequest.notebookExecutionJob.status.details
+    - api_field: createNotebookExecutionJobRequest.notebookExecutionJob.status.message
     - api_field: createNotebookExecutionJobRequest.notebookExecutionJob.updateTime
-    - api_field: createNotebookExecutionJobRequest.notebookExecutionJob.workbenchRuntime
+    - api_field: createNotebookExecutionJobRequest.notebookExecutionJob.workbenchRuntime.customContainerImage.repository
+    - api_field: createNotebookExecutionJobRequest.notebookExecutionJob.workbenchRuntime.customContainerImage.tag
+    - api_field: createNotebookExecutionJobRequest.notebookExecutionJob.workbenchRuntime.vmImage.family
+    - api_field: createNotebookExecutionJobRequest.notebookExecutionJob.workbenchRuntime.vmImage.name
+    - api_field: createNotebookExecutionJobRequest.notebookExecutionJob.workbenchRuntime.vmImage.project
     - api_field: createNotebookExecutionJobRequest.notebookExecutionJobId
     - api_field: createNotebookExecutionJobRequest.parent
     - api_field: createPipelineJobRequest.parent
