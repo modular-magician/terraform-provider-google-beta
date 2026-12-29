@@ -27,11 +27,14 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/dialogflowcx"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/secretmanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -61,6 +64,7 @@ func TestAccDialogflowCXWebhook_dialogflowcxWebhookStandardExample(t *testing.T)
 
 	context := map[string]interface{}{
 		"agent_name":    "tf-test-dialogflowcx-agent" + randomSuffix,
+		"secret_id":     "tf-test-dialogflowcx-secret" + randomSuffix,
 		"random_suffix": randomSuffix,
 	}
 
@@ -106,31 +110,43 @@ resource "google_dialogflow_cx_agent" "agent" {
 }
 
 
+resource "google_secret_manager_secret" "secret" {
+  secret_id = "%{secret_id}"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version" {
+  secret      = google_secret_manager_secret.secret.id
+  secret_data = "username:password"
+}
+
 resource "google_dialogflow_cx_webhook" "standard_webhook" {
   parent       = google_dialogflow_cx_agent.agent.id
   display_name = "MyFlow"
   generic_web_service {
     allowed_ca_certs = ["BQA="]
-		uri = "https://example.com"
+    uri = "https://example.com"
     request_headers = { "example-key": "example-value" }
     webhook_type = "STANDARD"
     oauth_config {
       client_id = "example-client-id"
-      secret_version_for_client_secret = "projects/example-proj/secrets/example-secret/versions/example-version"
+      secret_version_for_client_secret = google_secret_manager_secret_version.secret_version.name
       token_endpoint = "https://example.com"
       scopes = ["example-scope"]
     }
     service_agent_auth = "NONE"
-    secret_version_for_username_password = "projects/example-proj/secrets/example-secret/versions/example-version"
+    secret_version_for_username_password = google_secret_manager_secret_version.secret_version.name
     secret_versions_for_request_headers {
       key = "example-key-1"
-      secret_version = "projects/example-proj/secrets/example-secret/versions/example-version"
+      secret_version = google_secret_manager_secret_version.secret_version.name
     }
     secret_versions_for_request_headers {
       key = "example-key-2"
-      secret_version = "projects/example-proj/secrets/example-secret/versions/example-version-2"
+      secret_version = google_secret_manager_secret_version.secret_version.name
     }
-	}
+  }
 }
 `, context)
 }
@@ -215,6 +231,7 @@ func TestAccDialogflowCXWebhook_dialogflowcxWebhookServiceDirectoryStandardExamp
 
 	context := map[string]interface{}{
 		"agent_name":    "tf-test-dialogflowcx-agent" + randomSuffix,
+		"secret_id":     "tf-test-dialogflowcx-secret" + randomSuffix,
 		"random_suffix": randomSuffix,
 	}
 
@@ -260,6 +277,18 @@ resource "google_dialogflow_cx_agent" "agent" {
 }
 
 
+resource "google_secret_manager_secret" "secret" {
+  secret_id = "%{secret_id}"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version" {
+  secret      = google_secret_manager_secret.secret.id
+  secret_data = "username:password"
+}
+
 resource "google_dialogflow_cx_webhook" "standard_webhook" {
   parent       = google_dialogflow_cx_agent.agent.id
   display_name = "MyFlow"
@@ -272,19 +301,19 @@ resource "google_dialogflow_cx_webhook" "standard_webhook" {
       webhook_type = "STANDARD"
       oauth_config {
         client_id = "example-client-id"
-        secret_version_for_client_secret = "projects/example-proj/secrets/example-secret/versions/example-version"
+        secret_version_for_client_secret = google_secret_manager_secret_version.secret_version.name
         token_endpoint = "https://example.com"
         scopes = ["example-scope"]
       }
       service_agent_auth = "NONE"
-      secret_version_for_username_password = "projects/example-proj/secrets/example-secret/versions/example-version"
+      secret_version_for_username_password = google_secret_manager_secret_version.secret_version.name
       secret_versions_for_request_headers {
         key = "example-key-1"
-        secret_version = "projects/example-proj/secrets/example-secret/versions/example-version"
+        secret_version = google_secret_manager_secret_version.secret_version.name
       }
       secret_versions_for_request_headers {
         key = "example-key-2"
-        secret_version = "projects/example-proj/secrets/example-secret/versions/example-version-2"
+        secret_version = google_secret_manager_secret_version.secret_version.name
       }
     }
   }
@@ -505,6 +534,118 @@ resource "google_dialogflow_cx_webhook" "webhook_use_service_account" {
 `, context)
 }
 
+func TestAccDialogflowCXWebhook_dialogflowcxWebhookUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"agent_name":    "tf-test-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"agent_name":    "tf-test-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDialogflowCXWebhookDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDialogflowCXWebhook_dialogflowcxWebhookUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_webhook.my_webhook",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"generic_web_service.0.oauth_config.0.client_secret", "parent", "service_directory.0.generic_web_service.0.oauth_config.0.client_secret"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_webhook.my_webhook",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDialogflowCXWebhook_dialogflowcxWebhookUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_webhook.my_webhook", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_webhook.my_webhook",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"generic_web_service.0.oauth_config.0.client_secret", "parent", "service_directory.0.generic_web_service.0.oauth_config.0.client_secret"},
+			},
+			{
+				ResourceName:       "google_dialogflow_cx_webhook.my_webhook",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDialogflowCXWebhook_dialogflowcxWebhookUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_dialogflow_cx_agent" "agent_entity" {
+  display_name             = "%{agent_name}"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["it", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Description 1."
+  avatar_uri               = "https://storage.cloud.google.com/dialogflow-test-host-image/cloud-logo.png"
+}
+
+resource "google_dialogflow_cx_webhook" "my_webhook" {
+  parent       = google_dialogflow_cx_agent.agent_entity.id
+  display_name = "MyWebhook"
+  generic_web_service {
+    uri = "https://example.com"
+  }
+}
+`, context)
+}
+
+func testAccDialogflowCXWebhook_dialogflowcxWebhookUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_dialogflow_cx_agent" "agent_entity" {
+  display_name             = "%{agent_name}"
+  location                 = "global"
+  default_language_code    = "en"
+  supported_language_codes = ["it", "de", "es"]
+  time_zone                = "America/New_York"
+  description              = "Description 1."
+  avatar_uri               = "https://storage.cloud.google.com/dialogflow-test-host-image/cloud-logo.png"
+}
+
+resource "google_dialogflow_cx_webhook" "my_webhook" {
+  parent       = google_dialogflow_cx_agent.agent_entity.id
+  display_name = "MyWebhook"
+  timeout      = "20s"
+  disabled     = false
+  generic_web_service {
+    uri = "https://example.com"
+    request_headers = {
+      "Authorization" : "Bearer {{access_token}}"
+    }
+  }
+}
+`, context)
+}
+
 func testAccCheckDialogflowCXWebhookDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -520,12 +661,26 @@ func testAccCheckDialogflowCXWebhookDestroyProducer(t *testing.T) func(s *terraf
 			if err != nil {
 				return err
 			}
-			if strings.Contains(url, "{{location}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
+
+			location := ""
+			if parts := regexp.MustCompile(`locations\/([^\/]+)\/`).FindStringSubmatch(rs.Primary.Attributes["parent"]); parts != nil {
+				location = parts[1]
+			} else {
+				return fmt.Errorf(
+					"Saw %s when the parent is expected to contain location %s",
+					rs.Primary.Attributes["parent"],
+					"projects/{{project}}/locations/{{location}}/...",
+				)
+			}
+
+			if strings.HasPrefix(url, "https://-dialogflow.googleapis.com/v3/") ||
+				strings.HasPrefix(url, "https://-dialogflow."+config.UniverseDomain+"/v3/") ||
+				strings.HasPrefix(url, "https://-dialogflow.googleapis.com/v3beta1/") ||
+				strings.HasPrefix(url, "https://-dialogflow."+config.UniverseDomain+"/v3beta1/") {
+				url = strings.Replace(url, "https://-dialogflow", fmt.Sprintf("https://%s-dialogflow", location), 1)
 			}
 
 			billingProject := ""
-
 			if config.BillingProject != "" {
 				billingProject = config.BillingProject
 			}

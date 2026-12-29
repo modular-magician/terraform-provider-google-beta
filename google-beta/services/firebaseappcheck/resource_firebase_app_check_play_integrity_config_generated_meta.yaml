@@ -7,7 +7,10 @@ api_service_name: firebaseappcheck.googleapis.com
 api_version: v1beta
 api_resource_type_kind: PlayIntegrityConfig
 fields:
+    - api_field: accountDetails.requireLicensed
     - field: app_id
       provider_only: true
+    - api_field: appIntegrity.allowUnrecognizedVersion
+    - api_field: deviceIntegrity.minDeviceRecognitionLevel
     - api_field: name
     - api_field: tokenTtl

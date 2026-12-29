@@ -1,0 +1,37 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_integrations_template
+generation_type: mmv1
+source_file: products/integrations/Template.yaml
+api_service_name: integrations.googleapis.com
+api_version: v1
+api_resource_type_kind: Template
+fields:
+    - api_field: author
+    - api_field: categories
+    - api_field: components.name
+    - api_field: components.type
+    - api_field: createTime
+    - api_field: description
+    - api_field: displayName
+    - api_field: docLink
+    - api_field: lastUsedTime
+    - field: location
+      provider_only: true
+    - api_field: name
+    - api_field: sharedWith
+    - api_field: tags
+    - api_field: templateBundle.integrationVersionTemplate.integrationVersion
+      json: true
+    - api_field: templateBundle.integrationVersionTemplate.key
+    - api_field: templateBundle.subIntegrationVersionTemplates.integrationVersion
+      json: true
+    - api_field: templateBundle.subIntegrationVersionTemplates.key
+    - api_field: name
+      field: template_id
+    - api_field: updateTime
+    - api_field: usageCount
+    - api_field: usageInfo
+    - api_field: visibility
+    - field: deletion_policy
+      provider_only: true
