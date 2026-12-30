@@ -60,6 +60,7 @@ func TestAccTagsTagBindingCollection_basic(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckTagsTagKeyDestroyProducer(t),
 		Steps: []resource.TestStep{
 			// Step 1: Create with initial set of tags
 			{
@@ -135,6 +136,7 @@ func TestAccTagsTagBindingCollection_locationDefault(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckTagsTagKeyDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccTagsTagBindingCollection_locationDefault(context),
@@ -170,6 +172,7 @@ func TestAccTagsTagBindingCollection_destroy(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckTagsTagKeyDestroyProducer(t),
 		Steps: []resource.TestStep{
 			// Step 1: Create collection with TagA and a separate binding with TagB
 			{
@@ -220,6 +223,7 @@ func TestAccTagsTagBindingCollection_outOfBandUpdate(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckTagsTagKeyDestroyProducer(t),
 		Steps: []resource.TestStep{
 			// Step 1: Create the collection with initial tag value (val_1) on Compute VM
 			{
@@ -276,6 +280,7 @@ func TestAccTagsTagBindingCollection_curatedAndDynamicMix(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckTagsTagKeyDestroyProducer(t),
 		Steps: []resource.TestStep{
 			// Step 1: Create Collection with a mix of Curated and Dynamic Tag Bindings
 			{
@@ -311,6 +316,7 @@ func TestAccTagsTagBindingCollection_restoration(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckTagsTagKeyDestroyProducer(t),
 		Steps: []resource.TestStep{
 			// Step 1: Create TagBindingCollection managing 1 tag on Compute VM
 			{
@@ -1192,6 +1198,7 @@ func TestAccTagsTagBindingCollection_regional_basic(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckTagsTagKeyDestroyProducer(t),
 		Steps: []resource.TestStep{
 			// Step 1: Create regional TagBindingCollection on Compute VM
 			{
@@ -1289,6 +1296,7 @@ func TestAccTagsTagBindingCollection_forceNew(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckTagsTagKeyDestroyProducer(t),
 		Steps: []resource.TestStep{
 			// Step 1: Create TagBindingCollection on VM in zone_1
 			{
@@ -1678,6 +1686,7 @@ func TestAccTagsTagBindingCollection_nonAuthoritative(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckTagsTagKeyDestroyProducer(t),
 		Steps: []resource.TestStep{
 			// Step 1: Create the collection with 1 managed tag (key_1 = val_1)
 			{
