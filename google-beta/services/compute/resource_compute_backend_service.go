@@ -213,6 +213,11 @@ func resourceGoogleComputeBackendServiceBackendHash(v interface{}) int {
 		buf.WriteString(fmt.Sprintf("%v-", v.(bool)))
 	}
 
+	// Omit empty preference so existing backends without preference keep the same hash.
+	if v, ok := m["preference"]; ok && v != nil && v.(string) != "" {
+		buf.WriteString(fmt.Sprintf("%v-", v))
+	}
+
 	log.Printf("[DEBUG] computed hash value of %v from %v", tpgresource.Hashcode(buf.String()), buf.String())
 	return tpgresource.Hashcode(buf.String())
 }
@@ -522,6 +527,14 @@ responses will not be altered.`,
 							Default:      3600,
 							AtLeastOneOf: []string{"cdn_policy.0.cache_key_policy", "cdn_policy.0.signed_url_cache_max_age_sec"},
 						},
+						"signed_url_key_names": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `Names of the keys for signing request URLs.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
 					},
 				},
 			},
@@ -616,6 +629,58 @@ connections, but still work to finish started).`,
 				Default: 300,
 			},
 
+			"connection_tracking_policy": {
+				Type:     schema.TypeList,
+				Optional: true,
+				Description: `Connection Tracking configuration for this BackendService.
+This is available only for Global External Passthrough Network Load Balancers.`,
+				MaxItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"connection_persistence_on_unhealthy_backends": {
+							Type:         schema.TypeString,
+							Optional:     true,
+							ValidateFunc: verify.ValidateEnum([]string{"DEFAULT_FOR_PROTOCOL", "NEVER_PERSIST", "ALWAYS_PERSIST", ""}),
+							Description: `Specifies connection persistence when backends are unhealthy.
+
+If set to 'DEFAULT_FOR_PROTOCOL', the existing connections persist on
+unhealthy backends only for connection-oriented protocols (TCP and SCTP)
+and only if the Tracking Mode is PER_CONNECTION (default tracking mode)
+or the Session Affinity is configured for 5-tuple. They do not persist
+for UDP.
+
+If set to 'NEVER_PERSIST', after a backend becomes unhealthy, the existing
+connections on the unhealthy backend are never persisted on the unhealthy
+backend. They are always diverted to newly selected healthy backends
+(unless all backends are unhealthy).
+
+If set to 'ALWAYS_PERSIST', existing connections always persist on
+unhealthy backends regardless of protocol and session affinity. It is
+generally not recommended to use this mode overriding the default. Default value: "DEFAULT_FOR_PROTOCOL" Possible values: ["DEFAULT_FOR_PROTOCOL", "NEVER_PERSIST", "ALWAYS_PERSIST"]`,
+							Default: "DEFAULT_FOR_PROTOCOL",
+						},
+						"tracking_mode": {
+							Type:         schema.TypeString,
+							Optional:     true,
+							ValidateFunc: verify.ValidateEnum([]string{"PER_CONNECTION", ""}),
+							Description: `Specifies the key used for connection tracking. For Global External Passthrough
+Network Load Balancers, only 'PER_CONNECTION' is supported.
+
+'PER_CONNECTION': The Connection Tracking is performed as per the
+Connection Key (default Hash Method) for the specific protocol. Default value: "PER_CONNECTION" Possible values: ["PER_CONNECTION"]`,
+							Default: "PER_CONNECTION",
+						},
+						"idle_timeout_sec": {
+							Type:     schema.TypeInt,
+							Computed: true,
+							Description: `Specifies how long to keep a Connection Tracking entry while there is
+no matching traffic (in seconds). For Global External Passthrough
+Network Load Balancers, this value is always 60 seconds and cannot
+be modified.`,
+						},
+					},
+				},
+			},
 			"consistent_hash": {
 				Type:     schema.TypeList,
 				Optional: true,
@@ -1215,9 +1280,17 @@ Must be from 0 to 999,999,999 inclusive.`,
 					},
 				},
 			},
+			"metadatas": {
+				Type:     schema.TypeMap,
+				Optional: true,
+				Description: `Deployment metadata associated with the resource.
+Only applicable when 'load_balancing_scheme' is set to 'INTERNAL_SELF_MANAGED'.`,
+				Elem: &schema.Schema{Type: schema.TypeString},
+			},
 			"network_pass_through_lb_traffic_policy": {
 				Type:        schema.TypeList,
 				Optional:    true,
+				Deprecated:  "`network_pass_through_lb_traffic_policy` is deprecated and will be removed in a future major release. This field is only supported on regional internal passthrough Network Load Balancers; use `google_compute_region_backend_service` instead.",
 				Description: `Configures traffic steering properties of internal passthrough Network Load Balancers.`,
 				MaxItems:    1,
 				Elem: &schema.Resource{
@@ -1649,6 +1722,20 @@ object. This field is used in optimistic locking.`,
 				Computed:    true,
 				Description: `The unique identifier for the resource. This identifier is defined by the server.`,
 			},
+			"used_by": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `List of resources referencing given backend service.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"reference": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Server-defined URL for resources referencing given BackendService like UrlMaps, TargetTcpProxies, TargetSslProxies and ForwardingRule.`,
+						},
+					},
+				},
+			},
 			"project": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -1935,6 +2022,12 @@ func resourceComputeBackendServiceCreate(d *schema.ResourceData, meta interface{
 	} else if !tpgresource.IsEmptyValue(reflect.ValueOf(connectionDrainingProp)) {
 		obj["connectionDraining"] = connectionDrainingProp
 	}
+	connectionTrackingPolicyProp, err := expandComputeBackendServiceConnectionTrackingPolicy(d.Get("connection_tracking_policy"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("connection_tracking_policy"); !tpgresource.IsEmptyValue(reflect.ValueOf(connectionTrackingPolicyProp)) && (ok || !reflect.DeepEqual(v, connectionTrackingPolicyProp)) {
+		obj["connectionTrackingPolicy"] = connectionTrackingPolicyProp
+	}
 	customRequestHeadersProp, err := expandComputeBackendServiceCustomRequestHeaders(d.Get("custom_request_headers"), d, config)
 	if err != nil {
 		return err
@@ -2090,6 +2183,12 @@ func resourceComputeBackendServiceCreate(d *schema.ResourceData, meta interface{
 		return err
 	} else if v, ok := d.GetOkExists("service_lb_policy"); !tpgresource.IsEmptyValue(reflect.ValueOf(serviceLbPolicyProp)) && (ok || !reflect.DeepEqual(v, serviceLbPolicyProp)) {
 		obj["serviceLbPolicy"] = serviceLbPolicyProp
+	}
+	metadatasProp, err := expandComputeBackendServiceMetadatas(d.Get("metadatas"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("metadatas"); !tpgresource.IsEmptyValue(reflect.ValueOf(metadatasProp)) && (ok || !reflect.DeepEqual(v, metadatasProp)) {
+		obj["metadatas"] = metadatasProp
 	}
 	tlsSettingsProp, err := expandComputeBackendServiceTlsSettings(d.Get("tls_settings"), d, config)
 	if err != nil {
@@ -2454,6 +2553,12 @@ func resourceComputeBackendServiceUpdate(d *schema.ResourceData, meta interface{
 	} else if !tpgresource.IsEmptyValue(reflect.ValueOf(connectionDrainingProp)) {
 		obj["connectionDraining"] = connectionDrainingProp
 	}
+	connectionTrackingPolicyProp, err := expandComputeBackendServiceConnectionTrackingPolicy(d.Get("connection_tracking_policy"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("connection_tracking_policy"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, connectionTrackingPolicyProp)) {
+		obj["connectionTrackingPolicy"] = connectionTrackingPolicyProp
+	}
 	customRequestHeadersProp, err := expandComputeBackendServiceCustomRequestHeaders(d.Get("custom_request_headers"), d, config)
 	if err != nil {
 		return err
@@ -2609,6 +2714,12 @@ func resourceComputeBackendServiceUpdate(d *schema.ResourceData, meta interface{
 		return err
 	} else if v, ok := d.GetOkExists("service_lb_policy"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, serviceLbPolicyProp)) {
 		obj["serviceLbPolicy"] = serviceLbPolicyProp
+	}
+	metadatasProp, err := expandComputeBackendServiceMetadatas(d.Get("metadatas"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("metadatas"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, metadatasProp)) {
+		obj["metadatas"] = metadatasProp
 	}
 	tlsSettingsProp, err := expandComputeBackendServiceTlsSettings(d.Get("tls_settings"), d, config)
 	if err != nil {
@@ -3373,6 +3484,8 @@ func flattenComputeBackendServiceCdnPolicy(v interface{}, d *schema.ResourceData
 		flattenComputeBackendServiceCdnPolicyCacheKeyPolicy(original["cacheKeyPolicy"], d, config)
 	transformed["signed_url_cache_max_age_sec"] =
 		flattenComputeBackendServiceCdnPolicySignedUrlCacheMaxAgeSec(original["signedUrlCacheMaxAgeSec"], d, config)
+	transformed["signed_url_key_names"] =
+		flattenComputeBackendServiceCdnPolicySignedUrlKeyNames(original["signedUrlKeyNames"], d, config)
 	transformed["default_ttl"] =
 		flattenComputeBackendServiceCdnPolicyDefaultTtl(original["defaultTtl"], d, config)
 	transformed["max_ttl"] =
@@ -3469,6 +3582,10 @@ func flattenComputeBackendServiceCdnPolicySignedUrlCacheMaxAgeSec(v interface{},
 	}
 
 	return v // let terraform core handle it otherwise
+}
+
+func flattenComputeBackendServiceCdnPolicySignedUrlKeyNames(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
 }
 
 func flattenComputeBackendServiceCdnPolicyDefaultTtl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -3638,6 +3755,48 @@ func flattenComputeBackendServiceConnectionDraining(v interface{}, d *schema.Res
 	return []interface{}{transformed}
 }
 func flattenComputeBackendServiceConnectionDrainingConnectionDrainingTimeoutSec(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenComputeBackendServiceConnectionTrackingPolicy(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["connection_persistence_on_unhealthy_backends"] =
+		flattenComputeBackendServiceConnectionTrackingPolicyConnectionPersistenceOnUnhealthyBackends(original["connectionPersistenceOnUnhealthyBackends"], d, config)
+	transformed["tracking_mode"] =
+		flattenComputeBackendServiceConnectionTrackingPolicyTrackingMode(original["trackingMode"], d, config)
+	transformed["idle_timeout_sec"] =
+		flattenComputeBackendServiceConnectionTrackingPolicyIdleTimeoutSec(original["idleTimeoutSec"], d, config)
+	return []interface{}{transformed}
+}
+func flattenComputeBackendServiceConnectionTrackingPolicyConnectionPersistenceOnUnhealthyBackends(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeBackendServiceConnectionTrackingPolicyTrackingMode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeBackendServiceConnectionTrackingPolicyIdleTimeoutSec(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	// Handles the string fixed64 format
 	if strVal, ok := v.(string); ok {
 		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
@@ -4414,6 +4573,10 @@ func flattenComputeBackendServiceServiceLbPolicy(v interface{}, d *schema.Resour
 	return v
 }
 
+func flattenComputeBackendServiceMetadatas(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenComputeBackendServiceTlsSettings(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -4597,6 +4760,29 @@ func flattenComputeBackendServiceDynamicForwardingForwardProxyEnabled(v interfac
 }
 
 func flattenComputeBackendServiceDynamicForwardingForwardProxyProxyMode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeBackendServiceUsedBy(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"reference": flattenComputeBackendServiceUsedByReference(original["reference"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenComputeBackendServiceUsedByReference(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -5133,6 +5319,13 @@ func expandComputeBackendServiceCdnPolicy(v interface{}, d tpgresource.Terraform
 		transformed["signedUrlCacheMaxAgeSec"] = transformedSignedUrlCacheMaxAgeSec
 	}
 
+	transformedSignedUrlKeyNames, err := expandComputeBackendServiceCdnPolicySignedUrlKeyNames(original["signed_url_key_names"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSignedUrlKeyNames); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["signedUrlKeyNames"] = transformedSignedUrlKeyNames
+	}
+
 	transformedDefaultTtl, err := expandComputeBackendServiceCdnPolicyDefaultTtl(original["default_ttl"], d, config)
 	if err != nil {
 		return nil, err
@@ -5291,6 +5484,10 @@ func expandComputeBackendServiceCdnPolicyCacheKeyPolicyIncludeNamedCookies(v int
 }
 
 func expandComputeBackendServiceCdnPolicySignedUrlCacheMaxAgeSec(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandComputeBackendServiceCdnPolicySignedUrlKeyNames(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -5502,6 +5699,54 @@ func expandComputeBackendServiceConnectionDraining(v interface{}, d tpgresource.
 }
 
 func expandComputeBackendServiceConnectionDrainingConnectionDrainingTimeoutSec(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandComputeBackendServiceConnectionTrackingPolicy(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedConnectionPersistenceOnUnhealthyBackends, err := expandComputeBackendServiceConnectionTrackingPolicyConnectionPersistenceOnUnhealthyBackends(original["connection_persistence_on_unhealthy_backends"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedConnectionPersistenceOnUnhealthyBackends); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["connectionPersistenceOnUnhealthyBackends"] = transformedConnectionPersistenceOnUnhealthyBackends
+	}
+
+	transformedTrackingMode, err := expandComputeBackendServiceConnectionTrackingPolicyTrackingMode(original["tracking_mode"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTrackingMode); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["trackingMode"] = transformedTrackingMode
+	}
+
+	transformedIdleTimeoutSec, err := expandComputeBackendServiceConnectionTrackingPolicyIdleTimeoutSec(original["idle_timeout_sec"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedIdleTimeoutSec); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["idleTimeoutSec"] = transformedIdleTimeoutSec
+	}
+
+	return transformed, nil
+}
+
+func expandComputeBackendServiceConnectionTrackingPolicyConnectionPersistenceOnUnhealthyBackends(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandComputeBackendServiceConnectionTrackingPolicyTrackingMode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandComputeBackendServiceConnectionTrackingPolicyIdleTimeoutSec(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -6325,6 +6570,17 @@ func expandComputeBackendServiceServiceLbPolicy(v interface{}, d tpgresource.Ter
 	return v, nil
 }
 
+func expandComputeBackendServiceMetadatas(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
 func expandComputeBackendServiceTlsSettings(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	if v == nil {
 		return nil, nil
@@ -6752,6 +7008,9 @@ func ResourceComputeBackendServiceFlatten(d *schema.ResourceData, meta interface
 			}
 		}
 	}
+	if err = d.Set("connection_tracking_policy", flattenComputeBackendServiceConnectionTrackingPolicy(res["connectionTrackingPolicy"], d, config)); err != nil {
+		return fmt.Errorf("Error reading BackendService: %s", err)
+	}
 	if err = d.Set("creation_timestamp", flattenComputeBackendServiceCreationTimestamp(res["creationTimestamp"], d, config)); err != nil {
 		return fmt.Errorf("Error reading BackendService: %s", err)
 	}
@@ -6836,6 +7095,9 @@ func ResourceComputeBackendServiceFlatten(d *schema.ResourceData, meta interface
 	if err = d.Set("service_lb_policy", flattenComputeBackendServiceServiceLbPolicy(res["serviceLbPolicy"], d, config)); err != nil {
 		return fmt.Errorf("Error reading BackendService: %s", err)
 	}
+	if err = d.Set("metadatas", flattenComputeBackendServiceMetadatas(res["metadatas"], d, config)); err != nil {
+		return fmt.Errorf("Error reading BackendService: %s", err)
+	}
 	if err = d.Set("tls_settings", flattenComputeBackendServiceTlsSettings(res["tlsSettings"], d, config)); err != nil {
 		return fmt.Errorf("Error reading BackendService: %s", err)
 	}
@@ -6846,6 +7108,9 @@ func ResourceComputeBackendServiceFlatten(d *schema.ResourceData, meta interface
 		return fmt.Errorf("Error reading BackendService: %s", err)
 	}
 	if err = d.Set("dynamic_forwarding", flattenComputeBackendServiceDynamicForwarding(res["dynamicForwarding"], d, config)); err != nil {
+		return fmt.Errorf("Error reading BackendService: %s", err)
+	}
+	if err = d.Set("used_by", flattenComputeBackendServiceUsedBy(res["usedBy"], d, config)); err != nil {
 		return fmt.Errorf("Error reading BackendService: %s", err)
 	}
 	if selfLink, ok := res["selfLink"].(string); ok && selfLink != "" {
