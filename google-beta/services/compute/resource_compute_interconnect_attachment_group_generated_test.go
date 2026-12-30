@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -64,6 +65,8 @@ func TestAccComputeInterconnectAttachmentGroup_interconnectAttachmentGroupBasicE
 		"random_suffix":                      randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/interconnectAttachmentGroups", compute.ComputeInterconnectAttachmentGroupApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -98,6 +101,134 @@ resource "google_compute_interconnect_attachment_group" "example-interconnect-at
 `, context)
 }
 
+func TestAccComputeInterconnectAttachmentGroup_interconnectAttachmentGroupBasicTestExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"interconnect_attachment_group_name": "tf-test-example-interconnect-attachment-group" + randomSuffix,
+		"random_suffix":                      randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/interconnectAttachmentGroups", compute.ComputeInterconnectAttachmentGroupApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeInterconnectAttachmentGroupDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeInterconnectAttachmentGroup_interconnectAttachmentGroupBasicTestExample(context),
+			},
+			{
+				ResourceName:      "google_compute_interconnect_attachment_group.example-interconnect-attachment-group",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_compute_interconnect_attachment_group.example-interconnect-attachment-group",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeInterconnectAttachmentGroup_interconnectAttachmentGroupBasicTestExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_interconnect_attachment_group" "example-interconnect-attachment-group" {
+  name   = "%{interconnect_attachment_group_name}"
+  intent {
+    availability_sla = "NO_SLA"
+  }
+}
+`, context)
+}
+
+func TestAccComputeInterconnectAttachmentGroup_interconnectAttachmentGroupUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"interconnect_attachment_group_name": "tf-test-example-interconnect-attachment-group" + randomSuffix,
+		"random_suffix":                      randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"interconnect_attachment_group_name": "tf-test-example-interconnect-attachment-group" + randomSuffix,
+		"random_suffix":                      randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/interconnectAttachmentGroups", compute.ComputeInterconnectAttachmentGroupApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeInterconnectAttachmentGroupDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeInterconnectAttachmentGroup_interconnectAttachmentGroupUpdateBasicExample(context),
+			},
+			{
+				ResourceName:      "google_compute_interconnect_attachment_group.example-interconnect-attachment-group",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_compute_interconnect_attachment_group.example-interconnect-attachment-group",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeInterconnectAttachmentGroup_interconnectAttachmentGroupUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_interconnect_attachment_group.example-interconnect-attachment-group", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_compute_interconnect_attachment_group.example-interconnect-attachment-group",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_compute_interconnect_attachment_group.example-interconnect-attachment-group",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeInterconnectAttachmentGroup_interconnectAttachmentGroupUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_interconnect_attachment_group" "example-interconnect-attachment-group" {
+  name   = "%{interconnect_attachment_group_name}"
+  intent {
+    availability_sla = "NO_SLA"
+  }
+}
+`, context)
+}
+
+func testAccComputeInterconnectAttachmentGroup_interconnectAttachmentGroupUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_interconnect_attachment_group" "example-interconnect-attachment-group" {
+  name = "%{interconnect_attachment_group_name}"
+  intent {
+    availability_sla = "NO_SLA"
+  }
+  description = "New description"
+}
+`, context)
+}
+
 func testAccCheckComputeInterconnectAttachmentGroupDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -109,7 +240,7 @@ func testAccCheckComputeInterconnectAttachmentGroupDestroyProducer(t *testing.T)
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/global/interconnectAttachmentGroups/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/global/interconnectAttachmentGroups/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -121,11 +252,12 @@ func testAccCheckComputeInterconnectAttachmentGroupDestroyProducer(t *testing.T)
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeInterconnectAttachmentGroupApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeInterconnectAttachmentGroup still exists at %s", url)

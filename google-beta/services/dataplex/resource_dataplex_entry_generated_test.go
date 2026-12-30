@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -543,6 +544,709 @@ resource "google_dataplex_entry" "tf_test_glossary_term" {
      }
    }
   depends_on = [time_sleep.wait-for-sync]
+}
+`, context)
+}
+
+func TestAccDataplexEntry_dataplexEntryUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_number":  envvar.GetTestProjectNumberFromEnv(),
+		"aspect_type_one": "tf-test-aspect-type-full" + randomSuffix + "-one",
+		"aspect_type_two": "tf-test-aspect-type-full" + randomSuffix + "-two",
+		"entry_group_id":  "tf-test-entry-group-full" + randomSuffix,
+		"entry_id":        "tf-test-entry-full" + randomSuffix,
+		"entry_type_id":   "tf-test-entry-type-full" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_number":  envvar.GetTestProjectNumberFromEnv(),
+		"aspect_type_one": "tf-test-aspect-type-full" + randomSuffix + "-one",
+		"aspect_type_two": "tf-test-aspect-type-full" + randomSuffix + "-two",
+		"entry_group_id":  "tf-test-entry-group-full" + randomSuffix,
+		"entry_id":        "tf-test-entry-full" + randomSuffix,
+		"entry_type_id":   "tf-test-entry-type-full" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataplexEntryDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataplexEntry_dataplexEntryUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_dataplex_entry.test_entry_full",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"aspects", "entry_group_id", "entry_id", "location"},
+			},
+			{
+				ResourceName:       "google_dataplex_entry.test_entry_full",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataplexEntry_dataplexEntryUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataplex_entry.test_entry_full", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataplex_entry.test_entry_full",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"aspects", "entry_group_id", "entry_id", "location"},
+			},
+			{
+				ResourceName:       "google_dataplex_entry.test_entry_full",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataplexEntry_dataplexEntryUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataplex_aspect_type" "tf-test-aspect-type-full-one" {
+  aspect_type_id         = "%{aspect_type_one}"
+  location     = "us-central1"
+  project      = "%{project_number}"
+
+  metadata_template = <<EOF
+{
+  "name": "tf-test-template",
+  "type": "record",
+  "recordFields": [
+    {
+      "name": "type",
+      "type": "enum",
+      "annotations": {
+        "displayName": "Type",
+        "description": "Specifies the type of view represented by the entry."
+      },
+      "index": 1,
+      "constraints": {
+        "required": true
+      },
+      "enumValues": [
+        {
+          "name": "VIEW",
+          "index": 1
+        }
+      ]
+    }
+  ]
+}
+EOF
+}
+
+resource "google_dataplex_aspect_type" "tf-test-aspect-type-full-two" {
+  aspect_type_id         = "%{aspect_type_two}"
+  location     = "us-central1"
+  project      = "%{project_number}"
+
+  metadata_template = <<EOF
+{
+  "name": "tf-test-template",
+  "type": "record",
+  "recordFields": [
+    {
+      "name": "story",
+      "type": "enum",
+      "annotations": {
+        "displayName": "Story",
+        "description": "Specifies the story of an entry."
+      },
+      "index": 1,
+      "constraints": {
+        "required": true
+      },
+      "enumValues": [
+        {
+          "name": "SEQUENCE",
+          "index": 1
+        },
+        {
+          "name": "DESERT_ISLAND",
+          "index": 2
+        }
+      ]
+    }
+  ]
+}
+EOF
+}
+
+resource "google_dataplex_entry_group" "tf-test-entry-group-full" {
+  entry_group_id = "%{entry_group_id}"
+  project = "%{project_number}"
+  location = "us-central1"
+}
+
+resource "google_dataplex_entry_type" "tf-test-entry-type-full" {
+  entry_type_id = "%{entry_type_id}"
+  project = "%{project_number}"
+  location = "us-central1"
+
+  required_aspects {
+    type = google_dataplex_aspect_type.tf-test-aspect-type-full-one.name
+  }
+}
+
+resource "google_dataplex_entry" "test_entry_full" {
+  entry_group_id = google_dataplex_entry_group.tf-test-entry-group-full.entry_group_id
+  project = "%{project_number}"
+  location = "us-central1"
+  entry_id = "%{entry_id}"
+  entry_type = google_dataplex_entry_type.tf-test-entry-type-full.name
+  fully_qualified_name = "bigquery:%{project_number}.test-dataset"
+  parent_entry = "projects/%{project_number}/locations/us-central1/entryGroups/%{entry_group_id}/entries/some-other-entry"
+  entry_source {
+    resource = "bigquery:%{project_number}.test-dataset"
+    system = "System III"
+    platform = "BigQuery"
+    display_name = "Human readable name"
+    description = "Description from source system"
+    labels = {
+      "old-label": "old-value"
+      "some-label": "some-value"
+    }
+
+    ancestors {
+      name = "ancestor-one"
+      type = "type-one"
+    }
+
+    ancestors {
+      name = "ancestor-two"
+      type = "type-two"
+    }
+
+    create_time = "2023-08-03T19:19:00.094Z"
+    update_time = "2023-08-03T20:19:00.094Z"
+  }
+
+  aspects {
+    aspect_key = "%{project_number}.us-central1.%{aspect_type_one}"
+    aspect {
+      data = <<EOF
+          {"type": "VIEW"    }
+        EOF
+      aspect_source {
+        create_time  = "2023-08-03T19:19:00.094Z"
+        update_time  = "2023-08-03T20:19:00.094Z"
+        data_version = "1"
+      }
+    }
+  }
+
+  aspects {
+    aspect_key = "%{project_number}.us-central1.%{aspect_type_two}"
+    aspect {
+      data = <<EOF
+          {"story": "SEQUENCE"    }
+        EOF
+    }
+  }
+ depends_on = [google_dataplex_aspect_type.tf-test-aspect-type-full-two, google_dataplex_aspect_type.tf-test-aspect-type-full-one]
+}
+`, context)
+}
+
+func testAccDataplexEntry_dataplexEntryUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataplex_aspect_type" "tf-test-aspect-type-full-one" {
+  aspect_type_id         = "%{aspect_type_one}"
+  location     = "us-central1"
+  project      = "%{project_number}"
+
+  metadata_template = <<EOF
+{
+  "name": "tf-test-template",
+  "type": "record",
+  "recordFields": [
+    {
+      "name": "type",
+      "type": "enum",
+      "annotations": {
+        "displayName": "Type",
+        "description": "Specifies the type of view represented by the entry."
+      },
+      "index": 1,
+      "constraints": {
+        "required": true
+      },
+      "enumValues": [
+        {
+          "name": "VIEW",
+          "index": 1
+        }
+      ]
+    }
+  ]
+}
+EOF
+}
+
+resource "google_dataplex_aspect_type" "tf-test-aspect-type-full-two" {
+  aspect_type_id         = "%{aspect_type_two}"
+  location     = "us-central1"
+  project      = "%{project_number}"
+
+  metadata_template = <<EOF
+{
+  "name": "tf-test-template",
+  "type": "record",
+  "recordFields": [
+    {
+      "name": "story",
+      "type": "enum",
+      "annotations": {
+        "displayName": "Story",
+        "description": "Specifies the story of an entry."
+      },
+      "index": 1,
+      "constraints": {
+        "required": true
+      },
+      "enumValues": [
+        {
+          "name": "SEQUENCE",
+          "index": 1
+        },
+        {
+          "name": "DESERT_ISLAND",
+          "index": 2
+        }
+      ]
+    }
+  ]
+}
+EOF
+}
+
+resource "google_dataplex_entry_group" "tf-test-entry-group-full" {
+  entry_group_id = "%{entry_group_id}"
+  project = "%{project_number}"
+  location = "us-central1"
+}
+
+resource "google_dataplex_entry_type" "tf-test-entry-type-full" {
+  entry_type_id = "%{entry_type_id}"
+  project = "%{project_number}"
+  location = "us-central1"
+
+  labels = { "tag": "test-tf" }
+  display_name = "terraform entry type"
+  description = "entry type created by Terraform"
+
+  type_aliases = ["TABLE", "DATABASE"]
+  platform = "GCS"
+  system = "CloudSQL"
+
+  required_aspects {
+    type = google_dataplex_aspect_type.tf-test-aspect-type-full-one.name
+  }
+}
+
+resource "google_dataplex_entry" "test_entry_full" {
+  entry_group_id = google_dataplex_entry_group.tf-test-entry-group-full.entry_group_id
+  project = "%{project_number}"
+  location = "us-central1"
+  entry_id = "%{entry_id}"
+  entry_type = google_dataplex_entry_type.tf-test-entry-type-full.name
+  fully_qualified_name = "bigquery:%{project_number}.test-dataset-modified"
+  parent_entry = "projects/%{project_number}/locations/us-central1/entryGroups/%{entry_group_id}/entries/some-other-entry"
+  entry_source {
+    resource = "bigquery:%{project_number}.test-dataset-modified"
+    system = "System III - modified"
+    platform = "BigQuery-modified"
+    display_name = "Human readable name-modified"
+    description = "Description from source system-modified"
+    labels = {
+      "some-label": "some-value-modified"
+      "new-label": "new-value"
+    }
+
+    ancestors {
+      name = "ancestor-one"
+      type = "type-one"
+    }
+
+    ancestors {
+      name = "ancestor-two"
+      type = "type-two"
+    }
+
+    create_time = "2024-08-03T19:19:00.094Z"
+    update_time = "2024-08-03T20:19:00.094Z"
+  }
+
+  aspects {
+    aspect_key = "%{project_number}.us-central1.%{aspect_type_one}"
+    aspect {
+      data = <<EOF
+     {"type": "VIEW"    }
+        EOF
+      aspect_source {
+        create_time  = "2024-08-03T19:19:00.094Z"
+        update_time  = "2024-08-03T20:19:00.094Z"
+        data_version = "2"
+      }
+    }
+  }
+ depends_on = [google_dataplex_aspect_type.tf-test-aspect-type-full-two, google_dataplex_aspect_type.tf-test-aspect-type-full-one]
+}
+`, context)
+}
+
+func TestAccDataplexEntry_dataplexEntryBigqueryUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_id":      envvar.GetTestProjectFromEnv(),
+		"project_number":  envvar.GetTestProjectNumberFromEnv(),
+		"aspect_type_one": "tf-test-aspect-type-full" + randomSuffix + "-one",
+		"aspect_type_two": "tf-test-aspect-type-full" + randomSuffix + "-two",
+		"dataset_id":      "tf_test_dataset" + randomSuffix,
+		"table_id":        "tf_test_table" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_id":      envvar.GetTestProjectFromEnv(),
+		"project_number":  envvar.GetTestProjectNumberFromEnv(),
+		"aspect_type_one": "tf-test-aspect-type-full" + randomSuffix + "-one",
+		"aspect_type_two": "tf-test-aspect-type-full" + randomSuffix + "-two",
+		"dataset_id":      "tf_test_dataset" + randomSuffix,
+		"table_id":        "tf_test_table" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataplexEntryDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataplexEntry_dataplexEntryBigqueryUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_dataplex_entry.test_entry_bigquery_table",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"aspects", "entry_group_id", "entry_id", "location"},
+			},
+			{
+				ResourceName:       "google_dataplex_entry.test_entry_bigquery_table",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataplexEntry_dataplexEntryBigqueryUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataplex_entry.test_entry_bigquery_table", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataplex_entry.test_entry_bigquery_table",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"aspects", "entry_group_id", "entry_id", "location"},
+			},
+			{
+				ResourceName:       "google_dataplex_entry.test_entry_bigquery_table",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataplexEntry_dataplexEntryBigqueryUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataplex_aspect_type" "aspect-type-full-one" {
+  aspect_type_id = "%{aspect_type_one}"
+  location     = "us-central1"
+  project      = "%{project_number}"
+
+  metadata_template = <<EOF
+{
+  "name": "tf-test-template",
+  "type": "record",
+  "recordFields": [
+    {
+      "name": "type",
+      "type": "enum",
+      "annotations": {
+        "displayName": "Type",
+        "description": "Specifies the type of view represented by the entry."
+      },
+      "index": 1,
+      "constraints": {
+        "required": true
+      },
+      "enumValues": [
+        {
+          "name": "VIEW",
+          "index": 1
+        },
+        {
+          "name": "BOMB",
+          "index": 2
+        }
+      ]
+    }
+  ]
+}
+EOF
+}
+
+resource "google_dataplex_aspect_type" "aspect-type-full-two" {
+  aspect_type_id         = "%{aspect_type_two}"
+  location     = "us-central1"
+  project      = "%{project_number}"
+
+  metadata_template = <<EOF
+{
+  "name": "tf-test-template",
+  "type": "record",
+  "recordFields": [
+    {
+      "name": "story",
+      "type": "enum",
+      "annotations": {
+        "displayName": "Story",
+        "description": "Specifies the story of an entry."
+      },
+      "index": 1,
+      "constraints": {
+        "required": true
+      },
+      "enumValues": [
+        {
+          "name": "SEQUENCE",
+          "index": 1
+        },
+        {
+          "name": "BALLOON",
+          "index": 2
+        }
+      ]
+    }
+  ]
+}
+EOF
+}
+
+resource "google_bigquery_dataset" "example-dataset" {
+  dataset_id                  = "%{dataset_id}"
+  friendly_name               = "Example Dataset"
+  location                    = "us-central1"
+  delete_contents_on_destroy  = true
+}
+
+
+resource "google_bigquery_table" "example-table" {
+  dataset_id = google_bigquery_dataset.example-dataset.dataset_id
+  table_id   = "%{table_id}"
+  deletion_protection = false
+  # Define the table schema
+  schema = jsonencode([
+    {
+      name = "event_time"
+      type = "TIMESTAMP"
+      mode = "REQUIRED"
+    },
+    {
+      name = "user_id"
+      type = "STRING"
+      mode = "NULLABLE"
+    },
+    {
+      name = "event_type"
+      type = "STRING"
+      mode = "NULLABLE"
+    }
+  ])
+}
+
+resource "google_dataplex_entry" "test_entry_bigquery_table" {
+  entry_group_id = "@bigquery"
+  project = "%{project_number}"
+  location = "us-central1"
+  entry_id = "bigquery.googleapis.com/projects/%{project_id}/datasets/${google_bigquery_dataset.example-dataset.dataset_id}/tables/${google_bigquery_table.example-table.table_id}"
+  entry_type = "projects/655216118709/locations/global/entryTypes/bigquery-table"
+  fully_qualified_name = "bigquery:%{project_id}.${google_bigquery_dataset.example-dataset.dataset_id}.${google_bigquery_table.example-table.table_id}"
+  parent_entry = "projects/%{project_number}/locations/us-central1/entryGroups/@bigquery/entries/bigquery.googleapis.com/projects/%{project_id}/datasets/${google_bigquery_dataset.example-dataset.dataset_id}"
+
+  aspects {
+    aspect_key = "%{project_number}.us-central1.${google_dataplex_aspect_type.aspect-type-full-one.aspect_type_id}"
+    aspect {
+      data = <<EOF
+          {"type": "VIEW"    }
+        EOF
+    }
+  }
+
+  aspects {
+    aspect_key = "%{project_number}.us-central1.${google_dataplex_aspect_type.aspect-type-full-two.aspect_type_id}@Schema.event_type"
+    aspect {
+      data = <<EOF
+          {"story": "SEQUENCE"    }
+        EOF
+    }
+  }
+ depends_on = [google_dataplex_aspect_type.aspect-type-full-two, google_dataplex_aspect_type.aspect-type-full-one]
+}
+`, context)
+}
+
+func testAccDataplexEntry_dataplexEntryBigqueryUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataplex_aspect_type" "aspect-type-full-one" {
+  aspect_type_id = "%{aspect_type_one}"
+  location     = "us-central1"
+  project      = "%{project_number}"
+
+  metadata_template = <<EOF
+{
+  "name": "tf-test-template",
+  "type": "record",
+  "recordFields": [
+    {
+      "name": "type",
+      "type": "enum",
+      "annotations": {
+        "displayName": "Type",
+        "description": "Specifies the type of view represented by the entry."
+      },
+      "index": 1,
+      "constraints": {
+        "required": true
+      },
+      "enumValues": [
+        {
+          "name": "VIEW",
+          "index": 1
+        },
+        {
+          "name": "BOMB",
+          "index": 2
+        }
+      ]
+    }
+  ]
+}
+EOF
+}
+
+resource "google_dataplex_aspect_type" "aspect-type-full-two" {
+  aspect_type_id         = "%{aspect_type_two}"
+  location     = "us-central1"
+  project      = "%{project_number}"
+
+  metadata_template = <<EOF
+{
+  "name": "tf-test-template",
+  "type": "record",
+  "recordFields": [
+    {
+      "name": "story",
+      "type": "enum",
+      "annotations": {
+        "displayName": "Story",
+        "description": "Specifies the story of an entry."
+      },
+      "index": 1,
+      "constraints": {
+        "required": true
+      },
+      "enumValues": [
+        {
+          "name": "SEQUENCE",
+          "index": 1
+        },
+        {
+          "name": "BALLOON",
+          "index": 2
+        }
+      ]
+    }
+  ]
+}
+EOF
+}
+
+resource "google_bigquery_dataset" "example-dataset" {
+  dataset_id                  = "%{dataset_id}"
+  friendly_name               = "Example Dataset"
+  location                    = "us-central1"
+  delete_contents_on_destroy  = true
+}
+
+
+resource "google_bigquery_table" "example-table" {
+  dataset_id = google_bigquery_dataset.example-dataset.dataset_id
+  table_id   = "%{table_id}"
+  deletion_protection = false
+  # Define the table schema
+  schema = jsonencode([
+    {
+      name = "event_time"
+      type = "TIMESTAMP"
+      mode = "REQUIRED"
+    },
+    {
+      name = "user_id"
+      type = "STRING"
+      mode = "NULLABLE"
+    },
+    {
+      name = "event_type"
+      type = "STRING"
+      mode = "NULLABLE"
+    }
+  ])
+}
+
+resource "google_dataplex_entry" "test_entry_bigquery_table" {
+  entry_group_id = "@bigquery"
+  project = "%{project_number}"
+  location = "us-central1"
+  entry_id = "bigquery.googleapis.com/projects/%{project_id}/datasets/${google_bigquery_dataset.example-dataset.dataset_id}/tables/${google_bigquery_table.example-table.table_id}"
+  entry_type = "projects/655216118709/locations/global/entryTypes/bigquery-table"
+  fully_qualified_name = "bigquery:%{project_id}.${google_bigquery_dataset.example-dataset.dataset_id}.${google_bigquery_table.example-table.table_id}"
+  parent_entry = "projects/%{project_number}/locations/us-central1/entryGroups/@bigquery/entries/bigquery.googleapis.com/projects/%{project_id}/datasets/${google_bigquery_dataset.example-dataset.dataset_id}"
+
+  aspects {
+    aspect_key = "%{project_number}.us-central1.${google_dataplex_aspect_type.aspect-type-full-one.aspect_type_id}"
+    aspect {
+      data = <<EOF
+          {"type": "BOMB"    }
+        EOF
+    }
+  }
+
+ depends_on = [google_dataplex_aspect_type.aspect-type-full-two, google_dataplex_aspect_type.aspect-type-full-one]
 }
 `, context)
 }
