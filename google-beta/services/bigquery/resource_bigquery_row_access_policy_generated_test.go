@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -115,6 +116,93 @@ resource "google_bigquery_row_access_policy" "example" {
   filter_predicate = "nullable_field is not NULL"
   grantees = [
     "domain:google.com"
+  ]
+}
+`, context)
+}
+
+func TestAccBigQueryRowAccessPolicy_bigqueryRowAccessPolicyUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"dataset_id":    "tf_test_dataset_id" + randomSuffix,
+		"policy_id":     "tf_test_policy_id" + randomSuffix,
+		"table_id":      "tf_test_table_id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"dataset_id":    "tf_test_dataset_id" + randomSuffix,
+		"policy_id":     "tf_test_policy_id" + randomSuffix,
+		"table_id":      "tf_test_table_id" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigQueryRowAccessPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigQueryRowAccessPolicy_bigqueryRowAccessPolicyBasicExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_row_access_policy.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"grantees"},
+			},
+			{
+				Config: testAccBigQueryRowAccessPolicy_bigqueryRowAccessPolicyUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_row_access_policy.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_bigquery_row_access_policy.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"grantees"},
+			},
+		},
+	})
+}
+
+func testAccBigQueryRowAccessPolicy_bigqueryRowAccessPolicyUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "example" {
+  dataset_id = "%{dataset_id}"
+  location   = "US"
+}
+
+resource "google_bigquery_table" "example" {
+  deletion_protection = false
+
+  schema = <<EOF
+[
+  {
+    "name": "nullable_field",
+    "type": "STRING"
+  }
+]
+EOF
+
+  dataset_id = google_bigquery_dataset.example.dataset_id
+  table_id   = "%{table_id}"
+}
+
+resource "google_bigquery_row_access_policy" "example" {
+  dataset_id = google_bigquery_dataset.example.dataset_id
+  table_id   = google_bigquery_table.example.table_id
+  policy_id  = "%{policy_id}"
+
+  filter_predicate = "nullable_field is NULL"
+  grantees = [
+    "group:googlers@google.com"
   ]
 }
 `, context)

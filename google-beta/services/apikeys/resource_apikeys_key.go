@@ -60,6 +60,7 @@ When set to "FORCE", deleting the resource will bypass the active traffic usage 
 		},
 		CustomizeDiff: customdiff.All(
 			tpgresource.DefaultProviderProject,
+			tpgresource.SetAnnotationsDiff,
 			tpgresource.DefaultProviderDeletionPolicy("DELETE"),
 		),
 
@@ -71,10 +72,24 @@ When set to "FORCE", deleting the resource will bypass the active traffic usage 
 				Description: "The resource name of the key. The name must be unique within the project, must conform with RFC-1034, is restricted to lower-cased letters, and has a maximum length of 63 characters. In another word, the name must match the regular expression: `[a-z]([a-z0-9-]{0,61}[a-z0-9])?`.",
 			},
 
+			"annotations": {
+				Type:        schema.TypeMap,
+				Optional:    true,
+				Description: "Annotations is an unstructured key-value map stored with a policy that may be set by external tools to store and retrieve arbitrary metadata. They are not queryable and should be preserved when modifying objects.\n\n**Note**: This field is non-authoritative, and will only manage the annotations present in your configuration.\nPlease refer to the field `effective_annotations` for all of the annotations present on the resource.",
+				Elem:        &schema.Schema{Type: schema.TypeString},
+			},
+
 			"display_name": {
 				Type:        schema.TypeString,
 				Optional:    true,
 				Description: "Human-readable display name of this API key. Modifiable by user.",
+			},
+
+			"effective_annotations": {
+				Type:        schema.TypeMap,
+				Computed:    true,
+				Description: "All of annotations (key/value pairs) present on the resource in GCP, including the annotations configured through Terraform, other clients and services.",
+				Elem:        &schema.Schema{Type: schema.TypeString},
 			},
 
 			"project": {
@@ -273,6 +288,7 @@ func resourceApikeysKeyCreate(d *schema.ResourceData, meta interface{}) error {
 	obj := &Key{
 		Name:                dcl.String(d.Get("name").(string)),
 		DisplayName:         dcl.String(d.Get("display_name").(string)),
+		Annotations:         tpgresource.CheckStringMap(d.Get("effective_annotations")),
 		Project:             dcl.String(project),
 		Restrictions:        expandApikeysKeyRestrictions(d.Get("restrictions")),
 		ServiceAccountEmail: dcl.String(d.Get("service_account_email").(string)),
@@ -325,6 +341,7 @@ func resourceApikeysKeyRead(d *schema.ResourceData, meta interface{}) error {
 	obj := &Key{
 		Name:                dcl.String(d.Get("name").(string)),
 		DisplayName:         dcl.String(d.Get("display_name").(string)),
+		Annotations:         tpgresource.CheckStringMap(d.Get("effective_annotations")),
 		Project:             dcl.String(project),
 		Restrictions:        expandApikeysKeyRestrictions(d.Get("restrictions")),
 		ServiceAccountEmail: dcl.String(d.Get("service_account_email").(string)),
@@ -354,8 +371,14 @@ func resourceApikeysKeyRead(d *schema.ResourceData, meta interface{}) error {
 	if err = d.Set("name", res.Name); err != nil {
 		return fmt.Errorf("error setting name in state: %s", err)
 	}
+	if err = d.Set("annotations", flattenApikeysKeyAnnotations(res.Annotations, d)); err != nil {
+		return fmt.Errorf("error setting annotations in state: %s", err)
+	}
 	if err = d.Set("display_name", res.DisplayName); err != nil {
 		return fmt.Errorf("error setting display_name in state: %s", err)
+	}
+	if err = d.Set("effective_annotations", res.Annotations); err != nil {
+		return fmt.Errorf("error setting effective_annotations in state: %s", err)
 	}
 	if err = d.Set("project", res.Project); err != nil {
 		return fmt.Errorf("error setting project in state: %s", err)
@@ -399,6 +422,7 @@ func resourceApikeysKeyUpdate(d *schema.ResourceData, meta interface{}) error {
 	obj := &Key{
 		Name:                dcl.String(d.Get("name").(string)),
 		DisplayName:         dcl.String(d.Get("display_name").(string)),
+		Annotations:         tpgresource.CheckStringMap(d.Get("effective_annotations")),
 		Project:             dcl.String(project),
 		Restrictions:        expandApikeysKeyRestrictions(d.Get("restrictions")),
 		ServiceAccountEmail: dcl.String(d.Get("service_account_email").(string)),
@@ -457,6 +481,7 @@ func resourceApikeysKeyDelete(d *schema.ResourceData, meta interface{}) error {
 	obj := &Key{
 		Name:                dcl.String(d.Get("name").(string)),
 		DisplayName:         dcl.String(d.Get("display_name").(string)),
+		Annotations:         tpgresource.CheckStringMap(d.Get("effective_annotations")),
 		Project:             dcl.String(project),
 		Restrictions:        expandApikeysKeyRestrictions(d.Get("restrictions")),
 		ServiceAccountEmail: dcl.String(d.Get("service_account_email").(string)),
@@ -758,6 +783,23 @@ func flattenApikeysKeyRestrictionsServerKeyRestrictions(obj *KeyRestrictionsServ
 
 	return []interface{}{transformed}
 
+}
+
+func flattenApikeysKeyAnnotations(v map[string]string, d *schema.ResourceData) interface{} {
+	if v == nil {
+		return nil
+	}
+
+	transformed := make(map[string]interface{})
+	if l, ok := d.Get("annotations").(map[string]interface{}); ok {
+		for k := range l {
+			if val, exists := v[k]; exists {
+				transformed[k] = val
+			}
+		}
+	}
+
+	return transformed
 }
 
 func init() {
