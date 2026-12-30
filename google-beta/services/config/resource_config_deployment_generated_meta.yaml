@@ -26,6 +26,12 @@ fields:
     - api_field: quotaValidation
     - api_field: serviceAccount
     - api_field: state
+    - api_field: terraformBlueprint.externalValues.key
+      field: terraform_blueprint.external_values.variable_name
+    - api_field: terraformBlueprint.externalValues.value.deploymentSource.deployment
+      field: terraform_blueprint.external_values.deployment_source.deployment
+    - api_field: terraformBlueprint.externalValues.value.deploymentSource.outputName
+      field: terraform_blueprint.external_values.deployment_source.output_name
     - api_field: terraformBlueprint.gcsSource
     - api_field: terraformBlueprint.gitSource.directory
     - api_field: terraformBlueprint.gitSource.ref

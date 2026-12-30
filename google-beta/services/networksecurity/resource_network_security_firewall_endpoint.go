@@ -303,6 +303,29 @@ fully configured. Format: projects/{project}/global/networks/{name}.`,
 					Type: schema.TypeString,
 				},
 			},
+			"associations": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Description: `List of firewall endpoint association resources that are associated with
+this endpoint. An association only appears in this list after traffic
+routing is fully configured.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"name": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `The resource name of the FirewallEndpointAssociation.
+Format: projects/{project}/locations/{location}/firewallEndpointAssociations/{id}.`,
+						},
+						"network": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `The associated VPC network.
+Format: projects/{project}/global/networks/{name}.`,
+						},
+					},
+				},
+			},
 			"create_time": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -318,6 +341,16 @@ fully configured. Format: projects/{project}/global/networks/{name}.`,
 				Type:        schema.TypeBool,
 				Computed:    true,
 				Description: `Whether reconciling is in progress, recommended per https://google.aip.dev/128.`,
+			},
+			"satisfies_pzi": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Reserved for future use.`,
+			},
+			"satisfies_pzs": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Reserved for future use.`,
 			},
 			"self_link": {
 				Type:        schema.TypeString,
@@ -797,6 +830,42 @@ func flattenNetworkSecurityFirewallEndpointAssociatedNetworks(v interface{}, d *
 	return v
 }
 
+func flattenNetworkSecurityFirewallEndpointAssociations(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"name":    flattenNetworkSecurityFirewallEndpointAssociationsName(original["name"], d, config),
+			"network": flattenNetworkSecurityFirewallEndpointAssociationsNetwork(original["network"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenNetworkSecurityFirewallEndpointAssociationsName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkSecurityFirewallEndpointAssociationsNetwork(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkSecurityFirewallEndpointSatisfiesPzs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkSecurityFirewallEndpointSatisfiesPzi(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenNetworkSecurityFirewallEndpointState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -1115,6 +1184,15 @@ func ResourceNetworkSecurityFirewallEndpointFlatten(d *schema.ResourceData, meta
 		return fmt.Errorf("Error reading FirewallEndpoint: %s", err)
 	}
 	if err = d.Set("associated_networks", flattenNetworkSecurityFirewallEndpointAssociatedNetworks(res["associatedNetworks"], d, config)); err != nil {
+		return fmt.Errorf("Error reading FirewallEndpoint: %s", err)
+	}
+	if err = d.Set("associations", flattenNetworkSecurityFirewallEndpointAssociations(res["associations"], d, config)); err != nil {
+		return fmt.Errorf("Error reading FirewallEndpoint: %s", err)
+	}
+	if err = d.Set("satisfies_pzs", flattenNetworkSecurityFirewallEndpointSatisfiesPzs(res["satisfiesPzs"], d, config)); err != nil {
+		return fmt.Errorf("Error reading FirewallEndpoint: %s", err)
+	}
+	if err = d.Set("satisfies_pzi", flattenNetworkSecurityFirewallEndpointSatisfiesPzi(res["satisfiesPzi"], d, config)); err != nil {
 		return fmt.Errorf("Error reading FirewallEndpoint: %s", err)
 	}
 	if err = d.Set("state", flattenNetworkSecurityFirewallEndpointState(res["state"], d, config)); err != nil {

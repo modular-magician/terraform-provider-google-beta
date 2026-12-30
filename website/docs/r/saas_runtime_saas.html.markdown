@@ -267,6 +267,10 @@ In addition to the arguments listed above, the following computed attributes are
   (Output)
   The status code, which should be an enum value of google.rpc.Code.
 
+* `details` -
+  (Output)
+  Error details, with each message encoded as a JSON string.
+
 * `message` -
   (Output)
   A developer-facing error message.
