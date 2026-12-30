@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -145,6 +146,169 @@ resource "google_dataplex_entry_group" "test_entry_group_full" {
   display_name = "terraform entry group"
   description = "entry group created by Terraform"
   type = "context-set"
+
+  change_request_config {
+    approver_emails = ["test-user@example.com"]
+  }
+}
+`, context)
+}
+
+func TestAccDataplexEntryGroup_dataplexEntryGroupUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_name":     envvar.GetTestProjectFromEnv(),
+		"entry_group_name": "tf-test-entry-group" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_name":     envvar.GetTestProjectFromEnv(),
+		"entry_group_name": "tf-test-entry-group" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"project_name":     envvar.GetTestProjectFromEnv(),
+		"entry_group_name": "tf-test-entry-group" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"project_name":     envvar.GetTestProjectFromEnv(),
+		"entry_group_name": "tf-test-entry-group" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataplexEntryGroupDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataplexEntryGroup_dataplexEntryGroupUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_dataplex_entry_group.test_entry_group",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"entry_group_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataplex_entry_group.test_entry_group",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataplexEntryGroup_dataplexEntryGroupUpdateStep2Example(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataplex_entry_group.test_entry_group", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataplex_entry_group.test_entry_group",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"entry_group_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataplex_entry_group.test_entry_group",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataplexEntryGroup_dataplexEntryGroupUpdateChangeRequestExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataplex_entry_group.test_entry_group", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataplex_entry_group.test_entry_group",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"entry_group_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataplex_entry_group.test_entry_group",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataplexEntryGroup_dataplexEntryGroupUpdateExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataplex_entry_group.test_entry_group", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataplex_entry_group.test_entry_group",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"entry_group_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataplex_entry_group.test_entry_group",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataplexEntryGroup_dataplexEntryGroupUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataplex_entry_group" "test_entry_group" {
+  entry_group_id = "%{entry_group_name}"
+  project = "%{project_name}"
+  location = "us-central1"
+}
+`, context)
+}
+
+func testAccDataplexEntryGroup_dataplexEntryGroupUpdateStep2Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataplex_entry_group" "test_entry_group" {
+  entry_group_id = "%{entry_group_name}"
+  project = "%{project_name}"
+  location = "us-central1"
+	
+  labels = { "tag": "test-tf" }
+  display_name = "terraform entry group"
+  description = "entry group created by Terraform"
+
+  change_request_config {
+    approver_emails = ["test-user@example.com"]
+  }
+}
+`, context)
+}
+
+func testAccDataplexEntryGroup_dataplexEntryGroupUpdateChangeRequestExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataplex_entry_group" "test_entry_group" {
+  entry_group_id = "%{entry_group_name}"
+  project = "%{project_name}"
+  location = "us-central1"
+	
+  labels = { "tag": "test-tf" }
+  display_name = "terraform entry group"
+  description = "entry group created by Terraform"
+
+  change_request_config {
+    approver_emails = ["test-user-1@example.com", "test-user-2@example.com"]
+  }
 }
 `, context)
 }
