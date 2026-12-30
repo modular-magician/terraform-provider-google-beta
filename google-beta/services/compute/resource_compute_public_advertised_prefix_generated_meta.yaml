@@ -7,13 +7,21 @@ api_service_name: compute.googleapis.com
 api_version: beta
 api_resource_type_kind: PublicAdvertisedPrefix
 fields:
+    - api_field: byoipApiVersion
+    - api_field: creationTimestamp
     - api_field: description
     - api_field: dnsVerificationIp
     - api_field: ipCidrRange
     - api_field: ipv6AccessType
     - api_field: name
     - api_field: pdpScope
+    - api_field: publicDelegatedPrefixs.ipRange
+    - api_field: publicDelegatedPrefixs.name
+    - api_field: publicDelegatedPrefixs.project
+    - api_field: publicDelegatedPrefixs.region
+    - api_field: publicDelegatedPrefixs.status
     - api_field: sharedSecret
+    - api_field: status
     - api_field: selfLink
     - field: deletion_policy
       provider_only: true
