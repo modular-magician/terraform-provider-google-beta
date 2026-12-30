@@ -22,6 +22,7 @@ fields:
       provider_only: true
     - api_field: name
     - api_field: network
+    - api_field: networkCookie
     - api_field: reconciling
     - api_field: state
     - field: terraform_labels

@@ -232,6 +232,13 @@ OUT_OF_SYNC`,
 'projects/123456789/locations/global/mirroringEndpointGroupAssociations/my-eg-association'.
 See https://google.aip.dev/122 for more details.`,
 			},
+			"network_cookie": {
+				Type:     schema.TypeInt,
+				Computed: true,
+				Description: `Identifier used by the data-path.
+See the NSI GENEVE format for more details:
+https://docs.cloud.google.com/network-security-integration/docs/understand-geneve#network_id`,
+			},
 			"reconciling": {
 				Type:     schema.TypeBool,
 				Computed: true,
@@ -795,6 +802,23 @@ func flattenNetworkSecurityMirroringEndpointGroupAssociationLocationsState(v int
 	return v
 }
 
+func flattenNetworkSecurityMirroringEndpointGroupAssociationNetworkCookie(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
 func flattenNetworkSecurityMirroringEndpointGroupAssociationTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -864,6 +888,9 @@ func ResourceNetworkSecurityMirroringEndpointGroupAssociationFlatten(d *schema.R
 		return fmt.Errorf("Error reading MirroringEndpointGroupAssociation: %s", err)
 	}
 	if err = d.Set("locations", flattenNetworkSecurityMirroringEndpointGroupAssociationLocations(res["locations"], d, config)); err != nil {
+		return fmt.Errorf("Error reading MirroringEndpointGroupAssociation: %s", err)
+	}
+	if err = d.Set("network_cookie", flattenNetworkSecurityMirroringEndpointGroupAssociationNetworkCookie(res["networkCookie"], d, config)); err != nil {
 		return fmt.Errorf("Error reading MirroringEndpointGroupAssociation: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenNetworkSecurityMirroringEndpointGroupAssociationTerraformLabels(res["labels"], d, config)); err != nil {

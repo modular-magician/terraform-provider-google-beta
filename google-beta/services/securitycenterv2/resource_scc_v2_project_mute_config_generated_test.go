@@ -159,6 +159,82 @@ resource "google_scc_v2_project_mute_config" "default" {
 `, context)
 }
 
+func TestAccSecurityCenterV2ProjectMuteConfig_sccV2ProjectMuteConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_id":     envvar.GetTestProjectFromEnv(),
+		"description":    "A test project mute config",
+		"mute_config_id": "tf-test-config-" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_id":     envvar.GetTestProjectFromEnv(),
+		"description":    "An updated test project mute config",
+		"mute_config_id": "tf-test-config-" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSecurityCenterV2ProjectMuteConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSecurityCenterV2ProjectMuteConfig_sccV2ProjectMuteConfigUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_scc_v2_project_mute_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "mute_config_id"},
+			},
+			{
+				ResourceName:       "google_scc_v2_project_mute_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecurityCenterV2ProjectMuteConfig_sccV2ProjectMuteConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_scc_v2_project_mute_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_scc_v2_project_mute_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "mute_config_id"},
+			},
+			{
+				ResourceName:       "google_scc_v2_project_mute_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSecurityCenterV2ProjectMuteConfig_sccV2ProjectMuteConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_scc_v2_project_mute_config" "default" {
+  mute_config_id = "%{mute_config_id}"
+  project        = "%{project_id}"
+  location       = "global"
+  description    = "%{description}"
+  filter         = "severity = \"HIGH\""
+  type           = "STATIC"
+}
+`, context)
+}
+
 func testAccCheckSecurityCenterV2ProjectMuteConfigDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
