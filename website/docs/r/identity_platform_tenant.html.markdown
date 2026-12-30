@@ -47,6 +47,148 @@ resource "google_identity_platform_tenant" "tenant" {
   allow_password_signup = true
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=identity_platform_tenant_recaptcha&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Identity Platform Tenant Recaptcha
+
+
+```hcl
+resource "google_recaptcha_enterprise_key" "web" {
+  display_name = "recaptcha-web-key"
+
+  web_settings {
+    integration_type  = "SCORE"
+    allow_all_domains = true
+  }
+}
+
+resource "google_recaptcha_enterprise_key" "ios" {
+  display_name = "recaptcha-ios-key"
+
+  ios_settings {
+    allow_all_bundle_ids = true
+  }
+}
+
+resource "google_identity_platform_tenant" "tenant" {
+  display_name          = "tenant-recaptcha"
+  allow_password_signup = true
+
+  recaptcha_config {
+    email_password_enforcement_state = "AUDIT"
+    phone_enforcement_state          = "ENFORCE"
+    use_account_defender             = true
+    use_sms_bot_score                = true
+    use_sms_toll_fraud_protection    = true
+
+    managed_rules {
+      end_score = 0.3
+      action    = "BLOCK"
+    }
+
+    toll_fraud_managed_rules {
+      start_score = 0.7
+      action      = "BLOCK"
+    }
+
+    recaptcha_keys {
+      key  = google_recaptcha_enterprise_key.web.id
+      type = "WEB"
+    }
+
+    recaptcha_keys {
+      key  = google_recaptcha_enterprise_key.ios.id
+      type = "IOS"
+    }
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=identity_platform_tenant_password_policy&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Identity Platform Tenant Password Policy
+
+
+```hcl
+resource "google_identity_platform_tenant" "tenant" {
+  display_name          = "tenant"
+  allow_password_signup = true
+  password_policy_config {
+    password_policy_enforcement_state = "ENFORCE"
+    force_upgrade_on_signin           = true
+    password_policy_versions {
+      custom_strength_options {
+        min_password_length                 = 8
+        max_password_length                 = 30
+        contains_lowercase_character        = true
+        contains_uppercase_character        = true
+        contains_numeric_character          = true
+        contains_non_alphanumeric_character = true
+      }
+    }
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=identity_platform_tenant_full&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Identity Platform Tenant Full
+
+
+```hcl
+resource "google_identity_platform_tenant" "tenant" {
+  display_name               = "tenant-full"
+  allow_password_signup      = true
+  autodelete_anonymous_users = true
+
+  email_privacy_config {
+    enable_improved_email_privacy = true
+  }
+
+  inheritance {
+    email_sending_config = true
+  }
+
+  monitoring {
+    request_logging {
+      enabled = true
+    }
+  }
+
+  mfa_config {
+    state             = "ENABLED"
+    enabled_providers = ["PHONE_SMS"]
+
+    provider_configs {
+      state = "ENABLED"
+
+      totp_provider_config {
+        adjacent_intervals = 5
+      }
+    }
+  }
+
+  sms_region_config {
+    allow_by_default {
+      disallowed_regions = ["US", "CA"]
+    }
+  }
+
+  test_phone_numbers = {
+    "+16505551234" = "123456"
+  }
+}
+```
 
 ## Argument Reference
 
@@ -81,6 +223,51 @@ The following arguments are supported:
   Options related to how clients making requests on behalf of a tenant should be configured.
   Structure is [documented below](#nested_client).
 
+* `autodelete_anonymous_users` -
+  (Optional)
+  Whether anonymous users will be auto-deleted after a period of 30 days.
+
+* `email_privacy_config` -
+  (Optional)
+  Configuration for settings related to email privacy and public visibility.
+  Structure is [documented below](#nested_email_privacy_config).
+
+* `inheritance` -
+  (Optional)
+  Specify the settings that the tenant could inherit from project level.
+  Structure is [documented below](#nested_inheritance).
+
+* `mfa_config` -
+  (Optional)
+  The tenant-level configuration of MFA options.
+  Structure is [documented below](#nested_mfa_config).
+
+* `monitoring` -
+  (Optional)
+  Configuration related to monitoring tenant activity.
+  Structure is [documented below](#nested_monitoring).
+
+* `sms_region_config` -
+  (Optional)
+  Configures which regions are enabled for SMS verification code sending. This is based on the calling code of the destination phone number.
+  Structure is [documented below](#nested_sms_region_config).
+
+* `test_phone_numbers` -
+  (Optional)
+  A map of <test phone number, fake code> pairs that can be used for MFA.
+  The phone number should be in E.164 format (https://www.itu.int/rec/T-REC-E.164/)
+  and a maximum of 10 pairs can be added (error will be thrown once exceeded).
+
+* `recaptcha_config` -
+  (Optional)
+  The reCAPTCHA Enterprise integration config for the tenant.
+  Structure is [documented below](#nested_recaptcha_config).
+
+* `password_policy_config` -
+  (Optional)
+  The tenant-level password policy config.
+  Structure is [documented below](#nested_password_policy_config).
+
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
 
@@ -109,6 +296,253 @@ The following arguments are supported:
 * `disabled_user_deletion` -
   (Optional)
   When true, end users cannot delete their account on the associated project through any of our API methods.
+
+<a name="nested_email_privacy_config"></a>The `email_privacy_config` block supports:
+
+* `enable_improved_email_privacy` -
+  (Optional)
+  Migrates the tenant to a state of improved email privacy.
+  For example certain error codes are more generic to avoid giving away
+  information on whether the account exists.
+
+<a name="nested_inheritance"></a>The `inheritance` block supports:
+
+* `email_sending_config` -
+  (Optional)
+  Whether to allow the tenant to inherit custom domains, email templates,
+  and custom SMTP settings. If true, email sent from tenant will follow the
+  project level email sending configurations. If false (by default), emails
+  will go with the default settings with no customizations.
+
+<a name="nested_mfa_config"></a>The `mfa_config` block supports:
+
+* `state` -
+  (Optional)
+  Whether MultiFactor Authentication has been enabled for this tenant.
+  Possible values are: `DISABLED`, `ENABLED`, `MANDATORY`.
+
+* `enabled_providers` -
+  (Optional)
+  A list of usable second factors for this tenant.
+  Each value may be one of: `PHONE_SMS`.
+
+* `provider_configs` -
+  (Optional)
+  A list of usable second factors for this tenant along with their configurations.
+  This field does not support phone based MFA, for that use the 'enabled_providers' field.
+  Structure is [documented below](#nested_mfa_config_provider_configs).
+
+
+<a name="nested_mfa_config_provider_configs"></a>The `provider_configs` block supports:
+
+* `state` -
+  (Required)
+  Describes the state of the MultiFactor Authentication type.
+  Possible values are: `DISABLED`, `ENABLED`, `MANDATORY`.
+
+* `totp_provider_config` -
+  (Required)
+  TOTP MFA provider config for this tenant.
+  Structure is [documented below](#nested_mfa_config_provider_configs_totp_provider_config).
+
+
+<a name="nested_mfa_config_provider_configs_totp_provider_config"></a>The `totp_provider_config` block supports:
+
+* `adjacent_intervals` -
+  (Optional)
+  The allowed number of adjacent intervals that will be used for verification to avoid clock skew.
+
+<a name="nested_monitoring"></a>The `monitoring` block supports:
+
+* `request_logging` -
+  (Optional)
+  Configuration for logging requests made to this tenant to Stackdriver Logging.
+  Structure is [documented below](#nested_monitoring_request_logging).
+
+
+<a name="nested_monitoring_request_logging"></a>The `request_logging` block supports:
+
+* `enabled` -
+  (Optional)
+  Whether logging is enabled for this tenant or not.
+
+<a name="nested_sms_region_config"></a>The `sms_region_config` block supports:
+
+* `allow_by_default` -
+  (Optional)
+  A policy of allowing SMS to every region by default and adding disallowed regions to a disallow list.
+  Structure is [documented below](#nested_sms_region_config_allow_by_default).
+
+* `allowlist_only` -
+  (Optional)
+  A policy of only allowing regions by explicitly adding them to an allowlist.
+  Structure is [documented below](#nested_sms_region_config_allowlist_only).
+
+
+<a name="nested_sms_region_config_allow_by_default"></a>The `allow_by_default` block supports:
+
+* `disallowed_regions` -
+  (Optional)
+  Two letter unicode region codes to disallow as defined by https://cldr.unicode.org/ The full list of these region codes is here: https://github.com/unicode-cldr/cldr-localenames-full/blob/master/main/en/territories.json
+
+<a name="nested_sms_region_config_allowlist_only"></a>The `allowlist_only` block supports:
+
+* `allowed_regions` -
+  (Optional)
+  Two letter unicode region codes to allow as defined by https://cldr.unicode.org/ The full list of these region codes is here: https://github.com/unicode-cldr/cldr-localenames-full/blob/master/main/en/territories.json
+
+<a name="nested_recaptcha_config"></a>The `recaptcha_config` block supports:
+
+* `email_password_enforcement_state` -
+  (Optional)
+  The reCAPTCHA config for the email/password provider, containing the enforcement status.
+  The email/password provider contains all email-related user flows protected by reCAPTCHA.
+  Possible values are: `OFF`, `AUDIT`, `ENFORCE`.
+
+* `phone_enforcement_state` -
+  (Optional)
+  The reCAPTCHA config for the phone provider, containing the enforcement status.
+  The phone provider contains all SMS-related user flows protected by reCAPTCHA.
+  Possible values are: `OFF`, `ENFORCE`.
+
+* `managed_rules` -
+  (Optional)
+  The managed rules for authentication action based on reCAPTCHA scores.
+  The rules are shared across providers for a given tenant project.
+  Structure is [documented below](#nested_recaptcha_config_managed_rules).
+
+* `toll_fraud_managed_rules` -
+  (Optional)
+  The managed rules for the authentication action based on reCAPTCHA toll
+  fraud risk scores. Toll fraud managed rules only take effect when
+  `phone_enforcement_state` is `ENFORCE` and `use_sms_toll_fraud_protection`
+  is true.
+  Structure is [documented below](#nested_recaptcha_config_toll_fraud_managed_rules).
+
+* `recaptcha_keys` -
+  (Optional)
+  The reCAPTCHA Enterprise keys used by the tenant.
+  Structure is [documented below](#nested_recaptcha_config_recaptcha_keys).
+
+* `use_account_defender` -
+  (Optional)
+  Whether to use the account defender for reCAPTCHA assessment.
+  Defaults to `false`.
+
+* `use_sms_bot_score` -
+  (Optional)
+  Whether to use the reCAPTCHA Enterprise bot score for the reCAPTCHA phone provider.
+  Can only be true when `phone_enforcement_state` is `ENFORCE`.
+
+* `use_sms_toll_fraud_protection` -
+  (Optional)
+  Whether to use the reCAPTCHA Enterprise SMS toll fraud protection risk score
+  for the reCAPTCHA phone provider. Can only be true when `phone_enforcement_state`
+  is `ENFORCE`.
+
+
+<a name="nested_recaptcha_config_managed_rules"></a>The `managed_rules` block supports:
+
+* `end_score` -
+  (Optional)
+  The end score (inclusive) of the score range for an action.
+  Must be a value between 0.0 and 1.0, at 11 discrete values;
+  e.g. 0.0, 0.1, 0.2, 0.3, ... 0.9, 1.0.
+  A score of 0.0 indicates the riskiest request (likely a bot),
+  whereas 1.0 indicates the safest request (likely a human).
+
+* `action` -
+  (Required)
+  The action taken if the reCAPTCHA score of a request is within the
+  interval [start_score, end_score].
+  Possible values are: `BLOCK`.
+
+<a name="nested_recaptcha_config_toll_fraud_managed_rules"></a>The `toll_fraud_managed_rules` block supports:
+
+* `start_score` -
+  (Optional)
+  The start score (inclusive) for an action.
+  Must be a value between 0.0 and 1.0, at 11 discrete values;
+  e.g. 0.0, 0.1, 0.2, 0.3, ... 0.9, 1.0.
+  A score of 0.0 indicates the safest request (likely legitimate),
+  whereas 1.0 indicates the riskiest request (likely toll fraud).
+
+* `action` -
+  (Required)
+  The action taken if the reCAPTCHA score of a request is within the
+  interval [start_score, end_score].
+  Possible values are: `BLOCK`.
+
+<a name="nested_recaptcha_config_recaptcha_keys"></a>The `recaptcha_keys` block supports:
+
+* `key` -
+  (Required)
+  The reCAPTCHA Enterprise key resource name, e.g.
+  "projects/{project}/keys/{key}".
+
+* `type` -
+  (Required)
+  The client's platform type.
+  Possible values are: `WEB`, `IOS`, `ANDROID`.
+
+<a name="nested_password_policy_config"></a>The `password_policy_config` block supports:
+
+* `password_policy_enforcement_state` -
+  (Optional)
+  Which enforcement mode to use for the password policy.
+  Possible values are: `OFF`, `ENFORCE`.
+
+* `password_policy_versions` -
+  (Optional)
+  Must be of length 1. Contains the strength attributes for the password policy.
+  Structure is [documented below](#nested_password_policy_config_password_policy_versions).
+
+* `force_upgrade_on_signin` -
+  (Optional)
+  Users must have a password compliant with the password policy to sign-in.
+
+* `last_update_time` -
+  (Output)
+  The last time the password policy on the tenant was updated.
+
+
+<a name="nested_password_policy_config_password_policy_versions"></a>The `password_policy_versions` block supports:
+
+* `custom_strength_options` -
+  (Optional)
+  The custom strength options enforced by the password policy.
+  Structure is [documented below](#nested_password_policy_config_password_policy_versions_custom_strength_options).
+
+* `schema_version` -
+  (Output)
+  Schema version number for the password policy.
+
+
+<a name="nested_password_policy_config_password_policy_versions_custom_strength_options"></a>The `custom_strength_options` block supports:
+
+* `min_password_length` -
+  (Optional)
+  Minimum password length. Range from 6 to 30.
+
+* `max_password_length` -
+  (Optional)
+  Maximum password length. No default max length.
+
+* `contains_lowercase_character` -
+  (Optional)
+  The password must contain a lower case character.
+
+* `contains_uppercase_character` -
+  (Optional)
+  The password must contain an upper case character.
+
+* `contains_numeric_character` -
+  (Optional)
+  The password must contain a numeric character.
+
+* `contains_non_alphanumeric_character` -
+  (Optional)
+  The password must contain a non alpha numeric character.
 
 ## Attributes Reference
 

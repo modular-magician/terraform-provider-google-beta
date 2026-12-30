@@ -13,6 +13,7 @@ api_variant_patterns:
 fields:
     - field: config_id
       provider_only: true
+    - api_field: cryptoKeyName
     - api_field: deletionNotificationsEnabled
     - api_field: description
     - field: location
@@ -21,5 +22,6 @@ fields:
     - api_field: pubsubTopic
     - api_field: serviceAccount
     - api_field: streamingConfig.filter
+    - api_field: updateTime
     - field: deletion_policy
       provider_only: true

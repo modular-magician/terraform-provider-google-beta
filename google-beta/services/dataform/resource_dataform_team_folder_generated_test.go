@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -60,7 +61,8 @@ func TestAccDataformTeamFolder_dataformTeamFolderBasicExample(t *testing.T) {
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"random_suffix": randomSuffix,
+		"team_folder_name": "tf-test-Basic TeamFolder" + randomSuffix,
+		"random_suffix":    randomSuffix,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -91,7 +93,84 @@ func testAccDataformTeamFolder_dataformTeamFolderBasicExample(context map[string
 	return acctest.Nprintf(`
 resource "google_dataform_team_folder" "dataform_team_folder_basic" {
   region = "us-central1"
-  display_name = "Basic TeamFolder-%{random_suffix}"
+  display_name = "%{team_folder_name}"
+}
+`, context)
+}
+
+func TestAccDataformTeamFolder_dataformTeamFolderUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"team_folder_name": "tf-test-Basic TeamFolder-" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"team_folder_name": "tf-test-Basic TeamFolder Update-" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataformTeamFolderDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataformTeamFolder_dataformTeamFolderUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_dataform_team_folder.dataform_team_folder_basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region"},
+			},
+			{
+				ResourceName:       "google_dataform_team_folder.dataform_team_folder_basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataformTeamFolder_dataformTeamFolderUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataform_team_folder.dataform_team_folder_basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataform_team_folder.dataform_team_folder_basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region"},
+			},
+			{
+				ResourceName:       "google_dataform_team_folder.dataform_team_folder_basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataformTeamFolder_dataformTeamFolderUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataform_team_folder" "dataform_team_folder_basic" {
+  region = "us-central1"
+  display_name = "%{team_folder_name}"
+}
+`, context)
+}
+
+func testAccDataformTeamFolder_dataformTeamFolderUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataform_team_folder" "dataform_team_folder_basic" {
+  region = "us-central1"
+  display_name = "%{team_folder_name}"
 }
 `, context)
 }
