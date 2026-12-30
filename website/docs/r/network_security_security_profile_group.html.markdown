@@ -292,6 +292,9 @@ In addition to the arguments listed above, the following computed attributes are
   and may be sent on update and delete requests to ensure the client has an up-to-date
   value before proceeding.
 
+* `data_path_id` -
+  Identifier used by the data path. Unique within `{container, location}`.
+
 * `terraform_labels` -
   The combination of labels configured directly on the resource
    and default labels configured on the provider.

@@ -173,6 +173,31 @@ Examples:
 				Computed:    true,
 				Description: `The email address associated with the entity.`,
 			},
+			"entity_id": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The ID for the entity, if any.`,
+			},
+			"project_team": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `The project team associated with the entity, if any.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"project_number": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The project number.`,
+						},
+						"team": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `The team.
+Possible values are: 'editors', 'owners', 'viewers'.`,
+						},
+					},
+				},
+			},
 
 			"deletion_policy": {
 				Type:     schema.TypeString,
@@ -544,6 +569,33 @@ func flattenStorageBucketAccessControlEntity(v interface{}, d *schema.ResourceDa
 	return v
 }
 
+func flattenStorageBucketAccessControlEntityId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageBucketAccessControlProjectTeam(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["project_number"] =
+		flattenStorageBucketAccessControlProjectTeamProjectNumber(original["projectNumber"], d, config)
+	transformed["team"] =
+		flattenStorageBucketAccessControlProjectTeamTeam(original["team"], d, config)
+	return []interface{}{transformed}
+}
+func flattenStorageBucketAccessControlProjectTeamProjectNumber(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageBucketAccessControlProjectTeamTeam(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenStorageBucketAccessControlRole(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -573,6 +625,12 @@ func ResourceStorageBucketAccessControlFlatten(d *schema.ResourceData, meta inte
 		return fmt.Errorf("Error reading BucketAccessControl: %s", err)
 	}
 	if err = d.Set("entity", flattenStorageBucketAccessControlEntity(res["entity"], d, config)); err != nil {
+		return fmt.Errorf("Error reading BucketAccessControl: %s", err)
+	}
+	if err = d.Set("entity_id", flattenStorageBucketAccessControlEntityId(res["entityId"], d, config)); err != nil {
+		return fmt.Errorf("Error reading BucketAccessControl: %s", err)
+	}
+	if err = d.Set("project_team", flattenStorageBucketAccessControlProjectTeam(res["projectTeam"], d, config)); err != nil {
 		return fmt.Errorf("Error reading BucketAccessControl: %s", err)
 	}
 	if err = d.Set("role", flattenStorageBucketAccessControlRole(res["role"], d, config)); err != nil {

@@ -71,6 +71,10 @@ The following arguments are supported:
   only be one of "global", "us" and "eu".
 
 
+* `display_name` -
+  (Optional)
+  The display name of the user store.
+
 * `default_license_config` -
   (Optional)
   The resource name of the default license config assigned to users created in
@@ -127,7 +131,7 @@ This resource provides the following
 
 - `create` - Default is 5 minutes.
 - `update` - Default is 5 minutes.
-- `delete` - Default is 0 minutes.
+- `delete` - Default is 5 minutes.
 
 ## Import
 

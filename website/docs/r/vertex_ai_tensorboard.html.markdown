@@ -109,6 +109,14 @@ The following arguments are supported:
   **Note**: This field is non-authoritative, and will only manage the labels present in your configuration.
   Please refer to the field `effective_labels` for all of the labels present on the resource.
 
+* `is_default` -
+  (Optional)
+  Used to indicate if the TensorBoard instance is the default one.
+  Each project & region can have at most one default TensorBoard instance.
+  Creation of a default TensorBoard instance and updating an existing
+  TensorBoard instance to be default will mark all other TensorBoard
+  instances (if any) as non default.
+
 * `region` -
   (Optional)
   The region of the tensorboard. eg us-central1

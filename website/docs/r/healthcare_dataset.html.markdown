@@ -142,6 +142,12 @@ In addition to the arguments listed above, the following computed attributes are
 * `self_link` -
   The fully qualified name of this dataset
 
+* `satisfies_pzi` -
+  Whether the dataset satisfies zone isolation.
+
+* `satisfies_pzs` -
+  Whether the dataset satisfies zone separation.
+
 
 ## Timeouts
 
