@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -977,6 +978,618 @@ resource "google_network_connectivity_service_connection_policy" "default" {
   location       = "northamerica-south1"
   service_class  = "gcp-memorystore-redis"
   network        = google_compute_network.consumer_net.id
+  psc_config {
+    subnetworks = [google_compute_subnetwork.consumer_subnet.id]
+  }
+}
+
+resource "google_compute_subnetwork" "consumer_subnet" {
+  name          = "%{subnet_name}"
+  ip_cidr_range = "10.0.0.248/29"
+  region        = "northamerica-south1"
+  network       = google_compute_network.consumer_net.id
+}
+
+resource "google_compute_network" "consumer_net" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+`, context)
+}
+
+func TestAccRedisCluster_redisClusterAutomatedBackupConfigExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"automated_backup_mode":       "ENABLED",
+		"cluster_name":                "tf-test-abc-cluster" + randomSuffix,
+		"deletion_protection_enabled": false,
+		"start_time_hours":            20,
+		"random_suffix":               randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"cluster_name":                "tf-test-abc-cluster" + randomSuffix,
+		"deletion_protection_enabled": false,
+		"random_suffix":               randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"automated_backup_mode":       nil,
+		"cluster_name":                "tf-test-abc-cluster" + randomSuffix,
+		"deletion_protection_enabled": false,
+		"start_time_hours":            22,
+		"random_suffix":               randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"cluster_name":                "tf-test-abc-cluster" + randomSuffix,
+		"deletion_protection_enabled": false,
+		"random_suffix":               randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckRedisClusterDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccRedisCluster_redisClusterAutomatedBackupConfigExample(context),
+			},
+			{
+				ResourceName:            "google_redis_cluster.cluster-abc",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gcs_source", "labels", "managed_backup_source", "name", "psc_configs", "region", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_redis_cluster.cluster-abc",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccRedisCluster_redisClusterAutomatedBackupConfigDisabledExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_redis_cluster.cluster-abc", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				Config: testAccRedisCluster_redisClusterAutomatedBackupConfigExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_redis_cluster.cluster-abc", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_redis_cluster.cluster-abc",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gcs_source", "labels", "managed_backup_source", "name", "psc_configs", "region", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_redis_cluster.cluster-abc",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccRedisCluster_redisClusterAutomatedBackupConfigWithoutExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_redis_cluster.cluster-abc", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_redis_cluster.cluster-abc",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gcs_source", "labels", "managed_backup_source", "name", "psc_configs", "region", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_redis_cluster.cluster-abc",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccRedisCluster_redisClusterAutomatedBackupConfigExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_redis_cluster" "cluster-abc" {
+  name                        = "%{cluster_name}"
+  shard_count                 = 1
+  node_type                   = "REDIS_SHARED_CORE_NANO"
+  region                      = "northamerica-south1"
+  deletion_protection_enabled = %{deletion_protection_enabled}
+
+  automated_backup_config {
+    automated_backup_mode = "%{automated_backup_mode}"
+    retention             = "259200s"
+    fixed_frequency_schedule {
+      start_time {
+        hours = %{start_time_hours}
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccRedisCluster_redisClusterAutomatedBackupConfigDisabledExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_redis_cluster" "cluster-abc" {
+  name                        = "%{cluster_name}"
+  shard_count                 = 1
+  node_type                   = "REDIS_SHARED_CORE_NANO"
+  region                      = "northamerica-south1"
+  deletion_protection_enabled = %{deletion_protection_enabled}
+
+  automated_backup_config {
+    automated_backup_mode = "DISABLED"
+  }
+}
+`, context)
+}
+
+func testAccRedisCluster_redisClusterAutomatedBackupConfigWithoutExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_redis_cluster" "cluster-abc" {
+  name                        = "%{cluster_name}"
+  shard_count                 = 1
+  node_type                   = "REDIS_SHARED_CORE_NANO"
+  region                      = "northamerica-south1"
+  deletion_protection_enabled = %{deletion_protection_enabled}
+}
+`, context)
+}
+
+func TestAccRedisCluster_redisClusterClusterEndpointsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cluster_name":                "tf-test-endpoints-cluster" + randomSuffix,
+		"deletion_protection_enabled": false,
+		"network_name":                "tf-test-endpoints-network" + randomSuffix,
+		"policy_name":                 "tf-test-endpoints-policy" + randomSuffix,
+		"subnet_name":                 "tf-test-endpoints-subnet" + randomSuffix,
+		"random_suffix":               randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckRedisClusterDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccRedisCluster_redisClusterClusterEndpointsExample(context),
+			},
+			{
+				ResourceName:            "google_redis_cluster.cluster-endpoints",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gcs_source", "labels", "managed_backup_source", "name", "psc_configs", "region", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_redis_cluster.cluster-endpoints",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccRedisCluster_redisClusterClusterEndpointsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_redis_cluster" "cluster-endpoints" {
+  name                        = "%{cluster_name}"
+  shard_count                 = 1
+  region                      = "northamerica-south1"
+  node_type                   = "REDIS_SHARED_CORE_NANO"
+  deletion_protection_enabled = %{deletion_protection_enabled}
+
+  cluster_endpoints {
+    connections {
+      psc_auto_connection {
+        network    = google_compute_network.consumer_net.id
+        project_id = data.google_project.project.project_id
+      }
+    }
+  }
+
+  depends_on = [
+    google_network_connectivity_service_connection_policy.default,
+  ]
+}
+
+resource "google_network_connectivity_service_connection_policy" "default" {
+  name          = "%{policy_name}"
+  location      = "northamerica-south1"
+  service_class = "gcp-memorystore-redis"
+  description   = "my basic service connection policy"
+  network       = google_compute_network.consumer_net.id
+  psc_config {
+    subnetworks = [google_compute_subnetwork.consumer_subnet.id]
+  }
+}
+
+resource "google_compute_subnetwork" "consumer_subnet" {
+  name          = "%{subnet_name}"
+  ip_cidr_range = "10.0.0.248/29"
+  region        = "northamerica-south1"
+  network       = google_compute_network.consumer_net.id
+}
+
+resource "google_compute_network" "consumer_net" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+`, context)
+}
+
+func TestAccRedisCluster_redisClusterAutomatedBackupConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"redis_abc":     "tf-test-redis-abc-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"redis_abc":     "tf-test-redis-abc-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckRedisClusterDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccRedisCluster_redisClusterAutomatedBackupConfigUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_redis_cluster.cluster_abc",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gcs_source", "labels", "managed_backup_source", "name", "psc_configs", "region", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_redis_cluster.cluster_abc",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccRedisCluster_redisClusterAutomatedBackupConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_redis_cluster.cluster_abc", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_redis_cluster.cluster_abc",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gcs_source", "labels", "managed_backup_source", "name", "psc_configs", "region", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_redis_cluster.cluster_abc",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccRedisCluster_redisClusterAutomatedBackupConfigUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_redis_cluster" "cluster_abc" {
+  name                           = "%{redis_abc}"
+  shard_count                    = 1
+  node_type                      = "REDIS_SHARED_CORE_NANO"
+  region                         = "northamerica-south1"
+  deletion_protection_enabled    = false
+  automated_backup_config {
+   retention                     = "259200s"
+   fixed_frequency_schedule {
+    start_time {
+      hours                      = 20
+    }
+   }
+  }
+
+}
+`, context)
+}
+
+func testAccRedisCluster_redisClusterAutomatedBackupConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_redis_cluster" "cluster_abc" {
+  name                           = "%{redis_abc}"
+  shard_count                    = 1
+  node_type                      = "REDIS_SHARED_CORE_NANO"
+  region                         = "northamerica-south1"
+  deletion_protection_enabled    = false 
+  
+}
+`, context)
+}
+
+func TestAccRedisCluster_redisClusterWithAclPolicyExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"policy":        "tf-test-policy-" + randomSuffix,
+		"redis":         "tf-test-redis-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckRedisClusterDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccRedisCluster_redisClusterWithAclPolicyExample(context),
+			},
+			{
+				ResourceName:            "google_redis_cluster.test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gcs_source", "labels", "managed_backup_source", "name", "psc_configs", "region", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_redis_cluster.test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccRedisCluster_redisClusterWithAclPolicyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_redis_cluster" "test" {
+  name                        = "%{redis}"
+  shard_count                 = 1
+  region                      = "northamerica-south1"
+  node_type                   = "REDIS_SHARED_CORE_NANO"
+  deletion_protection_enabled = false
+  
+  acl_policy                  = google_redis_cluster_acl_policy.acl_policy.id
+}
+
+resource "google_redis_cluster_acl_policy" "acl_policy" {
+  acl_policy_id               = "%{policy}"
+  location                    = "northamerica-south1"
+  rules {
+    rule                      = "on allkeys +get"
+    username                  = "default"
+  }
+}
+`, context)
+}
+
+func TestAccRedisCluster_redisClusterWithTokenAuthExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"redis":         "tf-test-redis-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"redis":         "tf-test-redis-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckRedisClusterDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccRedisCluster_redisClusterWithTokenAuthBasicExample(context),
+			},
+			{
+				ResourceName:            "google_redis_cluster.test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gcs_source", "labels", "managed_backup_source", "name", "psc_configs", "region", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_redis_cluster.test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccRedisCluster_redisClusterWithTokenAuthExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_redis_cluster.test", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_redis_cluster.test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gcs_source", "labels", "managed_backup_source", "name", "psc_configs", "region", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_redis_cluster.test",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccRedisCluster_redisClusterWithTokenAuthBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_redis_cluster" "test" {
+  name                        = "%{redis}"
+  shard_count                 = 1
+  region                      = "northamerica-south1"
+  node_type                   = "REDIS_SHARED_CORE_NANO"
+  deletion_protection_enabled = false
+  authorization_mode          = "AUTH_MODE_DISABLED"
+}
+`, context)
+}
+
+func testAccRedisCluster_redisClusterWithTokenAuthExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_redis_cluster" "test" {
+  name                        = "%{redis}"
+  shard_count                 = 1
+  region                      = "northamerica-south1"
+  node_type                   = "REDIS_SHARED_CORE_NANO"
+  deletion_protection_enabled = false
+  authorization_mode          = "AUTH_MODE_TOKEN_AUTH"
+}
+`, context)
+}
+
+func TestAccRedisCluster_redisClusterHaWithLabelsUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cluster_name":                "tf-test-ha-cluster" + randomSuffix,
+		"deletion_protection_enabled": false,
+		"network_name":                "tf-test-my-network" + randomSuffix,
+		"policy_name":                 "tf-test-my-policy" + randomSuffix,
+		"subnet_name":                 "tf-test-my-subnet" + randomSuffix,
+		"random_suffix":               randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"cluster_name":                "tf-test-ha-cluster" + randomSuffix,
+		"deletion_protection_enabled": false,
+		"network_name":                "tf-test-my-network" + randomSuffix,
+		"policy_name":                 "tf-test-my-policy" + randomSuffix,
+		"subnet_name":                 "tf-test-my-subnet" + randomSuffix,
+		"random_suffix":               randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckRedisClusterDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccRedisCluster_redisClusterHaWithLabelsExample(context),
+			},
+			{
+				ResourceName:            "google_redis_cluster.cluster-ha-with-labels",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gcs_source", "labels", "managed_backup_source", "name", "psc_configs", "region", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_redis_cluster.cluster-ha-with-labels",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccRedisCluster_redisClusterHaWithLabelsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_redis_cluster.cluster-ha-with-labels", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_redis_cluster.cluster-ha-with-labels",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gcs_source", "labels", "managed_backup_source", "name", "psc_configs", "region", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_redis_cluster.cluster-ha-with-labels",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccRedisCluster_redisClusterHaWithLabelsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_redis_cluster" "cluster-ha-with-labels" {
+  name           = "%{cluster_name}"
+  shard_count    = 1
+  labels = {
+    my_key = "my_val"
+    other_key = "other_val_update" 
+  }
+  psc_configs {
+    network = google_compute_network.consumer_net.id
+  }
+  region = "northamerica-south1"
+  replica_count = 1
+  node_type = "REDIS_SHARED_CORE_NANO"
+  transit_encryption_mode = "TRANSIT_ENCRYPTION_MODE_DISABLED"
+  authorization_mode = "AUTH_MODE_DISABLED"
+  redis_configs = {
+    maxmemory-policy	= "volatile-ttl"
+  }
+  deletion_protection_enabled = %{deletion_protection_enabled}
+
+  zone_distribution_config {
+    mode = "MULTI_ZONE"
+  }
+  maintenance_policy {
+    weekly_maintenance_window {
+      day = "MONDAY"
+      start_time {
+        hours = 1
+        minutes = 0
+        seconds = 0
+        nanos = 0
+      }
+    }
+  }
+  depends_on = [
+    google_network_connectivity_service_connection_policy.default
+  ]
+}
+
+resource "google_network_connectivity_service_connection_policy" "default" {
+  name = "%{policy_name}"
+  location = "northamerica-south1"
+  service_class = "gcp-memorystore-redis"
+  description   = "my basic service connection policy"
+  network = google_compute_network.consumer_net.id
   psc_config {
     subnetworks = [google_compute_subnetwork.consumer_subnet.id]
   }

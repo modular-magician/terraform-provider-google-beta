@@ -1445,6 +1445,7 @@ Maps to Kubernetes probe argument 'timeoutSeconds'.`,
 							ForceNew: true,
 							Description: `The Hugging Face read access token used to access the model
 artifacts of gated models.`,
+							Sensitive: true,
 						},
 						"hugging_face_cache_enabled": {
 							Type:     schema.TypeBool,

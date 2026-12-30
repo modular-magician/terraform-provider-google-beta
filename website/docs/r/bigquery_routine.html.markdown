@@ -180,6 +180,38 @@ resource "google_bigquery_routine" "sproc" {
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=bigquery_routine_aggregate_function&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Bigquery Routine Aggregate Function
+
+
+```hcl
+resource "google_bigquery_dataset" "test" {
+  dataset_id = "dataset_id"
+}
+
+resource "google_bigquery_routine" "aggregate_function" {
+  dataset_id      = google_bigquery_dataset.test.dataset_id
+  routine_id      = "routine_id"
+  routine_type    = "AGGREGATE_FUNCTION"
+  language        = "SQL"
+  definition_body = "SUM(x) + y"
+  arguments {
+    name      = "x"
+    data_type = "{\"typeKind\" :  \"INT64\"}"
+  }
+  arguments {
+    name         = "y"
+    data_type    = "{\"typeKind\" :  \"INT64\"}"
+    is_aggregate = false
+  }
+  return_type = "{\"typeKind\" :  \"INT64\"}"
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
   <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=bigquery_routine_pyspark&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
     <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
   </a>
@@ -379,12 +411,10 @@ resource "google_bigquery_routine" "remote_function" {
 
 ```hcl
 resource "google_bigquery_dataset" "test" {
-  provider = google-beta
   dataset_id = "dataset_id"
 }
 
 resource "google_bigquery_routine" "python_function" {
-  provider = google-beta
   dataset_id = google_bigquery_dataset.test.dataset_id
   routine_id = "routine_id"
   routine_type = "SCALAR_FUNCTION"
@@ -431,7 +461,7 @@ The following arguments are supported:
 * `routine_type` -
   (Required)
   The type of routine.
-  Possible values are: `SCALAR_FUNCTION`, `PROCEDURE`, `TABLE_VALUED_FUNCTION`.
+  Possible values are: `SCALAR_FUNCTION`, `PROCEDURE`, `TABLE_VALUED_FUNCTION`, `AGGREGATE_FUNCTION`.
 
 * `definition_body` -
   (Required)
@@ -492,6 +522,14 @@ The following arguments are supported:
   Optional. The security mode of the routine, if defined. If not defined, the security mode is automatically determined from the routine's configuration.
   Possible values are: `DEFINER`, `INVOKER`.
 
+* `strict_mode` -
+  (Optional)
+  Use this option to catch many common errors in a procedure body. If `true` (the API
+  default), the procedure body is further checked for errors such as non-existent tables or
+  columns, and the request fails if the body fails any of these checks. If `false`, the
+  procedure body is checked only for syntax. For procedures that invoke themselves
+  recursively, set this to `false` to avoid non-existent procedure errors during validation.
+
 * `spark_options` -
   (Optional)
   Optional. If language is one of "PYTHON", "JAVA", "SCALA", this field stores the options for spark stored procedure.
@@ -503,12 +541,12 @@ The following arguments are supported:
   Structure is [documented below](#nested_remote_function_options).
 
 * `python_options` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   Options for a user-defined Python function.
   Structure is [documented below](#nested_python_options).
 
 * `external_runtime_options` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   Options for the runtime of the external system.
   This field is only applicable for Python UDFs.
   Structure is [documented below](#nested_external_runtime_options).
@@ -555,6 +593,13 @@ The following arguments are supported:
   (Optional)
   If argumentKind is FIXED_TABLE, a schema for the table type.
   Structure is [documented below](#nested_arguments_table_type).
+
+* `is_aggregate` -
+  (Optional)
+  Whether the argument is an aggregate function parameter. Can only be set when
+  `routine_type` is `AGGREGATE_FUNCTION`. If `false`, it is equivalent to adding a
+  `NOT AGGREGATE` clause in DDL; if unset or `true`, it is equivalent to omitting the
+  `NOT AGGREGATE` clause.
 
 
 <a name="nested_arguments_table_type"></a>The `table_type` block supports:
@@ -707,7 +752,7 @@ The following arguments are supported:
   UDFs](https://cloud.google.com/bigquery/docs/user-defined-functions-python#configure-container-limits)
 
 * `volume_mounts` -
-  (Optional)
+  (Optional, [Beta](../guides/provider_versions.html.markdown))
   List of volume mounts for the Python UDF container that executes the
   managed function. When volume mounts are set, `runtime_connection` must
   also be set. For more information, see [Create a Python UDF with volume
