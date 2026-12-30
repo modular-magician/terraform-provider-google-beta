@@ -202,6 +202,13 @@ for information on how to write a filter.`,
 				Description: `location Id is provided by organization. If not provided, Use global as default.`,
 				Default:     "global",
 			},
+			"crypto_key_name": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The resource name of the Cloud KMS 'CryptoKey' used to protect this
+configuration's data, if configured during Security Command Center
+activation.`,
+			},
 			"name": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -213,6 +220,13 @@ for information on how to write a filter.`,
 				Computed: true,
 				Description: `The service account that needs "pubsub.topics.publish" permission to
 publish to the Pub/Sub topic.`,
+			},
+			"update_time": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The timestamp of when the notification config was last updated.
+A timestamp in RFC3339 UTC "Zulu" format, with nanosecond resolution and up to nine fractional digits.
+Examples: "2014-10-02T15:01:23Z" and "2014-10-02T15:01:23.045123456Z".`,
 			},
 
 			"deletion_policy": {
@@ -620,6 +634,14 @@ func flattenSecurityCenterV2OrganizationNotificationConfigDeletionNotificationsE
 	return v
 }
 
+func flattenSecurityCenterV2OrganizationNotificationConfigUpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenSecurityCenterV2OrganizationNotificationConfigCryptoKeyName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandSecurityCenterV2OrganizationNotificationConfigDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -690,6 +712,12 @@ func ResourceSecurityCenterV2OrganizationNotificationConfigFlatten(d *schema.Res
 		return fmt.Errorf("Error reading OrganizationNotificationConfig: %s", err)
 	}
 	if err = d.Set("deletion_notifications_enabled", flattenSecurityCenterV2OrganizationNotificationConfigDeletionNotificationsEnabled(res["deletionNotificationsEnabled"], d, config)); err != nil {
+		return fmt.Errorf("Error reading OrganizationNotificationConfig: %s", err)
+	}
+	if err = d.Set("update_time", flattenSecurityCenterV2OrganizationNotificationConfigUpdateTime(res["updateTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading OrganizationNotificationConfig: %s", err)
+	}
+	if err = d.Set("crypto_key_name", flattenSecurityCenterV2OrganizationNotificationConfigCryptoKeyName(res["cryptoKeyName"], d, config)); err != nil {
 		return fmt.Errorf("Error reading OrganizationNotificationConfig: %s", err)
 	}
 

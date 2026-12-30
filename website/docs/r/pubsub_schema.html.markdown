@@ -116,6 +116,9 @@ In addition to the arguments listed above, the following computed attributes are
 * `revision_id` -
   Output only. The revision ID of the schema.
 
+* `revision_create_time` -
+  Output only. The timestamp that the revision was created.
+
 
 ## Timeouts
 

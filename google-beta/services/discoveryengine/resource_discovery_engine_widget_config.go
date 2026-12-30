@@ -107,7 +107,7 @@ func ResourceDiscoveryEngineWidgetConfig() *schema.Resource {
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(5 * time.Minute),
 			Update: schema.DefaultTimeout(5 * time.Minute),
-			Delete: schema.DefaultTimeout(0 * time.Minute),
+			Delete: schema.DefaultTimeout(5 * time.Minute),
 		},
 
 		CustomizeDiff: customdiff.All(
@@ -206,6 +206,19 @@ default language code is "en-US".`,
 				ForceNew:    true,
 				Description: `The collection ID.`,
 				Default:     "default_collection",
+			},
+			"display_name": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Optional: true,
+				Description: `The human readable widget config display name. Used in Discovery UI.
+This field must be a UTF-8 encoded string with a length limit of 128
+characters. Otherwise, an INVALID_ARGUMENT error is returned.`,
+			},
+			"enable_result_score": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				Description: `Whether to show the result score.`,
 			},
 			"homepage_setting": {
 				Type:     schema.TypeList,
@@ -549,6 +562,17 @@ to false.`,
 				Description: `The full resource name of the widget config. Format:
 'projects/{project}/locations/{location}/collections/{collection_id}/engines/{engine_id}/widgetConfigs/{widget_config_id}'.`,
 			},
+			"solution_type": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `Specifies the solution type that this WidgetConfig can be used for.
+This is set by the API based on the parent engine and cannot be modified.
+Possible values include, but are not limited to: 'SOLUTION_TYPE_RECOMMENDATION',
+'SOLUTION_TYPE_SEARCH', 'SOLUTION_TYPE_CHAT', 'SOLUTION_TYPE_GENERATIVE_CHAT',
+and 'SOLUTION_TYPE_AI_MODE'.
+See the [API documentation](https://cloud.google.com/generative-ai-app-builder/docs/reference/rest/v1/SolutionType)
+for the full list of supported values.`,
+			},
 			"project": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -568,6 +592,18 @@ func resourceDiscoveryEngineWidgetConfigCreate(d *schema.ResourceData, meta inte
 	}
 
 	obj := make(map[string]interface{})
+	displayNameProp, err := expandDiscoveryEngineWidgetConfigDisplayName(d.Get("display_name"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("display_name"); !tpgresource.IsEmptyValue(reflect.ValueOf(displayNameProp)) && (ok || !reflect.DeepEqual(v, displayNameProp)) {
+		obj["displayName"] = displayNameProp
+	}
+	enableResultScoreProp, err := expandDiscoveryEngineWidgetConfigEnableResultScore(d.Get("enable_result_score"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("enable_result_score"); ok || !reflect.DeepEqual(v, enableResultScoreProp) {
+		obj["enableResultScore"] = enableResultScoreProp
+	}
 	accessSettingsProp, err := expandDiscoveryEngineWidgetConfigAccessSettings(d.Get("access_settings"), d, config)
 	if err != nil {
 		return err
@@ -618,6 +654,12 @@ func resourceDiscoveryEngineWidgetConfigCreate(d *schema.ResourceData, meta inte
 	headers := make(http.Header)
 	updateMask := []string{}
 
+	if d.HasChange("display_name") {
+		updateMask = append(updateMask, "displayName")
+	}
+	if _, ok := d.GetOkExists("enable_result_score"); ok || d.HasChange("enable_result_score") {
+		updateMask = append(updateMask, "enableResultScore")
+	}
 	if d.HasChange("access_settings") {
 		updateMask = append(updateMask, "accessSettings")
 	}
@@ -632,7 +674,7 @@ func resourceDiscoveryEngineWidgetConfigCreate(d *schema.ResourceData, meta inte
 	}
 
 	if len(updateMask) == 0 {
-		updateMask = []string{"displayName", "accessSettings", "uiSettings", "uiBranding", "homepageSetting"}
+		updateMask = []string{"accessSettings", "uiSettings", "uiBranding", "homepageSetting"}
 	}
 
 	url, err = transport_tpg.AddQueryParams(url, map[string]string{"updateMask": strings.Join(updateMask, ",")})
@@ -834,6 +876,18 @@ func resourceDiscoveryEngineWidgetConfigUpdate(d *schema.ResourceData, meta inte
 	billingProject = project
 
 	obj := make(map[string]interface{})
+	displayNameProp, err := expandDiscoveryEngineWidgetConfigDisplayName(d.Get("display_name"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("display_name"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, displayNameProp)) {
+		obj["displayName"] = displayNameProp
+	}
+	enableResultScoreProp, err := expandDiscoveryEngineWidgetConfigEnableResultScore(d.Get("enable_result_score"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("enable_result_score"); ok || !reflect.DeepEqual(v, enableResultScoreProp) {
+		obj["enableResultScore"] = enableResultScoreProp
+	}
 	accessSettingsProp, err := expandDiscoveryEngineWidgetConfigAccessSettings(d.Get("access_settings"), d, config)
 	if err != nil {
 		return err
@@ -870,6 +924,14 @@ func resourceDiscoveryEngineWidgetConfigUpdate(d *schema.ResourceData, meta inte
 	log.Printf("[DEBUG] Updating WidgetConfig %q: %#v", d.Id(), obj)
 	headers := make(http.Header)
 	updateMask := []string{}
+
+	if d.HasChange("display_name") {
+		updateMask = append(updateMask, "displayName")
+	}
+
+	if d.HasChange("enable_result_score") {
+		updateMask = append(updateMask, "enableResultScore")
+	}
 
 	if d.HasChange("access_settings") {
 		updateMask = append(updateMask, "accessSettings")
@@ -956,6 +1018,18 @@ func flattenDiscoveryEngineWidgetConfigName(v interface{}, d *schema.ResourceDat
 }
 
 func flattenDiscoveryEngineWidgetConfigConfigId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDiscoveryEngineWidgetConfigDisplayName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDiscoveryEngineWidgetConfigEnableResultScore(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDiscoveryEngineWidgetConfigSolutionType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1384,6 +1458,14 @@ func flattenDiscoveryEngineWidgetConfigHomepageSettingShortcutsIconUrl(v interfa
 
 func flattenDiscoveryEngineWidgetConfigHomepageSettingShortcutsDestinationUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
+}
+
+func expandDiscoveryEngineWidgetConfigDisplayName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDiscoveryEngineWidgetConfigEnableResultScore(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
 }
 
 func expandDiscoveryEngineWidgetConfigAccessSettings(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -2081,6 +2163,15 @@ func ResourceDiscoveryEngineWidgetConfigFlatten(d *schema.ResourceData, meta int
 		return fmt.Errorf("Error reading WidgetConfig: %s", err)
 	}
 	if err = d.Set("config_id", flattenDiscoveryEngineWidgetConfigConfigId(res["configId"], d, config)); err != nil {
+		return fmt.Errorf("Error reading WidgetConfig: %s", err)
+	}
+	if err = d.Set("display_name", flattenDiscoveryEngineWidgetConfigDisplayName(res["displayName"], d, config)); err != nil {
+		return fmt.Errorf("Error reading WidgetConfig: %s", err)
+	}
+	if err = d.Set("enable_result_score", flattenDiscoveryEngineWidgetConfigEnableResultScore(res["enableResultScore"], d, config)); err != nil {
+		return fmt.Errorf("Error reading WidgetConfig: %s", err)
+	}
+	if err = d.Set("solution_type", flattenDiscoveryEngineWidgetConfigSolutionType(res["solutionType"], d, config)); err != nil {
 		return fmt.Errorf("Error reading WidgetConfig: %s", err)
 	}
 	if err = d.Set("access_settings", flattenDiscoveryEngineWidgetConfigAccessSettings(res["accessSettings"], d, config)); err != nil {

@@ -11,9 +11,11 @@ fields:
     - api_field: conditions.code
     - api_field: conditions.details
     - api_field: conditions.message
+    - api_field: consoleBaseUrl
     - api_field: controlPlaneIp
     - api_field: createTime
     - api_field: degraded
+    - api_field: deleteTime
     - api_field: displayName
     - api_field: domainConfig.domain
     - field: effective_annotations
@@ -21,6 +23,7 @@ fields:
     - field: effective_labels
       provider_only: true
     - api_field: etag
+    - api_field: gatewayConfig.http2Enabled
     - api_field: labels
     - field: location
       provider_only: true
@@ -30,11 +33,13 @@ fields:
     - api_field: privateClusterConfig.clusterHostname
     - api_field: privateClusterConfig.enablePrivateEndpoint
     - api_field: privateClusterConfig.serviceAttachmentUri
+    - api_field: reconciling
     - api_field: subnetwork
     - api_field: tags
     - field: terraform_labels
       provider_only: true
     - api_field: uid
+    - api_field: updateTime
     - api_field: workstationAuthorizationUrl
     - field: workstation_cluster_id
       provider_only: true
