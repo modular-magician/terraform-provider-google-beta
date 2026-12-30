@@ -183,6 +183,11 @@ func ResourceSecureSourceManagerBranchRule() *schema.Resource {
 				Optional:    true,
 				Description: `The minimum number of reviews required for the branch rule to be matched.`,
 			},
+			"require_code_owner_approval": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				Description: `Determines if code owners must approve before merging to the branch.`,
+			},
 			"require_comments_resolved": {
 				Type:        schema.TypeBool,
 				Optional:    true,
@@ -197,6 +202,20 @@ func ResourceSecureSourceManagerBranchRule() *schema.Resource {
 				Type:        schema.TypeBool,
 				Optional:    true,
 				Description: `Determines if the branch rule requires a pull request or not.`,
+			},
+			"required_status_checks": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `List of required status checks before merging to the branch.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"context": {
+							Type:        schema.TypeString,
+							Required:    true,
+							Description: `The context of the check.`,
+						},
+					},
+				},
 			},
 			"create_time": {
 				Type:        schema.TypeString,
@@ -279,6 +298,12 @@ func resourceSecureSourceManagerBranchRuleCreate(d *schema.ResourceData, meta in
 	} else if v, ok := d.GetOkExists("minimum_approvals_count"); !tpgresource.IsEmptyValue(reflect.ValueOf(minimumApprovalsCountProp)) && (ok || !reflect.DeepEqual(v, minimumApprovalsCountProp)) {
 		obj["minimumApprovalsCount"] = minimumApprovalsCountProp
 	}
+	requireCodeOwnerApprovalProp, err := expandSecureSourceManagerBranchRuleRequireCodeOwnerApproval(d.Get("require_code_owner_approval"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("require_code_owner_approval"); !tpgresource.IsEmptyValue(reflect.ValueOf(requireCodeOwnerApprovalProp)) && (ok || !reflect.DeepEqual(v, requireCodeOwnerApprovalProp)) {
+		obj["requireCodeOwnerApproval"] = requireCodeOwnerApprovalProp
+	}
 	requireCommentsResolvedProp, err := expandSecureSourceManagerBranchRuleRequireCommentsResolved(d.Get("require_comments_resolved"), d, config)
 	if err != nil {
 		return err
@@ -296,6 +321,12 @@ func resourceSecureSourceManagerBranchRuleCreate(d *schema.ResourceData, meta in
 		return err
 	} else if v, ok := d.GetOkExists("require_linear_history"); !tpgresource.IsEmptyValue(reflect.ValueOf(requireLinearHistoryProp)) && (ok || !reflect.DeepEqual(v, requireLinearHistoryProp)) {
 		obj["requireLinearHistory"] = requireLinearHistoryProp
+	}
+	requiredStatusChecksProp, err := expandSecureSourceManagerBranchRuleRequiredStatusChecks(d.Get("required_status_checks"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("required_status_checks"); !tpgresource.IsEmptyValue(reflect.ValueOf(requiredStatusChecksProp)) && (ok || !reflect.DeepEqual(v, requiredStatusChecksProp)) {
+		obj["requiredStatusChecks"] = requiredStatusChecksProp
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/repositories/{{repository_id}}/branchRules?branch_rule_id={{branch_rule_id}}")
@@ -559,6 +590,12 @@ func resourceSecureSourceManagerBranchRuleUpdate(d *schema.ResourceData, meta in
 	} else if v, ok := d.GetOkExists("minimum_approvals_count"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, minimumApprovalsCountProp)) {
 		obj["minimumApprovalsCount"] = minimumApprovalsCountProp
 	}
+	requireCodeOwnerApprovalProp, err := expandSecureSourceManagerBranchRuleRequireCodeOwnerApproval(d.Get("require_code_owner_approval"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("require_code_owner_approval"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, requireCodeOwnerApprovalProp)) {
+		obj["requireCodeOwnerApproval"] = requireCodeOwnerApprovalProp
+	}
 	requireCommentsResolvedProp, err := expandSecureSourceManagerBranchRuleRequireCommentsResolved(d.Get("require_comments_resolved"), d, config)
 	if err != nil {
 		return err
@@ -576,6 +613,12 @@ func resourceSecureSourceManagerBranchRuleUpdate(d *schema.ResourceData, meta in
 		return err
 	} else if v, ok := d.GetOkExists("require_linear_history"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, requireLinearHistoryProp)) {
 		obj["requireLinearHistory"] = requireLinearHistoryProp
+	}
+	requiredStatusChecksProp, err := expandSecureSourceManagerBranchRuleRequiredStatusChecks(d.Get("required_status_checks"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("required_status_checks"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, requiredStatusChecksProp)) {
+		obj["requiredStatusChecks"] = requiredStatusChecksProp
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/repositories/{{repository_id}}/branchRules/{{branch_rule_id}}")
@@ -607,6 +650,10 @@ func resourceSecureSourceManagerBranchRuleUpdate(d *schema.ResourceData, meta in
 		updateMask = append(updateMask, "minimumApprovalsCount")
 	}
 
+	if d.HasChange("require_code_owner_approval") {
+		updateMask = append(updateMask, "requireCodeOwnerApproval")
+	}
+
 	if d.HasChange("require_comments_resolved") {
 		updateMask = append(updateMask, "requireCommentsResolved")
 	}
@@ -617,6 +664,10 @@ func resourceSecureSourceManagerBranchRuleUpdate(d *schema.ResourceData, meta in
 
 	if d.HasChange("require_linear_history") {
 		updateMask = append(updateMask, "requireLinearHistory")
+	}
+
+	if d.HasChange("required_status_checks") {
+		updateMask = append(updateMask, "requiredStatusChecks")
 	}
 	// updateMask is a URL parameter but not present in the schema, so ReplaceVars
 	// won't set it
@@ -799,6 +850,10 @@ func flattenSecureSourceManagerBranchRuleMinimumApprovalsCount(v interface{}, d 
 	return v // let terraform core handle it otherwise
 }
 
+func flattenSecureSourceManagerBranchRuleRequireCodeOwnerApproval(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenSecureSourceManagerBranchRuleRequireCommentsResolved(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -808,6 +863,29 @@ func flattenSecureSourceManagerBranchRuleAllowStaleReviews(v interface{}, d *sch
 }
 
 func flattenSecureSourceManagerBranchRuleRequireLinearHistory(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenSecureSourceManagerBranchRuleRequiredStatusChecks(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"context": flattenSecureSourceManagerBranchRuleRequiredStatusChecksContext(original["context"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenSecureSourceManagerBranchRuleRequiredStatusChecksContext(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -831,6 +909,10 @@ func expandSecureSourceManagerBranchRuleMinimumApprovalsCount(v interface{}, d t
 	return v, nil
 }
 
+func expandSecureSourceManagerBranchRuleRequireCodeOwnerApproval(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandSecureSourceManagerBranchRuleRequireCommentsResolved(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -840,6 +922,35 @@ func expandSecureSourceManagerBranchRuleAllowStaleReviews(v interface{}, d tpgre
 }
 
 func expandSecureSourceManagerBranchRuleRequireLinearHistory(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandSecureSourceManagerBranchRuleRequiredStatusChecks(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedContext, err := expandSecureSourceManagerBranchRuleRequiredStatusChecksContext(original["context"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedContext); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["context"] = transformedContext
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandSecureSourceManagerBranchRuleRequiredStatusChecksContext(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -873,6 +984,9 @@ func ResourceSecureSourceManagerBranchRuleFlatten(d *schema.ResourceData, meta i
 	if err = d.Set("minimum_approvals_count", flattenSecureSourceManagerBranchRuleMinimumApprovalsCount(res["minimumApprovalsCount"], d, config)); err != nil {
 		return fmt.Errorf("Error reading BranchRule: %s", err)
 	}
+	if err = d.Set("require_code_owner_approval", flattenSecureSourceManagerBranchRuleRequireCodeOwnerApproval(res["requireCodeOwnerApproval"], d, config)); err != nil {
+		return fmt.Errorf("Error reading BranchRule: %s", err)
+	}
 	if err = d.Set("require_comments_resolved", flattenSecureSourceManagerBranchRuleRequireCommentsResolved(res["requireCommentsResolved"], d, config)); err != nil {
 		return fmt.Errorf("Error reading BranchRule: %s", err)
 	}
@@ -880,6 +994,9 @@ func ResourceSecureSourceManagerBranchRuleFlatten(d *schema.ResourceData, meta i
 		return fmt.Errorf("Error reading BranchRule: %s", err)
 	}
 	if err = d.Set("require_linear_history", flattenSecureSourceManagerBranchRuleRequireLinearHistory(res["requireLinearHistory"], d, config)); err != nil {
+		return fmt.Errorf("Error reading BranchRule: %s", err)
+	}
+	if err = d.Set("required_status_checks", flattenSecureSourceManagerBranchRuleRequiredStatusChecks(res["requiredStatusChecks"], d, config)); err != nil {
 		return fmt.Errorf("Error reading BranchRule: %s", err)
 	}
 
