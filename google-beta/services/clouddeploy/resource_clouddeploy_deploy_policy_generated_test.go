@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -247,6 +248,202 @@ resource "google_clouddeploy_deploy_policy" "f-deploy-policy" {
         }
       }
      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccClouddeployDeployPolicy_clouddeployDeployPolicyUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"pipeline_name": "tf-test-cd-pipeline" + randomSuffix,
+		"policy_name":   "tf-test-cd-policy" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"pipeline_name": "tf-test-cd-pipeline" + randomSuffix,
+		"policy_name":   "tf-test-cd-policy" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"pipeline_name": "tf-test-cd-pipeline" + randomSuffix,
+		"policy_name":   "tf-test-cd-policy" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckClouddeployDeployPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccClouddeployDeployPolicy_clouddeployDeployPolicyUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_clouddeploy_deploy_policy.deploy_policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_clouddeploy_deploy_policy.deploy_policy",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccClouddeployDeployPolicy_clouddeployDeployPolicyUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_clouddeploy_deploy_policy.deploy_policy", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_clouddeploy_deploy_policy.deploy_policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_clouddeploy_deploy_policy.deploy_policy",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccClouddeployDeployPolicy_clouddeployDeployPolicyUpdateInitialExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_clouddeploy_deploy_policy.deploy_policy", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_clouddeploy_deploy_policy.deploy_policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "labels", "location", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_clouddeploy_deploy_policy.deploy_policy",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccClouddeployDeployPolicy_clouddeployDeployPolicyUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_clouddeploy_deploy_policy" "deploy_policy" {
+  name     = "%{policy_name}"
+  location = "us-central1"
+  selectors {
+    delivery_pipeline {
+      id = "%{pipeline_name}"
+    }
+  }
+  rules {
+    rollout_restriction {
+      id = "rule"
+      time_windows {
+        time_zone = "America/Los_Angeles"
+        weekly_windows {
+          start_time {
+            hours   = 0
+            minutes = 0
+          }
+          end_time {
+            hours   = "13"
+            minutes = "00"
+          }
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccClouddeployDeployPolicy_clouddeployDeployPolicyUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_clouddeploy_deploy_policy" "deploy_policy" {
+  name     = "%{policy_name}"
+  location = "us-central1"
+  selectors {
+    delivery_pipeline {
+      id = "%{pipeline_name}"
+    }
+  }
+  suspended = true
+  rules {
+    rollout_restriction {
+      id = "rule"
+      time_windows {
+        time_zone = "America/Los_Angeles"
+        weekly_windows {
+          start_time {
+            hours   = "12"
+            minutes = "00"
+          }
+          end_time {
+            hours   = "13"
+            minutes = "00"
+          }
+        }
+      }
+    }
+  }
+  rules {
+    rollout_restriction {
+      id       = "rule2"
+      invokers = ["USER"]
+      actions  = ["CREATE"]
+      time_windows {
+        time_zone = "America/Los_Angeles"
+        weekly_windows {
+          start_time {
+            hours   = 13
+            minutes = 00
+          }
+          end_time {
+            hours   = 24
+            minutes = 0
+            seconds = 0
+            nanos   = 0
+          }
+          days_of_week = ["MONDAY"]
+        }
+
+        one_time_windows {
+          start_time {
+            hours   = "15"
+            minutes = "00"
+          }
+          end_time {
+            hours   = "16"
+            minutes = "00"
+          }
+          start_date {
+            year  = "2019"
+            month = "01"
+            day   = "01"
+          }
+          end_date {
+            year  = "2019"
+            month = "12"
+            day   = "31"
+          }
+        }
+      }
     }
   }
 }
