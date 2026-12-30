@@ -450,10 +450,24 @@ outputVariables. Maximum 100.`,
 					},
 				},
 			},
+			"boundary_type": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The type of project boundary this unit kind represents.
+Possible values:
+BOUNDARY_TYPE_TENANT_PROJECT
+BOUNDARY_TYPE_MANAGED_PROJECT`,
+			},
 			"create_time": {
 				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `The timestamp when the resource was created.`,
+			},
+			"delete_time": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The timestamp when the resource was marked for deletion
+(deletion is an asynchronous operation).`,
 			},
 			"effective_annotations": {
 				Type:        schema.TypeMap,
@@ -1152,11 +1166,19 @@ func flattenSaasRuntimeUnitKindApplicationTemplateComponentRevision(v interface{
 	return v
 }
 
+func flattenSaasRuntimeUnitKindBoundaryType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenSaasRuntimeUnitKindCreateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
 func flattenSaasRuntimeUnitKindDefaultRelease(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenSaasRuntimeUnitKindDeleteTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1932,10 +1954,16 @@ func ResourceSaasRuntimeUnitKindFlatten(d *schema.ResourceData, meta interface{}
 	if err = d.Set("application_template_component", flattenSaasRuntimeUnitKindApplicationTemplateComponent(res["applicationTemplateComponent"], d, config)); err != nil {
 		return fmt.Errorf("Error reading UnitKind: %s", err)
 	}
+	if err = d.Set("boundary_type", flattenSaasRuntimeUnitKindBoundaryType(res["boundaryType"], d, config)); err != nil {
+		return fmt.Errorf("Error reading UnitKind: %s", err)
+	}
 	if err = d.Set("create_time", flattenSaasRuntimeUnitKindCreateTime(res["createTime"], d, config)); err != nil {
 		return fmt.Errorf("Error reading UnitKind: %s", err)
 	}
 	if err = d.Set("default_release", flattenSaasRuntimeUnitKindDefaultRelease(res["defaultRelease"], d, config)); err != nil {
+		return fmt.Errorf("Error reading UnitKind: %s", err)
+	}
+	if err = d.Set("delete_time", flattenSaasRuntimeUnitKindDeleteTime(res["deleteTime"], d, config)); err != nil {
 		return fmt.Errorf("Error reading UnitKind: %s", err)
 	}
 	if err = d.Set("dependencies", flattenSaasRuntimeUnitKindDependencies(res["dependencies"], d, config)); err != nil {

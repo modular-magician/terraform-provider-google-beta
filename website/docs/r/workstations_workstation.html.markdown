@@ -100,6 +100,71 @@ resource "google_workstations_workstation" "default" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=workstation_persistent_directories&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Workstation Persistent Directories
+
+
+```hcl
+resource "google_compute_network" "default" {
+  name                    = "workstation-cluster"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "default" {
+  name          = "workstation-cluster"
+  ip_cidr_range = "10.0.0.0/24"
+  region        = "us-east4"
+  network       = google_compute_network.default.name
+}
+
+resource "google_workstations_workstation_cluster" "default" {
+  workstation_cluster_id = "workstation-cluster"
+  network                = google_compute_network.default.id
+  subnetwork             = google_compute_subnetwork.default.id
+  location               = "us-east4"
+}
+
+resource "google_workstations_workstation_config" "default" {
+  workstation_config_id  = "workstation-config"
+  workstation_cluster_id = google_workstations_workstation_cluster.default.workstation_cluster_id
+  location               = "us-east4"
+
+  host {
+    gce_instance {
+      machine_type                = "e2-standard-4"
+      boot_disk_size_gb           = 35
+      disable_public_ip_addresses = true
+    }
+  }
+
+  persistent_directories {
+    mount_path = "/home"
+    gce_pd {
+      size_gb        = 200
+      fs_type        = "ext4"
+      disk_type      = "pd-standard"
+      reclaim_policy = "DELETE"
+    }
+  }
+}
+
+resource "google_workstations_workstation" "default" {
+  workstation_id         = "work-station"
+  workstation_config_id  = google_workstations_workstation_config.default.workstation_config_id
+  workstation_cluster_id = google_workstations_workstation_cluster.default.workstation_cluster_id
+  location               = "us-east4"
+
+  persistent_directories {
+    mount_path = "/home"
+    size_gb    = 300
+  }
+}
+```
 
 ## Argument Reference
 
@@ -148,6 +213,14 @@ The following arguments are supported:
   Full resource name of the source workstation from which the workstation's persistent
   directories will be cloned from during creation.
 
+* `persistent_directories` -
+  (Optional)
+  Directories to persist across workstation sessions. Persistent directories are created
+  with the settings defined in the parent workstation configuration, and can be resized by
+  setting `size_gb`. A persistent directory can only be resized while the workstation is
+  stopped, and the new size takes effect the next time the workstation starts.
+  Structure is [documented below](#nested_persistent_directories).
+
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
 
@@ -158,6 +231,18 @@ The following arguments are supported:
 	management without updating or deleting the resource in the API.
 	When set to "DELETE", deleting the resource is allowed.
 
+
+<a name="nested_persistent_directories"></a>The `persistent_directories` block supports:
+
+* `mount_path` -
+  (Optional)
+  The mount path of the persistent directory. Must match the mount path of a
+  persistent directory defined in the parent workstation configuration.
+
+* `size_gb` -
+  (Optional)
+  Size of the persistent directory in GB. Must be at least the size defined in the
+  parent workstation configuration. The size can only be increased.
 
 ## Attributes Reference
 

@@ -130,7 +130,7 @@ func AddEntryLinkAspectsToSet(aspectKeySet map[string]struct{}, aspects interfac
 }
 
 // InverseTransformEntryLinkAspects converts the "aspects" map back to a slice of maps,
-// re-inserting the "aspectKey". Modifies obj in-place.
+// re-inserting the "key" and wrapping the value under "value". Modifies res in-place.
 // It returns an error if type assertions fail.
 func InverseTransformEntryLinkAspects(res map[string]interface{}) error {
 	aspectsRaw, ok := res["aspects"]
@@ -151,8 +151,8 @@ func InverseTransformEntryLinkAspects(res map[string]interface{}) error {
 			return fmt.Errorf("InverseTransformEntryLinkAspects: value for key '%s' is not a map[string]interface{}, got %T", key, value)
 		}
 		box := make(map[string]interface{}, 2)
-		box["aspectKey"] = key
-		box["aspect"] = innerMap
+		box["key"] = key
+		box["value"] = innerMap
 		newSlice = append(newSlice, box)
 	}
 	res["aspects"] = newSlice
@@ -180,16 +180,16 @@ func TransformEntryLinkAspects(obj map[string]interface{}) error {
 			return fmt.Errorf("TransformEntryLinkAspects: item in 'aspects' slice at index %d is not a map[string]interface{}, got %T", i, item)
 		}
 
-		keyRaw, keyExists := aspectMap["aspectKey"]
+		keyRaw, keyExists := aspectMap["key"]
 		if !keyExists {
-			return fmt.Errorf("TransformEntryLinkAspects: 'aspectKey' not found in aspect item at index %d", i)
+			return fmt.Errorf("TransformEntryLinkAspects: 'key' not found in aspect item at index %d", i)
 		}
 		key, ok := keyRaw.(string)
 		if !ok {
-			return fmt.Errorf("TransformEntryLinkAspects: 'aspectKey' in item at index %d is not a string, got %T", i, keyRaw)
+			return fmt.Errorf("TransformEntryLinkAspects: 'key' in item at index %d is not a string, got %T", i, keyRaw)
 		}
 
-		valueRaw, valueExists := aspectMap["aspect"]
+		valueRaw, valueExists := aspectMap["value"]
 		if !valueExists {
 			newMap[key] = map[string]interface{}{"data": map[string]interface{}{}}
 			continue
@@ -923,8 +923,8 @@ func flattenDataplexEntryLinkAspects(v interface{}, d *schema.ResourceData, conf
 			continue
 		}
 		transformed = append(transformed, map[string]interface{}{
-			"aspect_key": flattenDataplexEntryLinkAspectsAspectKey(original["aspectKey"], d, config),
-			"aspect":     flattenDataplexEntryLinkAspectsAspect(original["aspect"], d, config),
+			"aspect_key": flattenDataplexEntryLinkAspectsAspectKey(original["key"], d, config),
+			"aspect":     flattenDataplexEntryLinkAspectsAspect(original["value"], d, config),
 		})
 	}
 
@@ -1100,14 +1100,14 @@ func expandDataplexEntryLinkAspects(v interface{}, d tpgresource.TerraformResour
 		if err != nil {
 			return nil, err
 		} else if val := reflect.ValueOf(transformedAspectKey); val.IsValid() && !tpgresource.IsEmptyValue(val) {
-			transformed["aspectKey"] = transformedAspectKey
+			transformed["key"] = transformedAspectKey
 		}
 
 		transformedAspect, err := expandDataplexEntryLinkAspectsAspect(original["aspect"], d, config)
 		if err != nil {
 			return nil, err
 		} else if val := reflect.ValueOf(transformedAspect); val.IsValid() && !tpgresource.IsEmptyValue(val) {
-			transformed["aspect"] = transformedAspect
+			transformed["value"] = transformedAspect
 		}
 
 		req = append(req, transformed)
