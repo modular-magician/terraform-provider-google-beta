@@ -7,9 +7,15 @@ api_service_name: aiplatform.googleapis.com
 api_version: v1beta1
 api_resource_type_kind: NotebookExecutionJob
 fields:
+    - api_field: createTime
     - api_field: customEnvironmentSpec.machineSpec.acceleratorCount
     - api_field: customEnvironmentSpec.machineSpec.acceleratorType
+    - api_field: customEnvironmentSpec.machineSpec.gpuPartitionSize
     - api_field: customEnvironmentSpec.machineSpec.machineType
+    - api_field: customEnvironmentSpec.machineSpec.reservationAffinity.key
+    - api_field: customEnvironmentSpec.machineSpec.reservationAffinity.reservationAffinityType
+    - api_field: customEnvironmentSpec.machineSpec.reservationAffinity.values
+    - api_field: customEnvironmentSpec.machineSpec.tpuTopology
     - api_field: customEnvironmentSpec.networkSpec.enableInternetAccess
     - api_field: customEnvironmentSpec.networkSpec.network
     - api_field: customEnvironmentSpec.networkSpec.subnetwork
@@ -22,18 +28,30 @@ fields:
     - api_field: dataformRepositorySource.dataformRepositoryResourceName
     - api_field: directNotebookSource.content
     - api_field: displayName
+    - field: effective_labels
+      provider_only: true
+    - api_field: encryptionSpec.kmsKeyName
     - api_field: executionTimeout
     - api_field: executionUser
     - api_field: gcsNotebookSource.generation
     - api_field: gcsNotebookSource.uri
     - api_field: gcsOutputUri
+    - api_field: jobState
     - api_field: kernelName
+    - api_field: labels
     - field: location
       provider_only: true
     - field: notebook_execution_job_id
       provider_only: true
     - api_field: notebookRuntimeTemplateResourceName
+    - api_field: scheduleResourceName
     - api_field: serviceAccount
+    - api_field: status.code
+    - api_field: status.details
+    - api_field: status.message
+    - field: terraform_labels
+      provider_only: true
+    - api_field: updateTime
     - api_field: workbenchRuntime.customContainerImage.repository
     - api_field: workbenchRuntime.customContainerImage.tag
     - api_field: workbenchRuntime.vmImage.family

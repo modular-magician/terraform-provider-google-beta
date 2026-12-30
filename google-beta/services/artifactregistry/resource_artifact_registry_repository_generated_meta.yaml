@@ -9,6 +9,8 @@ api_resource_type_kind: Repository
 fields:
     - api_field: cleanupPolicies.key
       field: cleanup_policies.id
+    - api_field: cleanupPolicies.value.id
+      field: cleanup_policies.id
     - api_field: cleanupPolicies.value.action
       field: cleanup_policies.action
     - api_field: cleanupPolicies.value.condition.newerThan
@@ -46,6 +48,7 @@ fields:
     - api_field: platformLogsConfig.loggingState
     - api_field: platformLogsConfig.severityLevel
     - api_field: registryUri
+    - api_field: remoteRepositoryConfig.aptRepository.customRepository.uri
     - api_field: remoteRepositoryConfig.aptRepository.publicRepository.repositoryBase
     - api_field: remoteRepositoryConfig.aptRepository.publicRepository.repositoryPath
     - api_field: remoteRepositoryConfig.commonRepository.uri
@@ -62,10 +65,14 @@ fields:
     - api_field: remoteRepositoryConfig.pythonRepository.publicRepository
     - api_field: remoteRepositoryConfig.upstreamCredentials.usernamePasswordCredentials.passwordSecretVersion
     - api_field: remoteRepositoryConfig.upstreamCredentials.usernamePasswordCredentials.username
+    - api_field: remoteRepositoryConfig.yumRepository.customRepository.uri
     - api_field: remoteRepositoryConfig.yumRepository.publicRepository.repositoryBase
     - api_field: remoteRepositoryConfig.yumRepository.publicRepository.repositoryPath
     - field: repository_id
       provider_only: true
+    - api_field: satisfiesPzi
+    - api_field: satisfiesPzs
+    - api_field: sizeBytes
     - field: terraform_labels
       provider_only: true
     - api_field: updateTime
@@ -75,5 +82,6 @@ fields:
     - api_field: vulnerabilityScanningConfig.enablementConfig
     - api_field: vulnerabilityScanningConfig.enablementState
     - api_field: vulnerabilityScanningConfig.enablementStateReason
+    - api_field: vulnerabilityScanningConfig.lastEnableTime
     - field: deletion_policy
       provider_only: true

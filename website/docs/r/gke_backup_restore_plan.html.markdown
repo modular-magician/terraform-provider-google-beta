@@ -451,6 +451,52 @@ resource "google_gke_backup_restore_plan" "volume_res" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=gkebackup_restoreplan_substitution_rules&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Gkebackup Restoreplan Substitution Rules
+
+
+```hcl
+resource "google_gke_backup_backup_plan" "basic" {
+  name = "sub-rules"
+  cluster = "projects/my-project-name/locations/us-east1/clusters/sub-rules-cluster"
+  location = "us-east1"
+  backup_config {
+    include_volume_data = true
+    include_secrets = true
+    all_namespaces = true
+  }
+}
+
+resource "google_gke_backup_restore_plan" "substitution_rules" {
+  name = "sub-rules-rp"
+  location = "us-east1"
+  backup_plan = google_gke_backup_backup_plan.basic.id
+  cluster = "projects/my-project-name/locations/us-east1/clusters/sub-rules-cluster"
+  restore_config {
+    all_namespaces = true
+    namespaced_resource_restore_mode = "FAIL_ON_CONFLICT"
+    volume_data_restore_policy = "REUSE_VOLUME_HANDLE_FROM_BACKUP"
+    cluster_resource_restore_scope {
+      no_group_kinds = true
+    }
+    substitution_rules {
+      target_namespaces = ["ns1", "ns2"]
+      target_group_kinds {
+        resource_group = "apps"
+        resource_kind = "Deployment"
+      }
+      target_json_path = ".spec.template.spec.containers[*].image"
+      original_value_pattern = "^nginx:.*$"
+      new_value = "nginx:1.25"
+    }
+  }
+}
+```
 
 ## Argument Reference
 
@@ -486,7 +532,7 @@ The following arguments are supported:
 
 * `labels` -
   (Optional)
-  Description: A set of custom labels supplied by the user.
+  A set of custom labels supplied by the user.
   A list of key->value pairs.
   Example: { "name": "wrench", "mass": "1.3kg", "count": "3" }.
 
@@ -578,6 +624,15 @@ The following arguments are supported:
   as changes made by a rule may impact the filtering logic of subsequent
   rules. An empty list means no transformation will occur.
   Structure is [documented below](#nested_restore_config_transformation_rules).
+
+* `substitution_rules` -
+  (Optional)
+  A list of transformation rules to be applied against Kubernetes
+  resources as they are selected for restoration from a Backup.
+  Rules are executed in order defined - this order matters,
+  as changes made by a rule may impact the filtering logic of subsequent
+  rules. An empty list means no substitution will occur.
+  Structure is [documented below](#nested_restore_config_substitution_rules).
 
 * `volume_data_restore_policy_bindings` -
   (Optional)
@@ -704,7 +759,7 @@ The following arguments are supported:
 
 * `namespaces` -
   (Optional)
-  (Filtering parameter) Any resource subject to transformation must
+  Any resource subject to transformation must
   be contained within one of the listed Kubernetes Namespace in the
   Backup. If this field is not provided, no namespace filtering will
   be performed (all resources in all Namespaces, including all
@@ -714,7 +769,7 @@ The following arguments are supported:
 
 * `group_kinds` -
   (Optional)
-  (Filtering parameter) Any resource subject to transformation must
+  Any resource subject to transformation must
   belong to one of the listed "types". If this field is not provided,
   no type filtering will be performed
   (all resources of all types matching previous filtering parameters
@@ -763,6 +818,66 @@ The following arguments are supported:
   (Optional)
   A string that specifies the desired value in string format
   to use for transformation.
+
+<a name="nested_restore_config_substitution_rules"></a>The `substitution_rules` block supports:
+
+* `target_namespaces` -
+  (Optional)
+  (Filtering parameter) Any resource subject to substitution must be
+  contained within one of the listed Kubernetes Namespace in the Backup.
+  If this field is not provided, no namespace filtering will be performed
+  (all resources in all Namespaces, including all cluster-scoped resources,
+  will be candidates for substitution).
+  To mix cluster-scoped and namespaced resources in the same rule, use an
+  empty string ("") as one of the target namespaces.
+
+* `target_group_kinds` -
+  (Optional)
+  (Filtering parameter) Any resource subject to substitution must belong to
+  one of the listed "types".
+  If this field is not provided, no type filtering will be performed (all
+  resources of all types matching previous filtering parameters will be
+  candidates for substitution).
+  Structure is [documented below](#nested_restore_config_substitution_rules_target_group_kinds).
+
+* `target_json_path` -
+  (Required)
+  This is a JSONPath expression that matches specific fields of candidate
+  resources and it operates as both a filtering parameter (resources that
+  are not matched with this expression will not be candidates for
+  substitution) as well as a field identifier (identifies exactly which
+  fields out of the candidate resources will be modified).
+
+* `original_value_pattern` -
+  (Optional)
+  (Filtering parameter) This is a regular expression that is compared
+  against the fields matched by the target_json_path
+  expression (and must also have passed the previous filters).
+  Substitution will not be performed against fields whose
+  value does not match this expression. If this field is NOT specified,
+  then ALL fields matched by the target_json_path expression will undergo
+  substitution. Note that an empty (e.g., "", rather than unspecified)
+  value for this field will only match empty fields.
+
+* `new_value` -
+  (Optional)
+  This is the new value to set for any fields that pass the filtering and
+  selection criteria. To remove a value from a Kubernetes resource, either
+  leave this field unspecified, or set it to the empty string ("").
+
+
+<a name="nested_restore_config_substitution_rules_target_group_kinds"></a>The `target_group_kinds` block supports:
+
+* `resource_group` -
+  (Optional)
+  API Group string of a Kubernetes resource, e.g.
+  "apiextensions.k8s.io", "storage.k8s.io", etc.
+  Use empty string for core group.
+
+* `resource_kind` -
+  (Optional)
+  Kind of a Kubernetes resource, e.g.
+  "CustomResourceDefinition", "StorageClass", etc.
 
 <a name="nested_restore_config_volume_data_restore_policy_bindings"></a>The `volume_data_restore_policy_bindings` block supports:
 
