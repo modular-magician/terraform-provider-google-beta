@@ -162,6 +162,23 @@ trailing '/'. For example, 'example_dir/example_dir2/', 'example@#/', 'a-b/d-f/'
 				Computed:    true,
 				Description: `The metadata generation of the folder.`,
 			},
+			"pending_rename_info": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Description: `Only present if the folder is part of an ongoing rename folder operation.
+Contains information which can be used to query the operation status.
+The presence of this field also indicates all write operations are blocked
+for this folder, including folder, managed folder, and object operations.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"operation_id": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The ID of the rename folder operation.`,
+						},
+					},
+				},
+			},
 			"update_time": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -203,6 +220,12 @@ func resourceStorageFolderCreate(d *schema.ResourceData, meta interface{}) error
 	}
 
 	obj := make(map[string]interface{})
+	bucketProp, err := expandStorageFolderBucket(d.Get("bucket"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("bucket"); !tpgresource.IsEmptyValue(reflect.ValueOf(bucketProp)) && (ok || !reflect.DeepEqual(v, bucketProp)) {
+		obj["bucket"] = bucketProp
+	}
 	nameProp, err := expandStorageFolderName(d.Get("name"), d, config)
 	if err != nil {
 		return err
@@ -553,8 +576,33 @@ func flattenStorageFolderMetageneration(v interface{}, d *schema.ResourceData, c
 	return v
 }
 
+func flattenStorageFolderPendingRenameInfo(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["operation_id"] =
+		flattenStorageFolderPendingRenameInfoOperationId(original["operationId"], d, config)
+	return []interface{}{transformed}
+}
+func flattenStorageFolderPendingRenameInfoOperationId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageFolderBucket(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenStorageFolderName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
+}
+
+func expandStorageFolderBucket(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
 }
 
 func expandStorageFolderName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -571,6 +619,12 @@ func ResourceStorageFolderFlatten(d *schema.ResourceData, meta interface{}, res 
 		return fmt.Errorf("Error reading Folder: %s", err)
 	}
 	if err = d.Set("metageneration", flattenStorageFolderMetageneration(res["metageneration"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Folder: %s", err)
+	}
+	if err = d.Set("pending_rename_info", flattenStorageFolderPendingRenameInfo(res["pendingRenameInfo"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Folder: %s", err)
+	}
+	if err = d.Set("bucket", flattenStorageFolderBucket(res["bucket"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Folder: %s", err)
 	}
 	if err = d.Set("name", flattenStorageFolderName(res["name"], d, config)); err != nil {

@@ -62,6 +62,91 @@ func TestAccContainerNodePool_basic(t *testing.T) {
 	})
 }
 
+func TestAccContainerNodePool_deletedOutsideTerraform(t *testing.T) {
+	t.Parallel()
+
+	cluster := fmt.Sprintf("tf-test-cluster-%s", acctest.RandString(t, 10))
+	np1 := fmt.Sprintf("tf-test-nodepool-%s", acctest.RandString(t, 10))
+	np2 := fmt.Sprintf("tf-test-nodepool-%s", acctest.RandString(t, 10))
+	networkName := tpgcompute.BootstrapSharedTestNetwork(t, "gke-cluster")
+	subnetworkName := tpgcompute.BootstrapSubnetInRegion(t, "gke-cluster", networkName, "us-east1", "10.79.0.0/20")
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckContainerNodePoolDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccContainerNodePool_twoNodePools(cluster, np1, np2, networkName, subnetworkName),
+			},
+			{
+				// The node pool cache is shared by the whole provider process, so
+				// both pools are cached after the first step. A pool deleted
+				// outside Terraform must be found gone and planned for creation.
+				PreConfig: func() { testAccDeleteNodePoolExternally(t, cluster, np2) },
+				Config:    testAccContainerNodePool_twoNodePools(cluster, np1, np2, networkName, subnetworkName),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_container_node_pool.np1", plancheck.ResourceActionNoop),
+						plancheck.ExpectResourceAction("google_container_node_pool.np2", plancheck.ResourceActionCreate),
+					},
+				},
+			},
+		},
+	})
+}
+
+func testAccDeleteNodePoolExternally(t *testing.T, clusterName, poolName string) {
+	config := acctest.GoogleProviderConfig(t)
+	userAgent := "terraform-provider-google-test"
+	location := "us-east1-b"
+	fqName := fmt.Sprintf("projects/%s/locations/%s/clusters/%s/nodePools/%s",
+		config.Project, location, clusterName, poolName)
+
+	op, err := container.NewClient(config, userAgent).Projects.Locations.Clusters.NodePools.Delete(fqName).Do()
+	if err != nil {
+		t.Fatalf("Failed to delete node pool externally: %s", err)
+	}
+
+	err = container.ContainerOperationWait(config, op, config.Project, location, "deleting node pool externally", userAgent, 20*time.Minute)
+	if err != nil {
+		t.Fatalf("Failed waiting for external GKE node pool deletion: %s", err)
+	}
+
+	// The provider caches the node pool list for 5 minutes, so wait for the
+	// cached entries to expire before the next read. Skipped in VCR replay.
+	acctest.Sleep(5*time.Minute + 30*time.Second)
+}
+
+func testAccContainerNodePool_twoNodePools(cluster, np1, np2, networkName, subnetworkName string) string {
+	return fmt.Sprintf(`
+resource "google_container_cluster" "cluster" {
+  name                = "%s"
+  location            = "us-east1-b"
+  initial_node_count  = 1
+  deletion_protection = false
+  network             = "%s"
+  subnetwork          = "%s"
+}
+
+resource "google_container_node_pool" "np1" {
+  name               = "%s"
+  location           = "us-east1-b"
+  cluster            = google_container_cluster.cluster.name
+  initial_node_count = 1
+}
+
+resource "google_container_node_pool" "np2" {
+  name               = "%s"
+  location           = "us-east1-b"
+  cluster            = google_container_cluster.cluster.name
+  initial_node_count = 1
+
+  depends_on = [google_container_node_pool.np1] # order these so VCR is deterministic
+}
+`, cluster, networkName, subnetworkName, np1, np2)
+}
+
 func TestAccContainerNodePool_resourceManagerTags(t *testing.T) {
 	t.Parallel()
 	pid := envvar.GetTestProjectFromEnv()
@@ -8586,4 +8671,438 @@ resource "google_container_node_pool" "np" {
   }
 }
 `, clusterName, networkName, subnetworkName, poolName)
+}
+
+func TestAccContainerNodePool_withLinuxNodeConfigFields(t *testing.T) {
+	t.Parallel()
+
+	cluster := fmt.Sprintf("tf-test-cluster-%s", acctest.RandString(t, 10))
+	nodePool := fmt.Sprintf("tf-test-nodepool-%s", acctest.RandString(t, 10))
+	networkName := tpgcompute.BootstrapSharedTestNetwork(t, "gke-cluster")
+	subnetworkName := tpgcompute.BootstrapSubnetInRegion(t, "gke-cluster", networkName, "us-east1", "10.79.0.0/20")
+
+	context := map[string]interface{}{
+		"cluster":         cluster,
+		"node_pool":       nodePool,
+		"network_name":    networkName,
+		"subnetwork_name": subnetworkName,
+	}
+
+	resourceName := "google_container_node_pool.np"
+	prefix := "node_config.0.linux_node_config.0."
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckContainerNodePoolDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccContainerNodePool_withLinuxNodeConfigFieldsStep1(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						acctest.ExpectNoDelete(),
+					},
+				},
+			},
+			{
+				ResourceName:            resourceName,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"initial_node_count", "cluster"},
+			},
+			{
+				Config: testAccContainerNodePool_withLinuxNodeConfigFieldsStep2(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						acctest.ExpectNoDelete(),
+						plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            resourceName,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"initial_node_count", "cluster"},
+			},
+			{
+				Config: testAccContainerNodePool_withLinuxNodeConfigFieldsStep3(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						acctest.ExpectNoDelete(),
+						plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.TestCheckResourceAttr(resourceName, prefix+"kernel_overrides.0.lru_gen.#", "0"),
+			},
+			{
+				ResourceName:            resourceName,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"initial_node_count", "cluster"},
+			},
+			{
+				Config: testAccContainerNodePool_withLinuxNodeConfigFieldsStep4(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						acctest.ExpectNoDelete(),
+						plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            resourceName,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"initial_node_count", "cluster"},
+			},
+			{
+				Config: testAccContainerNodePool_withLinuxNodeConfigFieldsStep5(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						acctest.ExpectNoDelete(),
+						plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.TestCheckResourceAttr(resourceName, prefix+"kernel_overrides.#", "0"),
+			},
+			{
+				ResourceName:            resourceName,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"initial_node_count", "cluster"},
+			},
+			{
+				Config: testAccContainerNodePool_withLinuxNodeConfigFieldsStep6(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						acctest.ExpectNoDelete(),
+						plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            resourceName,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"initial_node_count", "cluster"},
+			},
+			{
+				Config: testAccContainerNodePool_withLinuxNodeConfigFieldsStep7(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						acctest.ExpectNoDelete(),
+						plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            resourceName,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"initial_node_count", "cluster"},
+			},
+		},
+	})
+}
+
+func testAccContainerNodePool_withLinuxNodeConfigFieldsStep1(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_container_cluster" "cluster" {
+  name                = "%{cluster}"
+  location            = "us-east1-b"
+  initial_node_count  = 1
+  min_master_version  = "latest"
+  deletion_protection = false
+  network             = "%{network_name}"
+  subnetwork          = "%{subnetwork_name}"
+}
+
+resource "google_container_node_pool" "np" {
+  name               = "%{node_pool}"
+  location           = "us-east1-b"
+  cluster            = google_container_cluster.cluster.name
+  initial_node_count = 1
+  node_config {
+    image_type = "COS_CONTAINERD"
+    oauth_scopes = [
+      "https://www.googleapis.com/auth/cloud-platform",
+    ]
+    linux_node_config {
+      additional_etc_hosts {
+        host = "app.local"
+        ip   = "10.0.0.10"
+      }
+      additional_etc_resolv_conf {
+        key   = "options"
+        value = ["ndots:2"]
+      }
+      additional_etc_systemd_resolved_conf {
+        key   = "DNS"
+        value = ["8.8.8.8"]
+      }
+      disk_io_scheduler {
+        node_system_io_scheduler        = "mq-deadline"
+        node_attached_disk_io_scheduler = "bfq"
+      }
+      kernel_overrides {
+        kernel_commandline_overrides {
+          init_on_alloc = "INIT_ON_ALLOC_OFF"
+        }
+        lru_gen {
+          enabled    = true
+          min_ttl_ms = 1000
+        }
+      }
+      node_vfio_config {
+        dma_entry_limit = 65535
+      }
+      time_zone = "UTC"
+    }
+  }
+}
+`, context)
+}
+
+func testAccContainerNodePool_withLinuxNodeConfigFieldsStep2(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_container_cluster" "cluster" {
+  name                = "%{cluster}"
+  location            = "us-east1-b"
+  initial_node_count  = 1
+  min_master_version  = "latest"
+  deletion_protection = false
+  network             = "%{network_name}"
+  subnetwork          = "%{subnetwork_name}"
+}
+
+resource "google_container_node_pool" "np" {
+  name               = "%{node_pool}"
+  location           = "us-east1-b"
+  cluster            = google_container_cluster.cluster.name
+  initial_node_count = 1
+  node_config {
+    image_type = "COS_CONTAINERD"
+    oauth_scopes = [
+      "https://www.googleapis.com/auth/cloud-platform",
+    ]
+    linux_node_config {
+      additional_etc_hosts {
+        host = "api.local"
+        ip   = "10.0.0.20"
+      }
+      additional_etc_resolv_conf {
+        key   = "search"
+        value = ["example.com"]
+      }
+      additional_etc_systemd_resolved_conf {
+        key   = "FallbackDNS"
+        value = ["8.8.4.4"]
+      }
+      disk_io_scheduler {
+        node_system_io_scheduler        = "kyber"
+        node_attached_disk_io_scheduler = "none"
+      }
+      kernel_overrides {
+        kernel_commandline_overrides {
+          init_on_alloc        = "INIT_ON_ALLOC_OFF"
+          spec_rstack_overflow = "SPEC_RSTACK_OVERFLOW_OFF"
+        }
+        lru_gen {
+          enabled    = true
+          min_ttl_ms = 2000
+        }
+      }
+      node_vfio_config {
+        dma_entry_limit = 131072
+      }
+      time_zone = "America/New_York"
+    }
+  }
+}
+`, context)
+}
+
+func testAccContainerNodePool_withLinuxNodeConfigFieldsStep3(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_container_cluster" "cluster" {
+  name                = "%{cluster}"
+  location            = "us-east1-b"
+  initial_node_count  = 1
+  min_master_version  = "latest"
+  deletion_protection = false
+  network             = "%{network_name}"
+  subnetwork          = "%{subnetwork_name}"
+}
+
+resource "google_container_node_pool" "np" {
+  name               = "%{node_pool}"
+  location           = "us-east1-b"
+  cluster            = google_container_cluster.cluster.name
+  initial_node_count = 1
+  node_config {
+    image_type = "COS_CONTAINERD"
+    oauth_scopes = [
+      "https://www.googleapis.com/auth/cloud-platform",
+    ]
+    linux_node_config {
+      additional_etc_resolv_conf {
+        key = "search"
+      }
+      additional_etc_systemd_resolved_conf {
+        key = "FallbackDNS"
+      }
+      disk_io_scheduler {
+        node_attached_disk_io_scheduler = "none"
+      }
+      kernel_overrides {
+        kernel_commandline_overrides {
+          spec_rstack_overflow = "SPEC_RSTACK_OVERFLOW_OFF"
+        }
+        lru_gen {
+          enabled = false
+        }
+      }
+      time_zone = "America/New_York"
+    }
+  }
+}
+`, context)
+}
+
+func testAccContainerNodePool_withLinuxNodeConfigFieldsStep4(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_container_cluster" "cluster" {
+  name                = "%{cluster}"
+  location            = "us-east1-b"
+  initial_node_count  = 1
+  min_master_version  = "latest"
+  deletion_protection = false
+  network             = "%{network_name}"
+  subnetwork          = "%{subnetwork_name}"
+}
+
+resource "google_container_node_pool" "np" {
+  name               = "%{node_pool}"
+  location           = "us-east1-b"
+  cluster            = google_container_cluster.cluster.name
+  initial_node_count = 1
+  node_config {
+    image_type = "COS_CONTAINERD"
+    oauth_scopes = [
+      "https://www.googleapis.com/auth/cloud-platform",
+    ]
+    linux_node_config {
+      disk_io_scheduler {
+        node_system_io_scheduler = "kyber"
+      }
+      kernel_overrides {
+        kernel_commandline_overrides {
+          init_on_alloc = "INIT_ON_ALLOC_OFF"
+        }
+        lru_gen {
+          enabled = true
+        }
+      }
+      time_zone = "America/New_York"
+    }
+  }
+}
+`, context)
+}
+
+func testAccContainerNodePool_withLinuxNodeConfigFieldsStep5(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_container_cluster" "cluster" {
+  name                = "%{cluster}"
+  location            = "us-east1-b"
+  initial_node_count  = 1
+  min_master_version  = "latest"
+  deletion_protection = false
+  network             = "%{network_name}"
+  subnetwork          = "%{subnetwork_name}"
+}
+
+resource "google_container_node_pool" "np" {
+  name               = "%{node_pool}"
+  location           = "us-east1-b"
+  cluster            = google_container_cluster.cluster.name
+  initial_node_count = 1
+  node_config {
+    image_type = "COS_CONTAINERD"
+    oauth_scopes = [
+      "https://www.googleapis.com/auth/cloud-platform",
+    ]
+    linux_node_config {
+      kernel_overrides {
+        lru_gen {}
+      }
+      time_zone = "America/Los_Angeles"
+    }
+  }
+}
+`, context)
+}
+
+func testAccContainerNodePool_withLinuxNodeConfigFieldsStep6(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_container_cluster" "cluster" {
+  name                = "%{cluster}"
+  location            = "us-east1-b"
+  initial_node_count  = 1
+  min_master_version  = "latest"
+  deletion_protection = false
+  network             = "%{network_name}"
+  subnetwork          = "%{subnetwork_name}"
+}
+
+resource "google_container_node_pool" "np" {
+  name               = "%{node_pool}"
+  location           = "us-east1-b"
+  cluster            = google_container_cluster.cluster.name
+  initial_node_count = 1
+  node_config {
+    image_type = "COS_CONTAINERD"
+    oauth_scopes = [
+      "https://www.googleapis.com/auth/cloud-platform",
+    ]
+    linux_node_config {
+      kernel_overrides {
+        kernel_commandline_overrides {
+          init_on_alloc = "INIT_ON_ALLOC_OFF"
+        }
+      }
+      time_zone = "America/Los_Angeles"
+    }
+  }
+}
+`, context)
+}
+
+func testAccContainerNodePool_withLinuxNodeConfigFieldsStep7(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_container_cluster" "cluster" {
+  name                = "%{cluster}"
+  location            = "us-east1-b"
+  initial_node_count  = 1
+  min_master_version  = "latest"
+  deletion_protection = false
+  network             = "%{network_name}"
+  subnetwork          = "%{subnetwork_name}"
+}
+
+resource "google_container_node_pool" "np" {
+  name               = "%{node_pool}"
+  location           = "us-east1-b"
+  cluster            = google_container_cluster.cluster.name
+  initial_node_count = 1
+  node_config {
+    image_type = "COS_CONTAINERD"
+    oauth_scopes = [
+      "https://www.googleapis.com/auth/cloud-platform",
+    ]
+    linux_node_config {}
+  }
+}
+`, context)
 }

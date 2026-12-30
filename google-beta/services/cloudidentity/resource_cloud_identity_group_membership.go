@@ -226,6 +226,13 @@ and must be in the form of 'identitysources/{identity_source_id}'.`,
 				Computed:    true,
 				Description: `The time when the Membership was created.`,
 			},
+			"delivery_setting": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `Delivery setting associated with the membership.
+Possible values include: 'ALL_MAIL', 'DIGEST', 'DAILY', 'NONE', 'DISABLED'.
+See the [API reference](https://cloud.google.com/identity/docs/reference/rest/v1/groups.memberships#deliverysetting) for details.`,
+			},
 			"name": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -291,6 +298,32 @@ A timestamp in RFC3339 UTC "Zulu" format, with nanosecond
 resolution and up to nine fractional digits.
 
 Examples: "2014-10-02T15:01:23Z" and "2014-10-02T15:01:23.045123456Z".`,
+						},
+					},
+				},
+			},
+			"restriction_evaluations": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `Evaluations of restrictions applied to parent group on this membership.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"member_restriction_evaluation": {
+							Type:     schema.TypeList,
+							Computed: true,
+							Description: `Evaluation of the member restriction applied to this membership.
+Empty if the user lacks permission to view the restriction evaluation.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"state": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `The current state of the restriction.
+Possible values include: 'EVALUATING', 'COMPLIANT', 'FORWARD_COMPLIANT', 'NON_COMPLIANT'.
+See the [API reference](https://cloud.google.com/identity/docs/reference/rest/v1/groups.memberships#state) for details.`,
+									},
+								},
+							},
 						},
 					},
 				},
@@ -834,8 +867,9 @@ func flattenCloudIdentityGroupMembershipRoles(v interface{}, d *schema.ResourceD
 			continue
 		}
 		transformed.Add(map[string]interface{}{
-			"name":          flattenCloudIdentityGroupMembershipRolesName(original["name"], d, config),
-			"expiry_detail": flattenCloudIdentityGroupMembershipRolesExpiryDetail(original["expiryDetail"], d, config),
+			"name":                    flattenCloudIdentityGroupMembershipRolesName(original["name"], d, config),
+			"expiry_detail":           flattenCloudIdentityGroupMembershipRolesExpiryDetail(original["expiryDetail"], d, config),
+			"restriction_evaluations": flattenCloudIdentityGroupMembershipRolesRestrictionEvaluations(original["restrictionEvaluations"], d, config),
 		})
 	}
 	return transformed
@@ -861,7 +895,41 @@ func flattenCloudIdentityGroupMembershipRolesExpiryDetailExpireTime(v interface{
 	return v
 }
 
+func flattenCloudIdentityGroupMembershipRolesRestrictionEvaluations(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["member_restriction_evaluation"] =
+		flattenCloudIdentityGroupMembershipRolesRestrictionEvaluationsMemberRestrictionEvaluation(original["memberRestrictionEvaluation"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCloudIdentityGroupMembershipRolesRestrictionEvaluationsMemberRestrictionEvaluation(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["state"] =
+		flattenCloudIdentityGroupMembershipRolesRestrictionEvaluationsMemberRestrictionEvaluationState(original["state"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCloudIdentityGroupMembershipRolesRestrictionEvaluationsMemberRestrictionEvaluationState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenCloudIdentityGroupMembershipType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudIdentityGroupMembershipDeliverySetting(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -967,6 +1035,13 @@ func expandCloudIdentityGroupMembershipRoles(v interface{}, d tpgresource.Terraf
 			transformed["expiryDetail"] = transformedExpiryDetail
 		}
 
+		transformedRestrictionEvaluations, err := expandCloudIdentityGroupMembershipRolesRestrictionEvaluations(original["restriction_evaluations"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedRestrictionEvaluations); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["restrictionEvaluations"] = transformedRestrictionEvaluations
+		}
+
 		req = append(req, transformed)
 	}
 	return req, nil
@@ -1002,6 +1077,54 @@ func expandCloudIdentityGroupMembershipRolesExpiryDetailExpireTime(v interface{}
 	return v, nil
 }
 
+func expandCloudIdentityGroupMembershipRolesRestrictionEvaluations(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedMemberRestrictionEvaluation, err := expandCloudIdentityGroupMembershipRolesRestrictionEvaluationsMemberRestrictionEvaluation(original["member_restriction_evaluation"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMemberRestrictionEvaluation); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["memberRestrictionEvaluation"] = transformedMemberRestrictionEvaluation
+	}
+
+	return transformed, nil
+}
+
+func expandCloudIdentityGroupMembershipRolesRestrictionEvaluationsMemberRestrictionEvaluation(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedState, err := expandCloudIdentityGroupMembershipRolesRestrictionEvaluationsMemberRestrictionEvaluationState(original["state"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedState); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["state"] = transformedState
+	}
+
+	return transformed, nil
+}
+
+func expandCloudIdentityGroupMembershipRolesRestrictionEvaluationsMemberRestrictionEvaluationState(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func resourceCloudIdentityGroupMembershipPostCreateSetComputedFields(d *schema.ResourceData, meta interface{}, res map[string]interface{}) error {
 	config := meta.(*transport_tpg.Config)
 	if err := d.Set("name", flattenCloudIdentityGroupMembershipName(res["name"], d, config)); err != nil {
@@ -1032,6 +1155,9 @@ func ResourceCloudIdentityGroupMembershipFlatten(d *schema.ResourceData, meta in
 		return fmt.Errorf("Error reading GroupMembership: %s", err)
 	}
 	if err = d.Set("type", flattenCloudIdentityGroupMembershipType(res["type"], d, config)); err != nil {
+		return fmt.Errorf("Error reading GroupMembership: %s", err)
+	}
+	if err = d.Set("delivery_setting", flattenCloudIdentityGroupMembershipDeliverySetting(res["deliverySetting"], d, config)); err != nil {
 		return fmt.Errorf("Error reading GroupMembership: %s", err)
 	}
 

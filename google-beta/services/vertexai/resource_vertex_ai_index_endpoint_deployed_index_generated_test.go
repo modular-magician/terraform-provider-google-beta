@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -526,6 +527,267 @@ EOF
 `, context)
 }
 
+func TestAccVertexAIIndexEndpointDeployedIndex_vertexAiIndexEndpointDeployedIndexDedicatedResourcesUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":                 "tf-test-bucket-name" + randomSuffix,
+		"deployed_index_id":           "tf_test_deployed_index_id" + randomSuffix,
+		"display_name":                "tf-test-vertex-deployed-index" + randomSuffix,
+		"display_name_index":          "tf-test-test-index" + randomSuffix,
+		"index_endpoint_display_name": "tf-test-sample-endpoint" + randomSuffix,
+		"max_replica_count":           2,
+		"min_replica_count":           1,
+		"random_suffix":               randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"bucket_name":                 "tf-test-bucket-name" + randomSuffix,
+		"deployed_index_id":           "tf_test_deployed_index_id" + randomSuffix,
+		"display_name":                "tf-test-vertex-deployed-index" + randomSuffix,
+		"display_name_index":          "tf-test-test-index" + randomSuffix,
+		"index_endpoint_display_name": "tf-test-sample-endpoint" + randomSuffix,
+		"max_replica_count":           3,
+		"min_replica_count":           2,
+		"random_suffix":               randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAIIndexEndpointDeployedIndexDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAIIndexEndpointDeployedIndex_vertexAiIndexEndpointDeployedIndexDedicatedResourcesUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_vertex_ai_index_endpoint_deployed_index.dedicated_resources_update",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"index_endpoint", "region"},
+			},
+			{
+				Config: testAccVertexAIIndexEndpointDeployedIndex_vertexAiIndexEndpointDeployedIndexDedicatedResourcesUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vertex_ai_index_endpoint_deployed_index.dedicated_resources_update", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_vertex_ai_index_endpoint_deployed_index.dedicated_resources_update",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"index_endpoint", "region"},
+			},
+		},
+	})
+}
+
+func testAccVertexAIIndexEndpointDeployedIndex_vertexAiIndexEndpointDeployedIndexDedicatedResourcesUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_index_endpoint_deployed_index" "dedicated_resources_update" {
+  depends_on        = [google_vertex_ai_index_endpoint.vertex_endpoint]
+  index_endpoint    = google_vertex_ai_index_endpoint.vertex_endpoint.id
+  index             = google_vertex_ai_index.index.id # this is the index that will be deployed onto an endpoint
+  deployed_index_id = "%{deployed_index_id}"
+  display_name      = "%{display_name}"
+  dedicated_resources {
+    machine_spec {
+      machine_type = "e2-standard-2"
+    }
+    max_replica_count = %{max_replica_count}
+    min_replica_count = %{min_replica_count}
+  }
+}
+
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "us-central1"
+  uniform_bucket_level_access = true
+}
+
+# The sample data comes from the following link:
+# https://cloud.google.com/vertex-ai/docs/matching-engine/filtering#specify-namespaces-tokens
+resource "google_storage_bucket_object" "data" {
+  name    = "contents/data.json"
+  bucket  = google_storage_bucket.bucket.name
+  content = <<EOF
+{"id": "42", "embedding": [0.5, 1.0], "restricts": [{"namespace": "class", "allow": ["cat", "pet"]},{"namespace": "category", "allow": ["feline"]}]}
+{"id": "43", "embedding": [0.6, 1.0], "restricts": [{"namespace": "class", "allow": ["dog", "pet"]},{"namespace": "category", "allow": ["canine"]}]}
+EOF
+}
+
+resource "google_vertex_ai_index" "index" {
+  labels = {
+    foo = "bar"
+  }
+  region       = "us-central1"
+  display_name = "%{display_name_index}"
+  description  = "index for test"
+  metadata {
+    contents_delta_uri = "gs://${google_storage_bucket.bucket.name}/contents"
+    config {
+      dimensions                  = 2
+      approximate_neighbors_count = 150
+      shard_size                  = "SHARD_SIZE_SMALL"
+      distance_measure_type       = "DOT_PRODUCT_DISTANCE"
+      algorithm_config {
+        tree_ah_config {
+          leaf_node_embedding_count    = 500
+          leaf_nodes_to_search_percent = 7
+        }
+      }
+    }
+  }
+  index_update_method = "BATCH_UPDATE"
+}
+
+resource "google_vertex_ai_index_endpoint" "vertex_endpoint" {
+  display_name = "%{index_endpoint_display_name}"
+  description  = "A sample vertex endpoint"
+  region       = "us-central1"
+  labels = {
+    label-one = "value-one"
+  }
+  public_endpoint_enabled = true
+}
+
+data "google_project" "project" {}
+`, context)
+}
+
+func TestAccVertexAIIndexEndpointDeployedIndex_vertexAiIndexEndpointDeployedIndexAutomaticResourcesUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":                 "tf-test-bucket-name" + randomSuffix,
+		"deployed_index_id":           "tf_test_deployed_index_id" + randomSuffix,
+		"display_name":                "tf-test-vertex-deployed-index" + randomSuffix,
+		"display_name_index":          "tf-test-test-index" + randomSuffix,
+		"index_endpoint_display_name": "tf-test-sample-endpoint" + randomSuffix,
+		"max_replica_count":           2,
+		"min_replica_count":           1,
+		"random_suffix":               randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"bucket_name":                 "tf-test-bucket-name" + randomSuffix,
+		"deployed_index_id":           "tf_test_deployed_index_id" + randomSuffix,
+		"display_name":                "tf-test-vertex-deployed-index" + randomSuffix,
+		"display_name_index":          "tf-test-test-index" + randomSuffix,
+		"index_endpoint_display_name": "tf-test-sample-endpoint" + randomSuffix,
+		"max_replica_count":           3,
+		"min_replica_count":           2,
+		"random_suffix":               randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAIIndexEndpointDeployedIndexDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAIIndexEndpointDeployedIndex_vertexAiIndexEndpointDeployedIndexAutomaticResourcesUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_vertex_ai_index_endpoint_deployed_index.automatic_resources_update",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"index_endpoint", "region"},
+			},
+			{
+				Config: testAccVertexAIIndexEndpointDeployedIndex_vertexAiIndexEndpointDeployedIndexAutomaticResourcesUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vertex_ai_index_endpoint_deployed_index.automatic_resources_update", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_vertex_ai_index_endpoint_deployed_index.automatic_resources_update",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"index_endpoint", "region"},
+			},
+		},
+	})
+}
+
+func testAccVertexAIIndexEndpointDeployedIndex_vertexAiIndexEndpointDeployedIndexAutomaticResourcesUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_index_endpoint_deployed_index" "automatic_resources_update" {
+  depends_on        = [google_vertex_ai_index_endpoint.vertex_endpoint]
+  index_endpoint    = google_vertex_ai_index_endpoint.vertex_endpoint.id
+  index             = google_vertex_ai_index.index.id # this is the index that will be deployed onto an endpoint
+  deployed_index_id = "%{deployed_index_id}"
+  display_name      = "%{display_name}"
+  automatic_resources {
+    min_replica_count = %{min_replica_count}
+    max_replica_count = %{max_replica_count}
+  }
+}
+
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "us-central1"
+  uniform_bucket_level_access = true
+}
+
+# The sample data comes from the following link:
+# https://cloud.google.com/vertex-ai/docs/matching-engine/filtering#specify-namespaces-tokens
+resource "google_storage_bucket_object" "data" {
+  name    = "contents/data.json"
+  bucket  = google_storage_bucket.bucket.name
+  content = <<EOF
+{"id": "42", "embedding": [0.5, 1.0], "restricts": [{"namespace": "class", "allow": ["cat", "pet"]},{"namespace": "category", "allow": ["feline"]}]}
+{"id": "43", "embedding": [0.6, 1.0], "restricts": [{"namespace": "class", "allow": ["dog", "pet"]},{"namespace": "category", "allow": ["canine"]}]}
+EOF
+}
+
+resource "google_vertex_ai_index" "index" {
+  labels = {
+    foo = "bar"
+  }
+  region       = "us-central1"
+  display_name = "%{display_name_index}"
+  description  = "index for test"
+  metadata {
+    contents_delta_uri = "gs://${google_storage_bucket.bucket.name}/contents"
+    config {
+      dimensions                  = 2
+      approximate_neighbors_count = 150
+      shard_size                  = "SHARD_SIZE_SMALL"
+      distance_measure_type       = "DOT_PRODUCT_DISTANCE"
+      algorithm_config {
+        tree_ah_config {
+          leaf_node_embedding_count    = 500
+          leaf_nodes_to_search_percent = 7
+        }
+      }
+    }
+  }
+  index_update_method = "BATCH_UPDATE"
+}
+
+resource "google_vertex_ai_index_endpoint" "vertex_endpoint" {
+  display_name = "%{index_endpoint_display_name}"
+  description  = "A sample vertex endpoint"
+  region       = "us-central1"
+  labels = {
+    label-one = "value-one"
+  }
+  public_endpoint_enabled = true
+}
+
+data "google_project" "project" {}
+`, context)
+}
+
 func testAccCheckVertexAIIndexEndpointDeployedIndexDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -537,12 +799,19 @@ func testAccCheckVertexAIIndexEndpointDeployedIndexDestroyProducer(t *testing.T)
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(vertexai.Product, config)+"{{index_endpoint}}")
+			baseUrl := transport_tpg.BaseUrl(vertexai.Product, config)
+			if strings.Contains(baseUrl, "{{region}}") {
+				regionalVal, err := tpgresource.ReplaceVarsForTest(config, rs, "{{region}}")
+				if err != nil {
+					return err
+				}
+				if regionalVal == "" {
+					return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", baseUrl)
+				}
+			}
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, baseUrl+"{{index_endpoint}}")
 			if err != nil {
 				return err
-			}
-			if strings.Contains(url, "{{region}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 			}
 
 			billingProject := ""

@@ -250,6 +250,35 @@ resource "google_bigquery_dataset" "dataset" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=bigquery_dataset_linked_dataset&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Bigquery Dataset Linked Dataset
+
+
+```hcl
+resource "google_bigquery_dataset" "source" {
+  dataset_id  = "source_dataset"
+  description = "Source dataset for linked dataset"
+  location    = "US"
+}
+
+resource "google_bigquery_dataset" "linked_dataset" {
+  dataset_id  = "linked_dataset"
+  description = "A linked dataset"
+  location    = "US"
+
+  linked_dataset_source {
+    source_dataset {
+      dataset_id = google_bigquery_dataset.source.dataset_id
+      project_id = google_bigquery_dataset.source.project
+    }
+  }
+}
+```
 
 ## Argument Reference
 
@@ -405,6 +434,12 @@ The following arguments are supported:
   Once a dataset has replicas configured, the primary replica cannot be dropped; to drop
   all secondary replicas, specify only the primary replica in `replicas`.
   Structure is [documented below](#nested_replicas).
+
+* `linked_dataset_source` -
+  (Optional)
+  The source dataset reference when the dataset is of type `LINKED`. For all other dataset
+  types it is not set. This field cannot be updated once it is set.
+  Structure is [documented below](#nested_linked_dataset_source).
 
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
@@ -665,6 +700,25 @@ routines, or models are present.
   forces dataset replacement) and write-only in the BigQuery API (not returned
   on `terraform import` or `google_bigquery_dataset` data source reads).
 
+<a name="nested_linked_dataset_source"></a>The `linked_dataset_source` block supports:
+
+* `source_dataset` -
+  (Required)
+  The source dataset reference.
+  Structure is [documented below](#nested_linked_dataset_source_source_dataset).
+
+
+<a name="nested_linked_dataset_source_source_dataset"></a>The `source_dataset` block supports:
+
+* `dataset_id` -
+  (Required)
+  The ID of the source dataset, without the project name.
+
+* `project_id` -
+  (Required)
+  The project ID or project number of the project containing the source dataset.
+  The BigQuery API always returns the project number in responses.
+
 ## Attributes Reference
 
 In addition to the arguments listed above, the following computed attributes are exported:
@@ -682,6 +736,33 @@ In addition to the arguments listed above, the following computed attributes are
   The date when this dataset or any of its tables was last modified, in
   milliseconds since the epoch.
 
+* `catalog_source` -
+  The origin of the dataset. Possible values include `BIGLAKE` (dataset is backed by a
+  namespace stored natively in BigLake). If unset, the dataset is a native BigQuery dataset.
+
+* `linked_dataset_metadata` -
+  Metadata about the LinkedDataset. Filled out when the dataset type is `LINKED`.
+  Structure is [documented below](#nested_linked_dataset_metadata).
+
+* `restrictions` -
+  Restriction config for all tables and dataset. If set, restrict certain accesses on the
+  dataset and all its tables based on the config. See
+  [Data egress](https://cloud.google.com/bigquery/docs/analytics-hub-introduction#data_egress)
+  for more details.
+  Structure is [documented below](#nested_restrictions).
+
+* `satisfies_pzi` -
+  Reserved for future use.
+
+* `satisfies_pzs` -
+  Reserved for future use.
+
+* `type` -
+  The type of the dataset. Possible values include `DEFAULT`, `PUBLIC`, `LINKED`,
+  `EXTERNAL`, `BIGLAKE_ICEBERG`, and `BIGLAKE_HIVE`.
+  See the [API documentation](https://cloud.google.com/bigquery/docs/reference/rest/v2/datasets#resource:-dataset)
+  for more information.
+
 * `terraform_labels` -
   The combination of labels configured directly on the resource
    and default labels configured on the provider.
@@ -690,6 +771,24 @@ In addition to the arguments listed above, the following computed attributes are
   All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.
 * `self_link` - The URI of the created resource.
 
+
+<a name="nested_linked_dataset_metadata"></a>The `linked_dataset_metadata` block contains:
+
+* `link_state` -
+  (Output)
+  Specifies whether Linked Dataset is currently in a linked state or not.
+  Possible values include `LINKED` and `UNLINKED`.
+  See the [API documentation](https://cloud.google.com/bigquery/docs/reference/rest/v2/datasets#LinkState)
+  for more information.
+
+<a name="nested_restrictions"></a>The `restrictions` block contains:
+
+* `type` -
+  (Output)
+  Specifies the type of dataset/table restriction. Possible values include
+  `RESTRICTED_DATA_EGRESS`.
+  See the [API documentation](https://cloud.google.com/bigquery/docs/reference/rest/v2/datasets#RestrictionType)
+  for more information.
 
 ## Timeouts
 
