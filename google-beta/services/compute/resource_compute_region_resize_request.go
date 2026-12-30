@@ -155,17 +155,20 @@ func ResourceComputeRegionResizeRequest() *schema.Resource {
 				ForceNew:    true,
 				Description: `The name of this resize request. The name must be 1-63 characters long, and comply with RFC1035.`,
 			},
-			"resize_by": {
-				Type:        schema.TypeInt,
-				Required:    true,
-				ForceNew:    true,
-				Description: `The number of instances to be created by this resize request. The group's target size will be increased by this number.`,
-			},
 			"description": {
 				Type:        schema.TypeString,
 				Optional:    true,
 				ForceNew:    true,
 				Description: `An optional description of this resize-request.`,
+			},
+			"instances": {
+				Type:        schema.TypeSet,
+				Optional:    true,
+				ForceNew:    true,
+				Description: `The names of instances to be created by this resize request. The number of names specified determines the number of instances to create. The group's target size will be increased by this number. This field cannot be used together with 'resize_by'.`,
+				Elem:        computeRegionResizeRequestInstancesSchema(),
+				// Default schema.HashSchema is used.
+				ExactlyOneOf: []string{"instances", "resize_by"},
 			},
 			"region": {
 				Type:             schema.TypeString,
@@ -198,10 +201,23 @@ func ResourceComputeRegionResizeRequest() *schema.Resource {
 					},
 				},
 			},
+			"resize_by": {
+				Type:         schema.TypeInt,
+				Computed:     true,
+				Optional:     true,
+				ForceNew:     true,
+				Description:  `The number of instances to be created by this resize request. The group's target size will be increased by this number. This field cannot be used together with 'instances'.`,
+				ExactlyOneOf: []string{"instances", "resize_by"},
+			},
 			"creation_timestamp": {
 				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `The creation timestamp for this resize request in RFC3339 text format.`,
+			},
+			"self_link_with_id": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Server-defined URL for this resource with the resource id.`,
 			},
 			"state": {
 				Type:        schema.TypeString,
@@ -557,6 +573,19 @@ When set to "DELETE", deleting the resource is allowed.
 	}
 }
 
+func computeRegionResizeRequestInstancesSchema() *schema.Resource {
+	return &schema.Resource{
+		Schema: map[string]*schema.Schema{
+			"name": {
+				Type:        schema.TypeString,
+				Required:    true,
+				ForceNew:    true,
+				Description: `The name of the instance to be created by this resize request. The name must be 1-59 characters long, start with a lowercase letter, and contain only lowercase letters, numbers, and hyphens.`,
+			},
+		},
+	}
+}
+
 func resourceComputeRegionResizeRequestCreate(d *schema.ResourceData, meta interface{}) error {
 	config := meta.(*transport_tpg.Config)
 	userAgent, err := tpgresource.GenerateUserAgentString(d, config.UserAgent)
@@ -582,6 +611,12 @@ func resourceComputeRegionResizeRequestCreate(d *schema.ResourceData, meta inter
 		return err
 	} else if v, ok := d.GetOkExists("resize_by"); !tpgresource.IsEmptyValue(reflect.ValueOf(resizeByProp)) && (ok || !reflect.DeepEqual(v, resizeByProp)) {
 		obj["resizeBy"] = resizeByProp
+	}
+	instancesProp, err := expandComputeRegionResizeRequestInstances(d.Get("instances"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("instances"); !tpgresource.IsEmptyValue(reflect.ValueOf(instancesProp)) && (ok || !reflect.DeepEqual(v, instancesProp)) {
+		obj["instances"] = instancesProp
 	}
 	requestedRunDurationProp, err := expandComputeRegionResizeRequestRequestedRunDuration(d.Get("requested_run_duration"), d, config)
 	if err != nil {
@@ -880,6 +915,10 @@ func resourceComputeRegionResizeRequestImport(d *schema.ResourceData, meta inter
 }
 
 func flattenComputeRegionResizeRequestCreationTimestamp(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeRegionResizeRequestSelfLinkWithId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1455,6 +1494,36 @@ func expandComputeRegionResizeRequestResizeBy(v interface{}, d tpgresource.Terra
 	return v, nil
 }
 
+func expandComputeRegionResizeRequestInstances(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	v = v.(*schema.Set).List()
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedName, err := expandComputeRegionResizeRequestInstancesName(original["name"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["name"] = transformedName
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandComputeRegionResizeRequestInstancesName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandComputeRegionResizeRequestRequestedRunDuration(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	if v == nil {
 		return nil, nil
@@ -1504,6 +1573,9 @@ func ResourceComputeRegionResizeRequestFlatten(d *schema.ResourceData, meta inte
 	var err error
 
 	if err = d.Set("creation_timestamp", flattenComputeRegionResizeRequestCreationTimestamp(res["creationTimestamp"], d, config)); err != nil {
+		return fmt.Errorf("Error reading RegionResizeRequest: %s", err)
+	}
+	if err = d.Set("self_link_with_id", flattenComputeRegionResizeRequestSelfLinkWithId(res["selfLinkWithId"], d, config)); err != nil {
 		return fmt.Errorf("Error reading RegionResizeRequest: %s", err)
 	}
 	if err = d.Set("state", flattenComputeRegionResizeRequestState(res["state"], d, config)); err != nil {
