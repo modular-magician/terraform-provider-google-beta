@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -106,6 +107,95 @@ resource "google_saas_runtime_saas" "example" {
   }
   locations {
     name = "europe-west1"
+  }
+}
+`, context)
+}
+
+func TestAccSaasRuntimeSaas_saasRuntimeSaasUpdateExample(t *testing.T) {
+	t.Parallel()
+	resourcemanager.BootstrapIamMembers(t, []resourcemanager.IamMember{
+		{
+			Member: "serviceAccount:service-{project_number}@gcp-sa-saasservicemgmt.iam.gserviceaccount.com",
+			Role:   "roles/saasservicemgmt.serviceAgent",
+		},
+	})
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"saas_name":     "tf-test-test-saas" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"saas_name":     "tf-test-test-saas" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSaasRuntimeSaasDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSaasRuntimeSaas_saasRuntimeSaasBasicExample(context),
+			},
+			{
+				ResourceName:            "google_saas_runtime_saas.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "blueprint_repo", "conditions", "etag", "labels", "location", "saas_id", "state", "terraform_labels", "update_time"},
+			},
+			{
+				ResourceName:       "google_saas_runtime_saas.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSaasRuntimeSaas_saasRuntimeSaasUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_saas_runtime_saas.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_saas_runtime_saas.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "blueprint_repo", "conditions", "etag", "labels", "location", "saas_id", "state", "terraform_labels", "update_time"},
+			},
+			{
+				ResourceName:       "google_saas_runtime_saas.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSaasRuntimeSaas_saasRuntimeSaasUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_saas_runtime_saas" "example" {
+  saas_id  = "%{saas_name}"
+  location = "global"
+  locations {
+    name = "us-central1"
+  }
+  locations {
+    name = "europe-west1"
+  }
+  locations {
+    name = "us-east1"
+  }
+  labels = {
+    "label-one": "foo"
+  }
+  annotations = {
+    "annotation-one": "bar"
   }
 }
 `, context)

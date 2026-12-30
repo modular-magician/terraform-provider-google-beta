@@ -567,7 +567,7 @@ func flattenComputePreemptionNoticeDuration(v map[string]interface{}) []interfac
 	return []interface{}{transformed}
 }
 
-func flattenAccessConfigs(accessConfigs []interface{}) ([]map[string]interface{}, string) {
+func flattenAccessConfigs(accessConfigs []interface{}, includeName bool) ([]map[string]interface{}, string) {
 	flattened := make([]map[string]interface{}, 0, len(accessConfigs))
 	natIP := ""
 	for _, raw := range accessConfigs {
@@ -586,6 +586,13 @@ func flattenAccessConfigs(accessConfigs []interface{}) ([]map[string]interface{}
 		entry := map[string]interface{}{
 			"nat_ip":       natIPVal,
 			"network_tier": networkTier,
+		}
+		if includeName {
+			if name, ok := ac["name"].(string); ok {
+				entry["name"] = name
+			} else if ac["name"] != nil {
+				log.Printf("[WARN] flattenAccessConfigs: unexpected type for name: %T", ac["name"])
+			}
 		}
 		if setPublicPtr, ok := ac["setPublicPtr"].(bool); ok && setPublicPtr {
 			entry["public_ptr_domain_name"] = ac["publicPtrDomainName"]
@@ -661,6 +668,16 @@ func flattenNetworkInterfaceInt64(v interface{}) int64 {
 }
 
 func flattenNetworkInterfaces(d *schema.ResourceData, config *transport_tpg.Config, networkInterfaces []interface{}) ([]map[string]interface{}, string, string, string, error) {
+	return flattenNetworkInterfacesInternal(d, config, networkInterfaces, false)
+}
+
+// flattenInstanceNetworkInterfaces populates access_config.name for instance callers;
+// instance template schemas share flattenNetworkInterfaces and do not define access_config.name.
+func flattenInstanceNetworkInterfaces(d *schema.ResourceData, config *transport_tpg.Config, networkInterfaces []interface{}) ([]map[string]interface{}, string, string, string, error) {
+	return flattenNetworkInterfacesInternal(d, config, networkInterfaces, true)
+}
+
+func flattenNetworkInterfacesInternal(d *schema.ResourceData, config *transport_tpg.Config, networkInterfaces []interface{}, includeAccessConfigName bool) ([]map[string]interface{}, string, string, string, error) {
 	flattened := make([]map[string]interface{}, len(networkInterfaces))
 	var region, internalIP, externalIP string
 
@@ -693,7 +710,7 @@ func flattenNetworkInterfaces(d *schema.ResourceData, config *transport_tpg.Conf
 		}
 
 		var ac []map[string]interface{}
-		ac, externalIP = flattenAccessConfigs(accessConfigs)
+		ac, externalIP = flattenAccessConfigs(accessConfigs, includeAccessConfigName)
 
 		networkIP, ok := iface["networkIP"].(string)
 		if !ok && iface["networkIP"] != nil {
@@ -841,6 +858,10 @@ func firstAccessConfigSecurityPolicy(accessConfigs []interface{}) string {
 }
 
 func expandAccessConfigs(configs []interface{}) []interface{} {
+	return expandAccessConfigsInternal(configs, false)
+}
+
+func expandAccessConfigsInternal(configs []interface{}, includeName bool) []interface{} {
 	acs := make([]interface{}, len(configs))
 	for i, raw := range configs {
 		// Build a map keyed by the API JSON field names, omitting empty/zero values
@@ -850,6 +871,11 @@ func expandAccessConfigs(configs []interface{}) []interface{} {
 		}
 		if raw != nil {
 			data := raw.(map[string]interface{})
+			if includeName {
+				if name, ok := data["name"].(string); ok && name != "" {
+					ac["name"] = name
+				}
+			}
 			if v := data["nat_ip"].(string); v != "" {
 				ac["natIP"] = v
 			}
@@ -901,6 +927,14 @@ func expandIpv6AccessConfigs(configs []interface{}) []interface{} {
 }
 
 func expandNetworkInterfaces(d tpgresource.TerraformResourceData, config *transport_tpg.Config) ([]interface{}, error) {
+	return expandNetworkInterfacesInternal(d, config, false)
+}
+
+// expandNetworkInterfacesInternal expands network_interface blocks. Set
+// includeAccessConfigName to true only for callers whose schema accepts
+// access_config.name as input (google_compute_instance currently exposes it
+// as Computed-only).
+func expandNetworkInterfacesInternal(d tpgresource.TerraformResourceData, config *transport_tpg.Config, includeAccessConfigName bool) ([]interface{}, error) {
 	configs := d.Get("network_interface").([]interface{})
 	ifaces := make([]interface{}, len(configs))
 	for i, raw := range configs {
@@ -956,7 +990,7 @@ func expandNetworkInterfaces(d tpgresource.TerraformResourceData, config *transp
 		if v := sf.RelativeLink(); v != "" {
 			iface["subnetwork"] = v
 		}
-		if acs := expandAccessConfigs(data["access_config"].([]interface{})); len(acs) > 0 {
+		if acs := expandAccessConfigsInternal(data["access_config"].([]interface{}), includeAccessConfigName); len(acs) > 0 {
 			iface["accessConfigs"] = acs
 		}
 		if air := expandAliasIpRanges(data["alias_ip_range"].([]interface{})); len(air) > 0 {
@@ -1681,21 +1715,64 @@ func stripInitializeParams(instanceMap map[string]interface{}) {
 	}
 }
 
+// isWorkloadIdentityCertInConfig reports whether identity_certificate_enabled
+// was explicitly set in config. On compute_instance and region_instance_template,
+// expandWorkloadIdentityConfig builds a map marshaled directly to JSON, so putting
+// false in the map sends "identityCertificateEnabled": false and overrides GCE's
+// true default for AGENT_IDENTITY, while omitting false unconditionally would drop
+// an explicit identity_certificate_enabled = false with AGENT_IDENTITY.
+func isWorkloadIdentityCertInConfig(d tpgresource.TerraformResourceData) bool {
+	rawConfig, _ := d.GetRawConfig().Unmark()
+	if rawConfig.IsNull() || !rawConfig.IsKnown() || !rawConfig.Type().IsObjectType() || !rawConfig.Type().HasAttribute("workload_identity_config") {
+		return false
+	}
+	wicConfig, _ := rawConfig.GetAttr("workload_identity_config").Unmark()
+	if !wicConfig.IsKnown() || wicConfig.IsNull() || !wicConfig.CanIterateElements() || wicConfig.LengthInt() == 0 {
+		return false
+	}
+	elem, _ := wicConfig.AsValueSlice()[0].Unmark()
+	if !elem.IsKnown() || elem.IsNull() || !elem.Type().IsObjectType() || !elem.Type().HasAttribute("identity_certificate_enabled") {
+		return false
+	}
+	attr, _ := elem.GetAttr("identity_certificate_enabled").Unmark()
+	return attr.IsKnown() && !attr.IsNull()
+}
+
 func expandWorkloadIdentityConfig(d tpgresource.TerraformResourceData) map[string]interface{} {
 	iek, ok := d.GetOk("workload_identity_config")
 	if !ok {
 		return nil
 	}
-
-	wicRes := iek.([]interface{})[0].(map[string]interface{})
-	return map[string]interface{}{
-		"identity":                   wicRes["identity"].(string),
-		"identityCertificateEnabled": wicRes["identity_certificate_enabled"].(bool),
+	s, ok := iek.([]interface{})
+	if !ok || len(s) == 0 || s[0] == nil {
+		return nil
 	}
+
+	wicRes, ok := s[0].(map[string]interface{})
+	if !ok {
+		return nil
+	}
+	identityType, _ := wicRes["identity_type"].(string)
+	if identityType == "" {
+		return map[string]interface{}{
+			"identity":                   wicRes["identity"].(string),
+			"identityCertificateEnabled": wicRes["identity_certificate_enabled"].(bool),
+		}
+	}
+	transformed := map[string]interface{}{
+		"identityType": identityType,
+	}
+	if v := wicRes["identity"].(string); v != "" {
+		transformed["identity"] = v
+	}
+	if isWorkloadIdentityCertInConfig(d) {
+		transformed["identityCertificateEnabled"] = wicRes["identity_certificate_enabled"].(bool)
+	}
+	return transformed
 }
 
 func flattenWorkloadIdentityConfig(v map[string]interface{}) []map[string]interface{} {
-	if v == nil {
+	if len(v) == 0 {
 		return nil
 	}
 	return []map[string]interface{}{
@@ -1704,4 +1781,258 @@ func flattenWorkloadIdentityConfig(v map[string]interface{}) []map[string]interf
 			"identity_certificate_enabled": v["identityCertificateEnabled"],
 		},
 	}
+}
+
+func flattenInstanceWorkloadIdentityConfig(v map[string]interface{}) []map[string]interface{} {
+	if len(v) == 0 {
+		return nil
+	}
+	return []map[string]interface{}{
+		{
+			"identity":                     v["identity"],
+			"identity_certificate_enabled": v["identityCertificateEnabled"],
+			"identity_type":                v["identityType"],
+		},
+	}
+}
+
+func flattenComputeInstanceResourceStatus(v map[string]interface{}) []map[string]interface{} {
+	if len(v) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	if eim, ok := v["effectiveInstanceMetadata"].(map[string]interface{}); ok {
+		if flattened := flattenComputeInstanceResourceStatusEffectiveInstanceMetadata(eim); len(flattened) > 0 {
+			transformed["effective_instance_metadata"] = flattened
+		}
+	}
+	if ph, ok := v["physicalHost"].(string); ok && ph != "" {
+		transformed["physical_host"] = ph
+	}
+	if pht, ok := v["physicalHostTopology"].(map[string]interface{}); ok {
+		if flattened := flattenComputeInstanceResourceStatusPhysicalHostTopology(pht); len(flattened) > 0 {
+			transformed["physical_host_topology"] = flattened
+		}
+	}
+	if rci, ok := v["reservationConsumptionInfo"].(map[string]interface{}); ok {
+		if flattened := flattenComputeInstanceResourceStatusReservationConsumptionInfo(rci); len(flattened) > 0 {
+			transformed["reservation_consumption_info"] = flattened
+		}
+	}
+	if sched, ok := v["scheduling"].(map[string]interface{}); ok {
+		if flattened := flattenComputeInstanceResourceStatusScheduling(sched); len(flattened) > 0 {
+			transformed["scheduling"] = flattened
+		}
+	}
+	if sd, ok := v["shutdownDetails"].(map[string]interface{}); ok {
+		if flattened := flattenComputeInstanceResourceStatusShutdownDetails(sd); len(flattened) > 0 {
+			transformed["shutdown_details"] = flattened
+		}
+	}
+	if um, ok := v["upcomingMaintenance"].(map[string]interface{}); ok {
+		if flattened := flattenComputeInstanceResourceStatusUpcomingMaintenance(um); len(flattened) > 0 {
+			transformed["upcoming_maintenance"] = flattened
+		}
+	}
+	if len(transformed) == 0 {
+		return nil
+	}
+	return []map[string]interface{}{transformed}
+}
+
+func flattenComputeInstanceResourceStatusEffectiveInstanceMetadata(v map[string]interface{}) []map[string]interface{} {
+	if len(v) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	boolFields := map[string]string{
+		"blockProjectSshKeysMetadataValue":     "block_project_ssh_keys_metadata_value",
+		"enableGuestAttributesMetadataValue":   "enable_guest_attributes_metadata_value",
+		"enableOsInventoryMetadataValue":       "enable_os_inventory_metadata_value",
+		"enableOsconfigMetadataValue":          "enable_osconfig_metadata_value",
+		"enableOsloginMetadataValue":           "enable_oslogin_metadata_value",
+		"serialPortEnableMetadataValue":        "serial_port_enable_metadata_value",
+		"serialPortLoggingEnableMetadataValue": "serial_port_logging_enable_metadata_value",
+	}
+	for apiKey, tfKey := range boolFields {
+		if val, ok := v[apiKey].(bool); ok {
+			transformed[tfKey] = val
+		}
+	}
+	if val, ok := v["vmDnsSettingMetadataValue"].(string); ok && val != "" {
+		transformed["vm_dns_setting_metadata_value"] = val
+	}
+	if len(transformed) == 0 {
+		return nil
+	}
+	return []map[string]interface{}{transformed}
+}
+
+func flattenComputeInstanceResourceStatusPhysicalHostTopology(v map[string]interface{}) []map[string]interface{} {
+	if len(v) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	if aa, ok := v["additionalAttributes"].(map[string]interface{}); ok {
+		if flattened := flattenComputeInstanceResourceStatusPhysicalHostTopologyAdditionalAttributes(aa); len(flattened) > 0 {
+			transformed["additional_attributes"] = flattened
+		}
+	}
+	for _, key := range []string{"block", "cluster", "host", "subblock"} {
+		if val, ok := v[key].(string); ok && val != "" {
+			transformed[key] = val
+		}
+	}
+	if len(transformed) == 0 {
+		return nil
+	}
+	return []map[string]interface{}{transformed}
+}
+
+func flattenComputeInstanceResourceStatusPhysicalHostTopologyAdditionalAttributes(v map[string]interface{}) []map[string]interface{} {
+	if len(v) == 0 {
+		return nil
+	}
+	raw, ok := v["acceleratorTopologyIds"].(map[string]interface{})
+	if !ok || len(raw) == 0 {
+		return nil
+	}
+	ids := make(map[string]string, len(raw))
+	for k, val := range raw {
+		if s, ok := val.(string); ok {
+			ids[k] = s
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	return []map[string]interface{}{
+		{
+			"accelerator_topology_ids": ids,
+		},
+	}
+}
+
+func flattenComputeInstanceResourceStatusReservationConsumptionInfo(v map[string]interface{}) []map[string]interface{} {
+	if len(v) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	stringFields := map[string]string{
+		"consumedReservation":         "consumed_reservation",
+		"consumedReservationBlock":    "consumed_reservation_block",
+		"consumedReservationSubBlock": "consumed_reservation_sub_block",
+	}
+	for apiKey, tfKey := range stringFields {
+		if val, ok := v[apiKey].(string); ok && val != "" {
+			transformed[tfKey] = val
+		}
+	}
+	if len(transformed) == 0 {
+		return nil
+	}
+	return []map[string]interface{}{transformed}
+}
+
+func flattenComputeInstanceResourceStatusScheduling(v map[string]interface{}) []map[string]interface{} {
+	if len(v) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	if val, ok := v["availabilityDomain"]; ok && val != nil {
+		transformed["availability_domain"] = getInt(val)
+	}
+	if val, ok := v["gracefulShutdownTimestamp"].(string); ok && val != "" {
+		transformed["graceful_shutdown_timestamp"] = val
+	}
+	if val, ok := v["terminationTimestamp"].(string); ok && val != "" {
+		transformed["termination_timestamp"] = val
+	}
+	if len(transformed) == 0 {
+		return nil
+	}
+	return []map[string]interface{}{transformed}
+}
+
+func flattenComputeInstanceResourceStatusShutdownDetails(v map[string]interface{}) []map[string]interface{} {
+	if len(v) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	if md, ok := v["maxDuration"].(map[string]interface{}); ok {
+		if flattened := flattenComputeInstanceResourceStatusShutdownDetailsMaxDuration(md); len(flattened) > 0 {
+			transformed["max_duration"] = flattened
+		}
+	}
+	stringFields := map[string]string{
+		"requestTimestamp": "request_timestamp",
+		"stopState":        "stop_state",
+		"targetState":      "target_state",
+	}
+	for apiKey, tfKey := range stringFields {
+		if val, ok := v[apiKey].(string); ok && val != "" {
+			transformed[tfKey] = val
+		}
+	}
+	if len(transformed) == 0 {
+		return nil
+	}
+	return []map[string]interface{}{transformed}
+}
+
+func flattenComputeInstanceResourceStatusShutdownDetailsMaxDuration(v map[string]interface{}) []map[string]interface{} {
+	if len(v) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	if val, ok := v["nanos"]; ok && val != nil {
+		transformed["nanos"] = getInt(val)
+	}
+	if val, ok := v["seconds"]; ok && val != nil {
+		transformed["seconds"] = getInt(val)
+	}
+	if len(transformed) == 0 {
+		return nil
+	}
+	return []map[string]interface{}{transformed}
+}
+
+func flattenComputeInstanceResourceStatusUpcomingMaintenance(v map[string]interface{}) []map[string]interface{} {
+	if len(v) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	if val, ok := v["canReschedule"].(bool); ok {
+		transformed["can_reschedule"] = val
+	}
+	if val, ok := v["maintenanceOnShutdown"].(bool); ok {
+		transformed["maintenance_on_shutdown"] = val
+	}
+	if raw, ok := v["maintenanceReasons"].([]interface{}); ok && len(raw) > 0 {
+		reasons := make([]string, 0, len(raw))
+		for _, item := range raw {
+			if s, ok := item.(string); ok {
+				reasons = append(reasons, s)
+			}
+		}
+		if len(reasons) > 0 {
+			transformed["maintenance_reasons"] = reasons
+		}
+	}
+	stringFields := map[string]string{
+		"latestWindowStartTime": "latest_window_start_time",
+		"maintenanceStatus":     "maintenance_status",
+		"type":                  "type",
+		"windowEndTime":         "window_end_time",
+		"windowStartTime":       "window_start_time",
+	}
+	for apiKey, tfKey := range stringFields {
+		if val, ok := v[apiKey].(string); ok && val != "" {
+			transformed[tfKey] = val
+		}
+	}
+	if len(transformed) == 0 {
+		return nil
+	}
+	return []map[string]interface{}{transformed}
 }

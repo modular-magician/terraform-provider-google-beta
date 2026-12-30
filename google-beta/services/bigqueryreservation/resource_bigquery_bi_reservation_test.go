@@ -42,6 +42,7 @@ func TestAccBigqueryReservationBiReservation_update(t *testing.T) {
 			"random": {},
 			"time":   {},
 		},
+		CheckDestroy: testAccCheckBigqueryReservationBiReservationDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccBigqueryReservationBiReservation_full(context),

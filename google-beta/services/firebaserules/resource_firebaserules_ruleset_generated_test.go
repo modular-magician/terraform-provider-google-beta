@@ -27,6 +27,7 @@ import (
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/firebaserules"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	dcl "github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgdclresource"
 )
 
@@ -81,7 +82,13 @@ func TestAccFirebaserulesRuleset_MinimalRuleset(t *testing.T) {
 
 func testAccFirebaserulesRuleset_BasicRuleset(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+data "google_project" "project" {
+  project_id = "%{project_name}"
+}
+
 resource "google_firebaserules_ruleset" "primary" {
+  attachment_point = "firestore.googleapis.com/projects/${data.google_project.project.number}/databases/tf-test-database%{random_suffix}"
+
   source {
     files {
       content     = "service cloud.firestore {match /databases/{database}/documents { match /{document=**} { allow read, write: if false; } } }"

@@ -55,6 +55,8 @@ func computeInstanceFromMachineImageSchema() map[string]*schema.Schema {
 		s[field].Optional = true
 	}
 
+	delete(s["workload_identity_config"].Elem.(*schema.Resource).Schema, "identity_type")
+
 	recurseOnSchema(s, func(field *schema.Schema) {
 		// We don't want to accidentally use default values to override the instance
 		// machine image, so remove defaults.
@@ -127,6 +129,14 @@ func computeInstanceFromMachineImageSchema() map[string]*schema.Schema {
 	initializeParamsSchema := bootDiskSchema["initialize_params"].Elem.(*schema.Resource).Schema
 	for _, field := range initializeParamsSchema {
 		field.AtLeastOneOf = []string{}
+	}
+	for _, name := range []string{"description", "disk_name", "licenses"} {
+		if field, ok := initializeParamsSchema[name]; ok {
+			field.Optional = false
+			field.Computed = true
+			field.ForceNew = false
+			field.ValidateFunc = nil
+		}
 	}
 	// End disk schema modifications
 
@@ -257,6 +267,8 @@ func resourceComputeInstanceFromMachineImageCreate(d *schema.ResourceData, meta 
 		"min_cpu_platform":            "minCpuPlatform",
 		"name":                        "name",
 		"key_revocation_action_type":  "keyRevocationActionType",
+		"local_ssd_encryption_mode":   "localSsdEncryptionMode",
+		"private_ipv6_google_access":  "privateIpv6GoogleAccess",
 		"erase_windows_vss_signature": "eraseWindowsVssSignature",
 	}
 	for field, key := range forceableScalars {

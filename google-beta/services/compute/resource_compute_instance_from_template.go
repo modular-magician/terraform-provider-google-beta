@@ -68,6 +68,8 @@ func computeInstanceFromTemplateSchema() map[string]*schema.Schema {
 		delete(s, field)
 	}
 
+	delete(s["workload_identity_config"].Elem.(*schema.Resource).Schema, "identity_type")
+
 	recurseOnSchema(s, func(field *schema.Schema) {
 		// We don't want to accidentally use default values to override the instance
 		// template, so remove defaults.
@@ -144,6 +146,14 @@ func resourceComputeInstanceFromTemplateCreate(d *schema.ResourceData, meta inte
 	}
 	if !d.Get("deletion_protection").(bool) {
 		delete(instance, "deletionProtection")
+	}
+
+	paramsBody, err := expandParams(d)
+	if err != nil {
+		return fmt.Errorf("Error creating params: %s", err)
+	}
+	if len(paramsBody) > 0 {
+		instance["params"] = paramsBody
 	}
 
 	metadataMap, err := resourceInstanceMetadata(d)
@@ -265,6 +275,8 @@ func resourceComputeInstanceFromTemplateCreate(d *schema.ResourceData, meta inte
 		"min_cpu_platform":            "minCpuPlatform",
 		"name":                        "name",
 		"key_revocation_action_type":  "keyRevocationActionType",
+		"local_ssd_encryption_mode":   "localSsdEncryptionMode",
+		"private_ipv6_google_access":  "privateIpv6GoogleAccess",
 		"erase_windows_vss_signature": "eraseWindowsVssSignature",
 	}
 	for field, key := range forceableScalars {

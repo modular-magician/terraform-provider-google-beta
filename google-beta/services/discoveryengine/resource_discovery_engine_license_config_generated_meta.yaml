@@ -8,10 +8,15 @@ api_version: v1
 api_resource_type_kind: LicenseConfig
 fields:
     - api_field: autoRenew
+    - api_field: earlyTerminated
+    - api_field: earlyTerminationDate.day
+    - api_field: earlyTerminationDate.month
+    - api_field: earlyTerminationDate.year
     - api_field: endDate.day
     - api_field: endDate.month
     - api_field: endDate.year
     - api_field: freeTrial
+    - api_field: geminiBundle
     - api_field: lastUserUpdateTime
     - field: license_config_id
       provider_only: true
@@ -22,5 +27,6 @@ fields:
     - api_field: startDate.day
     - api_field: startDate.month
     - api_field: startDate.year
+    - api_field: state
     - api_field: subscriptionTerm
     - api_field: subscriptionTier
