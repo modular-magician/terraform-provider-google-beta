@@ -10,6 +10,7 @@ api_variant_patterns:
     - projects/{project}/locations/{location}/muteConfigs/{muteConfig}
 fields:
     - api_field: createTime
+    - api_field: cryptoKeyName
     - api_field: description
     - api_field: expiryTime
     - api_field: filter

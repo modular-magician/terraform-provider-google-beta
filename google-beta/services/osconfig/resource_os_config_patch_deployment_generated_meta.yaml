@@ -21,7 +21,8 @@ fields:
     - api_field: patchConfig.apt.excludes
     - api_field: patchConfig.apt.exclusivePackages
     - api_field: patchConfig.apt.type
-    - api_field: patchConfig.goo.enabled
+    - api_field: patchConfig.goo
+      field: patch_config.goo.enabled
     - api_field: patchConfig.migInstancesAllowed
     - api_field: patchConfig.postStep.linuxExecStepConfig.allowedSuccessCodes
     - api_field: patchConfig.postStep.linuxExecStepConfig.gcsObject.bucket
@@ -65,6 +66,7 @@ fields:
     - field: patch_deployment_id
       provider_only: true
     - api_field: recurringSchedule.endTime
+    - api_field: recurringSchedule.frequency
     - api_field: recurringSchedule.lastExecuteTime
     - api_field: recurringSchedule.monthly.monthDay
     - api_field: recurringSchedule.monthly.weekDayOfMonth.dayOfWeek
