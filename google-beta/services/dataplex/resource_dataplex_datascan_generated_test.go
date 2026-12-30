@@ -802,6 +802,7 @@ func TestAccDataplexDatascan_dataplexDatascanDocumentationExample(t *testing.T) 
 	context := map[string]interface{}{
 		"project_name":               envvar.GetTestProjectFromEnv(),
 		"catalog_publishing_enabled": true,
+		"custom_instructions":        "This is a custom instruction.",
 		"datascan_name":              "tf-test-datadocumentation" + randomSuffix,
 		"sql_dialect":                "GOOGLE_SQL",
 		"random_suffix":              randomSuffix,
@@ -810,6 +811,16 @@ func TestAccDataplexDatascan_dataplexDatascanDocumentationExample(t *testing.T) 
 	context_1 := map[string]interface{}{
 		"project_name":               envvar.GetTestProjectFromEnv(),
 		"catalog_publishing_enabled": false,
+		"custom_instructions":        "This is an updated custom instruction.\\n",
+		"datascan_name":              "tf-test-datadocumentation" + randomSuffix,
+		"sql_dialect":                "GOOGLE_SQL",
+		"random_suffix":              randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"project_name":               envvar.GetTestProjectFromEnv(),
+		"catalog_publishing_enabled": false,
+		"custom_instructions":        nil,
 		"datascan_name":              "tf-test-datadocumentation" + randomSuffix,
 		"sql_dialect":                "GOOGLE_SQL",
 		"random_suffix":              randomSuffix,
@@ -837,6 +848,26 @@ func TestAccDataplexDatascan_dataplexDatascanDocumentationExample(t *testing.T) 
 			},
 			{
 				Config: testAccDataplexDatascan_dataplexDatascanDocumentationExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataplex_datascan.documentation", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataplex_datascan.documentation",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"data_scan_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataplex_datascan.documentation",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataplexDatascan_dataplexDatascanDocumentationExample(context_2),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction("google_dataplex_datascan.documentation", plancheck.ResourceActionUpdate),
@@ -941,6 +972,7 @@ resource "google_dataplex_datascan" "documentation" {
     catalog_publishing_enabled = %{catalog_publishing_enabled}
     sql_dialect                = "%{sql_dialect}"
     generation_scopes          = ["ALL"]
+    custom_instructions        = "%{custom_instructions}"
   }
 
   project = "%{project_name}"
@@ -1704,6 +1736,915 @@ resource "google_dataplex_datascan" "data_quality_template_reference" {
   depends_on = [
     google_bigquery_table.tf_test_table,
     time_sleep.wait_120_seconds
+  ]
+}
+`, context)
+}
+
+func TestAccDataplexDatascan_dataplexDatascanFullQualityUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_name":  envvar.GetTestProjectFromEnv(),
+		"datascan_name": "tf-test-dataquality-full" + randomSuffix,
+		"dataset_id":    "tf_test_dataset_id_" + randomSuffix,
+		"entry_id":      "tf-test-entry-" + randomSuffix,
+		"group_id":      "tf-test-group-" + randomSuffix,
+		"table_id":      "tf_test_table_id_" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_name":  envvar.GetTestProjectFromEnv(),
+		"datascan_name": "tf-test-dataquality-full" + randomSuffix,
+		"dataset_id":    "tf_test_dataset_id_" + randomSuffix,
+		"entry_id":      "tf-test-entry-" + randomSuffix,
+		"group_id":      "tf-test-group-" + randomSuffix,
+		"table_id":      "tf_test_table_id_" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataplexDatascanDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataplexDatascan_dataplexDatascanFullQualityUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_dataplex_datascan.full_quality",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"data_scan_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataplex_datascan.full_quality",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataplexDatascan_dataplexDatascanFullQualityUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataplex_datascan.full_quality", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataplex_datascan.full_quality",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"data_scan_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataplex_datascan.full_quality",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataplexDatascan_dataplexDatascanFullQualityUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+  project_id = "%{project_name}"
+}
+
+resource "google_dataplex_entry_group" "test_group" {
+  location       = "us-central1"
+  entry_group_id = "%{group_id}"
+  project        = data.google_project.project.project_id
+}
+
+resource "google_dataplex_entry" "test_entry" {
+  location       = "us-central1"
+  entry_group_id = google_dataplex_entry_group.test_group.entry_group_id
+  entry_id       = "%{entry_id}"
+  entry_type     = "projects/655216118709/locations/global/entryTypes/data-quality-rule-template"
+  project        = data.google_project.project.number
+  aspects {
+    aspect_key = "655216118709.global.data-quality-rule-template"
+    aspect {
+      data = jsonencode({
+        dimension = "VALIDITY"
+        sqlCollection = [
+          {
+            query = "SELECT * FROM $${data()} WHERE $${column()} IS NOT NULL"
+          }
+        ]
+      })
+    }
+  }
+}
+
+resource "google_bigquery_dataset" "tf_test_dataset" {
+  dataset_id = "%{dataset_id}"
+  default_table_expiration_ms = 3600000
+  location   = "us-central1"
+}
+
+resource "google_bigquery_table" "tf_test_table" {
+  dataset_id          = google_bigquery_dataset.tf_test_dataset.dataset_id
+  table_id            = "%{table_id}"
+  deletion_protection = false
+  schema              = <<EOF
+    [
+    {
+      "name": "name",
+      "type": "STRING",
+      "mode": "NULLABLE"
+    },
+    {
+      "name": "station_id",
+      "type": "INTEGER",
+      "mode": "NULLABLE",
+      "description": "The id of the bike station"
+    },
+    {
+      "name": "address",
+      "type": "STRING",
+      "mode": "NULLABLE",
+      "description": "The address of the bike station"
+    },
+    {
+      "name": "power_type",
+      "type": "STRING",
+      "mode": "NULLABLE",
+      "description": "The powert type of the bike station"
+    },
+    {
+      "name": "property_type",
+      "type": "STRING",
+      "mode": "NULLABLE",
+      "description": "The type of the property"
+    },
+    {
+      "name": "number_of_docks",
+      "type": "INTEGER",
+      "mode": "NULLABLE",
+      "description": "The number of docks the property have"
+    },
+    {
+      "name": "footprint_length",
+      "type": "INTEGER",
+      "mode": "NULLABLE",
+      "description": "The footpring lenght of the property"
+    },
+    {
+      "name": "council_district",
+      "type": "INTEGER",
+      "mode": "NULLABLE",
+      "description": "The council district the property is in"
+    }
+    ]
+  EOF
+}
+
+resource "google_dataplex_datascan" "full_quality" {
+  location = "us-central1"
+  display_name = "Full Datascan Quality"
+  data_scan_id = "%{datascan_name}"
+  description = "Example resource - Full Datascan Quality"
+  labels = {
+    author = "billing"
+  }
+
+  data {
+    resource = "//bigquery.googleapis.com/projects/${data.google_project.project.project_id}/datasets/${google_bigquery_dataset.tf_test_dataset.dataset_id}/tables/${google_bigquery_table.tf_test_table.table_id}"
+  }
+
+  execution_spec {
+    trigger {
+      schedule {
+        cron = "TZ=America/New_York 1 1 * * *"
+      }
+    }
+  }
+
+  data_quality_spec {
+    sampling_percent = 5
+    row_filter = "station_id > 1000"
+    catalog_publishing_enabled = true
+    filter = "attributes.priority = \"high\""
+    post_scan_actions {
+      notification_report {
+        recipients {
+          emails = ["jane.doe@example.com"]
+        }
+        score_threshold_trigger {
+          score_threshold = 86
+        }
+      }
+    }
+    
+    rules {
+      column = "address"
+      dimension = "VALIDITY"
+      threshold = 0.99
+      attributes = {
+        priority = "high"
+      }
+      non_null_expectation {}
+      debug_queries {
+        description = "test debug query description"
+        sql_statement = "select * from $${data()} where address is null"
+      }
+    }
+
+    rules {
+      column = "council_district"
+      dimension = "VALIDITY"
+      ignore_null = true
+      threshold = 0.9
+      attributes = {
+        priority = "low"
+      }
+      range_expectation {
+        min_value = 1
+        max_value = 10
+        strict_min_enabled = true
+        strict_max_enabled = false
+      }
+    }
+
+    rules {
+      column = "power_type"
+      dimension = "VALIDITY"
+      ignore_null = false
+      attributes = {
+        priority = "high"
+      }
+      regex_expectation {
+        regex = ".*solar.*"
+      }
+    }
+
+    rules {
+      column = "property_type"
+      dimension = "VALIDITY"
+      ignore_null = false
+      attributes = {
+        priority = "low"
+      }
+      set_expectation {
+        values = ["sidewalk", "parkland"]
+      }
+    }
+
+
+    rules {
+      column = "address"
+      dimension = "UNIQUENESS"
+      attributes = {
+        priority = "high"
+      }
+      uniqueness_expectation {}
+    }
+
+    rules {
+      column = "number_of_docks"
+      dimension = "VALIDITY"
+      attributes = {
+        priority = "low"
+      }
+      statistic_range_expectation {
+        statistic = "MEAN"
+        min_value = 5
+        max_value = 15
+        strict_min_enabled = true
+        strict_max_enabled = true
+      }
+    }
+
+    rules {
+      column = "footprint_length"
+      dimension = "VALIDITY"
+      attributes = {
+        priority = "high"
+      }
+      row_condition_expectation {
+        sql_expression = "footprint_length > 0 AND footprint_length <= 10"
+      }
+    }
+
+    rules {
+      dimension = "VALIDITY"
+      attributes = {
+        priority = "low"
+      }
+      table_condition_expectation {
+        sql_expression = "COUNT(*) > 0"
+      }
+    }
+
+    rules {
+      dimension = "VALIDITY"
+      attributes = {
+        priority = "high"
+      }
+      sql_assertion {
+        sql_statement = "select * from $${data()} where address is null"
+      }
+    }
+  }
+
+  project = data.google_project.project.project_id
+}
+`, context)
+}
+
+func testAccDataplexDatascan_dataplexDatascanFullQualityUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+  project_id = "%{project_name}"
+}
+
+resource "google_dataplex_entry_group" "test_group" {
+  location       = "us-central1"
+  entry_group_id = "%{group_id}"
+  project        = data.google_project.project.project_id
+}
+
+resource "google_dataplex_entry" "test_entry" {
+  location       = "us-central1"
+  entry_group_id = google_dataplex_entry_group.test_group.entry_group_id
+  entry_id       = "%{entry_id}"
+  entry_type     = "projects/655216118709/locations/global/entryTypes/data-quality-rule-template"
+  project        = data.google_project.project.number
+  aspects {
+    aspect_key = "655216118709.global.data-quality-rule-template"
+    aspect {
+      data = jsonencode({
+        dimension = "VALIDITY"
+        sqlCollection = [
+          {
+            query = "SELECT * FROM $${data()} WHERE $${column()} IS NOT NULL"
+          }
+        ]
+      })
+    }
+  }
+}
+
+resource "google_bigquery_dataset" "tf_test_dataset" {
+  dataset_id = "%{dataset_id}"
+  default_table_expiration_ms = 3600000
+  location   = "us-central1"
+}
+
+resource "google_bigquery_table" "tf_test_table" {
+  dataset_id          = google_bigquery_dataset.tf_test_dataset.dataset_id
+  table_id            = "%{table_id}"
+  deletion_protection = false
+  schema              = <<EOF
+    [
+    {
+      "name": "name",
+      "type": "STRING",
+      "mode": "NULLABLE"
+    },
+    {
+      "name": "station_id",
+      "type": "INTEGER",
+      "mode": "NULLABLE",
+      "description": "The id of the bike station"
+    },
+    {
+      "name": "address",
+      "type": "STRING",
+      "mode": "NULLABLE",
+      "description": "The address of the bike station"
+    },
+    {
+      "name": "power_type",
+      "type": "STRING",
+      "mode": "NULLABLE",
+      "description": "The powert type of the bike station"
+    },
+    {
+      "name": "property_type",
+      "type": "STRING",
+      "mode": "NULLABLE",
+      "description": "The type of the property"
+    },
+    {
+      "name": "number_of_docks",
+      "type": "INTEGER",
+      "mode": "NULLABLE",
+      "description": "The number of docks the property have"
+    },
+    {
+      "name": "footprint_length",
+      "type": "INTEGER",
+      "mode": "NULLABLE",
+      "description": "The footpring lenght of the property"
+    },
+    {
+      "name": "council_district",
+      "type": "INTEGER",
+      "mode": "NULLABLE",
+      "description": "The council district the property is in"
+    }
+    ]
+  EOF
+}
+
+resource "google_dataplex_datascan" "full_quality" {
+  location = "us-central1"
+  display_name = "Full Datascan Quality Publishing"
+  data_scan_id = "%{datascan_name}"
+  description = "Example resource - Full Datascan Quality with Publishing enabled"
+  labels = {
+    author = "billing"
+  }
+
+  data {
+    resource = "//bigquery.googleapis.com/projects/${data.google_project.project.project_id}/datasets/${google_bigquery_dataset.tf_test_dataset.dataset_id}/tables/${google_bigquery_table.tf_test_table.table_id}"
+  }
+
+  execution_spec {
+    trigger {
+      on_demand {}
+    }
+  }
+
+  data_quality_spec {
+    sampling_percent = 5
+    row_filter = "station_id > 1000"
+    catalog_publishing_enabled = false
+    filter = "attributes.priority = \"low\""
+    post_scan_actions {
+      notification_report {
+        recipients {
+          emails = ["jane.doe@example.com"]
+        }
+        score_threshold_trigger {
+          score_threshold = 86
+        }
+      }
+    }
+    
+    rules {
+      column = "address"
+      dimension = "VALIDITY"
+      threshold = 0.99
+      attributes = {
+        priority = "low"
+      }
+      non_null_expectation {}
+      debug_queries {
+        description = "updated debug query description"
+        sql_statement = "select address from $${data()} where address is null"
+      }
+    }
+
+    rules {
+      column = "council_district"
+      dimension = "VALIDITY"
+      ignore_null = true
+      threshold = 0.9
+      range_expectation {
+        min_value = 1
+        max_value = 10
+        strict_min_enabled = true
+        strict_max_enabled = false
+      }
+      attributes = {
+        priority = "high"
+      }
+    }
+
+    rules {
+      column = "power_type"
+      dimension = "VALIDITY"
+      ignore_null = false
+      regex_expectation {
+        regex = ".*solar.*"
+      }
+      attributes = {
+        priority = "low"
+      }
+    }
+
+    rules {
+      column = "property_type"
+      dimension = "VALIDITY"
+      ignore_null = false
+      set_expectation {
+        values = ["sidewalk", "parkland"]
+      }
+      attributes = {
+        priority = "high"
+      }
+    }
+
+    rules {
+      column = "address"
+      dimension = "UNIQUENESS"
+      uniqueness_expectation {}
+      attributes = {
+        priority = "low"
+      }
+    }
+
+    rules {
+      column = "number_of_docks"
+      dimension = "VALIDITY"
+      statistic_range_expectation {
+        statistic = "MEAN"
+        min_value = 5
+        max_value = 15
+        strict_min_enabled = true
+        strict_max_enabled = true
+      }
+      attributes = {
+        priority = "high"
+      }
+    }
+
+    rules {
+      column = "footprint_length"
+      dimension = "VALIDITY"
+      row_condition_expectation {
+        sql_expression = "footprint_length > 0 AND footprint_length <= 10"
+      }
+      attributes = {
+        priority = "low"
+      }
+    }
+
+    rules {
+      dimension = "VALIDITY"
+      table_condition_expectation {
+        sql_expression = "COUNT(*) > 0"
+      }
+      attributes = {
+        priority = "high"
+      }
+    }
+
+    rules {
+      dimension = "VALIDITY"
+      sql_assertion {
+        sql_statement = "select * from $${data()} where address is null"
+      }
+      attributes = {
+        priority = "low"
+      }
+    }
+  }
+
+  project = data.google_project.project.project_id
+}
+`, context)
+}
+
+func TestAccDataplexDatascan_dataplexDatascanFullProfileUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_name":    envvar.GetTestProjectFromEnv(),
+		"datascan_name":   "tf-test-dataprofile-full-test" + randomSuffix,
+		"dataset_id":      "tf_test_dataset_id_" + randomSuffix,
+		"export_table_id": "profile_export_" + randomSuffix,
+		"table_id":        "tf_test_table_id_" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_name":    envvar.GetTestProjectFromEnv(),
+		"datascan_name":   "tf-test-dataprofile-full-test" + randomSuffix,
+		"dataset_id":      "tf_test_dataset_id_" + randomSuffix,
+		"export_table_id": "profile_export_" + randomSuffix,
+		"table_id":        "tf_test_table_id_" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"project_name":    envvar.GetTestProjectFromEnv(),
+		"datascan_name":   "tf-test-dataprofile-full-test" + randomSuffix,
+		"dataset_id":      "tf_test_dataset_id_" + randomSuffix,
+		"export_table_id": "profile_export_" + randomSuffix,
+		"table_id":        "tf_test_table_id_" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataplexDatascanDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataplexDatascan_dataplexDatascanFullProfileUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_dataplex_datascan.full_profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"data_scan_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataplex_datascan.full_profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataplexDatascan_dataplexDatascanFullProfileUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataplex_datascan.full_profile", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataplex_datascan.full_profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"data_scan_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataplex_datascan.full_profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataplexDatascan_dataplexDatascanFullProfileUpdateLightweightExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataplex_datascan.full_profile", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataplex_datascan.full_profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"data_scan_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataplex_datascan.full_profile",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataplexDatascan_dataplexDatascanFullProfileUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "tf_test_dataset" {
+  dataset_id = "%{dataset_id}"
+  default_table_expiration_ms = 3600000
+  delete_contents_on_destroy = true
+}
+
+resource "google_bigquery_table" "tf_test_table" {
+  dataset_id          = google_bigquery_dataset.tf_test_dataset.dataset_id
+  table_id            = "%{table_id}"
+  deletion_protection = false
+  schema              = <<EOF
+    [
+      {
+        "name": "word",
+        "type": "STRING",
+        "mode": "REQUIRED"
+      },
+      {
+        "name": "word_count",
+        "type": "INTEGER",
+        "mode": "REQUIRED"
+      },
+      {
+        "name": "corpus",
+        "type": "STRING",
+        "mode": "REQUIRED"
+      },
+      {
+        "name": "corpus_date",
+        "type": "INTEGER",
+        "mode": "REQUIRED"
+      }
+    ]
+  EOF
+}
+
+resource "google_dataplex_datascan" "full_profile" {
+  location = "us-central1"
+  display_name = "Full Datascan Quality Publishing"
+  data_scan_id = "%{datascan_name}"
+  description = "Example resource - Full Datascan Quality with Publishing enabled"
+  labels = {
+    author = "billing"
+  }
+
+  data {
+      resource = "//bigquery.googleapis.com/projects/%{project_name}/datasets/${google_bigquery_dataset.tf_test_dataset.dataset_id}/tables/${google_bigquery_table.tf_test_table.table_id}"
+  }
+
+  execution_spec {
+      trigger {
+      schedule {
+          cron = "TZ=America/New_York 1 1 * * *"
+      }
+      }
+  }
+
+  data_profile_spec {
+    sampling_percent = 80
+    row_filter = "word_count > 10"
+    include_fields {
+      field_names = ["word_count"]
+    }
+    exclude_fields {
+      field_names = ["property_type"]
+    }
+    post_scan_actions {
+      bigquery_export {
+        results_table = "//bigquery.googleapis.com/projects/%{project_name}/datasets/${google_bigquery_dataset.tf_test_dataset.dataset_id}/tables/%{export_table_id}"
+      }
+    }
+    mode = "STANDARD"
+  }
+
+  project = "%{project_name}"
+
+  depends_on = [
+    google_bigquery_dataset.tf_test_dataset
+  ]
+}
+`, context)
+}
+
+func testAccDataplexDatascan_dataplexDatascanFullProfileUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "tf_test_dataset" {
+  dataset_id = "%{dataset_id}"
+  default_table_expiration_ms = 3600000
+  delete_contents_on_destroy = true
+}
+
+resource "google_bigquery_table" "tf_test_table" {
+  dataset_id          = google_bigquery_dataset.tf_test_dataset.dataset_id
+  table_id            = "%{table_id}"
+  deletion_protection = false
+  schema              = <<EOF
+    [
+      {
+        "name": "word",
+        "type": "STRING",
+        "mode": "REQUIRED"
+      },
+      {
+        "name": "word_count",
+        "type": "INTEGER",
+        "mode": "REQUIRED"
+      },
+      {
+        "name": "corpus",
+        "type": "STRING",
+        "mode": "REQUIRED"
+      },
+      {
+        "name": "corpus_date",
+        "type": "INTEGER",
+        "mode": "REQUIRED"
+      }
+    ]
+  EOF
+}
+
+resource "google_dataplex_datascan" "full_profile" {
+  location = "us-central1"
+  display_name = "Full Datascan Quality Publishing"
+  data_scan_id = "%{datascan_name}"
+  description = "Example resource - Full Datascan Quality with Publishing enabled"
+  labels = {
+    author = "billing"
+  }
+
+  data {
+      resource = "//bigquery.googleapis.com/projects/%{project_name}/datasets/${google_bigquery_dataset.tf_test_dataset.dataset_id}/tables/${google_bigquery_table.tf_test_table.table_id}"
+  }
+
+  execution_spec {
+      trigger {
+      schedule {
+          cron = "TZ=America/New_York 1 1 * * *"
+      }
+      }
+  }
+
+  data_profile_spec {
+    sampling_percent = 80
+    row_filter = "word_count > 10"
+    include_fields {
+      field_names = ["word_count"]
+    }
+    exclude_fields {
+      field_names = ["property_type"]
+    }
+    post_scan_actions {
+      bigquery_export {
+        results_table = "//bigquery.googleapis.com/projects/%{project_name}/datasets/${google_bigquery_dataset.tf_test_dataset.dataset_id}/tables/%{export_table_id}"
+      }
+    }
+    catalog_publishing_enabled = true
+    mode = "STANDARD"
+  }
+
+  project = "%{project_name}"
+
+  depends_on = [
+    google_bigquery_dataset.tf_test_dataset
+  ]
+}
+`, context)
+}
+
+func testAccDataplexDatascan_dataplexDatascanFullProfileUpdateLightweightExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "tf_test_dataset" {
+  dataset_id = "%{dataset_id}"
+  default_table_expiration_ms = 3600000
+  delete_contents_on_destroy = true
+}
+
+resource "google_bigquery_table" "tf_test_table" {
+  dataset_id          = google_bigquery_dataset.tf_test_dataset.dataset_id
+  table_id            = "%{table_id}"
+  deletion_protection = false
+  schema              = <<EOF
+    [
+      {
+        "name": "word",
+        "type": "STRING",
+        "mode": "REQUIRED"
+      },
+      {
+        "name": "word_count",
+        "type": "INTEGER",
+        "mode": "REQUIRED"
+      },
+      {
+        "name": "corpus",
+        "type": "STRING",
+        "mode": "REQUIRED"
+      },
+      {
+        "name": "corpus_date",
+        "type": "INTEGER",
+        "mode": "REQUIRED"
+      }
+    ]
+  EOF
+}
+
+resource "google_dataplex_datascan" "full_profile" {
+  location = "us-central1"
+  display_name = "Full Datascan Quality Publishing"
+  data_scan_id = "%{datascan_name}"
+  description = "Example resource - Full Datascan Quality with Publishing enabled"
+  labels = {
+    author = "billing"
+  }
+
+  data {
+      resource = "//bigquery.googleapis.com/projects/%{project_name}/datasets/${google_bigquery_dataset.tf_test_dataset.dataset_id}/tables/${google_bigquery_table.tf_test_table.table_id}"
+  }
+
+  execution_spec {
+      trigger {
+      schedule {
+          cron = "TZ=America/New_York 1 1 * * *"
+      }
+      }
+  }
+
+  data_profile_spec {
+    post_scan_actions {
+      bigquery_export {
+        results_table = "//bigquery.googleapis.com/projects/%{project_name}/datasets/${google_bigquery_dataset.tf_test_dataset.dataset_id}/tables/%{export_table_id}"
+      }
+    }
+    catalog_publishing_enabled = true
+    mode = "LIGHTWEIGHT"
+  }
+
+  project = "%{project_name}"
+
+  depends_on = [
+    google_bigquery_dataset.tf_test_dataset
   ]
 }
 `, context)

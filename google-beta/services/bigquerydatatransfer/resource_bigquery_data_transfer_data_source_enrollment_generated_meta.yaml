@@ -10,8 +10,7 @@ fields:
     - api_field: authorizationType
     - api_field: clientId
     - api_field: dataRefreshType
-    - field: data_source_id
-      provider_only: true
+    - api_field: dataSourceId
     - api_field: defaultDataRefreshWindowDays
     - api_field: defaultSchedule
     - api_field: description
@@ -30,6 +29,7 @@ fields:
     - api_field: parameters.minValue
     - api_field: parameters.paramId
     - api_field: parameters.required
+    - api_field: parameters.secretManagerAllowed
     - api_field: parameters.type
     - api_field: parameters.validationDescription
     - api_field: parameters.validationHelpUrl

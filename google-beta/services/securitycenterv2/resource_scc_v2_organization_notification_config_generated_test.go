@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -106,6 +107,158 @@ resource "google_scc_v2_organization_notification_config" "custom_organization_n
 
   streaming_config {
     filter = "category = \"OPEN_FIREWALL\" AND state = \"ACTIVE\""
+  }
+}
+`, context)
+}
+
+func TestAccSecurityCenterV2OrganizationNotificationConfig_sccV2OrganizationNotificationConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgFromEnv(t),
+		"config_id":     "tf-test-config-" + randomSuffix,
+		"topic_name":    "tf-test-topic-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgFromEnv(t),
+		"config_id":     "tf-test-config-" + randomSuffix,
+		"topic_name":    "tf-test-topic-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgFromEnv(t),
+		"config_id":     "tf-test-config-" + randomSuffix,
+		"topic_name":    "tf-test-topic-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSecurityCenterV2OrganizationNotificationConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSecurityCenterV2OrganizationNotificationConfig_sccV2OrganizationNotificationConfigUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_scc_v2_organization_notification_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"config_id", "location", "organization"},
+			},
+			{
+				ResourceName:       "google_scc_v2_organization_notification_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecurityCenterV2OrganizationNotificationConfig_sccV2OrganizationNotificationConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_scc_v2_organization_notification_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_scc_v2_organization_notification_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"config_id", "location", "organization"},
+			},
+			{
+				ResourceName:       "google_scc_v2_organization_notification_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecurityCenterV2OrganizationNotificationConfig_sccV2OrganizationNotificationConfigUpdateEmptyExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_scc_v2_organization_notification_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_scc_v2_organization_notification_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"config_id", "location", "organization"},
+			},
+			{
+				ResourceName:       "google_scc_v2_organization_notification_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSecurityCenterV2OrganizationNotificationConfig_sccV2OrganizationNotificationConfigUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_pubsub_topic" "scc_v2_organization_notification_config" {
+  name = "%{topic_name}"
+}
+
+resource "google_scc_v2_organization_notification_config" "default" {
+  config_id    = "%{config_id}"
+  organization = "%{org_id}"
+  location     = "global"
+  description  = "A test organization notification config"
+  pubsub_topic = google_pubsub_topic.scc_v2_organization_notification_config.id
+
+  streaming_config {
+    filter = "severity = \"HIGH\""
+  }
+}
+`, context)
+}
+
+func testAccSecurityCenterV2OrganizationNotificationConfig_sccV2OrganizationNotificationConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_pubsub_topic" "scc_v2_organization_notification_config" {
+  name = "%{topic_name}"
+}
+
+resource "google_scc_v2_organization_notification_config" "default" {
+  config_id                      = "%{config_id}"
+  organization                   = "%{org_id}"
+  location                       = "global"
+  description                    = "An updated test organization notification config"
+  pubsub_topic                   = google_pubsub_topic.scc_v2_organization_notification_config.id
+  deletion_notifications_enabled = true
+
+  streaming_config {
+    filter = "severity = \"CRITICAL\""
+  }
+}
+`, context)
+}
+
+func testAccSecurityCenterV2OrganizationNotificationConfig_sccV2OrganizationNotificationConfigUpdateEmptyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_pubsub_topic" "scc_v2_organization_notification_config" {
+  name = "%{topic_name}"
+}
+
+resource "google_scc_v2_organization_notification_config" "default" {
+  config_id                      = "%{config_id}"
+  organization                   = "%{org_id}"
+  location                       = "global"
+  description                    = "An updated test organization notification config"
+  pubsub_topic                   = google_pubsub_topic.scc_v2_organization_notification_config.id
+  deletion_notifications_enabled = false
+
+  streaming_config {
+    filter = ""
   }
 }
 `, context)

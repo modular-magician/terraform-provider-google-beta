@@ -337,16 +337,20 @@ Note that changing any field for this resource forces a new resource to be creat
 
 The following arguments are supported:
 
-* `disk` - (Required) Disks to attach to instances created from this template.
+* `disk` - (Optional) Disks to attach to instances created from this template.
     This can be specified multiple times for multiple disks. Structure is
-    [documented below](#nested_disk).
+    [documented below](#nested_disk). Exactly one of `disk` or `source_instance` must be specified.
 
-* `machine_type` - (Required) The machine type to create.
+* `machine_type` - (Optional) The machine type to create.
 
-    To create a machine with a [custom type](https://cloud.google.com/dataproc/docs/concepts/compute/custom-machine-types) (such as extended memory), format the value like `custom-VCPUS-MEM_IN_MB` like `custom-6-20480` for 6 vCPU and 20GB of RAM.
+    To create a machine with a [custom type](https://cloud.google.com/dataproc/docs/concepts/compute/custom-machine-types) (such as extended memory), format the value like `custom-VCPUS-MEM_IN_MB` like `custom-6-20480` for 6 vCPU and 20GB of RAM. Exactly one of `machine_type` or `source_instance` must be specified.
 
     More advanced machine types like [z3](https://cloud.google.com/compute/docs/storage-optimized-machines) will
     create disks that cannot be managed by Terraform by default. You can account for that by using `lifecycle.ignore_changes` or adding these disks into your config.
+
+* `source_instance` - (Optional) The source instance used to create the template. You can provide this as a partial or full URL to the resource. Conflicts with instance property fields (`disk`, `machine_type`, etc.). When set, non-computed property fields copied server-side from the source instance (such as `metadata`, `tags`, `instance_description`, `service_account`, and `can_ip_forward`) remain unset in state until imported (or read via the data source).
+
+* `source_instance_params` - (Optional) The source instance params to use to create this instance template. Requires `source_instance` to be set. Structure is [documented below](#nested_source_instance_params).
 
 - - -
 * `name` - (Optional) The name of the instance template. If you leave
@@ -390,7 +394,7 @@ The following arguments are supported:
     This replaces the startup-script metadata key on the created instance and
     thus the two mechanisms are not allowed to be used simultaneously.
 
-* `network_interface` - (Required) Networks to attach to instances created from
+* `network_interface` - (Optional) Networks to attach to instances created from
     this template. This can be specified multiple times for multiple networks.
     Structure is [documented below](#nested_network_interface).
 
@@ -436,13 +440,15 @@ The following arguments are supported:
 * `enable_display` - (Optional, [Beta](../guides/provider_versions.html.markdown)) Enable [Virtual Displays](https://cloud.google.com/compute/docs/instances/enable-instance-virtual-display#verify_display_driver) on this instance.
 **Note**: [`allow_stopping_for_update`](#allow_stopping_for_update) must be set to true in order to update this field.
 
-* `confidential_instance_config` (Optional) - Enable [Confidential Mode](https://cloud.google.com/compute/confidential-vm/docs/about-cvm) on this VM. Structure is [documented below](#nested_confidential_instance_config)
+* `confidential_instance_config` (Optional) - Enable [Confidential Mode](https://docs.cloud.google.com/compute/confidential-vm/docs/about-cvm) on this VM. Structure is [documented below](#nested_confidential_instance_config)
 
 * `advanced_machine_features` (Optional) - Configure Nested Virtualisation and Simultaneous Hyper Threading on this VM. Structure is [documented below](#nested_advanced_machine_features)
 
 * `partner_metadata` - (optional) [Beta](../guides/provider_versions.html.markdown) key/value pair represents partner metadata assigned to instance template where key represent a defined namespace and value is a json string represent the entries associted with the namespace.
 
 * `key_revocation_action_type` - (optional) Action to be taken when a customer's encryption key is revoked. Supports `STOP` and `NONE`, with `NONE` being the default.
+
+* `private_ipv6_google_access` - (Optional) The private IPv6 google access type for VMs. If not specified, uses `INHERIT_FROM_SUBNETWORK` as default. Possible values are `INHERIT_FROM_SUBNETWORK`, `ENABLE_OUTBOUND_VM_ACCESS_TO_GOOGLE`, and `ENABLE_BIDIRECTIONAL_ACCESS_TO_GOOGLE`.
 
 * `workload_identity_config` - (Optional) Workload Identity Config. More details about
     this configuration option are [detailed below](#nested_workload_identity_config).
@@ -461,6 +467,14 @@ The following arguments are supported:
 
 * `disk_name` - (Optional) Name of the disk. When not provided, this defaults
     to the name of the instance.
+
+* `description` - (Optional) An optional description of this disk. Provide this property when creating the disk.
+
+* `enable_confidential_compute` - (Optional) Whether this disk is using confidential compute mode.
+
+* `licenses` - (Optional) A list of publicly visible licenses. Reserved for Google's use.
+
+* `replica_zones` - (Optional) A list of short names or self_links of zones in which to create a regional disk. You must provide exactly two replica zones.
 
 * `provisioned_iops` - (Optional) Indicates how many IOPS to provision for the disk. This sets the number of I/O operations per second that the disk can handle. For more details, see the [Extreme persistent disk documentation](https://cloud.google.com/compute/docs/disks/extreme-persistent-disk) or the [Hyperdisk documentation](https://cloud.google.com/compute/docs/disks/hyperdisks) depending on the selected disk_type.
 
@@ -503,8 +517,6 @@ The following arguments are supported:
     or READ_ONLY. If you are attaching or creating a boot disk, this must
     read-write mode.
 
-* `architecture` - (Optional) The architecture of the attached disk. Valid values are `ARM64` or `x86_64`.
-
 * `source` - (Optional) The name (**not self_link**)
     of the disk (such as those managed by `google_compute_disk`) to attach.
 ~> **Note:** Either `source`, `source_image`, or `source_snapshot` is **required** in a disk block unless the disk type is `local-ssd`. Check the API [docs](https://cloud.google.com/compute/docs/reference/rest/v1/instanceTemplates/insert) for details.
@@ -515,6 +527,8 @@ The following arguments are supported:
 * `disk_size_gb` - (Optional) The size of the image in gigabytes. If not
     specified, it will inherit the size of its base image. For SCRATCH disks,
     the size must be exactly 375GB.
+
+* `architecture` - (Optional) The architecture of the attached disk. Valid values are `ARM64` or `X86_64`.
 
 * `labels` - (Optional) A set of ket/value label pairs to assign to disk created from
     this template
@@ -858,6 +872,20 @@ specified, then this instance will have no external IPv6 Internet access. Struct
 
 * `identity_certificate_enabled` - (Required) Specifies whether identity certificates are enabled.
 
+<a name="nested_source_instance_params"></a>The `source_instance_params` block supports:
+
+* `disk_configs` - (Optional) Attached disks configuration. If not provided, defaults are applied: For boot disk and any other R/W disks, the source images for each disk will be used. For read-only disks, they will be attached in read-only mode. Local SSD disks will be created as blank volumes. Structure is [documented below](#nested_disk_configs).
+
+<a name="nested_disk_configs"></a>The `disk_configs` block supports:
+
+* `device_name` - (Required) Specifies the device name of the disk to which the configurations apply to.
+
+* `auto_delete` - (Optional) Specifies whether the disk will be auto-deleted when the instance is deleted (but not when the disk is detached from the instance).
+
+* `custom_image` - (Optional) The custom source image to be used to restore this disk when instantiating this instance template.
+
+* `instantiate_from` - (Optional) Specifies whether to include the disk and what image to use. Possible values are: `"ATTACH_READ_ONLY"`, `"BLANK"`, `"CUSTOM_IMAGE"`, `"DEFAULT"`, `"DO_NOT_INCLUDE"`, `"SOURCE_IMAGE"`, `"SOURCE_IMAGE_FAMILY"`.
+
 ## Attributes Reference
 
 In addition to the arguments listed above, the following computed attributes are
@@ -877,6 +905,8 @@ exported:
 Referencing an instance template via this attribute prevents Time of Check to Time of Use attacks when the instance template resides in a shared/untrusted environment.
 
 * `tags_fingerprint` - The unique fingerprint of the tags.
+
+* `disk.0.index` - A zero-based index to this disk, where 0 is reserved for the boot disk.
 
 * `network_interface.0.parent_nic_name` - Name of the parent network interface of a dynamic network interface.
 

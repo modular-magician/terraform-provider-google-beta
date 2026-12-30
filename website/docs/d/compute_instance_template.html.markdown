@@ -137,9 +137,15 @@ The following arguments are supported:
 * `enable_display` - Enable [Virtual Displays](https://cloud.google.com/compute/docs/instances/enable-instance-virtual-display#verify_display_driver) on this instance.
 **Note**: [`allow_stopping_for_update`](#allow_stopping_for_update) must be set to true in order to update this field.
 
-* `confidential_instance_config` - Enable [Confidential Mode](https://cloud.google.com/compute/confidential-vm/docs/about-cvm) on this VM. Structure is [documented below](#nested_confidential_instance_config)
+* `confidential_instance_config` - Enable [Confidential Mode](https://docs.cloud.google.com/compute/confidential-vm/docs/about-cvm) on this VM. Structure is [documented below](#nested_confidential_instance_config)
 
 * `key_revocation_action_type` - Action to be taken when a customer's encryption key is revoked.
+
+* `private_ipv6_google_access` - The private IPv6 google access type for VMs.
+
+* `source_instance` - The source instance used to create the template.
+
+* `source_instance_params` - The source instance params used to create this instance template. Structure is [documented below](#nested_source_instance_params).
 
 <a name="nested_disk"></a>The `disk` block supports:
 
@@ -154,6 +160,16 @@ The following arguments are supported:
 
 * `disk_name` - Name of the disk. When not provided, this defaults
     to the name of the instance.
+
+* `description` - An optional description of this disk.
+
+* `enable_confidential_compute` - Whether this disk is using confidential compute mode.
+
+* `index` - A zero-based index to this disk, where 0 is reserved for the boot disk.
+
+* `licenses` - A list of publicly visible licenses. Reserved for Google's use.
+
+* `replica_zones` - A list of short names or self_links of zones in which to create a regional disk.
 
 * `provisioned_iops` - Indicates how many IOPS to provision for the disk. This
     sets the number of I/O operations per second that the disk can handle.
@@ -347,6 +363,20 @@ The `disk_encryption_key` block supports:
 <a name="nested_network_performance_config"></a>The `network_performance_config` block supports:
 
 * `total_egress_bandwidth_tier` - The egress bandwidth tier for the instance.
+
+<a name="nested_source_instance_params"></a>The `source_instance_params` block supports:
+
+* `disk_configs` - Attached disks configuration. Structure is [documented below](#nested_disk_configs).
+
+<a name="nested_disk_configs"></a>The `disk_configs` block supports:
+
+* `device_name` - Specifies the device name of the disk to which the configurations apply to.
+
+* `auto_delete` - Specifies whether the disk will be auto-deleted when the instance is deleted (but not when the disk is detached from the instance).
+
+* `custom_image` - The custom source image to be used to restore this disk when instantiating this instance template.
+
+* `instantiate_from` - Specifies whether to include the disk and what image to use.
 
 ---
 
