@@ -1019,7 +1019,6 @@ func expandBackupDRAutoProtectionPolicyBackupPlanDetailsBackupPlan(v interface{}
 }
 
 func resourceBackupDRAutoProtectionPolicyDecoder(d *schema.ResourceData, meta interface{}, res map[string]interface{}) (map[string]interface{}, error) {
-
 	if err := normalizeBackupDRAutoProtectionPolicyProjectNumbers(d, meta, res); err != nil {
 		return nil, err
 	}

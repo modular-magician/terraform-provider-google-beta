@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -433,6 +434,659 @@ resource "google_monitoring_slo" "windows_based" {
             max = 9
           }
         }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccMonitoringSlo_monitoringSloGenericServiceExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"service_id":    "tf-test-srv-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckMonitoringSloDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccMonitoringSlo_monitoringSloGenericServiceExample(context),
+			},
+			{
+				ResourceName:            "google_monitoring_slo.primary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"service"},
+			},
+			{
+				ResourceName:       "google_monitoring_slo.primary",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccMonitoringSlo_monitoringSloGenericServiceExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_monitoring_service" "srv" {
+  service_id   = "%{service_id}"
+  display_name = "My Basic CloudEnpoints Service"
+  basic_service {
+    service_type = "CLOUD_ENDPOINTS"
+    service_labels = {
+      service = "another-endpoint"
+    }
+  }
+}
+
+resource "google_monitoring_slo" "primary" {
+  service = google_monitoring_service.srv.service_id
+
+  goal                = 0.9
+  rolling_period_days = 1
+
+  basic_sli {
+    availability {
+    }
+  }
+}
+`, context)
+}
+
+func TestAccMonitoringSlo_monitoringSloRequestBasedUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"service_id":    "tf-test-custom-srv-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"service_id":    "tf-test-custom-srv-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"service_id":    "tf-test-custom-srv-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckMonitoringSloDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccMonitoringSlo_monitoringSloReqDistMaxExample(context),
+			},
+			{
+				ResourceName:            "google_monitoring_slo.test_slo",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"service"},
+			},
+			{
+				ResourceName:       "google_monitoring_slo.test_slo",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccMonitoringSlo_monitoringSloReqGoodTotalExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_monitoring_slo.test_slo", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_monitoring_slo.test_slo",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"service"},
+			},
+			{
+				ResourceName:       "google_monitoring_slo.test_slo",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccMonitoringSlo_monitoringSloReqGoodBadExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_monitoring_slo.test_slo", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_monitoring_slo.test_slo",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"service"},
+			},
+			{
+				ResourceName:       "google_monitoring_slo.test_slo",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccMonitoringSlo_monitoringSloReqDistMaxExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_monitoring_custom_service" "srv" {
+  service_id   = "%{service_id}"
+  display_name = "My Custom Service"
+}
+
+resource "google_monitoring_slo" "test_slo" {
+  service      = google_monitoring_custom_service.srv.service_id
+  display_name = "Terraform Test SLO"
+
+  goal                = 0.9
+  rolling_period_days = 30
+
+request_based_sli {
+    distribution_cut {
+      distribution_filter = join(" AND ", [
+        "metric.type=\"serviceruntime.googleapis.com/api/request_latencies\"",
+        "resource.type=\"consumed_api\"",
+      ])
+      range {
+        max = 10
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccMonitoringSlo_monitoringSloReqGoodTotalExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_monitoring_custom_service" "srv" {
+  service_id   = "%{service_id}"
+  display_name = "My Custom Service"
+}
+
+resource "google_monitoring_slo" "test_slo" {
+  service      = google_monitoring_custom_service.srv.service_id
+  display_name = "Terraform Test SLO"
+
+  goal                = 0.9
+  rolling_period_days = 30
+
+request_based_sli {
+    good_total_ratio {
+      good_service_filter = join(" AND ", [
+        "metric.type=\"serviceruntime.googleapis.com/api/request_count\"",
+        "resource.type=\"consumed_api\"",
+        "metric.label.\"response_code\"=\"200\"",
+      ])
+      total_service_filter = join(" AND ", [
+        "metric.type=\"serviceruntime.googleapis.com/api/request_count\"",
+        "resource.type=\"consumed_api\"",
+      ])
+    }
+  }
+}
+`, context)
+}
+
+func testAccMonitoringSlo_monitoringSloReqGoodBadExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_monitoring_custom_service" "srv" {
+  service_id   = "%{service_id}"
+  display_name = "My Custom Service"
+}
+
+resource "google_monitoring_slo" "test_slo" {
+  service      = google_monitoring_custom_service.srv.service_id
+  display_name = "Terraform Test SLO"
+
+  goal                = 0.9
+  rolling_period_days = 30
+
+request_based_sli {
+    good_total_ratio {
+      good_service_filter = join(" AND ", [
+        "metric.type=\"serviceruntime.googleapis.com/api/request_count\"",
+        "resource.type=\"consumed_api\"",
+        "metric.label.\"response_code\"=\"200\"",
+      ])
+      bad_service_filter = join(" AND ", [
+        "metric.type=\"serviceruntime.googleapis.com/api/request_count\"",
+        "resource.type=\"consumed_api\"",
+        "metric.label.\"response_code\"=\"400\"",
+      ])
+    }
+  }
+}
+`, context)
+}
+
+func TestAccMonitoringSlo_monitoringSloWindowBasedUpdateSlisExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"service_id":    "tf-test-custom-srv-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"service_id":    "tf-test-custom-srv-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"service_id":    "tf-test-custom-srv-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"service_id":    "tf-test-custom-srv-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckMonitoringSloDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccMonitoringSlo_monitoringSloWinGoodBadFilterExample(context),
+			},
+			{
+				ResourceName:            "google_monitoring_slo.test_slo",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"service"},
+			},
+			{
+				ResourceName:       "google_monitoring_slo.test_slo",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccMonitoringSlo_monitoringSloWinRatioGoodBadExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_monitoring_slo.test_slo", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_monitoring_slo.test_slo",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"service"},
+			},
+			{
+				ResourceName:       "google_monitoring_slo.test_slo",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccMonitoringSlo_monitoringSloWinMetricMeanExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_monitoring_slo.test_slo", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_monitoring_slo.test_slo",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"service"},
+			},
+			{
+				ResourceName:       "google_monitoring_slo.test_slo",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccMonitoringSlo_monitoringSloWinMetricSumExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_monitoring_slo.test_slo", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_monitoring_slo.test_slo",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"service"},
+			},
+			{
+				ResourceName:       "google_monitoring_slo.test_slo",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccMonitoringSlo_monitoringSloWinGoodBadFilterExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_monitoring_custom_service" "srv" {
+  service_id   = "%{service_id}"
+  display_name = "My Custom Service"
+}
+
+resource "google_monitoring_slo" "test_slo" {
+  service      = google_monitoring_custom_service.srv.service_id
+  display_name = "Terraform Test SLO"
+
+  goal                = 0.9
+  rolling_period_days = 30
+
+windows_based_sli {
+    window_period = "1200s"
+    good_bad_metric_filter = join(" AND ", [
+      "metric.type=\"monitoring.googleapis.com/uptime_check/check_passed\"",
+      "resource.type=\"uptime_url\"",
+    ])
+  }
+}
+`, context)
+}
+
+func testAccMonitoringSlo_monitoringSloWinRatioGoodBadExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_monitoring_custom_service" "srv" {
+  service_id   = "%{service_id}"
+  display_name = "My Custom Service"
+}
+
+resource "google_monitoring_slo" "test_slo" {
+  service      = google_monitoring_custom_service.srv.service_id
+  display_name = "Terraform Test SLO"
+
+  goal                = 0.9
+  rolling_period_days = 30
+
+windows_based_sli {
+    window_period = "2400s"
+    good_total_ratio_threshold {
+      threshold = 0.1
+      performance {
+        good_total_ratio {
+          good_service_filter = join(" AND ", [
+            "metric.type=\"serviceruntime.googleapis.com/api/request_count\"",
+            "resource.type=\"consumed_api\"",
+            "metric.label.\"response_code\"=\"200\"",
+          ])
+          bad_service_filter = join(" AND ", [
+            "metric.type=\"serviceruntime.googleapis.com/api/request_count\"",
+            "resource.type=\"consumed_api\"",
+            "metric.label.\"response_code\"=\"400\"",
+          ])
+        }
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccMonitoringSlo_monitoringSloWinMetricMeanExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_monitoring_custom_service" "srv" {
+  service_id   = "%{service_id}"
+  display_name = "My Custom Service"
+}
+
+resource "google_monitoring_slo" "test_slo" {
+  service      = google_monitoring_custom_service.srv.service_id
+  display_name = "Terraform Test SLO"
+
+  goal                = 0.9
+  rolling_period_days = 30
+
+windows_based_sli {
+    window_period = "600s"
+    metric_mean_in_range {
+      time_series = join(" AND ", [
+        "metric.type=\"agent.googleapis.com/cassandra/client_request/latency/95p\"",
+        "resource.type=\"gce_instance\"",
+      ])
+
+      range {
+        max = 50000000
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccMonitoringSlo_monitoringSloWinMetricSumExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_monitoring_custom_service" "srv" {
+  service_id   = "%{service_id}"
+  display_name = "My Custom Service"
+}
+
+resource "google_monitoring_slo" "test_slo" {
+  service      = google_monitoring_custom_service.srv.service_id
+  display_name = "Terraform Test SLO"
+
+  goal                = 0.9
+  rolling_period_days = 30
+
+windows_based_sli {
+    window_period = "600s"
+    metric_sum_in_range {
+      time_series = join(" AND ", [
+        "metric.type=\"monitoring.googleapis.com/uptime_check/request_latency\"",
+        "resource.type=\"uptime_url\"",
+      ])
+
+      range {
+        max = 5000
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccMonitoringSlo_monitoringSloWindowBasedMetricMeanRangeExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"service_id":    "tf-test-custom-srv-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"service_id":    "tf-test-custom-srv-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckMonitoringSloDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccMonitoringSlo_monitoringSloWinMetricMeanExample(context),
+			},
+			{
+				ResourceName:            "google_monitoring_slo.test_slo",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"service"},
+			},
+			{
+				ResourceName:       "google_monitoring_slo.test_slo",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccMonitoringSlo_monitoringSloWinMetricMeanUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_monitoring_slo.test_slo", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_monitoring_slo.test_slo",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"service"},
+			},
+			{
+				ResourceName:       "google_monitoring_slo.test_slo",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccMonitoringSlo_monitoringSloWinMetricMeanUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_monitoring_custom_service" "srv" {
+  service_id   = "%{service_id}"
+  display_name = "My Custom Service"
+}
+
+resource "google_monitoring_slo" "test_slo" {
+  service      = google_monitoring_custom_service.srv.service_id
+  display_name = "Terraform Test SLO"
+
+  goal                = 0.9
+  rolling_period_days = 30
+
+windows_based_sli {
+    window_period = "600s"
+    metric_mean_in_range {
+      time_series = join(" AND ", [
+        "metric.type=\"agent.googleapis.com/cassandra/client_request/latency/99p\"",
+        "resource.type=\"gce_instance\"",
+      ])
+
+      range {
+        min = 1
+        max = 70000000
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccMonitoringSlo_monitoringSloWindowBasedMetricSumRangeExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"service_id":    "tf-test-custom-srv-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"service_id":    "tf-test-custom-srv-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckMonitoringSloDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccMonitoringSlo_monitoringSloWinMetricSumExample(context),
+			},
+			{
+				ResourceName:            "google_monitoring_slo.test_slo",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"service"},
+			},
+			{
+				ResourceName:       "google_monitoring_slo.test_slo",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccMonitoringSlo_monitoringSloWinMetricSumUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_monitoring_slo.test_slo", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_monitoring_slo.test_slo",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"service"},
+			},
+			{
+				ResourceName:       "google_monitoring_slo.test_slo",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccMonitoringSlo_monitoringSloWinMetricSumUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_monitoring_custom_service" "srv" {
+  service_id   = "%{service_id}"
+  display_name = "My Custom Service"
+}
+
+resource "google_monitoring_slo" "test_slo" {
+  service      = google_monitoring_custom_service.srv.service_id
+  display_name = "Terraform Test SLO"
+
+  goal                = 0.9
+  rolling_period_days = 30
+
+windows_based_sli {
+    window_period = "600s"
+    metric_sum_in_range {
+      time_series = join(" AND ", [
+        "metric.type=\"monitoring.googleapis.com/uptime_check/request_latency\"",
+        "resource.type=\"gce_instance\"",
+      ])
+
+      range {
+        min = 10
+        max = 6000
       }
     }
   }

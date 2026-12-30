@@ -54,16 +54,13 @@ import (
 )
 
 // Retry when the AlloyDB API returns a 400 that the instance is currently undergoing another update operation
-// or background instant-provisioning setup is still in progress, or a 409 that it is unable to queue the operation.
+// or a 409 that it is unable to queue the operation.
 func IsAlloyDbInstanceUpdatingError(err error) (bool, string) {
 	if gerr, ok := err.(*googleapi.Error); ok {
 		bodyLower := strings.ToLower(gerr.Body)
 		msgLower := strings.ToLower(gerr.Message)
 		if gerr.Code == 400 && (strings.Contains(bodyLower, "the instance is currently undergoing another update operation") || strings.Contains(msgLower, "the instance is currently undergoing another update operation")) {
 			return true, "Instance is undergoing another update operation"
-		}
-		if gerr.Code == 400 && (strings.Contains(bodyLower, "background setup in progress") || strings.Contains(msgLower, "background setup in progress")) {
-			return true, "Waiting for background setup to finish"
 		}
 		if gerr.Code == 409 && (strings.Contains(bodyLower, "unable to queue the operation") || strings.Contains(msgLower, "unable to queue the operation")) {
 			return true, "Waiting for other enqueued operations to finish"
@@ -74,9 +71,6 @@ func IsAlloyDbInstanceUpdatingError(err error) (bool, string) {
 		errLower := strings.ToLower(err.Error())
 		if strings.Contains(errLower, "the instance is currently undergoing another update operation") {
 			return true, "Instance is undergoing another update operation"
-		}
-		if strings.Contains(errLower, "background setup in progress") {
-			return true, "Waiting for background setup to finish"
 		}
 		if strings.Contains(errLower, "unable to queue the operation") {
 			return true, "Waiting for other enqueued operations to finish"
@@ -232,6 +226,13 @@ Possible values are: 'AVAILABILITY_TYPE_UNSPECIFIED', 'ZONAL', 'REGIONAL'.' Poss
 							MaxItems:    1,
 							Elem: &schema.Resource{
 								Schema: map[string]*schema.Schema{
+									"ca_source": {
+										Type:         schema.TypeString,
+										Optional:     true,
+										ValidateFunc: verify.ValidateEnum([]string{"CA_SOURCE_MANAGED", ""}),
+										Description:  `Certificate Authority (CA) source. Only CA_SOURCE_MANAGED is supported currently, and is the default value. Default value: "CA_SOURCE_MANAGED" Possible values: ["CA_SOURCE_MANAGED"]`,
+										Default:      "CA_SOURCE_MANAGED",
+									},
 									"ssl_mode": {
 										Type:         schema.TypeString,
 										Computed:     true,
@@ -257,6 +258,16 @@ Possible values are: 'AVAILABILITY_TYPE_UNSPECIFIED', 'ZONAL', 'REGIONAL'.' Poss
 							Required:    true,
 							Description: `Whether to enabled Managed Connection Pool.`,
 						},
+						"authproxy_pooler_scaling_type": {
+							Type:         schema.TypeString,
+							Computed:     true,
+							Optional:     true,
+							ValidateFunc: verify.ValidateEnum([]string{"POOLER_NONE", "POOLER_MACHINE_SIZED", "POOLER_MANUAL_OVERRIDE", ""}),
+							Description: `The scaling type of the AuthProxy pooler.
+If set to 'POOLER_MACHINE_SIZED', the number of poolers will be automatically determined by the service based on the VM size.
+'POOLER_NONE' can be used to disable AuthProxy pooler.
+'POOLER_MANUAL_OVERRIDE' keeps the pooler count unchanged no matter the machine size; this value can only be set manually by an internal user. Possible values: ["POOLER_NONE", "POOLER_MACHINE_SIZED", "POOLER_MANUAL_OVERRIDE"]`,
+						},
 						"flags": {
 							Type:     schema.TypeMap,
 							Optional: true,
@@ -271,6 +282,21 @@ underscores instead of dashes in the name. For example,
 "connection-pooling-pool-mode" would be "pool_mode".`,
 							Elem: &schema.Schema{Type: schema.TypeString},
 						},
+						"pooler_scaling_type": {
+							Type:         schema.TypeString,
+							Computed:     true,
+							Optional:     true,
+							ValidateFunc: verify.ValidateEnum([]string{"POOLER_NONE", "POOLER_MACHINE_SIZED", "POOLER_MANUAL_OVERRIDE", ""}),
+							Description: `The scaling type of the regular pooler.
+If set to 'POOLER_MACHINE_SIZED', the number of poolers will be automatically determined by the service based on the VM size.
+'POOLER_NONE' is disallowed for regular connection pool when connection pooling is enabled.
+'POOLER_MANUAL_OVERRIDE' keeps the pooler count unchanged no matter the machine size; this value can only be set manually by an internal user. Possible values: ["POOLER_NONE", "POOLER_MACHINE_SIZED", "POOLER_MANUAL_OVERRIDE"]`,
+						},
+						"authproxy_pooler_count": {
+							Type:        schema.TypeInt,
+							Computed:    true,
+							Description: `The number of running AuthProxy poolers per instance.`,
+						},
 						"pooler_count": {
 							Type:        schema.TypeInt,
 							Computed:    true,
@@ -278,6 +304,19 @@ underscores instead of dashes in the name. For example,
 						},
 					},
 				},
+			},
+			"data_api_access": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ValidateFunc: verify.ValidateEnum([]string{"DEFAULT_DATA_API_ENABLED_FOR_GOOGLE_CLOUD_SERVICES", "DISABLED", "ENABLED", ""}),
+				Description: `Controls whether the Data API is enabled for this instance.
+When enabled, this allows authorized users to connect to the instance
+from the public internet using the 'executeSql' API, even for private IP
+instances.
+If this is not specified, the data API is enabled by default for Google
+internal services like AlloyDB Studio. Disable it explicitly to disallow
+Google internal services as well. Default value: "DEFAULT_DATA_API_ENABLED_FOR_GOOGLE_CLOUD_SERVICES" Possible values: ["DEFAULT_DATA_API_ENABLED_FOR_GOOGLE_CLOUD_SERVICES", "DISABLED", "ENABLED"]`,
+				Default: "DEFAULT_DATA_API_ENABLED_FOR_GOOGLE_CLOUD_SERVICES",
 			},
 			"database_flags": {
 				Type:        schema.TypeMap,
@@ -353,7 +392,7 @@ The range name must comply with RFC 1035. Specifically, the name must be 1-63 ch
 							Optional: true,
 							Description: `A list of external networks authorized to access this instance. This
 field is only allowed to be set when 'enable_public_ip' is set to
-true (or when 'public_dns_enabled' is set to true in 'google-beta').`,
+true.`,
 							Elem: &schema.Resource{
 								Schema: map[string]*schema.Schema{
 									"cidr_range": {
@@ -363,6 +402,7 @@ true (or when 'public_dns_enabled' is set to true in 'google-beta').`,
 									},
 								},
 							},
+							RequiredWith: []string{"network_config.0.enable_public_ip"},
 						},
 						"enable_outbound_public_ip": {
 							Type:        schema.TypeBool,
@@ -375,17 +415,6 @@ true (or when 'public_dns_enabled' is set to true in 'google-beta').`,
 							Description: `Enabling public ip for the instance. If a user wishes to disable this,
 please also clear the list of the authorized external networks set on
 the same instance.`,
-						},
-						"public_dns_enabled": {
-							Type:     schema.TypeBool,
-							Optional: true,
-							Description: `Whether Public DNS is enabled for the instance. Public DNS can only be
-enabled on AlloyDB Express instances. When it's enabled, the instance's
-DNS name is exported as 'network_info.public_dns_name'. To disable
-Public DNS, explicitly set 'public_dns_enabled' to 'false' and clear
-'authorized_external_networks' (removing the 'network_config' block
-has no effect). Turning Public DNS on or off can't be combined with
-changes that restart the instance in the same apply.`,
 						},
 					},
 				},
@@ -799,21 +828,6 @@ time. If no time zone is provided, UTC is used by default.`,
 				Computed:    true,
 				Description: `The name of the instance resource.`,
 			},
-			"network_info": {
-				Type:        schema.TypeList,
-				Computed:    true,
-				Description: `Public network metadata for the instance, such as its Public DNS domain name.`,
-				Elem: &schema.Resource{
-					Schema: map[string]*schema.Schema{
-						"public_dns_name": {
-							Type:     schema.TypeString,
-							Computed: true,
-							Description: `The Public DNS domain name (FQDN) of the instance, populated when
-'network_config.public_dns_enabled' is 'true'.`,
-						},
-					},
-				},
-			},
 			"outbound_public_ip_addresses": {
 				Type:     schema.TypeList,
 				Computed: true,
@@ -996,6 +1010,12 @@ func resourceAlloydbInstanceCreate(d *schema.ResourceData, meta interface{}) err
 		return err
 	} else if v, ok := d.GetOkExists("connection_pool_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(connectionPoolConfigProp)) && (ok || !reflect.DeepEqual(v, connectionPoolConfigProp)) {
 		obj["connectionPoolConfig"] = connectionPoolConfigProp
+	}
+	dataApiAccessProp, err := expandAlloydbInstanceDataApiAccess(d.Get("data_api_access"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("data_api_access"); !tpgresource.IsEmptyValue(reflect.ValueOf(dataApiAccessProp)) && (ok || !reflect.DeepEqual(v, dataApiAccessProp)) {
+		obj["dataApiAccess"] = dataApiAccessProp
 	}
 	effectiveLabelsProp, err := expandAlloydbInstanceEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
@@ -1236,6 +1256,12 @@ func resourceAlloydbInstanceUpdate(d *schema.ResourceData, meta interface{}) err
 	} else if v, ok := d.GetOkExists("connection_pool_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, connectionPoolConfigProp)) {
 		obj["connectionPoolConfig"] = connectionPoolConfigProp
 	}
+	dataApiAccessProp, err := expandAlloydbInstanceDataApiAccess(d.Get("data_api_access"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("data_api_access"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, dataApiAccessProp)) {
+		obj["dataApiAccess"] = dataApiAccessProp
+	}
 	effectiveLabelsProp, err := expandAlloydbInstanceEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
 		return err
@@ -1308,6 +1334,10 @@ func resourceAlloydbInstanceUpdate(d *schema.ResourceData, meta interface{}) err
 
 	if d.HasChange("connection_pool_config") {
 		updateMask = append(updateMask, "connectionPoolConfig")
+	}
+
+	if d.HasChange("data_api_access") {
+		updateMask = append(updateMask, "dataApiAccess")
 	}
 
 	if d.HasChange("effective_labels") {
@@ -1992,9 +2022,19 @@ func flattenAlloydbInstanceClientConnectionConfigSslConfig(v interface{}, d *sch
 	transformed := make(map[string]interface{})
 	transformed["ssl_mode"] =
 		flattenAlloydbInstanceClientConnectionConfigSslConfigSslMode(original["sslMode"], d, config)
+	transformed["ca_source"] =
+		flattenAlloydbInstanceClientConnectionConfigSslConfigCaSource(original["caSource"], d, config)
 	return []interface{}{transformed}
 }
 func flattenAlloydbInstanceClientConnectionConfigSslConfigSslMode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenAlloydbInstanceClientConnectionConfigSslConfigCaSource(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil || tpgresource.IsEmptyValue(reflect.ValueOf(v)) {
+		return "CA_SOURCE_MANAGED"
+	}
+
 	return v
 }
 
@@ -2189,8 +2229,6 @@ func flattenAlloydbInstanceNetworkConfig(v interface{}, d *schema.ResourceData, 
 		flattenAlloydbInstanceNetworkConfigEnablePublicIp(original["enablePublicIp"], d, config)
 	transformed["enable_outbound_public_ip"] =
 		flattenAlloydbInstanceNetworkConfigEnableOutboundPublicIp(original["enableOutboundPublicIp"], d, config)
-	transformed["public_dns_enabled"] =
-		flattenAlloydbInstanceNetworkConfigPublicDnsEnabled(original["publicDnsEnabled"], d, config)
 	transformed["allocated_ip_range_override"] =
 		flattenAlloydbInstanceNetworkConfigAllocatedIpRangeOverride(original["allocatedIpRangeOverride"], d, config)
 	return []interface{}{transformed}
@@ -2226,10 +2264,6 @@ func flattenAlloydbInstanceNetworkConfigEnableOutboundPublicIp(v interface{}, d 
 	return v
 }
 
-func flattenAlloydbInstanceNetworkConfigPublicDnsEnabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return v
-}
-
 func flattenAlloydbInstanceNetworkConfigAllocatedIpRangeOverride(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -2255,6 +2289,12 @@ func flattenAlloydbInstanceConnectionPoolConfig(v interface{}, d *schema.Resourc
 		flattenAlloydbInstanceConnectionPoolConfigEnabled(original["enabled"], d, config)
 	transformed["pooler_count"] =
 		flattenAlloydbInstanceConnectionPoolConfigPoolerCount(original["poolerCount"], d, config)
+	transformed["authproxy_pooler_count"] =
+		flattenAlloydbInstanceConnectionPoolConfigAuthproxyPoolerCount(original["authproxyPoolerCount"], d, config)
+	transformed["pooler_scaling_type"] =
+		flattenAlloydbInstanceConnectionPoolConfigPoolerScalingType(original["poolerScalingType"], d, config)
+	transformed["authproxy_pooler_scaling_type"] =
+		flattenAlloydbInstanceConnectionPoolConfigAuthproxyPoolerScalingType(original["authproxyPoolerScalingType"], d, config)
 	transformed["flags"] =
 		flattenAlloydbInstanceConnectionPoolConfigFlags(original["flags"], d, config)
 	return []interface{}{transformed}
@@ -2291,24 +2331,40 @@ func flattenAlloydbInstanceConnectionPoolConfigPoolerCount(v interface{}, d *sch
 	return v // let terraform core handle it otherwise
 }
 
+func flattenAlloydbInstanceConnectionPoolConfigAuthproxyPoolerCount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenAlloydbInstanceConnectionPoolConfigPoolerScalingType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenAlloydbInstanceConnectionPoolConfigAuthproxyPoolerScalingType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenAlloydbInstanceConnectionPoolConfigFlags(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
-func flattenAlloydbInstanceNetworkInfo(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	if v == nil {
-		return nil
+func flattenAlloydbInstanceDataApiAccess(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil || tpgresource.IsEmptyValue(reflect.ValueOf(v)) {
+		return "DEFAULT_DATA_API_ENABLED_FOR_GOOGLE_CLOUD_SERVICES"
 	}
-	original := v.(map[string]interface{})
-	if len(original) == 0 {
-		return nil
-	}
-	transformed := make(map[string]interface{})
-	transformed["public_dns_name"] =
-		flattenAlloydbInstanceNetworkInfoPublicDnsName(original["publicDnsName"], d, config)
-	return []interface{}{transformed}
-}
-func flattenAlloydbInstanceNetworkInfoPublicDnsName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+
 	return v
 }
 
@@ -2903,10 +2959,21 @@ func expandAlloydbInstanceClientConnectionConfigSslConfig(v interface{}, d tpgre
 		transformed["sslMode"] = transformedSslMode
 	}
 
+	transformedCaSource, err := expandAlloydbInstanceClientConnectionConfigSslConfigCaSource(original["ca_source"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCaSource); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["caSource"] = transformedCaSource
+	}
+
 	return transformed, nil
 }
 
 func expandAlloydbInstanceClientConnectionConfigSslConfigSslMode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandAlloydbInstanceClientConnectionConfigSslConfigCaSource(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -3198,13 +3265,6 @@ func expandAlloydbInstanceNetworkConfig(v interface{}, d tpgresource.TerraformRe
 		transformed["enableOutboundPublicIp"] = transformedEnableOutboundPublicIp
 	}
 
-	transformedPublicDnsEnabled, err := expandAlloydbInstanceNetworkConfigPublicDnsEnabled(original["public_dns_enabled"], d, config)
-	if err != nil {
-		return nil, err
-	} else if val := reflect.ValueOf(transformedPublicDnsEnabled); val.IsValid() && !tpgresource.IsEmptyValue(val) {
-		transformed["publicDnsEnabled"] = transformedPublicDnsEnabled
-	}
-
 	transformedAllocatedIpRangeOverride, err := expandAlloydbInstanceNetworkConfigAllocatedIpRangeOverride(original["allocated_ip_range_override"], d, config)
 	if err != nil {
 		return nil, err
@@ -3252,10 +3312,6 @@ func expandAlloydbInstanceNetworkConfigEnableOutboundPublicIp(v interface{}, d t
 	return v, nil
 }
 
-func expandAlloydbInstanceNetworkConfigPublicDnsEnabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
-	return v, nil
-}
-
 func expandAlloydbInstanceNetworkConfigAllocatedIpRangeOverride(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -3286,6 +3342,27 @@ func expandAlloydbInstanceConnectionPoolConfig(v interface{}, d tpgresource.Terr
 		transformed["poolerCount"] = transformedPoolerCount
 	}
 
+	transformedAuthproxyPoolerCount, err := expandAlloydbInstanceConnectionPoolConfigAuthproxyPoolerCount(original["authproxy_pooler_count"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedAuthproxyPoolerCount); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["authproxyPoolerCount"] = transformedAuthproxyPoolerCount
+	}
+
+	transformedPoolerScalingType, err := expandAlloydbInstanceConnectionPoolConfigPoolerScalingType(original["pooler_scaling_type"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPoolerScalingType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["poolerScalingType"] = transformedPoolerScalingType
+	}
+
+	transformedAuthproxyPoolerScalingType, err := expandAlloydbInstanceConnectionPoolConfigAuthproxyPoolerScalingType(original["authproxy_pooler_scaling_type"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedAuthproxyPoolerScalingType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["authproxyPoolerScalingType"] = transformedAuthproxyPoolerScalingType
+	}
+
 	transformedFlags, err := expandAlloydbInstanceConnectionPoolConfigFlags(original["flags"], d, config)
 	if err != nil {
 		return nil, err
@@ -3304,6 +3381,18 @@ func expandAlloydbInstanceConnectionPoolConfigPoolerCount(v interface{}, d tpgre
 	return v, nil
 }
 
+func expandAlloydbInstanceConnectionPoolConfigAuthproxyPoolerCount(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandAlloydbInstanceConnectionPoolConfigPoolerScalingType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandAlloydbInstanceConnectionPoolConfigAuthproxyPoolerScalingType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandAlloydbInstanceConnectionPoolConfigFlags(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
 	if v == nil {
 		return map[string]string{}, nil
@@ -3313,6 +3402,10 @@ func expandAlloydbInstanceConnectionPoolConfigFlags(v interface{}, d tpgresource
 		m[k] = val.(string)
 	}
 	return m, nil
+}
+
+func expandAlloydbInstanceDataApiAccess(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
 }
 
 func expandAlloydbInstanceEffectiveLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
@@ -3436,7 +3529,7 @@ func ResourceAlloydbInstanceFlatten(d *schema.ResourceData, meta interface{}, re
 	if err = d.Set("connection_pool_config", flattenAlloydbInstanceConnectionPoolConfig(res["connectionPoolConfig"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Instance: %s", err)
 	}
-	if err = d.Set("network_info", flattenAlloydbInstanceNetworkInfo(res["networkInfo"], d, config)); err != nil {
+	if err = d.Set("data_api_access", flattenAlloydbInstanceDataApiAccess(res["dataApiAccess"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Instance: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenAlloydbInstanceTerraformLabels(res["labels"], d, config)); err != nil {
