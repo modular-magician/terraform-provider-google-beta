@@ -25,11 +25,23 @@ fields:
     - api_field: buildConfig.source.storageSource.bucket
     - api_field: buildConfig.source.storageSource.generation
     - api_field: buildConfig.source.storageSource.object
+    - api_field: buildConfig.sourceProvenance.gitUri
+    - api_field: buildConfig.sourceProvenance.resolvedRepoSource.branchName
+    - api_field: buildConfig.sourceProvenance.resolvedRepoSource.commitSha
+    - api_field: buildConfig.sourceProvenance.resolvedRepoSource.dir
+    - api_field: buildConfig.sourceProvenance.resolvedRepoSource.projectId
+    - api_field: buildConfig.sourceProvenance.resolvedRepoSource.repoName
+    - api_field: buildConfig.sourceProvenance.resolvedRepoSource.tagName
+    - api_field: buildConfig.sourceProvenance.resolvedStorageSource.bucket
+    - api_field: buildConfig.sourceProvenance.resolvedStorageSource.generation
+    - api_field: buildConfig.sourceProvenance.resolvedStorageSource.object
+    - api_field: buildConfig.sourceProvenance.resolvedStorageSource.sourceUploadUrl
     - api_field: buildConfig.workerPool
     - api_field: description
     - field: effective_labels
       provider_only: true
     - api_field: environment
+    - api_field: eventTrigger.channel
     - api_field: eventTrigger.eventFilters.attribute
     - api_field: eventTrigger.eventFilters.operator
     - api_field: eventTrigger.eventFilters.value
@@ -58,6 +70,7 @@ fields:
     - api_field: serviceConfig.maxInstanceCount
     - api_field: serviceConfig.maxInstanceRequestConcurrency
     - api_field: serviceConfig.minInstanceCount
+    - api_field: serviceConfig.revision
     - api_field: serviceConfig.secretEnvironmentVariables.key
     - api_field: serviceConfig.secretEnvironmentVariables.projectId
     - api_field: serviceConfig.secretEnvironmentVariables.secret

@@ -150,10 +150,87 @@ destination that you don't intend to test.`,
 				MaxItems: 1,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
+						"app_engine_version": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Description: `An [App Engine](https://cloud.google.com/appengine) [service version](https://cloud.google.com/appengine/docs/admin-api/reference/rest/v1/apps.services.versions).
+Applicable only to source endpoint.`,
+							MaxItems: 1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"uri": {
+										Type:        schema.TypeString,
+										Optional:    true,
+										Description: `An [App Engine](https://cloud.google.com/appengine) [service version](https://cloud.google.com/appengine/docs/admin-api/reference/rest/v1/apps.services.versions) name.`,
+									},
+								},
+							},
+						},
+						"cloud_function": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `A [Cloud Run function (1st gen)](https://cloud.google.com/functions). Applicable only to source endpoint.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"uri": {
+										Type:        schema.TypeString,
+										Optional:    true,
+										Description: `A [Cloud Run function (1st gen)](https://cloud.google.com/functions) name.`,
+									},
+								},
+							},
+						},
+						"cloud_run_job": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Description: `A [Cloud Run](https://cloud.google.com/run) [job](https://cloud.google.com/run/docs/reference/rest/v2/projects.locations.jobs#Job)
+URI. Applicable only to source endpoint. Format:
+'projects/{project}/locations/{location}/jobs/{job}'`,
+						},
+						"cloud_run_revision": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Description: `A [Cloud Run](https://cloud.google.com/run) [revision](https://cloud.google.com/run/docs/reference/rest/v1/namespaces.revisions/get).
+Applicable to source endpoints for Cloud Run service and worker pool
+revisions, and to destination endpoints for Cloud Run worker pool
+revisions.`,
+							MaxItems: 1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"uri": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Description: `A [Cloud Run](https://cloud.google.com/run) [revision](https://cloud.google.com/run/docs/reference/rest/v1/namespaces.revisions/get) URI.
+Format: 'projects/{project}/locations/{location}/revisions/{revision}'`,
+									},
+									"service_uri": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `The URI of the Cloud Run service that the revision belongs to. Format:
+'projects/{project}/locations/{location}/services/{service}'.`,
+									},
+								},
+							},
+						},
 						"cloud_sql_instance": {
 							Type:        schema.TypeString,
 							Optional:    true,
 							Description: `A Cloud SQL instance URI.`,
+						},
+						"datastream_private_connection": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Description: `A [Datastream private connection](https://cloud.google.com/datastream/docs/reference/rest/v1/projects.locations.privateConnections)
+name. Format:
+'projects/{project}/locations/{location}/privateConnections/{private_connection}'`,
+						},
+						"dms_private_connection": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Description: `A [Database Migration Service private connection](https://cloud.google.com/database-migration/docs/reference/rest/v1/projects.locations.privateConnections)
+name. Format:
+'projects/{project}/locations/{location}/privateConnections/{private_connection}'`,
 						},
 						"forwarding_rule": {
 							Type:     schema.TypeString,
@@ -228,6 +305,25 @@ resides in is defined in the host project.`,
 							Optional:    true,
 							Description: `A Redis Instance URI.`,
 						},
+						"forwarding_rule_target": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `Specifies the type of the target of the forwarding rule.
+Possible values: 'INSTANCE', 'LOAD_BALANCER', 'VPN_GATEWAY', 'PSC'.
+See the [API documentation](https://cloud.google.com/network-intelligence-center/docs/connectivity-tests/reference/networkmanagement/rest/v1/projects.locations.global.connectivityTests#ForwardingRuleTarget) for details.`,
+						},
+						"load_balancer_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `ID of the load balancer the forwarding rule points to. Empty for forwarding
+rules not related to load balancers.`,
+						},
+						"load_balancer_type": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `Type of the load balancer the forwarding rule points to.
+See the [API documentation](https://cloud.google.com/network-intelligence-center/docs/connectivity-tests/reference/networkmanagement/rest/v1/projects.locations.global.connectivityTests#LoadBalancerType) for possible values.`,
+						},
 					},
 				},
 			},
@@ -283,6 +379,13 @@ that you don't intend to test.`,
 								},
 							},
 						},
+						"cloud_run_job": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Description: `A [Cloud Run](https://cloud.google.com/run) [job](https://docs.cloud.google.com/run/docs/reference/rest/v2/projects.locations.jobs#Job) URI.
+Applicable only to source endpoint.
+The format is: 'projects/{project}/locations/{location}/jobs/{job}'.`,
+						},
 						"cloud_run_revision": {
 							Type:        schema.TypeList,
 							Optional:    true,
@@ -296,6 +399,12 @@ that you don't intend to test.`,
 										Optional:    true,
 										Description: `A Cloud Run revision URI.`,
 									},
+									"service_uri": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `The URI of the Cloud Run service that the revision belongs to.
+The format is: 'projects/{project}/locations/{location}/services/{service}'.`,
+									},
 								},
 							},
 						},
@@ -304,10 +413,45 @@ that you don't intend to test.`,
 							Optional:    true,
 							Description: `A Cloud SQL instance URI.`,
 						},
+						"datastream_private_connection": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Description: `A [Datastream Private Connection](https://docs.cloud.google.com/datastream/docs/reference/rest/v1/projects.locations.privateConnections)
+name format: 'projects/{project}/locations/{location}/privateConnections/{privateConnection}'.`,
+						},
+						"dms_private_connection": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Description: `A [DMS Private Connection](https://docs.cloud.google.com/database-migration/docs/reference/rest/v1/projects.locations.privateConnections)
+name format: 'projects/{project}/locations/{location}/privateConnections/{privateConnection}'.`,
+						},
+						"forwarding_rule": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Description: `A forwarding rule and its corresponding IP address represent the frontend
+configuration of a Google Cloud load balancer. Forwarding rules are also
+used for protocol forwarding, Private Service Connect and other network
+services to provide forwarding information in the control plane. Applicable
+only to destination endpoint. Format:
+'projects/{project}/global/forwardingRules/{id}' or
+'projects/{project}/regions/{region}/forwardingRules/{id}'`,
+						},
+						"fqdn": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Description: `DNS endpoint of Google Kubernetes Engine cluster control plane.
+Requires 'gke_master_cluster' to be set, can't be used simultaneously with
+'ip_address' or 'network'. Applicable only to destination endpoint.`,
+						},
 						"gke_master_cluster": {
 							Type:        schema.TypeString,
 							Optional:    true,
 							Description: `A cluster URI for Google Kubernetes Engine cluster control plane.`,
+						},
+						"gke_pod": {
+							Type:        schema.TypeString,
+							Optional:    true,
+							Description: `A [GKE Pod](https://cloud.google.com/kubernetes-engine/docs/concepts/pod) URI.`,
 						},
 						"instance": {
 							Type:        schema.TypeString,
@@ -348,6 +492,50 @@ Cloud project.
 2. When you are using Shared VPC and the IP address that you provide is
 from the service project. In this case, the network that the IP address
 resides in is defined in the host project.`,
+						},
+						"redis_cluster": {
+							Type:        schema.TypeString,
+							Optional:    true,
+							Description: `A Redis Cluster URI. Applicable only to destination endpoint.`,
+						},
+						"redis_instance": {
+							Type:        schema.TypeString,
+							Optional:    true,
+							Description: `A Redis Instance URI. Applicable only to destination endpoint.`,
+						},
+						"forwarding_rule_target": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `Specifies the type of the target of the forwarding rule.
+See the [API documentation](https://cloud.google.com/network-intelligence-center/docs/connectivity-tests/reference/networkmanagement/rest/v1/projects.locations.global.connectivityTests) for possible values, including:
+- 'FORWARDING_RULE_TARGET_UNSPECIFIED': Forwarding rule target is unknown.
+- 'INSTANCE': Compute Engine instance for protocol forwarding.
+- 'LOAD_BALANCER': Load Balancer. The specific type can be found from 'load_balancer_type'.
+- 'VPN_GATEWAY': Classic Cloud VPN Gateway.
+- 'PSC': Forwarding Rule is a Private Service Connect endpoint.`,
+						},
+						"load_balancer_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `ID of the load balancer the forwarding rule points to. Empty for
+forwarding rules not related to load balancers.`,
+						},
+						"load_balancer_type": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `Type of the load balancer the forwarding rule points to.
+See the [API documentation](https://cloud.google.com/network-intelligence-center/docs/connectivity-tests/reference/networkmanagement/rest/v1/projects.locations.global.connectivityTests) for possible values, including:
+- 'LOAD_BALANCER_TYPE_UNSPECIFIED': Forwarding rule points to a different target than a load balancer or a load balancer type is unknown.
+- 'HTTPS_ADVANCED_LOAD_BALANCER': Global external HTTP(S) load balancer.
+- 'HTTPS_LOAD_BALANCER': Global external HTTP(S) load balancer (classic).
+- 'REGIONAL_HTTPS_LOAD_BALANCER': Regional external HTTP(S) load balancer.
+- 'INTERNAL_HTTPS_LOAD_BALANCER': Internal HTTP(S) load balancer.
+- 'SSL_PROXY_LOAD_BALANCER': External SSL proxy load balancer.
+- 'TCP_PROXY_LOAD_BALANCER': External TCP proxy load balancer.
+- 'INTERNAL_TCP_PROXY_LOAD_BALANCER': Internal regional TCP proxy load balancer.
+- 'NETWORK_LOAD_BALANCER': External TCP/UDP Network load balancer.
+- 'LEGACY_NETWORK_LOAD_BALANCER': Target-pool based external TCP/UDP Network load balancer.
+- 'TCP_UDP_INTERNAL_LOAD_BALANCER': Internal TCP/UDP load balancer.`,
 						},
 					},
 				},
@@ -759,11 +947,19 @@ func resourceNetworkManagementConnectivityTestUpdate(d *schema.ResourceData, met
 		updateMask = append(updateMask, "source.ipAddress",
 			"source.port",
 			"source.instance",
+			"source.forwardingRule",
 			"source.gkeMasterCluster",
+			"source.fqdn",
 			"source.cloudSqlInstance",
+			"source.redisInstance",
+			"source.redisCluster",
+			"source.gkePod",
+			"source.dmsPrivateConnection",
+			"source.datastreamPrivateConnection",
 			"source.cloudFunction",
 			"source.appEngineVersion",
 			"source.cloudRunRevision",
+			"source.cloudRunJob",
 			"source.network",
 			"source.networkType",
 			"source.projectId")
@@ -779,6 +975,12 @@ func resourceNetworkManagementConnectivityTestUpdate(d *schema.ResourceData, met
 			"destination.cloudSqlInstance",
 			"destination.redisInstance",
 			"destination.redisCluster",
+			"destination.dmsPrivateConnection",
+			"destination.datastreamPrivateConnection",
+			"destination.cloudFunction",
+			"destination.appEngineVersion",
+			"destination.cloudRunRevision",
+			"destination.cloudRunJob",
 			"destination.network",
 			"destination.projectId")
 	}
@@ -953,16 +1155,38 @@ func flattenNetworkManagementConnectivityTestSource(v interface{}, d *schema.Res
 		flattenNetworkManagementConnectivityTestSourcePort(original["port"], d, config)
 	transformed["instance"] =
 		flattenNetworkManagementConnectivityTestSourceInstance(original["instance"], d, config)
+	transformed["forwarding_rule"] =
+		flattenNetworkManagementConnectivityTestSourceForwardingRule(original["forwardingRule"], d, config)
+	transformed["forwarding_rule_target"] =
+		flattenNetworkManagementConnectivityTestSourceForwardingRuleTarget(original["forwardingRuleTarget"], d, config)
+	transformed["load_balancer_id"] =
+		flattenNetworkManagementConnectivityTestSourceLoadBalancerId(original["loadBalancerId"], d, config)
+	transformed["load_balancer_type"] =
+		flattenNetworkManagementConnectivityTestSourceLoadBalancerType(original["loadBalancerType"], d, config)
 	transformed["gke_master_cluster"] =
 		flattenNetworkManagementConnectivityTestSourceGkeMasterCluster(original["gkeMasterCluster"], d, config)
+	transformed["fqdn"] =
+		flattenNetworkManagementConnectivityTestSourceFqdn(original["fqdn"], d, config)
 	transformed["cloud_sql_instance"] =
 		flattenNetworkManagementConnectivityTestSourceCloudSqlInstance(original["cloudSqlInstance"], d, config)
+	transformed["redis_instance"] =
+		flattenNetworkManagementConnectivityTestSourceRedisInstance(original["redisInstance"], d, config)
+	transformed["redis_cluster"] =
+		flattenNetworkManagementConnectivityTestSourceRedisCluster(original["redisCluster"], d, config)
+	transformed["gke_pod"] =
+		flattenNetworkManagementConnectivityTestSourceGkePod(original["gkePod"], d, config)
+	transformed["dms_private_connection"] =
+		flattenNetworkManagementConnectivityTestSourceDmsPrivateConnection(original["dmsPrivateConnection"], d, config)
+	transformed["datastream_private_connection"] =
+		flattenNetworkManagementConnectivityTestSourceDatastreamPrivateConnection(original["datastreamPrivateConnection"], d, config)
 	transformed["cloud_function"] =
 		flattenNetworkManagementConnectivityTestSourceCloudFunction(original["cloudFunction"], d, config)
 	transformed["app_engine_version"] =
 		flattenNetworkManagementConnectivityTestSourceAppEngineVersion(original["appEngineVersion"], d, config)
 	transformed["cloud_run_revision"] =
 		flattenNetworkManagementConnectivityTestSourceCloudRunRevision(original["cloudRunRevision"], d, config)
+	transformed["cloud_run_job"] =
+		flattenNetworkManagementConnectivityTestSourceCloudRunJob(original["cloudRunJob"], d, config)
 	transformed["network"] =
 		flattenNetworkManagementConnectivityTestSourceNetwork(original["network"], d, config)
 	transformed["network_type"] =
@@ -996,11 +1220,51 @@ func flattenNetworkManagementConnectivityTestSourceInstance(v interface{}, d *sc
 	return v
 }
 
+func flattenNetworkManagementConnectivityTestSourceForwardingRule(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkManagementConnectivityTestSourceForwardingRuleTarget(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkManagementConnectivityTestSourceLoadBalancerId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkManagementConnectivityTestSourceLoadBalancerType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenNetworkManagementConnectivityTestSourceGkeMasterCluster(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
+func flattenNetworkManagementConnectivityTestSourceFqdn(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenNetworkManagementConnectivityTestSourceCloudSqlInstance(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkManagementConnectivityTestSourceRedisInstance(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkManagementConnectivityTestSourceRedisCluster(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkManagementConnectivityTestSourceGkePod(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkManagementConnectivityTestSourceDmsPrivateConnection(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkManagementConnectivityTestSourceDatastreamPrivateConnection(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1049,9 +1313,19 @@ func flattenNetworkManagementConnectivityTestSourceCloudRunRevision(v interface{
 	transformed := make(map[string]interface{})
 	transformed["uri"] =
 		flattenNetworkManagementConnectivityTestSourceCloudRunRevisionUri(original["uri"], d, config)
+	transformed["service_uri"] =
+		flattenNetworkManagementConnectivityTestSourceCloudRunRevisionServiceUri(original["serviceUri"], d, config)
 	return []interface{}{transformed}
 }
 func flattenNetworkManagementConnectivityTestSourceCloudRunRevisionUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkManagementConnectivityTestSourceCloudRunRevisionServiceUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkManagementConnectivityTestSourceCloudRunJob(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1084,6 +1358,12 @@ func flattenNetworkManagementConnectivityTestDestination(v interface{}, d *schem
 		flattenNetworkManagementConnectivityTestDestinationInstance(original["instance"], d, config)
 	transformed["forwarding_rule"] =
 		flattenNetworkManagementConnectivityTestDestinationForwardingRule(original["forwardingRule"], d, config)
+	transformed["forwarding_rule_target"] =
+		flattenNetworkManagementConnectivityTestDestinationForwardingRuleTarget(original["forwardingRuleTarget"], d, config)
+	transformed["load_balancer_id"] =
+		flattenNetworkManagementConnectivityTestDestinationLoadBalancerId(original["loadBalancerId"], d, config)
+	transformed["load_balancer_type"] =
+		flattenNetworkManagementConnectivityTestDestinationLoadBalancerType(original["loadBalancerType"], d, config)
 	transformed["gke_master_cluster"] =
 		flattenNetworkManagementConnectivityTestDestinationGkeMasterCluster(original["gkeMasterCluster"], d, config)
 	transformed["fqdn"] =
@@ -1102,6 +1382,18 @@ func flattenNetworkManagementConnectivityTestDestination(v interface{}, d *schem
 		flattenNetworkManagementConnectivityTestDestinationGkePod(original["gkePod"], d, config)
 	transformed["network_type"] =
 		flattenNetworkManagementConnectivityTestDestinationNetworkType(original["networkType"], d, config)
+	transformed["dms_private_connection"] =
+		flattenNetworkManagementConnectivityTestDestinationDmsPrivateConnection(original["dmsPrivateConnection"], d, config)
+	transformed["datastream_private_connection"] =
+		flattenNetworkManagementConnectivityTestDestinationDatastreamPrivateConnection(original["datastreamPrivateConnection"], d, config)
+	transformed["cloud_function"] =
+		flattenNetworkManagementConnectivityTestDestinationCloudFunction(original["cloudFunction"], d, config)
+	transformed["app_engine_version"] =
+		flattenNetworkManagementConnectivityTestDestinationAppEngineVersion(original["appEngineVersion"], d, config)
+	transformed["cloud_run_revision"] =
+		flattenNetworkManagementConnectivityTestDestinationCloudRunRevision(original["cloudRunRevision"], d, config)
+	transformed["cloud_run_job"] =
+		flattenNetworkManagementConnectivityTestDestinationCloudRunJob(original["cloudRunJob"], d, config)
 	return []interface{}{transformed}
 }
 func flattenNetworkManagementConnectivityTestDestinationIpAddress(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1130,6 +1422,18 @@ func flattenNetworkManagementConnectivityTestDestinationInstance(v interface{}, 
 }
 
 func flattenNetworkManagementConnectivityTestDestinationForwardingRule(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkManagementConnectivityTestDestinationForwardingRuleTarget(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkManagementConnectivityTestDestinationLoadBalancerId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkManagementConnectivityTestDestinationLoadBalancerType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1166,6 +1470,75 @@ func flattenNetworkManagementConnectivityTestDestinationGkePod(v interface{}, d 
 }
 
 func flattenNetworkManagementConnectivityTestDestinationNetworkType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkManagementConnectivityTestDestinationDmsPrivateConnection(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkManagementConnectivityTestDestinationDatastreamPrivateConnection(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkManagementConnectivityTestDestinationCloudFunction(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["uri"] =
+		flattenNetworkManagementConnectivityTestDestinationCloudFunctionUri(original["uri"], d, config)
+	return []interface{}{transformed}
+}
+func flattenNetworkManagementConnectivityTestDestinationCloudFunctionUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkManagementConnectivityTestDestinationAppEngineVersion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["uri"] =
+		flattenNetworkManagementConnectivityTestDestinationAppEngineVersionUri(original["uri"], d, config)
+	return []interface{}{transformed}
+}
+func flattenNetworkManagementConnectivityTestDestinationAppEngineVersionUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkManagementConnectivityTestDestinationCloudRunRevision(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["uri"] =
+		flattenNetworkManagementConnectivityTestDestinationCloudRunRevisionUri(original["uri"], d, config)
+	transformed["service_uri"] =
+		flattenNetworkManagementConnectivityTestDestinationCloudRunRevisionServiceUri(original["serviceUri"], d, config)
+	return []interface{}{transformed}
+}
+func flattenNetworkManagementConnectivityTestDestinationCloudRunRevisionUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkManagementConnectivityTestDestinationCloudRunRevisionServiceUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkManagementConnectivityTestDestinationCloudRunJob(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1265,6 +1638,34 @@ func expandNetworkManagementConnectivityTestSource(v interface{}, d tpgresource.
 		transformed["instance"] = transformedInstance
 	}
 
+	transformedForwardingRule, err := expandNetworkManagementConnectivityTestSourceForwardingRule(original["forwarding_rule"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedForwardingRule); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["forwardingRule"] = transformedForwardingRule
+	}
+
+	transformedForwardingRuleTarget, err := expandNetworkManagementConnectivityTestSourceForwardingRuleTarget(original["forwarding_rule_target"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedForwardingRuleTarget); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["forwardingRuleTarget"] = transformedForwardingRuleTarget
+	}
+
+	transformedLoadBalancerId, err := expandNetworkManagementConnectivityTestSourceLoadBalancerId(original["load_balancer_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedLoadBalancerId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["loadBalancerId"] = transformedLoadBalancerId
+	}
+
+	transformedLoadBalancerType, err := expandNetworkManagementConnectivityTestSourceLoadBalancerType(original["load_balancer_type"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedLoadBalancerType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["loadBalancerType"] = transformedLoadBalancerType
+	}
+
 	transformedGkeMasterCluster, err := expandNetworkManagementConnectivityTestSourceGkeMasterCluster(original["gke_master_cluster"], d, config)
 	if err != nil {
 		return nil, err
@@ -1272,11 +1673,53 @@ func expandNetworkManagementConnectivityTestSource(v interface{}, d tpgresource.
 		transformed["gkeMasterCluster"] = transformedGkeMasterCluster
 	}
 
+	transformedFqdn, err := expandNetworkManagementConnectivityTestSourceFqdn(original["fqdn"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedFqdn); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["fqdn"] = transformedFqdn
+	}
+
 	transformedCloudSqlInstance, err := expandNetworkManagementConnectivityTestSourceCloudSqlInstance(original["cloud_sql_instance"], d, config)
 	if err != nil {
 		return nil, err
 	} else if val := reflect.ValueOf(transformedCloudSqlInstance); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 		transformed["cloudSqlInstance"] = transformedCloudSqlInstance
+	}
+
+	transformedRedisInstance, err := expandNetworkManagementConnectivityTestSourceRedisInstance(original["redis_instance"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRedisInstance); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["redisInstance"] = transformedRedisInstance
+	}
+
+	transformedRedisCluster, err := expandNetworkManagementConnectivityTestSourceRedisCluster(original["redis_cluster"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRedisCluster); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["redisCluster"] = transformedRedisCluster
+	}
+
+	transformedGkePod, err := expandNetworkManagementConnectivityTestSourceGkePod(original["gke_pod"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGkePod); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["gkePod"] = transformedGkePod
+	}
+
+	transformedDmsPrivateConnection, err := expandNetworkManagementConnectivityTestSourceDmsPrivateConnection(original["dms_private_connection"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDmsPrivateConnection); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["dmsPrivateConnection"] = transformedDmsPrivateConnection
+	}
+
+	transformedDatastreamPrivateConnection, err := expandNetworkManagementConnectivityTestSourceDatastreamPrivateConnection(original["datastream_private_connection"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDatastreamPrivateConnection); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["datastreamPrivateConnection"] = transformedDatastreamPrivateConnection
 	}
 
 	transformedCloudFunction, err := expandNetworkManagementConnectivityTestSourceCloudFunction(original["cloud_function"], d, config)
@@ -1298,6 +1741,13 @@ func expandNetworkManagementConnectivityTestSource(v interface{}, d tpgresource.
 		return nil, err
 	} else if val := reflect.ValueOf(transformedCloudRunRevision); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 		transformed["cloudRunRevision"] = transformedCloudRunRevision
+	}
+
+	transformedCloudRunJob, err := expandNetworkManagementConnectivityTestSourceCloudRunJob(original["cloud_run_job"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCloudRunJob); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["cloudRunJob"] = transformedCloudRunJob
 	}
 
 	transformedNetwork, err := expandNetworkManagementConnectivityTestSourceNetwork(original["network"], d, config)
@@ -1336,11 +1786,51 @@ func expandNetworkManagementConnectivityTestSourceInstance(v interface{}, d tpgr
 	return v, nil
 }
 
+func expandNetworkManagementConnectivityTestSourceForwardingRule(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkManagementConnectivityTestSourceForwardingRuleTarget(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkManagementConnectivityTestSourceLoadBalancerId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkManagementConnectivityTestSourceLoadBalancerType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandNetworkManagementConnectivityTestSourceGkeMasterCluster(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
+func expandNetworkManagementConnectivityTestSourceFqdn(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandNetworkManagementConnectivityTestSourceCloudSqlInstance(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkManagementConnectivityTestSourceRedisInstance(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkManagementConnectivityTestSourceRedisCluster(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkManagementConnectivityTestSourceGkePod(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkManagementConnectivityTestSourceDmsPrivateConnection(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkManagementConnectivityTestSourceDatastreamPrivateConnection(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1415,10 +1905,25 @@ func expandNetworkManagementConnectivityTestSourceCloudRunRevision(v interface{}
 		transformed["uri"] = transformedUri
 	}
 
+	transformedServiceUri, err := expandNetworkManagementConnectivityTestSourceCloudRunRevisionServiceUri(original["service_uri"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedServiceUri); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["serviceUri"] = transformedServiceUri
+	}
+
 	return transformed, nil
 }
 
 func expandNetworkManagementConnectivityTestSourceCloudRunRevisionUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkManagementConnectivityTestSourceCloudRunRevisionServiceUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkManagementConnectivityTestSourceCloudRunJob(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1472,6 +1977,27 @@ func expandNetworkManagementConnectivityTestDestination(v interface{}, d tpgreso
 		return nil, err
 	} else if val := reflect.ValueOf(transformedForwardingRule); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 		transformed["forwardingRule"] = transformedForwardingRule
+	}
+
+	transformedForwardingRuleTarget, err := expandNetworkManagementConnectivityTestDestinationForwardingRuleTarget(original["forwarding_rule_target"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedForwardingRuleTarget); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["forwardingRuleTarget"] = transformedForwardingRuleTarget
+	}
+
+	transformedLoadBalancerId, err := expandNetworkManagementConnectivityTestDestinationLoadBalancerId(original["load_balancer_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedLoadBalancerId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["loadBalancerId"] = transformedLoadBalancerId
+	}
+
+	transformedLoadBalancerType, err := expandNetworkManagementConnectivityTestDestinationLoadBalancerType(original["load_balancer_type"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedLoadBalancerType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["loadBalancerType"] = transformedLoadBalancerType
 	}
 
 	transformedGkeMasterCluster, err := expandNetworkManagementConnectivityTestDestinationGkeMasterCluster(original["gke_master_cluster"], d, config)
@@ -1537,6 +2063,48 @@ func expandNetworkManagementConnectivityTestDestination(v interface{}, d tpgreso
 		transformed["networkType"] = transformedNetworkType
 	}
 
+	transformedDmsPrivateConnection, err := expandNetworkManagementConnectivityTestDestinationDmsPrivateConnection(original["dms_private_connection"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDmsPrivateConnection); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["dmsPrivateConnection"] = transformedDmsPrivateConnection
+	}
+
+	transformedDatastreamPrivateConnection, err := expandNetworkManagementConnectivityTestDestinationDatastreamPrivateConnection(original["datastream_private_connection"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDatastreamPrivateConnection); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["datastreamPrivateConnection"] = transformedDatastreamPrivateConnection
+	}
+
+	transformedCloudFunction, err := expandNetworkManagementConnectivityTestDestinationCloudFunction(original["cloud_function"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCloudFunction); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["cloudFunction"] = transformedCloudFunction
+	}
+
+	transformedAppEngineVersion, err := expandNetworkManagementConnectivityTestDestinationAppEngineVersion(original["app_engine_version"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedAppEngineVersion); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["appEngineVersion"] = transformedAppEngineVersion
+	}
+
+	transformedCloudRunRevision, err := expandNetworkManagementConnectivityTestDestinationCloudRunRevision(original["cloud_run_revision"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCloudRunRevision); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["cloudRunRevision"] = transformedCloudRunRevision
+	}
+
+	transformedCloudRunJob, err := expandNetworkManagementConnectivityTestDestinationCloudRunJob(original["cloud_run_job"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCloudRunJob); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["cloudRunJob"] = transformedCloudRunJob
+	}
+
 	return transformed, nil
 }
 
@@ -1553,6 +2121,18 @@ func expandNetworkManagementConnectivityTestDestinationInstance(v interface{}, d
 }
 
 func expandNetworkManagementConnectivityTestDestinationForwardingRule(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkManagementConnectivityTestDestinationForwardingRuleTarget(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkManagementConnectivityTestDestinationLoadBalancerId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkManagementConnectivityTestDestinationLoadBalancerType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1589,6 +2169,107 @@ func expandNetworkManagementConnectivityTestDestinationGkePod(v interface{}, d t
 }
 
 func expandNetworkManagementConnectivityTestDestinationNetworkType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkManagementConnectivityTestDestinationDmsPrivateConnection(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkManagementConnectivityTestDestinationDatastreamPrivateConnection(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkManagementConnectivityTestDestinationCloudFunction(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedUri, err := expandNetworkManagementConnectivityTestDestinationCloudFunctionUri(original["uri"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedUri); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["uri"] = transformedUri
+	}
+
+	return transformed, nil
+}
+
+func expandNetworkManagementConnectivityTestDestinationCloudFunctionUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkManagementConnectivityTestDestinationAppEngineVersion(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedUri, err := expandNetworkManagementConnectivityTestDestinationAppEngineVersionUri(original["uri"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedUri); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["uri"] = transformedUri
+	}
+
+	return transformed, nil
+}
+
+func expandNetworkManagementConnectivityTestDestinationAppEngineVersionUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkManagementConnectivityTestDestinationCloudRunRevision(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedUri, err := expandNetworkManagementConnectivityTestDestinationCloudRunRevisionUri(original["uri"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedUri); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["uri"] = transformedUri
+	}
+
+	transformedServiceUri, err := expandNetworkManagementConnectivityTestDestinationCloudRunRevisionServiceUri(original["service_uri"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedServiceUri); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["serviceUri"] = transformedServiceUri
+	}
+
+	return transformed, nil
+}
+
+func expandNetworkManagementConnectivityTestDestinationCloudRunRevisionUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkManagementConnectivityTestDestinationCloudRunRevisionServiceUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkManagementConnectivityTestDestinationCloudRunJob(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
