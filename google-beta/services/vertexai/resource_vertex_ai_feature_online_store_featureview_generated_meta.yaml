@@ -22,6 +22,8 @@ fields:
       provider_only: true
     - field: region
       provider_only: true
+    - api_field: serviceAccountEmail
+    - api_field: serviceAgentType
     - api_field: syncConfig.continuous
     - api_field: syncConfig.cron
     - field: terraform_labels

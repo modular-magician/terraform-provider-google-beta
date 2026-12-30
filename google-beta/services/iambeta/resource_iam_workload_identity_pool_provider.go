@@ -500,6 +500,12 @@ ca certificate(either root or intermediate cert).`,
 				},
 				ExactlyOneOf: []string{"aws", "oidc", "saml", "x509"},
 			},
+			"expire_time": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `Time after which the workload identity pool provider will be permanently purged and cannot
+be recovered.`,
+			},
 			"name": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -1244,6 +1250,10 @@ func flattenIAMBetaWorkloadIdentityPoolProviderX509TrustStoreIntermediateCasPemC
 	return v
 }
 
+func flattenIAMBetaWorkloadIdentityPoolProviderExpireTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenIAMBetaWorkloadIdentityPoolProviderActorProviders(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -1541,6 +1551,9 @@ func ResourceIAMBetaWorkloadIdentityPoolProviderFlatten(d *schema.ResourceData, 
 		return fmt.Errorf("Error reading WorkloadIdentityPoolProvider: %s", err)
 	}
 	if err = d.Set("x509", flattenIAMBetaWorkloadIdentityPoolProviderX509(res["x509"], d, config)); err != nil {
+		return fmt.Errorf("Error reading WorkloadIdentityPoolProvider: %s", err)
+	}
+	if err = d.Set("expire_time", flattenIAMBetaWorkloadIdentityPoolProviderExpireTime(res["expireTime"], d, config)); err != nil {
 		return fmt.Errorf("Error reading WorkloadIdentityPoolProvider: %s", err)
 	}
 	if err = d.Set("actor_providers", flattenIAMBetaWorkloadIdentityPoolProviderActorProviders(res["actorProviders"], d, config)); err != nil {
