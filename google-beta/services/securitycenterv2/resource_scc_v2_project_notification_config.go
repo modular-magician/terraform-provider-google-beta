@@ -185,6 +185,13 @@ for information on how to write a filter.`,
 				Description: `The Pub/Sub topic to send notifications to. Its format is
 "projects/[project_id]/topics/[topic]".`,
 			},
+			"crypto_key_name": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The resource name of the Cloud KMS 'CryptoKey' used to protect this
+configuration's data, if configured during Security Command Center
+activation.`,
+			},
 			"name": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -196,6 +203,13 @@ for information on how to write a filter.`,
 				Computed: true,
 				Description: `The service account that needs "pubsub.topics.publish" permission to
 publish to the Pub/Sub topic.`,
+			},
+			"update_time": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The timestamp of when the notification config was last updated.
+A timestamp in RFC3339 UTC "Zulu" format, with nanosecond resolution and up to nine fractional digits.
+Examples: "2014-10-02T15:01:23Z" and "2014-10-02T15:01:23.045123456Z".`,
 			},
 			"project": {
 				Type:     schema.TypeString,
@@ -603,6 +617,14 @@ func flattenSecurityCenterV2ProjectNotificationConfigDeletionNotificationsEnable
 	return v
 }
 
+func flattenSecurityCenterV2ProjectNotificationConfigUpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenSecurityCenterV2ProjectNotificationConfigCryptoKeyName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandSecurityCenterV2ProjectNotificationConfigDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -673,6 +695,12 @@ func ResourceSecurityCenterV2ProjectNotificationConfigFlatten(d *schema.Resource
 		return fmt.Errorf("Error reading ProjectNotificationConfig: %s", err)
 	}
 	if err = d.Set("deletion_notifications_enabled", flattenSecurityCenterV2ProjectNotificationConfigDeletionNotificationsEnabled(res["deletionNotificationsEnabled"], d, config)); err != nil {
+		return fmt.Errorf("Error reading ProjectNotificationConfig: %s", err)
+	}
+	if err = d.Set("update_time", flattenSecurityCenterV2ProjectNotificationConfigUpdateTime(res["updateTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading ProjectNotificationConfig: %s", err)
+	}
+	if err = d.Set("crypto_key_name", flattenSecurityCenterV2ProjectNotificationConfigCryptoKeyName(res["cryptoKeyName"], d, config)); err != nil {
 		return fmt.Errorf("Error reading ProjectNotificationConfig: %s", err)
 	}
 
