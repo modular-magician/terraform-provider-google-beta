@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -285,6 +286,133 @@ resource "google_vertex_ai_online_evaluator" "evaluator" {
 `, context)
 }
 
+func TestAccVertexAIOnlineEvaluator_vertexAiOnlineEvaluatorUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project":       envvar.GetTestProjectFromEnv(),
+		"display_name":  "tf-test-online-evaluator" + randomSuffix,
+		"engine_name":   "tf-test-reasoning-engine" + randomSuffix,
+		"max_samples":   100,
+		"percentage":    10,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project":       envvar.GetTestProjectFromEnv(),
+		"display_name":  "tf-test-online-evaluator-updated" + randomSuffix,
+		"engine_name":   "tf-test-reasoning-engine" + randomSuffix,
+		"max_samples":   200,
+		"percentage":    25,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAIOnlineEvaluatorDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAIOnlineEvaluator_vertexAiOnlineEvaluatorUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_vertex_ai_online_evaluator.evaluator",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cloud_observability.0.open_telemetry", "region"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_online_evaluator.evaluator",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccVertexAIOnlineEvaluator_vertexAiOnlineEvaluatorUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vertex_ai_online_evaluator.evaluator", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_vertex_ai_online_evaluator.evaluator",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cloud_observability.0.open_telemetry", "region"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_online_evaluator.evaluator",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVertexAIOnlineEvaluator_vertexAiOnlineEvaluatorUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_reasoning_engine" "engine" {
+  display_name = "%{engine_name}"
+  description  = "Reasoning engine evaluated by the online evaluator"
+  region       = "us-central1"
+}
+
+resource "google_vertex_ai_online_evaluator" "evaluator" {
+  region         = "us-central1"
+  display_name   = "%{display_name}"
+  agent_resource = google_vertex_ai_reasoning_engine.engine.id
+
+  config {
+    max_evaluated_samples_per_run = "%{max_samples}"
+    random_sampling {
+      percentage = %{percentage}
+    }
+  }
+
+  cloud_observability {
+    log_view   = "projects/%{project}/locations/global/buckets/_Default/views/_Default"
+    trace_view = "projects/%{project}/locations/us/buckets/_Trace/datasets/Spans/views/_AllSpans"
+
+    open_telemetry {
+      semconv_version = "1.39.0"
+    }
+
+    trace_scope {
+      filter {
+        duration {
+          comparison_operator = "GREATER"
+          value               = 0
+        }
+      }
+      filter {
+        total_token_usage {
+          comparison_operator = "GREATER"
+          value               = 0
+        }
+      }
+      filter {
+        service_version {
+          values = ["v1"]
+        }
+      }
+    }
+  }
+
+  metric_sources {
+    metric = jsonencode({
+      predefinedMetricSpec = {
+        metricSpecName = "safety_v1"
+      }
+    })
+  }
+}
+`, context)
+}
+
 func testAccCheckVertexAIOnlineEvaluatorDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -296,12 +424,19 @@ func testAccCheckVertexAIOnlineEvaluatorDestroyProducer(t *testing.T) func(s *te
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(vertexai.Product, config)+"projects/{{project}}/locations/{{region}}/onlineEvaluators/{{name}}")
+			baseUrl := transport_tpg.BaseUrl(vertexai.Product, config)
+			if strings.Contains(baseUrl, "{{region}}") {
+				regionalVal, err := tpgresource.ReplaceVarsForTest(config, rs, "{{region}}")
+				if err != nil {
+					return err
+				}
+				if regionalVal == "" {
+					return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", baseUrl)
+				}
+			}
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, baseUrl+"projects/{{project}}/locations/{{region}}/onlineEvaluators/{{name}}")
 			if err != nil {
 				return err
-			}
-			if strings.Contains(url, "{{region}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 			}
 
 			billingProject := ""

@@ -45,13 +45,18 @@ It is recommended to not set this field (or set it to true) until you're ready t
 
 
 ```hcl
+resource "google_privateca_ca_pool" "default" {
+  name = "ca-pool"
+  location = "us-central1"
+  tier = "ENTERPRISE"
+}
+
 resource "google_privateca_certificate_authority" "default" {
-  // This example assumes this pool already exists.
-  // Pools cannot be deleted in normal test circumstances, so we depend on static pools
-  pool = "ca-pool"
+  pool = google_privateca_ca_pool.default.name
   certificate_authority_id = "my-certificate-authority"
   location = "us-central1"
   deletion_protection = true
+  skip_grace_period = false
   config {
     subject_config {
       subject {
@@ -92,13 +97,18 @@ resource "google_privateca_certificate_authority" "default" {
 
 
 ```hcl
+resource "google_privateca_ca_pool" "default" {
+  name = "ca-pool"
+  location = "us-central1"
+  tier = "ENTERPRISE"
+}
+
 resource "google_privateca_certificate_authority" "default" {
-  // This example assumes this pool already exists.
-  // Pools cannot be deleted in normal test circumstances, so we depend on static pools
-  pool = "ca-pool"
+  pool = google_privateca_ca_pool.default.name
   certificate_authority_id = "my-certificate-authority"
   location = "us-central1"
   deletion_protection = true
+  skip_grace_period = false
   config {
     subject_config {
       subject {
@@ -138,8 +148,14 @@ resource "google_privateca_certificate_authority" "default" {
 
 
 ```hcl
+resource "google_privateca_ca_pool" "default" {
+  name = "ca-pool"
+  location = "us-central1"
+  tier = "ENTERPRISE"
+}
+
 resource "google_privateca_certificate_authority" "root-ca" {
-  pool = "ca-pool"
+  pool = google_privateca_ca_pool.default.name
   certificate_authority_id = "my-certificate-authority-root"
   location = "us-central1"
   config {
@@ -176,12 +192,11 @@ resource "google_privateca_certificate_authority" "root-ca" {
 }
 
 resource "google_privateca_certificate_authority" "default" {
-  // This example assumes this pool already exists.
-  // Pools cannot be deleted in normal test circumstances, so we depend on static pools
-  pool = "ca-pool"
+  pool = google_privateca_ca_pool.default.name
   certificate_authority_id = "my-certificate-authority-sub"
   location = "us-central1"
   deletion_protection = true
+  skip_grace_period = false
   subordinate_config {
     certificate_authority = google_privateca_certificate_authority.root-ca.name
   }
@@ -241,13 +256,18 @@ resource "google_kms_crypto_key_iam_member" "privateca_sa_keyuser_viewer" {
   member = google_project_service_identity.privateca_sa.member
 }
 
+resource "google_privateca_ca_pool" "default" {
+  name = "ca-pool"
+  location = "us-central1"
+  tier = "ENTERPRISE"
+}
+
 resource "google_privateca_certificate_authority" "default" {
-  // This example assumes this pool already exists.
-  // Pools cannot be deleted in normal test circumstances, so we depend on static pools
-  pool = "ca-pool"
+  pool = google_privateca_ca_pool.default.name
   certificate_authority_id = "my-certificate-authority"
   location = "us-central1"
   deletion_protection = true
+  skip_grace_period = false
   key_spec {
     cloud_kms_key_version = "projects/keys-project/locations/us-central1/keyRings/key-ring/cryptoKeys/crypto-key/cryptoKeyVersions/1"
   }
@@ -298,13 +318,18 @@ resource "google_privateca_certificate_authority" "default" {
 
 
 ```hcl
+resource "google_privateca_ca_pool" "default" {
+  name = "ca-pool"
+  location = "us-central1"
+  tier = "ENTERPRISE"
+}
+
 resource "google_privateca_certificate_authority" "default" {
- // This example assumes this pool already exists.
- // Pools cannot be deleted in normal test circumstances, so we depend on static pools
-  pool = "ca-pool"
+  pool = google_privateca_ca_pool.default.name
   certificate_authority_id = "my-certificate-authority"
   location = "us-central1"
   deletion_protection = true
+  skip_grace_period = false
   config {
     subject_config {
       subject {
@@ -346,13 +371,18 @@ resource "google_privateca_certificate_authority" "default" {
 
 
 ```hcl
+resource "google_privateca_ca_pool" "default" {
+  name = "ca-pool"
+  location = "us-central1"
+  tier = "ENTERPRISE"
+}
+
 resource "google_privateca_certificate_authority" "default" {
-  // This example assumes this pool already exists.
-  // Pools cannot be deleted in normal test circumstances, so we depend on static pools
-  pool = "ca-pool"
+  pool = google_privateca_ca_pool.default.name
   certificate_authority_id = "my-certificate-authority"
   location = "us-central1"
   deletion_protection = true
+  skip_grace_period = false
   config {
     subject_config {
       subject {

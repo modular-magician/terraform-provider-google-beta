@@ -13,9 +13,17 @@ fields:
       provider_only: true
     - field: field
       provider_only: true
-    - api_field: indexConfig.indexes.arrayConfig
-    - api_field: indexConfig.indexes.order
+    - api_field: indexConfig.ancestorField
+    - api_field: indexConfig.indexes.fields.arrayConfig
+      field: index_config.indexes.array_config
+    - api_field: indexConfig.indexes.fields.fieldPath
+      field: index_config.indexes.field_path
+    - api_field: indexConfig.indexes.fields.order
+      field: index_config.indexes.order
     - api_field: indexConfig.indexes.queryScope
+    - api_field: indexConfig.indexes.state
+    - api_field: indexConfig.reverting
+    - api_field: indexConfig.usesAncestorConfig
     - api_field: name
     - field: skip_wait
       provider_only: true
