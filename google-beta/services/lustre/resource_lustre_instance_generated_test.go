@@ -27,12 +27,15 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
-	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/kms"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/lustre"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/servicenetworking"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
@@ -117,6 +120,500 @@ resource "google_lustre_instance" "instance" {
 // If this network hasn't been created and you are using this example in your
 // config, add an additional network resource or change
 // this from "data"to "resource"
+data "google_compute_network" "lustre-network" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func TestAccLustreInstance_lustreInstanceUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"name":          "tf-test-my-instance" + randomSuffix,
+		"network_name":  compute.BootstrapSharedTestNetwork(t, "default-vpc"),
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"name":          "tf-test-my-instance" + randomSuffix,
+		"network_name":  compute.BootstrapSharedTestNetwork(t, "default-vpc"),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckLustreInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccLustreInstance_lustreInstanceUpdateInitialExample(context),
+			},
+			{
+				ResourceName:            "google_lustre_instance.instance",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gke_support_enabled", "instance_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_lustre_instance.instance",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccLustreInstance_lustreInstanceUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_lustre_instance.instance", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_lustre_instance.instance",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gke_support_enabled", "instance_id", "labels", "location", "target_version", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_lustre_instance.instance",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccLustreInstance_lustreInstanceUpdateInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_lustre_instance" "instance" {
+  instance_id                 = "%{name}"
+  location                    = "us-east4-a"
+  filesystem                  = "testfs"
+  network                     = data.google_compute_network.lustre-network.id
+  gke_support_enabled         = false
+  capacity_gib                = 9000
+  per_unit_storage_throughput = 1000
+  timeouts {
+    create = "120m"
+  }
+}
+
+data "google_compute_network" "lustre-network" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func testAccLustreInstance_lustreInstanceUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_lustre_instance" "instance" {
+  instance_id                 = "%{name}"
+  location                    = "us-east4-a"
+  filesystem                  = "testfs"
+  capacity_gib                = 9000
+  network                     = data.google_compute_network.lustre-network.id
+  description                 = "test-description"
+  per_unit_storage_throughput = 1000
+  target_version              = "latest"
+  labels = {
+    test = "test-label"
+  }
+  timeouts {
+    create = "120m"
+  }
+}
+
+data "google_compute_network" "lustre-network" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func TestAccLustreInstance_lustreInstanceAccessRulesOptionsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"name":          "tf-test-my-instance" + randomSuffix,
+		"network_name":  compute.BootstrapSharedTestNetwork(t, "default-vpc"),
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"name":          "tf-test-my-instance" + randomSuffix,
+		"network_name":  compute.BootstrapSharedTestNetwork(t, "default-vpc"),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckLustreInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccLustreInstance_lustreInstanceAccessRulesOptionsInitialExample(context),
+			},
+			{
+				ResourceName:            "google_lustre_instance.instance",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gke_support_enabled", "instance_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_lustre_instance.instance",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccLustreInstance_lustreInstanceAccessRulesOptionsExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_lustre_instance.instance", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_lustre_instance.instance",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gke_support_enabled", "instance_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_lustre_instance.instance",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccLustreInstance_lustreInstanceAccessRulesOptionsInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_lustre_instance" "instance" {
+  instance_id                 = "%{name}"
+  location                    = "us-east4-a"
+  filesystem                  = "testfs"
+  network                     = data.google_compute_network.lustre-network.id
+  gke_support_enabled         = false
+  capacity_gib                = 9000
+  per_unit_storage_throughput = 1000
+
+  access_rules_options {
+    default_squash_mode = "ROOT_SQUASH"
+    default_squash_uid  = 65534
+
+    access_rules {
+      name              = "admin_hosts"
+      ip_address_ranges = ["192.168.0.0/24", "10.0.1.10/32"]
+      squash_mode       = "NO_SQUASH"
+    }
+
+    access_rules {
+      name              = "another_admin"
+      ip_address_ranges = ["172.16.5.0/24"]
+      squash_mode       = "NO_SQUASH"
+    }
+  }
+
+  timeouts {
+    create = "120m"
+  }
+}
+
+data "google_compute_network" "lustre-network" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func testAccLustreInstance_lustreInstanceAccessRulesOptionsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_lustre_instance" "instance" {
+  instance_id                 = "%{name}"
+  location                    = "us-east4-a"
+  filesystem                  = "testfs"
+  network                     = data.google_compute_network.lustre-network.id
+  gke_support_enabled         = false
+  capacity_gib                = 9000
+  per_unit_storage_throughput = 1000
+
+  access_rules_options {
+    default_squash_mode = "NO_SQUASH"
+    default_squash_uid  = 0
+    default_squash_gid  = 0
+
+    access_rules {
+      name              = "updated_admin"
+      ip_address_ranges = ["10.0.0.0/8"]
+      squash_mode       = "NO_SQUASH"
+    }
+  }
+
+  timeouts {
+    create = "120m"
+  }
+}
+
+data "google_compute_network" "lustre-network" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func TestAccLustreInstance_lustreInstanceKmsKeyExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"kms_key":       kms.BootstrapKMSKeyInLocation(t, "us-east4").CryptoKey.Name,
+		"name":          "tf-test-my-instance" + randomSuffix,
+		"network_name":  compute.BootstrapSharedTestNetwork(t, "default-vpc"),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckLustreInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccLustreInstance_lustreInstanceKmsKeyExample(context),
+			},
+			{
+				ResourceName:            "google_lustre_instance.instance",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gke_support_enabled", "instance_id", "labels", "location", "terraform_labels", "update_time"},
+			},
+			{
+				ResourceName:       "google_lustre_instance.instance",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccLustreInstance_lustreInstanceKmsKeyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_lustre_instance" "instance" {
+  instance_id                 = "%{name}"
+  location                    = "us-east4-a"
+  filesystem                  = "testfs"
+  network                     = data.google_compute_network.lustre-network.id
+  gke_support_enabled         = false
+  capacity_gib                = 9000
+  per_unit_storage_throughput = 1000
+  kms_key                     = "%{kms_key}"
+
+  timeouts {
+    create = "120m"
+  }
+
+  depends_on = [google_kms_crypto_key_iam_member.lustre_sa_encrypter_decrypter]
+}
+
+resource "google_kms_crypto_key_iam_member" "lustre_sa_encrypter_decrypter" {
+  crypto_key_id = "%{kms_key}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-lustre.iam.gserviceaccount.com"
+}
+
+data "google_compute_network" "lustre-network" {
+  name = "%{network_name}"
+}
+
+data "google_project" "project" {
+}
+`, context)
+}
+
+func TestAccLustreInstance_lustreInstancePlacementPolicyExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"name":          "tf-test-my-instance" + randomSuffix,
+		"network_name":  compute.BootstrapSharedTestNetwork(t, "default-vpc"),
+		"policy_name":   "tf-test-gce-policy-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckLustreInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccLustreInstance_lustreInstancePlacementPolicyExample(context),
+			},
+			{
+				ResourceName:            "google_lustre_instance.instance",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gke_support_enabled", "instance_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_lustre_instance.instance",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccLustreInstance_lustreInstancePlacementPolicyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_lustre_instance" "instance" {
+  instance_id                 = "%{name}"
+  location                    = "us-east4-a"
+  filesystem                  = "testfs"
+  network                     = data.google_compute_network.lustre-network.id
+  gke_support_enabled         = false
+  capacity_gib                = 9000
+  per_unit_storage_throughput = 1000
+
+  placement_policy = google_compute_resource_policy.lustre_policy.id
+
+  timeouts {
+    create = "120m"
+  }
+}
+
+resource "google_compute_resource_policy" "lustre_policy" {
+  name   = "%{policy_name}"
+  region = "us-east4"
+  snapshot_schedule_policy {
+    schedule {
+      daily_schedule {
+        days_in_cycle = 1
+        start_time    = "04:00"
+      }
+    }
+  }
+}
+
+data "google_compute_network" "lustre-network" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func TestAccLustreInstance_lustreInstanceDynamicTierExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"name":          "tf-test-my-instance" + randomSuffix,
+		"network_name":  compute.BootstrapSharedTestNetwork(t, "default-vpc"),
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"name":          "tf-test-my-instance" + randomSuffix,
+		"network_name":  compute.BootstrapSharedTestNetwork(t, "default-vpc"),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckLustreInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccLustreInstance_lustreInstanceDynamicTierInitialExample(context),
+			},
+			{
+				ResourceName:            "google_lustre_instance.instance",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gke_support_enabled", "instance_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_lustre_instance.instance",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccLustreInstance_lustreInstanceDynamicTierExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_lustre_instance.instance", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_lustre_instance.instance",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gke_support_enabled", "instance_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_lustre_instance.instance",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccLustreInstance_lustreInstanceDynamicTierInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_lustre_instance" "instance" {
+  instance_id         = "%{name}"
+  location            = "us-central1-c"
+  filesystem          = "testfs"
+  network             = data.google_compute_network.lustre-network.id
+  gke_support_enabled = false
+  capacity_gib        = 118000
+  dynamic_tier_options {
+    mode = "DEFAULT_CACHE"
+  }
+  timeouts {
+    create = "120m"
+  }
+}
+
+data "google_compute_network" "lustre-network" {
+  name = "%{network_name}"
+}
+`, context)
+}
+
+func testAccLustreInstance_lustreInstanceDynamicTierExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_lustre_instance" "instance" {
+  instance_id  = "%{name}"
+  location     = "us-central1-c"
+  filesystem   = "testfs"
+  capacity_gib = 118000
+  network      = data.google_compute_network.lustre-network.id
+  description  = "test-description"
+  dynamic_tier_options {
+    mode = "DEFAULT_CACHE"
+  }
+  labels = {
+    test = "test-label"
+  }
+  timeouts {
+    create = "120m"
+  }
+}
+
 data "google_compute_network" "lustre-network" {
   name = "%{network_name}"
 }
