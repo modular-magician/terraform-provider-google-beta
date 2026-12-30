@@ -161,6 +161,55 @@ fields:
       field: query.script_options.statement_byte_budget
     - api_field: configuration.query.scriptOptions.statementTimeoutMs
       field: query.script_options.statement_timeout_ms
+    - api_field: configuration.query.tableDefinitions.key
+      field: query.table_definitions.table_id
+    - api_field: configuration.query.tableDefinitions.value.avroOptions.useAvroLogicalTypes
+      field: query.table_definitions.avro_options.use_avro_logical_types
+    - api_field: configuration.query.tableDefinitions.value.csvOptions.allowJaggedRows
+      field: query.table_definitions.csv_options.allow_jagged_rows
+    - api_field: configuration.query.tableDefinitions.value.csvOptions.allowQuotedNewlines
+      field: query.table_definitions.csv_options.allow_quoted_newlines
+    - api_field: configuration.query.tableDefinitions.value.csvOptions.encoding
+      field: query.table_definitions.csv_options.encoding
+    - api_field: configuration.query.tableDefinitions.value.csvOptions.fieldDelimiter
+      field: query.table_definitions.csv_options.field_delimiter
+    - api_field: configuration.query.tableDefinitions.value.csvOptions.nullMarker
+      field: query.table_definitions.csv_options.null_marker
+    - api_field: configuration.query.tableDefinitions.value.csvOptions.nullMarkers
+      field: query.table_definitions.csv_options.null_markers
+    - api_field: configuration.query.tableDefinitions.value.csvOptions.preserveAsciiControlCharacters
+      field: query.table_definitions.csv_options.preserve_ascii_control_characters
+    - api_field: configuration.query.tableDefinitions.value.csvOptions.quote
+      field: query.table_definitions.csv_options.quote
+    - api_field: configuration.query.tableDefinitions.value.csvOptions.skipLeadingRows
+      field: query.table_definitions.csv_options.skip_leading_rows
+    - api_field: configuration.query.tableDefinitions.value.csvOptions.sourceColumnMatch
+      field: query.table_definitions.csv_options.source_column_match
+    - api_field: configuration.query.tableDefinitions.value.googleSheetsOptions.range
+      field: query.table_definitions.google_sheets_options.range
+    - api_field: configuration.query.tableDefinitions.value.googleSheetsOptions.skipLeadingRows
+      field: query.table_definitions.google_sheets_options.skip_leading_rows
+    - api_field: configuration.query.tableDefinitions.value.hivePartitioningOptions.mode
+      field: query.table_definitions.hive_partitioning_options.mode
+    - api_field: configuration.query.tableDefinitions.value.hivePartitioningOptions.requirePartitionFilter
+      field: query.table_definitions.hive_partitioning_options.require_partition_filter
+    - api_field: configuration.query.tableDefinitions.value.hivePartitioningOptions.sourceUriPrefix
+      field: query.table_definitions.hive_partitioning_options.source_uri_prefix
+    - api_field: configuration.query.tableDefinitions.value.jsonOptions.encoding
+      field: query.table_definitions.json_options.encoding
+    - api_field: configuration.query.tableDefinitions.value.parquetOptions.enableListInference
+      field: query.table_definitions.parquet_options.enable_list_inference
+    - api_field: configuration.query.tableDefinitions.value.parquetOptions.enumAsString
+      field: query.table_definitions.parquet_options.enum_as_string
+    - api_field: configuration.query.tableDefinitions.value.parquetOptions.mapTargetType
+      field: query.table_definitions.parquet_options.map_target_type
+    - api_field: configuration.query.tableDefinitions.value.schema
+      field: query.table_definitions.schema
+      json: true
+    - api_field: configuration.query.tableDefinitions.value.sourceFormat
+      field: query.table_definitions.source_format
+    - api_field: configuration.query.tableDefinitions.value.sourceUris
+      field: query.table_definitions.source_uris
     - api_field: configuration.query.useLegacySql
       field: query.use_legacy_sql
     - api_field: configuration.query.useQueryCache
@@ -183,3 +232,5 @@ fields:
     - field: terraform_labels
       provider_only: true
     - api_field: user_email
+    - api_field: jobReference.projectId
+      field: project

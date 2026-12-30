@@ -86,6 +86,7 @@ func dataSourceGoogleCloudIdentityGroupMembershipsRead(d *schema.ResourceData, m
 			result = append(result, map[string]interface{}{
 				"name":                 member.Name,
 				"type":                 member.Type,
+				"delivery_setting":     member.DeliverySetting,
 				"roles":                flattenCloudIdentityGroupMembershipsRoles(member.Roles),
 				"member_key":           flattenCloudIdentityGroupsEntityKey(member.MemberKey),
 				"preferred_member_key": flattenCloudIdentityGroupsEntityKey(member.PreferredMemberKey),
@@ -111,10 +112,26 @@ func flattenCloudIdentityGroupMembershipsRoles(roles []*cloudidentity.Membership
 
 	for _, role := range roles {
 		transformed = append(transformed, map[string]interface{}{
-			"name": role.Name,
+			"name":                    role.Name,
+			"restriction_evaluations": flattenCloudIdentityGroupMembershipsRolesRestrictionEvaluations(role.RestrictionEvaluations),
 		})
 	}
 	return transformed
+}
+
+func flattenCloudIdentityGroupMembershipsRolesRestrictionEvaluations(re *cloudidentity.RestrictionEvaluations) []interface{} {
+	if re == nil || re.MemberRestrictionEvaluation == nil || re.MemberRestrictionEvaluation.State == "" {
+		return nil
+	}
+	return []interface{}{
+		map[string]interface{}{
+			"member_restriction_evaluation": []interface{}{
+				map[string]interface{}{
+					"state": re.MemberRestrictionEvaluation.State,
+				},
+			},
+		},
+	}
 }
 
 func init() {
