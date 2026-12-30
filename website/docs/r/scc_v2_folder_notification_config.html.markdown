@@ -139,6 +139,14 @@ In addition to the arguments listed above, the following computed attributes are
   The service account that needs "pubsub.topics.publish" permission to
   publish to the Pub/Sub topic.
 
+* `update_time` -
+  The timestamp of when the notification config was last updated.
+
+* `crypto_key_name` -
+  The resource name of the Cloud KMS `CryptoKey` used to protect this
+  configuration's data, if configured during Security Command Center
+  activation.
+
 
 ## Timeouts
 

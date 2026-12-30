@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -98,6 +99,15 @@ resource "google_compute_address" "scanner_static_ip" {
   name     = "%{address_name}"
 }
 
+# Allow the reserved address to propagate before the scan config validates it.
+resource "terraform_data" "wait_for_address" {
+  depends_on = [google_compute_address.scanner_static_ip]
+
+  provisioner "local-exec" {
+    command = "sleep 15"
+  }
+}
+
 resource "time_sleep" "wait_15_seconds" {
   create_duration = "15s"
   depends_on      = [google_compute_address.scanner_static_ip]
@@ -107,7 +117,7 @@ resource "google_security_scanner_scan_config" "scan-config" {
   display_name     = "%{scan_config_name}"
   starting_urls    = ["http://${google_compute_address.scanner_static_ip.address}"]
   target_platforms = ["COMPUTE"]
-  depends_on       = [time_sleep.wait_15_seconds]
+  depends_on       = [time_sleep.wait_15_seconds, terraform_data.wait_for_address]
 }
 `, context)
 }
@@ -118,9 +128,24 @@ func TestAccSecurityScannerScanConfig_scanConfigIgnoreHttpStatusErrorsExample(t 
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"address_name":     "tf-test-scan-ignore-http-ip" + randomSuffix,
-		"scan_config_name": "tf-test-terraform-scan-config" + randomSuffix,
-		"random_suffix":    randomSuffix,
+		"address_name":              "tf-test-scan-ignore-http-ip" + randomSuffix,
+		"ignore_http_status_errors": true,
+		"scan_config_name":          "tf-test-terraform-scan-config" + randomSuffix,
+		"random_suffix":             randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"address_name":              "tf-test-scan-ignore-http-ip" + randomSuffix,
+		"ignore_http_status_errors": false,
+		"scan_config_name":          "tf-test-terraform-scan-config" + randomSuffix,
+		"random_suffix":             randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"address_name":              "tf-test-scan-ignore-http-ip" + randomSuffix,
+		"ignore_http_status_errors": true,
+		"scan_config_name":          "tf-test-terraform-scan-config" + randomSuffix,
+		"random_suffix":             randomSuffix,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -133,6 +158,44 @@ func TestAccSecurityScannerScanConfig_scanConfigIgnoreHttpStatusErrorsExample(t 
 		Steps: []resource.TestStep{
 			{
 				Config: testAccSecurityScannerScanConfig_scanConfigIgnoreHttpStatusErrorsExample(context),
+			},
+			{
+				ResourceName:      "google_security_scanner_scan_config.scan-config",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_security_scanner_scan_config.scan-config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecurityScannerScanConfig_scanConfigIgnoreHttpStatusErrorsExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_security_scanner_scan_config.scan-config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_security_scanner_scan_config.scan-config",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_security_scanner_scan_config.scan-config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecurityScannerScanConfig_scanConfigIgnoreHttpStatusErrorsExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_security_scanner_scan_config.scan-config", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_security_scanner_scan_config.scan-config",
@@ -164,7 +227,7 @@ resource "google_security_scanner_scan_config" "scan-config" {
   display_name              = "%{scan_config_name}"
   starting_urls             = ["http://${google_compute_address.scanner_static_ip.address}"]
   target_platforms          = ["COMPUTE"]
-  ignore_http_status_errors = true
+  ignore_http_status_errors = %{ignore_http_status_errors}
   depends_on                = [time_sleep.wait_15_seconds]
 }
 `, context)
@@ -178,6 +241,21 @@ func TestAccSecurityScannerScanConfig_scanConfigStaticIpExample(t *testing.T) {
 	context := map[string]interface{}{
 		"address_name":     "tf-test-scan-static-ip" + randomSuffix,
 		"scan_config_name": "tf-test-terraform-scan-config" + randomSuffix,
+		"static_ip_scan":   true,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"address_name":     "tf-test-scan-static-ip" + randomSuffix,
+		"scan_config_name": "tf-test-terraform-scan-config" + randomSuffix,
+		"static_ip_scan":   false,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"address_name":     "tf-test-scan-static-ip" + randomSuffix,
+		"scan_config_name": "tf-test-terraform-scan-config" + randomSuffix,
+		"static_ip_scan":   true,
 		"random_suffix":    randomSuffix,
 	}
 
@@ -191,6 +269,44 @@ func TestAccSecurityScannerScanConfig_scanConfigStaticIpExample(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccSecurityScannerScanConfig_scanConfigStaticIpExample(context),
+			},
+			{
+				ResourceName:      "google_security_scanner_scan_config.scan-config",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_security_scanner_scan_config.scan-config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecurityScannerScanConfig_scanConfigStaticIpExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_security_scanner_scan_config.scan-config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_security_scanner_scan_config.scan-config",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_security_scanner_scan_config.scan-config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecurityScannerScanConfig_scanConfigStaticIpExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_security_scanner_scan_config.scan-config", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_security_scanner_scan_config.scan-config",
@@ -222,7 +338,7 @@ resource "google_security_scanner_scan_config" "scan-config" {
   display_name     = "%{scan_config_name}"
   starting_urls    = ["http://${google_compute_address.scanner_static_ip.address}"]
   target_platforms = ["COMPUTE"]
-  static_ip_scan   = true
+  static_ip_scan   = %{static_ip_scan}
   depends_on       = [time_sleep.wait_15_seconds]
 }
 `, context)

@@ -138,6 +138,7 @@ var (
 		"settings.0.insights_config.0.query_plans_per_minute",
 		"settings.0.insights_config.0.enhanced_query_insights_enabled",
 	}
+
 	performanceCaptureConfigKeys = []string{
 		"settings.0.performance_capture_config.0.enabled",
 		"settings.0.performance_capture_config.0.probing_interval_seconds",
@@ -259,6 +260,7 @@ func ResourceSqlDatabaseInstance() *schema.Resource {
 			}),
 			customdiff.IfValueChange("instance_type", isReplicaPromoteRequested, checkPromoteConfigurationsAndUpdateDiff),
 			privateNetworkCustomizeDiff,
+			databaseVersionDowngradeCustomizeDiff,
 			pitrSupportDbCustomizeDiff,
 			nodeCountCustomDiff,
 			autoUpgradeEnabledCustomizeDiff,
@@ -280,6 +282,14 @@ func ResourceSqlDatabaseInstance() *schema.Resource {
 				Default:     true,
 				Optional:    true,
 				Description: `Used to block Terraform from deleting a SQL Instance. Defaults to true.`,
+			},
+			"tags": {
+				Type:          schema.TypeMap,
+				Optional:      true,
+				ForceNew:      true,
+				ConflictsWith: []string{"clone", "point_in_time_restore_context"},
+				Elem:          &schema.Schema{Type: schema.TypeString},
+				Description:   `A map of resource manager tags. Resource manager tag keys and values have the same definition as resource manager tags. Keys must be the namespaced name of the tag key, in the format {parent_id}/{tag_key_short_name}, and values must be the short name of the tag value. For example: "123456789012/environment" = "production". The field is ignored when empty. This field is only set at create time and modifying this field after creation will trigger recreation. To apply tags to an existing resource, see the google_tags_location_tag_binding resource.`,
 			},
 			"enforce_new_sql_network_architecture": {
 				Type:             schema.TypeBool,
@@ -1832,6 +1842,59 @@ func privateNetworkCustomizeDiff(_ context.Context, d *schema.ResourceDiff, meta
 	return nil
 }
 
+// Makes database_version ForceNew when it moves to a lower version of the same engine. Cloud SQL
+// only supports in-place major version upgrades and rejects downgrades.
+func databaseVersionDowngradeCustomizeDiff(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+	if d.Id() == "" || !d.HasChange("database_version") {
+		return nil
+	}
+	// Blue-Green Deployment switchovers change database_version through their own validated path.
+	if v, ok := d.GetOk("blue_green_deployment"); ok {
+		if l := v.([]interface{}); len(l) > 0 && l[0] != nil {
+			return nil
+		}
+	}
+	oldVersion, newVersion := d.GetChange("database_version")
+	if isDatabaseVersionDowngrade(oldVersion.(string), newVersion.(string)) {
+		return d.ForceNew("database_version")
+	}
+	return nil
+}
+
+// Reports whether newVersion is a lower version of the same engine as oldVersion, e.g.
+// POSTGRES_18 -> POSTGRES_16 or MYSQL_8_0 -> MYSQL_5_7. Only the version components shared by both
+// values are compared, so MYSQL_8_0_35 -> MYSQL_8_0 is not a downgrade. SQL Server edition suffixes
+// are ignored.
+func isDatabaseVersionDowngrade(oldVersion, newVersion string) bool {
+	oldEngine, oldNums := parseDatabaseVersion(oldVersion)
+	newEngine, newNums := parseDatabaseVersion(newVersion)
+	if oldEngine == "" || oldEngine != newEngine {
+		return false
+	}
+	for i := 0; i < len(oldNums) && i < len(newNums); i++ {
+		if newNums[i] != oldNums[i] {
+			return newNums[i] < oldNums[i]
+		}
+	}
+	return false
+}
+
+func parseDatabaseVersion(version string) (string, []int) {
+	parts := strings.Split(version, "_")
+	var nums []int
+	for _, p := range parts[1:] {
+		n, err := strconv.Atoi(p)
+		if err != nil {
+			break
+		}
+		nums = append(nums, n)
+	}
+	if len(nums) == 0 {
+		return "", nil
+	}
+	return parts[0], nums
+}
+
 // Ensures auto_upgrade_enabled is never unset (in-place) if already set to true.
 func autoUpgradeEnabledCustomizeDiff(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
 	if !d.HasChange("settings.0.auto_upgrade_enabled") {
@@ -1952,6 +2015,10 @@ func resourceSqlDatabaseInstanceCreate(d *schema.ResourceData, meta interface{})
 
 	if d.Get("enforce_new_sql_network_architecture").(bool) {
 		instance.SqlNetworkArchitecture = "NEW_NETWORK_ARCHITECTURE"
+	}
+
+	if _, ok := d.GetOk("tags"); ok {
+		instance.Tags = tpgresource.ExpandStringMap(d, "tags")
 	}
 
 	cloneContext, cloneSourceInstance := expandCloneContext(d.Get("clone").([]interface{}))
@@ -2619,6 +2686,7 @@ func expandInsightsConfig(configured []interface{}) *sqladmin.InsightsConfig {
 		ForceSendFields: []string{"EnhancedQueryInsightsEnabled"},
 	}
 }
+
 func expandPerformanceCaptureConfig(configured []interface{}) *sqladmin.PerformanceCaptureConfig {
 	if len(configured) == 0 || configured[0] == nil {
 		return nil
@@ -3684,6 +3752,7 @@ func flattenSettings(settings *sqladmin.Settings, iType string, d *schema.Resour
 	if settings.InsightsConfig != nil {
 		data["insights_config"] = flattenInsightsConfig(settings.InsightsConfig)
 	}
+
 	if settings.PerformanceCaptureConfig != nil {
 		data["performance_capture_config"] = flattenPerformanceCaptureConfig(settings.PerformanceCaptureConfig)
 	}
@@ -4107,6 +4176,7 @@ func flattenInsightsConfig(insightsConfig *sqladmin.InsightsConfig) interface{} 
 
 	return []map[string]interface{}{data}
 }
+
 func flattenPerformanceCaptureConfig(performanceCaptureConfig *sqladmin.PerformanceCaptureConfig) interface{} {
 	data := map[string]interface{}{
 		"enabled":                               performanceCaptureConfig.Enabled,

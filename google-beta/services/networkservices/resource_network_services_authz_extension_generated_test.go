@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -230,6 +231,337 @@ resource "google_network_services_authz_extension" "default" {
   timeout               = "0.1s"
   metadata = {
     "iapPolicyVersion" = "V1"
+  }
+}
+`, context)
+}
+
+func TestAccNetworkServicesAuthzExtension_networkServicesAuthzExtensionUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project":                      envvar.GetTestProjectFromEnv(),
+		"address_name":                 "tf-test-l7-ilb-ip-address" + randomSuffix,
+		"backend_name":                 "tf-test-authz-service" + randomSuffix,
+		"forwarding_rule_name":         "tf-test-l7-ilb-forwarding-rule" + randomSuffix,
+		"health_check_name":            "tf-test-l7-ilb-basic-check" + randomSuffix,
+		"network_name":                 "tf-test-lb-network" + randomSuffix,
+		"proxy_only_subnet_name":       "tf-test-proxy-only-subnet" + randomSuffix,
+		"resource_name":                "tf-test-my-authz-ext" + randomSuffix,
+		"subnet_name":                  "tf-test-backend-subnet" + randomSuffix,
+		"target_http_proxy_name":       "tf-test-l7-ilb-proxy" + randomSuffix,
+		"updated_backend_name":         "tf-test-authz-service-updated" + randomSuffix,
+		"url_map_backend_service_name": "tf-test-l7-ilb-backend-service" + randomSuffix,
+		"url_map_name":                 "tf-test-l7-ilb-map" + randomSuffix,
+		"random_suffix":                randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project":                      envvar.GetTestProjectFromEnv(),
+		"address_name":                 "tf-test-l7-ilb-ip-address" + randomSuffix,
+		"backend_name":                 "tf-test-authz-service" + randomSuffix,
+		"forwarding_rule_name":         "tf-test-l7-ilb-forwarding-rule" + randomSuffix,
+		"health_check_name":            "tf-test-l7-ilb-basic-check" + randomSuffix,
+		"network_name":                 "tf-test-lb-network" + randomSuffix,
+		"proxy_only_subnet_name":       "tf-test-proxy-only-subnet" + randomSuffix,
+		"resource_name":                "tf-test-my-authz-ext" + randomSuffix,
+		"subnet_name":                  "tf-test-backend-subnet" + randomSuffix,
+		"target_http_proxy_name":       "tf-test-l7-ilb-proxy" + randomSuffix,
+		"updated_backend_name":         "tf-test-authz-service-updated" + randomSuffix,
+		"url_map_backend_service_name": "tf-test-l7-ilb-backend-service" + randomSuffix,
+		"url_map_name":                 "tf-test-l7-ilb-map" + randomSuffix,
+		"random_suffix":                randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkServicesAuthzExtensionDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkServicesAuthzExtension_networkServicesAuthzExtensionUpdateStartExample(context),
+			},
+			{
+				ResourceName:            "google_network_services_authz_extension.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "service", "service", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_authz_extension.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkServicesAuthzExtension_networkServicesAuthzExtensionUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_services_authz_extension.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_services_authz_extension.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "service", "service", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_authz_extension.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkServicesAuthzExtension_networkServicesAuthzExtensionUpdateStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "default" {
+  name                    = "%{network_name}"
+  project                 = "%{project}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "default" {
+  name          = "%{subnet_name}"
+  project       = "%{project}"
+  region        = "us-west1"
+  ip_cidr_range = "10.1.2.0/24"
+  network       = google_compute_network.default.id
+}
+
+resource "google_compute_subnetwork" "proxy_only" {
+  name          = "%{proxy_only_subnet_name}"
+  project       = "%{project}"
+  region        = "us-west1"
+  ip_cidr_range = "10.129.0.0/23"
+  purpose       = "REGIONAL_MANAGED_PROXY"
+  role          = "ACTIVE"
+  network       = google_compute_network.default.id
+}
+
+resource "google_compute_address" "default" {
+  name         = "%{address_name}"
+  project      = "%{project}"
+  region       = "us-west1"
+  subnetwork   = google_compute_subnetwork.default.id
+  address_type = "INTERNAL"
+  purpose      = "GCE_ENDPOINT"
+}
+
+resource "google_compute_region_health_check" "default" {
+  name    = "%{health_check_name}"
+  project = "%{project}"
+  region  = "us-west1"
+
+  http_health_check {
+    port_specification = "USE_SERVING_PORT"
+  }
+}
+
+resource "google_compute_region_backend_service" "url_map" {
+  name                  = "%{url_map_backend_service_name}"
+  project               = "%{project}"
+  region                = "us-west1"
+  load_balancing_scheme = "INTERNAL_MANAGED"
+
+  health_checks = [google_compute_region_health_check.default.id]
+}
+
+resource "google_compute_forwarding_rule" "default" {
+  name                  = "%{forwarding_rule_name}"
+  project               = "%{project}"
+  region                = "us-west1"
+  load_balancing_scheme = "INTERNAL_MANAGED"
+  network               = google_compute_network.default.id
+  subnetwork            = google_compute_subnetwork.default.id
+  ip_protocol           = "TCP"
+  port_range            = "80"
+  target                = google_compute_region_target_http_proxy.default.id
+  ip_address            = google_compute_address.default.id
+
+  depends_on = [google_compute_subnetwork.proxy_only]
+}
+
+resource "google_compute_region_url_map" "default" {
+  name            = "%{url_map_name}"
+  project         = "%{project}"
+  region          = "us-west1"
+  default_service = google_compute_region_backend_service.url_map.id
+}
+
+resource "google_compute_region_target_http_proxy" "default" {
+  name    = "%{target_http_proxy_name}"
+  project = "%{project}"
+  region  = "us-west1"
+  url_map = google_compute_region_url_map.default.id
+}
+
+resource "google_compute_region_backend_service" "default" {
+  name    = "%{backend_name}"
+  project = "%{project}"
+  region  = "us-west1"
+
+  protocol              = "HTTP2"
+  load_balancing_scheme = "INTERNAL_MANAGED"
+  port_name             = "grpc"
+}
+
+resource "google_compute_region_backend_service" "updated" {
+  name    = "%{updated_backend_name}"
+  project = "%{project}"
+  region  = "us-west1"
+
+  protocol              = "HTTP2"
+  load_balancing_scheme = "INTERNAL_MANAGED"
+  port_name             = "grpc"
+}
+
+resource "google_network_services_authz_extension" "default" {
+  name     = "%{resource_name}"
+  project  = "%{project}"
+  location = "us-west1"
+
+  description           = "my description"
+  load_balancing_scheme = "INTERNAL_MANAGED"
+  authority             = "ext11.com"
+  service               = google_compute_region_backend_service.default.self_link
+  timeout               = "0.1s"
+  fail_open             = false
+  forward_headers       = ["Authorization"]
+  forward_attributes    = ["request.host", "request.path"]
+}
+`, context)
+}
+
+func testAccNetworkServicesAuthzExtension_networkServicesAuthzExtensionUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "default" {
+  name                    = "%{network_name}"
+  project                 = "%{project}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "default" {
+  name          = "%{subnet_name}"
+  project       = "%{project}"
+  region        = "us-west1"
+  ip_cidr_range = "10.1.2.0/24"
+  network       = google_compute_network.default.id
+}
+
+resource "google_compute_subnetwork" "proxy_only" {
+  name          = "%{proxy_only_subnet_name}"
+  project       = "%{project}"
+  region        = "us-west1"
+  ip_cidr_range = "10.129.0.0/23"
+  purpose       = "REGIONAL_MANAGED_PROXY"
+  role          = "ACTIVE"
+  network       = google_compute_network.default.id
+}
+
+resource "google_compute_address" "default" {
+  name         = "%{address_name}"
+  project      = "%{project}"
+  region       = "us-west1"
+  subnetwork   = google_compute_subnetwork.default.id
+  address_type = "INTERNAL"
+  purpose      = "GCE_ENDPOINT"
+}
+
+resource "google_compute_region_health_check" "default" {
+  name    = "%{health_check_name}"
+  project = "%{project}"
+  region  = "us-west1"
+
+  http_health_check {
+    port_specification = "USE_SERVING_PORT"
+  }
+}
+
+resource "google_compute_region_backend_service" "url_map" {
+  name                  = "%{url_map_backend_service_name}"
+  project               = "%{project}"
+  region                = "us-west1"
+  load_balancing_scheme = "INTERNAL_MANAGED"
+
+  health_checks = [google_compute_region_health_check.default.id]
+}
+
+resource "google_compute_forwarding_rule" "default" {
+  name                  = "%{forwarding_rule_name}"
+  project               = "%{project}"
+  region                = "us-west1"
+  load_balancing_scheme = "INTERNAL_MANAGED"
+  network               = google_compute_network.default.id
+  subnetwork            = google_compute_subnetwork.default.id
+  ip_protocol           = "TCP"
+  port_range            = "80"
+  target                = google_compute_region_target_http_proxy.default.id
+  ip_address            = google_compute_address.default.id
+
+  depends_on = [google_compute_subnetwork.proxy_only]
+}
+
+resource "google_compute_region_url_map" "default" {
+  name            = "%{url_map_name}"
+  project         = "%{project}"
+  region          = "us-west1"
+  default_service = google_compute_region_backend_service.url_map.id
+}
+
+resource "google_compute_region_target_http_proxy" "default" {
+  name    = "%{target_http_proxy_name}"
+  project = "%{project}"
+  region  = "us-west1"
+  url_map = google_compute_region_url_map.default.id
+}
+
+resource "google_compute_region_backend_service" "default" {
+  name    = "%{backend_name}"
+  project = "%{project}"
+  region  = "us-west1"
+
+  protocol              = "HTTP2"
+  load_balancing_scheme = "INTERNAL_MANAGED"
+  port_name             = "grpc"
+}
+
+resource "google_compute_region_backend_service" "updated" {
+  name    = "%{updated_backend_name}"
+  project = "%{project}"
+  region  = "us-west1"
+
+  protocol              = "HTTP2"
+  load_balancing_scheme = "INTERNAL_MANAGED"
+  port_name             = "grpc"
+}
+
+resource "google_network_services_authz_extension" "default" {
+  name     = "%{resource_name}"
+  project  = "%{project}"
+  location = "us-west1"
+
+  description           = "updated description"
+  load_balancing_scheme = "INTERNAL_MANAGED"
+  authority             = "ext11.com"
+  service               = google_compute_region_backend_service.updated.self_link
+  timeout               = "0.1s"
+  fail_open             = false
+  forward_headers       = ["Authorization"]
+  forward_attributes    = ["request.host", "request.path", "request.scheme"]
+
+  metadata = {
+    forwarding_rule_id = google_compute_forwarding_rule.default.id
+  }
+
+  labels = {
+    foo = "bar"
   }
 }
 `, context)

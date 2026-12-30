@@ -41,6 +41,7 @@ func init() {
 	// Add dependencies
 	s.Dependencies = []string{
 		"google_network_security_intercept_endpoint_group",
+		"google_network_security_intercept_deployment",
 	}
 
 	// Register the sweeper
