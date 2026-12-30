@@ -69,6 +69,48 @@ resource "google_firebase_app_check_recaptcha_enterprise_config" "default" {
 }
 ```
 
+## Example Usage - Firebase App Check Recaptcha Enterprise Config Risk Analysis
+
+
+```hcl
+# Enables the reCAPTCHA Enterprise API
+resource "google_project_service" "recaptcha_enterprise" {
+  provider = google-beta
+
+  project = "my-project-name"
+  service = "recaptchaenterprise.googleapis.com"
+}
+
+resource "google_firebase_web_app" "default" {
+  provider = google-beta
+
+  project      = "my-project-name"
+  display_name = "Web App for reCAPTCHA Enterprise"
+}
+
+# It takes a while for App Check to recognize the new app
+# If your app already exists, you don't have to wait 30 seconds.
+resource "time_sleep" "wait_30s" {
+  depends_on      = [google_firebase_web_app.default]
+  create_duration = "30s"
+}
+
+resource "google_firebase_app_check_recaptcha_enterprise_config" "default" {
+  provider = google-beta
+
+  project   = "my-project-name"
+  app_id    = google_firebase_web_app.default.app_id
+  site_key  = "6LdpMXIpAAAAANkwWQPgEdjEhal7ugkH9RK9ytuw"
+  token_ttl = "7200s"
+
+  risk_analysis {
+    min_valid_score = 0.7
+  }
+
+  depends_on = [time_sleep.wait_30s]
+}
+```
+
 ## Argument Reference
 
 The following arguments are supported:
@@ -91,6 +133,11 @@ The following arguments are supported:
   If unset, a default value of 1 hour is assumed. Must be between 30 minutes and 7 days, inclusive.
   A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.5s".
 
+* `risk_analysis` -
+  (Optional)
+  Specifies risk tolerance and requirements for your application. These settings correspond to requirements on the [**`riskAnalysis`**](https://cloud.google.com/recaptcha/docs/interpret-assessment-website#interpret_assessment) tuple in the assessment obtained from reCAPTCHA Enterprise. The default values for these settings work for most apps, and are recommended.
+  Structure is [documented below](#nested_risk_analysis).
+
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
 
@@ -101,6 +148,13 @@ The following arguments are supported:
 	management without updating or deleting the resource in the API.
 	When set to "DELETE", deleting the resource is allowed.
 
+
+<a name="nested_risk_analysis"></a>The `risk_analysis` block supports:
+
+* `min_valid_score` -
+  (Optional)
+  Specifies a minimum score required for a reCAPTCHA token to be considered valid. If its score is greater than or equal to this value, it will be accepted; otherwise, it will be rejected.
+  The value must be between 0.0 and 1.0. The default value is 0.5.
 
 ## Attributes Reference
 

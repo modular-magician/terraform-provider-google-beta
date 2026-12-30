@@ -31,8 +31,10 @@ import (
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/storage"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/storagebatchoperations"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/storageinsights"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -258,6 +260,737 @@ resource "google_storage_batch_operations_job" "tf-job" {
   delete_protection = false
 }
 `, context)
+}
+
+func TestAccStorageBatchOperationsJob_storageBatchOperationsProjectSourceBasicExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"dataset_config_id": "tf_test_tf_sample_dc_basic" + randomSuffix,
+		"job_id":            "tf-test-tf-job" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckStorageBatchOperationsJobDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccStorageBatchOperationsJob_storageBatchOperationsProjectSourceBasicExample(context),
+			},
+			{
+				ResourceName:            "google_storage_batch_operations_job.tf-job",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection", "job_id"},
+			},
+			{
+				ResourceName:       "google_storage_batch_operations_job.tf-job",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccStorageBatchOperationsJob_storageBatchOperationsProjectSourceBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_storage_insights_dataset_config" "dataset_config" {
+  location              = "us-central1"
+  dataset_config_id     = "%{dataset_config_id}"
+  retention_period_days = 1
+  source_projects {
+    project_numbers = [data.google_project.project.number]
+  }
+  identity {
+    type = "IDENTITY_TYPE_PER_CONFIG"
+  }
+}
+
+resource "google_storage_batch_operations_job" "tf-job" {
+  job_id  = "%{job_id}"
+  dry_run = true
+  project_source {
+    project                 = "projects/${data.google_project.project.project_id}"
+    insights_dataset_config = google_storage_insights_dataset_config.dataset_config.name
+  }
+  put_metadata {
+    custom_metadata = {
+      "key" = "value"
+    }
+  }
+  delete_protection = false
+}
+`, context)
+}
+
+func TestAccStorageBatchOperationsJob_storageBatchOperationsProjectSourceFiltersExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"dataset_config_id": "tf_test_tf_sample_dc_filters" + randomSuffix,
+		"job_id":            "tf-test-tf-job" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckStorageBatchOperationsJobDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccStorageBatchOperationsJob_storageBatchOperationsProjectSourceFiltersExample(context),
+			},
+			{
+				ResourceName:            "google_storage_batch_operations_job.tf-job",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection", "job_id"},
+			},
+			{
+				ResourceName:       "google_storage_batch_operations_job.tf-job",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccStorageBatchOperationsJob_storageBatchOperationsProjectSourceFiltersExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_storage_insights_dataset_config" "dataset_config" {
+  location              = "us-central1"
+  dataset_config_id     = "%{dataset_config_id}"
+  retention_period_days = 1
+  source_projects {
+    project_numbers = [data.google_project.project.number]
+  }
+  identity {
+    type = "IDENTITY_TYPE_PER_CONFIG"
+  }
+}
+
+resource "google_storage_batch_operations_job" "tf-job" {
+  job_id  = "%{job_id}"
+  dry_run = true
+  project_source {
+    project                 = "projects/${data.google_project.project.project_id}"
+    insights_dataset_config = google_storage_insights_dataset_config.dataset_config.name
+    bucket_filters {
+      expression = "location == 'US-CENTRAL1'"
+    }
+    object_filters {
+      expression = "size > 100"
+    }
+    target_locations {
+      locations = ["us-central1"]
+    }
+  }
+  put_metadata {
+    custom_metadata = {
+      "key" = "value"
+    }
+  }
+  delete_protection = false
+}
+`, context)
+}
+
+func TestAccStorageBatchOperationsJob_storageBatchOperationsProjectSourceFullExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"dataset_config_id": "tf_test_tf_sample_dc_full" + randomSuffix,
+		"job_id":            "tf-test-tf-job" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckStorageBatchOperationsJobDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccStorageBatchOperationsJob_storageBatchOperationsProjectSourceFullExample(context),
+			},
+			{
+				ResourceName:            "google_storage_batch_operations_job.tf-job",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection", "job_id"},
+			},
+			{
+				ResourceName:       "google_storage_batch_operations_job.tf-job",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccStorageBatchOperationsJob_storageBatchOperationsProjectSourceFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_storage_insights_dataset_config" "dataset_config" {
+  location              = "us-central1"
+  dataset_config_id     = "%{dataset_config_id}"
+  retention_period_days = 1
+  source_projects {
+    project_numbers = [data.google_project.project.number]
+  }
+  identity {
+    type = "IDENTITY_TYPE_PER_CONFIG"
+  }
+}
+
+resource "google_storage_batch_operations_job" "tf-job" {
+  job_id  = "%{job_id}"
+  dry_run = true
+  project_source {
+    project                 = "projects/${data.google_project.project.project_id}"
+    insights_dataset_config = google_storage_insights_dataset_config.dataset_config.name
+    bucket_filters {
+      expression  = "location == 'US-CENTRAL1'"
+      title       = "US Central buckets"
+      description = "Filter buckets located in us-central1"
+      location    = "bucket_filter.cel"
+    }
+    object_filters {
+      expression  = "size > 100"
+      title       = "Large objects"
+      description = "Filter objects larger than 100 bytes"
+      location    = "object_filter.cel"
+    }
+    target_locations {
+      locations     = ["us-central1", "us-east1"]
+      snapshot_time = "2026-12-01T00:00:00Z"
+    }
+  }
+  put_metadata {
+    custom_metadata = {
+      "key" = "value"
+    }
+  }
+  delete_protection = false
+}
+`, context)
+}
+
+func TestAccStorageBatchOperationsJob_storageBatchOperationsObjectRetentionExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":       "tf-test-tf-sample-bucket" + randomSuffix,
+		"job_id":            "tf-test-tf-job" + randomSuffix,
+		"retain_until_time": "2030-01-01T00:00:00Z",
+		"retention_mode":    "UNLOCKED",
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckStorageBatchOperationsJobDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccStorageBatchOperationsJob_storageBatchOperationsObjectRetentionExample(context),
+			},
+			{
+				ResourceName:            "google_storage_batch_operations_job.tf-job",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection", "job_id"},
+			},
+			{
+				ResourceName:       "google_storage_batch_operations_job.tf-job",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccStorageBatchOperationsJob_storageBatchOperationsObjectRetentionExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "us-central1"
+  uniform_bucket_level_access = true
+  force_destroy               = true
+}
+
+resource "google_storage_batch_operations_job" "tf-job" {
+  job_id = "%{job_id}"
+  bucket_list {
+    buckets {
+      bucket = google_storage_bucket.bucket.name
+      prefix_list {
+        included_object_prefixes = [
+          "bkt"
+        ]
+      }
+    }
+  }
+  put_metadata {
+    object_retention {
+      retain_until_time = "%{retain_until_time}"
+      retention_mode    = "%{retention_mode}"
+    }
+  }
+  delete_protection = false
+}
+`, context)
+}
+
+func TestAccStorageBatchOperationsJob_storageBatchOperationsClearObjectRetentionExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":       "tf-test-tf-sample-bucket" + randomSuffix,
+		"job_id":            "tf-test-tf-job" + randomSuffix,
+		"retain_until_time": nil,
+		"retention_mode":    nil,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckStorageBatchOperationsJobDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccStorageBatchOperationsJob_storageBatchOperationsObjectRetentionExample(context),
+			},
+			{
+				ResourceName:            "google_storage_batch_operations_job.tf-job",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection", "job_id"},
+			},
+			{
+				ResourceName:       "google_storage_batch_operations_job.tf-job",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func TestAccStorageBatchOperationsJob_storageBatchOperationsSetObjectAclsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":   "tf-test-tf-sample-bucket" + randomSuffix,
+		"job_id":        "tf-test-tf-job" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckStorageBatchOperationsJobDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccStorageBatchOperationsJob_storageBatchOperationsSetObjectAclsExample(context),
+			},
+			{
+				ResourceName:            "google_storage_batch_operations_job.tf-job",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection", "job_id"},
+			},
+			{
+				ResourceName:       "google_storage_batch_operations_job.tf-job",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccStorageBatchOperationsJob_storageBatchOperationsSetObjectAclsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "us-central1"
+  uniform_bucket_level_access = false
+  force_destroy               = true
+}
+
+resource "google_storage_bucket_iam_member" "object_admin" {
+  bucket = google_storage_bucket.bucket.name
+  role   = "roles/storage.objectAdmin"
+  member = "projectEditor:${data.google_project.project.project_id}"
+}
+
+resource "google_storage_batch_operations_job" "tf-job" {
+  job_id = "%{job_id}"
+  bucket_list {
+    buckets {
+      bucket = google_storage_bucket.bucket.name
+      prefix_list {
+        included_object_prefixes = [
+          "bkt"
+        ]
+      }
+    }
+  }
+  set_object_acls {
+    access_controls_updates {
+      grants {
+        entity = "allAuthenticatedUsers"
+        role   = "READER"
+      }
+    }
+  }
+  delete_protection = false
+
+  depends_on = [google_storage_bucket_iam_member.object_admin]
+}
+`, context)
+}
+
+func TestAccStorageBatchOperationsJob_storageBatchOperationsSetObjectAclsRemoveEntitiesExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":   "tf-test-tf-sample-bucket" + randomSuffix,
+		"job_id":        "tf-test-tf-job" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckStorageBatchOperationsJobDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccStorageBatchOperationsJob_storageBatchOperationsSetObjectAclsRemoveEntitiesExample(context),
+			},
+			{
+				ResourceName:            "google_storage_batch_operations_job.tf-job",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection", "job_id"},
+			},
+			{
+				ResourceName:       "google_storage_batch_operations_job.tf-job",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccStorageBatchOperationsJob_storageBatchOperationsSetObjectAclsRemoveEntitiesExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "us-central1"
+  uniform_bucket_level_access = false
+  force_destroy               = true
+}
+
+resource "google_storage_bucket_iam_member" "object_admin" {
+  bucket = google_storage_bucket.bucket.name
+  role   = "roles/storage.objectAdmin"
+  member = "projectEditor:${data.google_project.project.project_id}"
+}
+
+resource "google_storage_batch_operations_job" "tf-job" {
+  job_id = "%{job_id}"
+  bucket_list {
+    buckets {
+      bucket = google_storage_bucket.bucket.name
+      prefix_list {
+        included_object_prefixes = [
+          "bkt"
+        ]
+      }
+    }
+  }
+  set_object_acls {
+    access_controls_updates {
+      remove_entities = [
+        "allUsers"
+      ]
+    }
+  }
+  delete_protection = false
+
+  depends_on = [google_storage_bucket_iam_member.object_admin]
+}
+`, context)
+}
+
+func TestAccStorageBatchOperationsJob_storageBatchOperationsUpdateObjectCustomContextExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":   "tf-test-tf-sample-bucket" + randomSuffix,
+		"job_id":        "tf-test-tf-job" + randomSuffix,
+		"value":         "context-value",
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckStorageBatchOperationsJobDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccStorageBatchOperationsJob_storageBatchOperationsUpdateObjectCustomContextExample(context),
+			},
+			{
+				ResourceName:            "google_storage_batch_operations_job.tf-job",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection", "job_id"},
+			},
+			{
+				ResourceName:       "google_storage_batch_operations_job.tf-job",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccStorageBatchOperationsJob_storageBatchOperationsUpdateObjectCustomContextExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "us-central1"
+  uniform_bucket_level_access = true
+  force_destroy               = true
+}
+
+resource "google_storage_batch_operations_job" "tf-job" {
+  job_id = "%{job_id}"
+  bucket_list {
+    buckets {
+      bucket = google_storage_bucket.bucket.name
+      prefix_list {
+        included_object_prefixes = [
+          "bkt"
+        ]
+      }
+    }
+  }
+  update_object_custom_context {
+    custom_context_updates {
+      updates {
+        key   = "context-key"
+        value = "%{value}"
+      }
+    }
+  }
+  delete_protection = false
+}
+`, context)
+}
+
+func TestAccStorageBatchOperationsJob_storageBatchOperationsUpdateObjectCustomContextClearKeysExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":   "tf-test-tf-sample-bucket" + randomSuffix,
+		"job_id":        "tf-test-tf-job" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckStorageBatchOperationsJobDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccStorageBatchOperationsJob_storageBatchOperationsUpdateObjectCustomContextClearKeysExample(context),
+			},
+			{
+				ResourceName:            "google_storage_batch_operations_job.tf-job",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection", "job_id"},
+			},
+			{
+				ResourceName:       "google_storage_batch_operations_job.tf-job",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccStorageBatchOperationsJob_storageBatchOperationsUpdateObjectCustomContextClearKeysExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "us-central1"
+  uniform_bucket_level_access = true
+  force_destroy               = true
+}
+
+resource "google_storage_batch_operations_job" "tf-job" {
+  job_id = "%{job_id}"
+  bucket_list {
+    buckets {
+      bucket = google_storage_bucket.bucket.name
+      prefix_list {
+        included_object_prefixes = [
+          "bkt"
+        ]
+      }
+    }
+  }
+  update_object_custom_context {
+    clear_all = false
+    custom_context_updates {
+      keys_to_clear = [
+        "context-key"
+      ]
+    }
+  }
+  delete_protection = false
+}
+`, context)
+}
+
+func TestAccStorageBatchOperationsJob_storageBatchOperationsUpdateObjectCustomContextClearAllExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":   "tf-test-tf-sample-bucket" + randomSuffix,
+		"job_id":        "tf-test-tf-job" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckStorageBatchOperationsJobDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccStorageBatchOperationsJob_storageBatchOperationsUpdateObjectCustomContextClearAllExample(context),
+			},
+			{
+				ResourceName:            "google_storage_batch_operations_job.tf-job",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection", "job_id"},
+			},
+			{
+				ResourceName:       "google_storage_batch_operations_job.tf-job",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccStorageBatchOperationsJob_storageBatchOperationsUpdateObjectCustomContextClearAllExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_name}"
+  location                    = "us-central1"
+  uniform_bucket_level_access = true
+  force_destroy               = true
+}
+
+resource "google_storage_batch_operations_job" "tf-job" {
+  job_id = "%{job_id}"
+  bucket_list {
+    buckets {
+      bucket = google_storage_bucket.bucket.name
+      prefix_list {
+        included_object_prefixes = [
+          "bkt"
+        ]
+      }
+    }
+  }
+  update_object_custom_context {
+    clear_all = true
+  }
+  delete_protection = false
+}
+`, context)
+}
+
+func TestAccStorageBatchOperationsJob_storageBatchOperationsUpdateObjectCustomContextUnsetValueExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":   "tf-test-tf-sample-bucket" + randomSuffix,
+		"job_id":        "tf-test-tf-job" + randomSuffix,
+		"value":         nil,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckStorageBatchOperationsJobDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccStorageBatchOperationsJob_storageBatchOperationsUpdateObjectCustomContextExample(context),
+			},
+			{
+				ResourceName:            "google_storage_batch_operations_job.tf-job",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection", "job_id"},
+			},
+			{
+				ResourceName:       "google_storage_batch_operations_job.tf-job",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
 }
 
 func testAccCheckStorageBatchOperationsJobDestroyProducer(t *testing.T) func(s *terraform.State) error {
