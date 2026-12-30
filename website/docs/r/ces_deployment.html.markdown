@@ -178,6 +178,139 @@ resource "google_ces_deployment" "my-deployment" {
     }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=ces_deployment_google_telephony&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Ces Deployment Google Telephony
+
+
+```hcl
+resource "google_ces_app" "my-app" {
+    location     = "us"
+    display_name = "my-app"
+    app_id       = "app-id"
+    time_zone_settings {
+        time_zone = "America/Los_Angeles"
+    }
+}
+resource "google_ces_app_version" "my-app-version" {
+    location       = "us"
+    display_name   = "my-app-version"
+    app            = google_ces_app.my-app.name
+    app_version_id = "app-version-id"
+    description    = "example-app-version"
+}
+resource "google_ces_deployment" "my-deployment" {
+    location     = "us"
+    display_name = "my-deployment"
+    app          = google_ces_app.my-app.name
+    app_version  = google_ces_app_version.my-app-version.id
+    channel_profile {
+        channel_type            = "GOOGLE_TELEPHONY_PLATFORM"
+        noise_suppression_level = "low"
+        google_telephony_config {
+            phone_number_type = "VIRTUAL"
+        }
+    }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=ces_deployment_instagram&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Ces Deployment Instagram
+
+
+```hcl
+resource "google_ces_app" "my-app" {
+  location     = "us"
+  display_name = "my-app"
+  app_id       = "app-id"
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+
+resource "google_ces_app_version" "my-app-version" {
+  location       = "us"
+  display_name   = "my-app-version"
+  app            = google_ces_app.my-app.name
+  app_version_id = "app-version-id"
+  description    = "example-app-version"
+}
+
+resource "google_ces_deployment" "my-deployment" {
+  location     = "us"
+  display_name = "my-deployment"
+  app          = google_ces_app.my-app.name
+  app_version  = google_ces_app_version.my-app-version.id
+  channel_profile {
+    channel_type = "API"
+    profile_id   = "temp_profile_id"
+    instagram_config {
+      instagram_account_id = "1234567890"
+    }
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=ces_deployment_experiment_config&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Ces Deployment Experiment Config
+
+
+```hcl
+resource "google_ces_app" "my-app" {
+  location     = "us"
+  display_name = "my-app"
+  app_id       = "app-id"
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+
+resource "google_ces_app_version" "my-app-version" {
+  location       = "us"
+  display_name   = "my-app-version"
+  app            = google_ces_app.my-app.name
+  app_version_id = "app-version-id"
+  description    = "example-app-version"
+}
+
+resource "google_ces_deployment" "my-deployment" {
+  location     = "us"
+  display_name = "my-deployment"
+  app          = google_ces_app.my-app.name
+  app_version  = google_ces_app_version.my-app-version.id
+  channel_profile {
+    channel_type = "API"
+    profile_id   = "temp_profile_id"
+  }
+  experiment_config {
+    version_release {
+      state = "RUNNING"
+      traffic_allocations {
+        id                 = "alloc-1"
+        traffic_percentage = 60
+        app_version        = google_ces_app_version.my-app-version.id
+      }
+      traffic_allocations {
+        id                 = "alloc-2"
+        traffic_percentage = 40
+        app_version        = "${google_ces_app.my-app.id}/versions/-"
+      }
+    }
+  }
+}
+```
 
 ## Argument Reference
 
@@ -208,6 +341,11 @@ The following arguments are supported:
   (Required)
   Resource ID segment making up resource `name`. It identifies the resource within its parent collection as described in https://google.aip.dev/122.
 
+
+* `experiment_config` -
+  (Optional)
+  Experiment configuration for the deployment.
+  Structure is [documented below](#nested_experiment_config).
 
 * `instagram_credentials` -
   (Optional)
@@ -269,6 +407,16 @@ The following arguments are supported:
   (Optional)
   Whether to disable DTMF (dual-tone multi-frequency).
 
+* `google_telephony_config` -
+  (Optional)
+  Configuration specific to Google Telephony Platform deployments.
+  Structure is [documented below](#nested_channel_profile_google_telephony_config).
+
+* `instagram_config` -
+  (Optional)
+  Configuration specific to Instagram deployments.
+  Structure is [documented below](#nested_channel_profile_instagram_config).
+
 * `noise_suppression_level` -
   (Optional)
   The noise suppression level of the channel profile.
@@ -293,6 +441,66 @@ The following arguments are supported:
   Configuration specific to WhatsApp deployments.
   Structure is [documented below](#nested_channel_profile_whatsapp_config).
 
+
+<a name="nested_channel_profile_google_telephony_config"></a>The `google_telephony_config` block supports:
+
+* `country_code` -
+  (Optional)
+  The ITU country calling code for PSTN phone numbers (e.g. `1` for US).
+  Defaults to `1` if unset.
+
+* `phone_number` -
+  (Output)
+  The provisioned Dialogflow phone number details.
+  Structure is [documented below](#nested_channel_profile_google_telephony_config_phone_number).
+
+* `phone_number_type` -
+  (Required)
+  The type of phone number to provision.
+  Possible values are: `PSTN`, `VIRTUAL`.
+
+* `region` -
+  (Optional)
+  The GCP region to provision the telephony resources in (e.g.
+  `europe-west1`). Defaults to the deployment's location if unset.
+
+
+<a name="nested_channel_profile_google_telephony_config_phone_number"></a>The `phone_number` block contains:
+
+* `conversation_profile` -
+  (Output)
+  The Dialogflow ConversationProfile resource name linked to the
+  provisioned phone number.
+  Format:
+  `projects/{project}/locations/{location}/conversationProfiles/{conversation_profile}`.
+
+* `name` -
+  (Output)
+  The Dialogflow PhoneNumber resource name.
+  Format:
+  `projects/{project}/locations/{location}/phoneNumbers/{phone_number}`.
+
+* `phone_number` -
+  (Output)
+  The provisioned phone number in E.164 format.
+
+<a name="nested_channel_profile_instagram_config"></a>The `instagram_config` block supports:
+
+* `description` -
+  (Output)
+  The description of the Meta business page or profile.
+
+* `display_name` -
+  (Output)
+  The fetched Meta business page name.
+
+* `instagram_account_id` -
+  (Required)
+  The Instagram Account ID.
+
+* `thumbnail_url` -
+  (Output)
+  The fetched Meta business profile thumbnail URL.
 
 <a name="nested_channel_profile_persona_property"></a>The `persona_property` block supports:
 
@@ -377,6 +585,46 @@ The following arguments are supported:
 * `waba_id` -
   (Required)
   Required. The WhatsApp Business Account ID.
+
+<a name="nested_experiment_config"></a>The `experiment_config` block supports:
+
+* `version_release` -
+  (Optional)
+  Version release for the experiment.
+  Structure is [documented below](#nested_experiment_config_version_release).
+
+
+<a name="nested_experiment_config_version_release"></a>The `version_release` block supports:
+
+* `state` -
+  (Optional)
+  State of the version release.
+  Possible values are: `PENDING`, `RUNNING`, `DONE`, `EXPIRED`.
+
+* `traffic_allocations` -
+  (Optional)
+  Traffic allocations for the version release. When non-empty, the
+  `traffic_percentage` values across all allocations must sum to `100`,
+  representing the split of remaining non-study traffic.
+  Structure is [documented below](#nested_experiment_config_version_release_traffic_allocations).
+
+
+<a name="nested_experiment_config_version_release_traffic_allocations"></a>The `traffic_allocations` block supports:
+
+* `app_version` -
+  (Optional)
+  App version of the traffic allocation.
+  Format: `projects/{project}/locations/{location}/apps/{app}/versions/{version}`
+
+* `id` -
+  (Optional)
+  Id of the traffic allocation.
+  Free format string, up to 128 characters.
+
+* `traffic_percentage` -
+  (Required)
+  Traffic percentage of the traffic allocation, relative to the remaining
+  non-study traffic. Must be between `0` and `100`.
 
 <a name="nested_instagram_credentials"></a>The `instagram_credentials` block supports:
 
