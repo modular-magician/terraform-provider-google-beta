@@ -106,6 +106,7 @@ func ResourceBigqueryReservationReservationAssignment() *schema.Resource {
 
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(20 * time.Minute),
+			Update: schema.DefaultTimeout(20 * time.Minute),
 			Delete: schema.DefaultTimeout(20 * time.Minute),
 		},
 
@@ -156,6 +157,35 @@ func ResourceBigqueryReservationReservationAssignment() *schema.Resource {
 				DiffSuppressFunc: tpgresource.CompareSelfLinkOrResourceName,
 				Description:      `The reservation for the resource`,
 			},
+			"condition": {
+				Type:     schema.TypeList,
+				Optional: true,
+				Description: `Common Expression Language (CEL) condition that defines the
+matching criteria for this assignment.
+The condition must resolve to a boolean value.`,
+				MaxItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"expression": {
+							Type:        schema.TypeString,
+							Required:    true,
+							Description: `Textual representation of an expression in Common Expression Language syntax.`,
+						},
+						"description": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Description: `Description of the expression. This is a longer text which describes the expression,
+e.g. when hovered over it in a UI.`,
+						},
+						"title": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Description: `Title for the expression, i.e. a short string describing its purpose.
+This can be used e.g. in UIs which allow to enter the expression.`,
+						},
+					},
+				},
+			},
 			"job_type": {
 				Type:         schema.TypeString,
 				Optional:     true,
@@ -169,6 +199,17 @@ func ResourceBigqueryReservationReservationAssignment() *schema.Resource {
 				Optional:    true,
 				ForceNew:    true,
 				Description: `The location for the resource`,
+			},
+			"precedence": {
+				Type:     schema.TypeInt,
+				Optional: true,
+				Description: `Specifies the priority precedence for this assignment. Used to resolve
+ambiguity when multiple assignments match a single job.
+Higher numerical values represent higher priority (e.g., 20 is higher than
+10). If unspecified, it defaults to 0.
+Multiple assignments can share the same precedence, but it is recommended
+to use unique precedence values for assignments within the same assignee
+scope.`,
 			},
 			"principal": {
 				Type:     schema.TypeString,
@@ -271,6 +312,18 @@ func resourceBigqueryReservationReservationAssignmentCreate(d *schema.ResourceDa
 		return err
 	} else if v, ok := d.GetOkExists("principal"); !tpgresource.IsEmptyValue(reflect.ValueOf(principalProp)) && (ok || !reflect.DeepEqual(v, principalProp)) {
 		obj["principal"] = principalProp
+	}
+	precedenceProp, err := expandNestedBigqueryReservationReservationAssignmentPrecedence(d.Get("precedence"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("precedence"); !tpgresource.IsEmptyValue(reflect.ValueOf(precedenceProp)) && (ok || !reflect.DeepEqual(v, precedenceProp)) {
+		obj["precedence"] = precedenceProp
+	}
+	conditionProp, err := expandNestedBigqueryReservationReservationAssignmentCondition(d.Get("condition"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("condition"); !tpgresource.IsEmptyValue(reflect.ValueOf(conditionProp)) && (ok || !reflect.DeepEqual(v, conditionProp)) {
+		obj["condition"] = conditionProp
 	}
 	schedulingPolicyProp, err := expandNestedBigqueryReservationReservationAssignmentSchedulingPolicy(d.Get("scheduling_policy"), d, config)
 	if err != nil {
@@ -487,7 +540,121 @@ func resourceBigqueryReservationReservationAssignmentRead(d *schema.ResourceData
 }
 
 func resourceBigqueryReservationReservationAssignmentUpdate(d *schema.ResourceData, meta interface{}) error {
-	// Only the root field "deletion_policy", "labels", "terraform_labels", and virtual fields are mutable
+	clientSideFields := map[string]bool{"deletion_policy": true}
+	clientSideOnly := true
+	for field := range ResourceBigqueryReservationReservationAssignment().Schema {
+		if d.HasChange(field) && !clientSideFields[field] {
+			clientSideOnly = false
+			break
+		}
+	}
+	if clientSideOnly {
+		log.Print("[DEBUG] Only client-side changes detected. Cancelling update operation.")
+		return resourceBigqueryReservationReservationAssignmentRead(d, meta)
+	}
+
+	config := meta.(*transport_tpg.Config)
+	userAgent, err := tpgresource.GenerateUserAgentString(d, config.UserAgent)
+	if err != nil {
+		return err
+	}
+	identity, err := d.Identity()
+	if err == nil && identity != nil {
+		if nameValue, ok := d.GetOk("name"); ok && nameValue.(string) != "" {
+			if err = identity.Set("name", nameValue.(string)); err != nil {
+				return fmt.Errorf("Error setting name: %s", err)
+			}
+		}
+		if locationValue, ok := d.GetOk("location"); ok && locationValue.(string) != "" {
+			if err = identity.Set("location", locationValue.(string)); err != nil {
+				return fmt.Errorf("Error setting location: %s", err)
+			}
+		}
+		if reservationValue, ok := d.GetOk("reservation"); ok && reservationValue.(string) != "" {
+			if err = identity.Set("reservation", reservationValue.(string)); err != nil {
+				return fmt.Errorf("Error setting reservation: %s", err)
+			}
+		}
+		if projectValue, ok := d.GetOk("project"); ok && projectValue.(string) != "" {
+			if err = identity.Set("project", projectValue.(string)); err != nil {
+				return fmt.Errorf("Error setting project: %s", err)
+			}
+		}
+	} else {
+		log.Printf("[DEBUG] (Update) identity not set: %s", err)
+	}
+
+	billingProject := ""
+
+	project, err := tpgresource.GetProject(d, config)
+	if err != nil {
+		return fmt.Errorf("Error fetching project for ReservationAssignment: %s", err)
+	}
+	billingProject = strings.TrimPrefix(project, "projects/")
+
+	obj := make(map[string]interface{})
+	precedenceProp, err := expandNestedBigqueryReservationReservationAssignmentPrecedence(d.Get("precedence"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("precedence"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, precedenceProp)) {
+		obj["precedence"] = precedenceProp
+	}
+	conditionProp, err := expandNestedBigqueryReservationReservationAssignmentCondition(d.Get("condition"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("condition"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, conditionProp)) {
+		obj["condition"] = conditionProp
+	}
+
+	url, err := tpgresource.ReplaceVarsForId(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/reservations/{{reservation}}/assignments/{{name}}")
+	if err != nil {
+		return err
+	}
+
+	log.Printf("[DEBUG] Updating ReservationAssignment %q: %#v", d.Id(), obj)
+	headers := make(http.Header)
+	updateMask := []string{}
+
+	if d.HasChange("precedence") {
+		updateMask = append(updateMask, "precedence")
+	}
+
+	if d.HasChange("condition") {
+		updateMask = append(updateMask, "condition")
+	}
+	// updateMask is a URL parameter but not present in the schema, so ReplaceVars
+	// won't set it
+	url, err = transport_tpg.AddQueryParams(url, map[string]string{"updateMask": strings.Join(updateMask, ",")})
+	if err != nil {
+		return err
+	}
+
+	// err == nil indicates that the billing_project value was found
+	if bp, err := tpgresource.GetBillingProject(d, config); err == nil {
+		billingProject = bp
+	}
+
+	// if updateMask is empty we are not updating anything so skip the post
+	if len(updateMask) > 0 {
+		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+			Config:    config,
+			Method:    "PATCH",
+			Project:   billingProject,
+			RawURL:    url,
+			UserAgent: userAgent,
+			Body:      obj,
+			Timeout:   d.Timeout(schema.TimeoutUpdate),
+			Headers:   headers,
+		})
+
+		if err != nil {
+			return fmt.Errorf("Error updating ReservationAssignment %q: %s", d.Id(), err)
+		} else {
+			log.Printf("[DEBUG] Finished updating ReservationAssignment %q: %#v", d.Id(), res)
+		}
+
+	}
+
 	return resourceBigqueryReservationReservationAssignmentRead(d, meta)
 }
 
@@ -584,6 +751,52 @@ func flattenNestedBigqueryReservationReservationAssignmentPrincipal(v interface{
 	return v
 }
 
+func flattenNestedBigqueryReservationReservationAssignmentPrecedence(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenNestedBigqueryReservationReservationAssignmentCondition(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["expression"] =
+		flattenNestedBigqueryReservationReservationAssignmentConditionExpression(original["expression"], d, config)
+	transformed["title"] =
+		flattenNestedBigqueryReservationReservationAssignmentConditionTitle(original["title"], d, config)
+	transformed["description"] =
+		flattenNestedBigqueryReservationReservationAssignmentConditionDescription(original["description"], d, config)
+	return []interface{}{transformed}
+}
+func flattenNestedBigqueryReservationReservationAssignmentConditionExpression(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNestedBigqueryReservationReservationAssignmentConditionTitle(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNestedBigqueryReservationReservationAssignmentConditionDescription(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenNestedBigqueryReservationReservationAssignmentSchedulingPolicy(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -646,6 +859,58 @@ func expandNestedBigqueryReservationReservationAssignmentJobType(v interface{}, 
 }
 
 func expandNestedBigqueryReservationReservationAssignmentPrincipal(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNestedBigqueryReservationReservationAssignmentPrecedence(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNestedBigqueryReservationReservationAssignmentCondition(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedExpression, err := expandNestedBigqueryReservationReservationAssignmentConditionExpression(original["expression"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedExpression); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["expression"] = transformedExpression
+	}
+
+	transformedTitle, err := expandNestedBigqueryReservationReservationAssignmentConditionTitle(original["title"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTitle); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["title"] = transformedTitle
+	}
+
+	transformedDescription, err := expandNestedBigqueryReservationReservationAssignmentConditionDescription(original["description"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDescription); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["description"] = transformedDescription
+	}
+
+	return transformed, nil
+}
+
+func expandNestedBigqueryReservationReservationAssignmentConditionExpression(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNestedBigqueryReservationReservationAssignmentConditionTitle(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNestedBigqueryReservationReservationAssignmentConditionDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -765,6 +1030,12 @@ func ResourceBigqueryReservationReservationAssignmentFlatten(d *schema.ResourceD
 		return fmt.Errorf("Error reading ReservationAssignment: %s", err)
 	}
 	if err = d.Set("principal", flattenNestedBigqueryReservationReservationAssignmentPrincipal(res["principal"], d, config)); err != nil {
+		return fmt.Errorf("Error reading ReservationAssignment: %s", err)
+	}
+	if err = d.Set("precedence", flattenNestedBigqueryReservationReservationAssignmentPrecedence(res["precedence"], d, config)); err != nil {
+		return fmt.Errorf("Error reading ReservationAssignment: %s", err)
+	}
+	if err = d.Set("condition", flattenNestedBigqueryReservationReservationAssignmentCondition(res["condition"], d, config)); err != nil {
 		return fmt.Errorf("Error reading ReservationAssignment: %s", err)
 	}
 	if err = d.Set("scheduling_policy", flattenNestedBigqueryReservationReservationAssignmentSchedulingPolicy(res["schedulingPolicy"], d, config)); err != nil {

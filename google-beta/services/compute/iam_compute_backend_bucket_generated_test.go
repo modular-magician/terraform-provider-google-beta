@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -70,6 +71,11 @@ func TestAccComputeBackendBucketIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccComputeBackendBucketIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_backend_bucket_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_compute_backend_bucket_iam_binding.foo",
@@ -146,6 +152,11 @@ func TestAccComputeBackendBucketIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccComputeBackendBucketIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_backend_bucket_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_compute_backend_bucket_iam_policy.foo",
@@ -231,13 +242,13 @@ resource "google_storage_bucket" "image_bucket" {
   location = "EU"
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_compute_backend_bucket_iam_policy" "foo" {
   project = google_compute_backend_bucket.image_backend.project
   name = google_compute_backend_bucket.image_backend.name
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }

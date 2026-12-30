@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -407,6 +408,494 @@ resource "google_biglake_iceberg_table" "my_iceberg_table" {
   properties = {
     key = "value"
   }
+}
+`, context)
+}
+
+func TestAccBiglakeIcebergIcebergTable_biglakeIcebergTableUpdateTestExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":   "my-bucket-" + randomSuffix,
+		"namespace_id":  "my_namespace_" + randomSuffix,
+		"table_name":    "my_table_" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"bucket_name":   "my-bucket-" + randomSuffix,
+		"namespace_id":  "my_namespace_" + randomSuffix,
+		"table_name":    "my_table_" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBiglakeIcebergIcebergTableDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBiglakeIcebergIcebergTable_biglakeIcebergTableUpdateTestInitialExample(context),
+			},
+			{
+				ResourceName:            "google_biglake_iceberg_table.my_iceberg_table",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"catalog", "namespace"},
+			},
+			{
+				ResourceName:       "google_biglake_iceberg_table.my_iceberg_table",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBiglakeIcebergIcebergTable_biglakeIcebergTableUpdateTestExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_biglake_iceberg_table.my_iceberg_table", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_biglake_iceberg_table.my_iceberg_table",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"catalog", "namespace"},
+			},
+			{
+				ResourceName:       "google_biglake_iceberg_table.my_iceberg_table",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBiglakeIcebergIcebergTable_biglakeIcebergTableUpdateTestInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "bucket" {
+  name          = "%{bucket_name}"
+  location      = "us-central1"
+  force_destroy = true
+  uniform_bucket_level_access = true
+}
+
+resource "google_biglake_iceberg_catalog" "catalog" {
+  name = google_storage_bucket.bucket.name
+  catalog_type = "CATALOG_TYPE_GCS_BUCKET"
+}
+
+resource "google_biglake_iceberg_namespace" "namespace" {
+  catalog = google_biglake_iceberg_catalog.catalog.name
+  namespace_id = "%{namespace_id}"
+}
+
+resource "google_biglake_iceberg_table" "my_iceberg_table" {
+  catalog   = google_biglake_iceberg_catalog.catalog.name
+  namespace = google_biglake_iceberg_namespace.namespace.namespace_id
+  name      = "%{table_name}"
+  schema {
+    type = "struct"
+    fields {
+      id       = 1
+      name     = "id"
+      type     = "long"
+      required = true
+    }
+    fields {
+      id       = 2
+      name     = "data"
+      type     = "long"
+      required = true
+    }
+  }
+  partition_spec {
+    fields {
+      source_id = 1
+      name      = "id_bucket"
+      transform = "bucket[8]"
+    }
+  }
+  sort_order {
+    fields {
+      source_id  = 1
+      transform  = "identity"
+      direction  = "asc"
+      null_order = "nulls-first"
+    }
+  }
+
+  properties = {
+    key = "initial"
+  }
+}
+`, context)
+}
+
+func testAccBiglakeIcebergIcebergTable_biglakeIcebergTableUpdateTestExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "bucket" {
+  name          = "%{bucket_name}"
+  location      = "us-central1"
+  force_destroy = true
+  uniform_bucket_level_access = true
+}
+
+resource "google_biglake_iceberg_catalog" "catalog" {
+  name = google_storage_bucket.bucket.name
+  catalog_type = "CATALOG_TYPE_GCS_BUCKET"
+}
+
+resource "google_biglake_iceberg_namespace" "namespace" {
+  catalog = google_biglake_iceberg_catalog.catalog.name
+  namespace_id = "%{namespace_id}"
+}
+
+resource "google_biglake_iceberg_table" "my_iceberg_table" {
+  catalog   = google_biglake_iceberg_catalog.catalog.name
+  namespace = google_biglake_iceberg_namespace.namespace.namespace_id
+  name      = "%{table_name}"
+  schema {
+    type = "struct"
+    fields {
+      id       = 1
+      name     = "id"
+      type     = "long"
+      required = true
+    }
+    fields {
+      id       = 2
+      name     = "data"
+      type     = "long"
+      required = true
+    }
+    fields {
+      id       = 3
+      name     = "event_time"
+      type     = "timestamptz"
+      required = false
+      doc      = "Time of the event."
+    }
+  }
+  partition_spec {
+    fields {
+      source_id = 3
+      name      = "event_day"
+      transform = "day"
+    }
+  }
+  sort_order {
+    fields {
+      source_id  = 2
+      transform  = "bucket[4]"
+      direction  = "desc"
+      null_order = "nulls-last"
+    }
+  }
+
+  properties = {
+    key = "updated"
+  }
+}
+`, context)
+}
+
+func TestAccBiglakeIcebergIcebergTable_biglakeIcebergTableUpdateBiglakeCatalogExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":   "tf-test-my-bucket-" + randomSuffix,
+		"catalog_name":  "tf_test_catalog_" + randomSuffix,
+		"namespace_id":  "tf_test_my_namespace_" + randomSuffix,
+		"table_name":    "tf_test_my_table_" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"bucket_name":   "tf-test-my-bucket-" + randomSuffix,
+		"catalog_name":  "tf_test_catalog_" + randomSuffix,
+		"namespace_id":  "tf_test_my_namespace_" + randomSuffix,
+		"table_name":    "tf_test_my_table_" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBiglakeIcebergIcebergTableDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBiglakeIcebergIcebergTable_biglakeIcebergTableUpdateBiglakeCatalogInitialExample(context),
+			},
+			{
+				ResourceName:            "google_biglake_iceberg_table.my_iceberg_table",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"catalog", "namespace"},
+			},
+			{
+				ResourceName:       "google_biglake_iceberg_table.my_iceberg_table",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBiglakeIcebergIcebergTable_biglakeIcebergTableUpdateBiglakeCatalogExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_biglake_iceberg_table.my_iceberg_table", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_biglake_iceberg_table.my_iceberg_table",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"catalog", "namespace"},
+			},
+			{
+				ResourceName:       "google_biglake_iceberg_table.my_iceberg_table",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBiglakeIcebergIcebergTable_biglakeIcebergTableUpdateBiglakeCatalogInitialExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "bucket" {
+  name          = "%{bucket_name}"
+  location      = "us-central1"
+  force_destroy = true
+  uniform_bucket_level_access = true
+}
+
+resource "google_biglake_iceberg_catalog" "catalog" {
+  name             = "%{catalog_name}"
+  catalog_type     = "CATALOG_TYPE_BIGLAKE"
+  default_location = "gs://${google_storage_bucket.bucket.name}"
+}
+
+resource "google_biglake_iceberg_namespace" "namespace" {
+  catalog = google_biglake_iceberg_catalog.catalog.name
+  namespace_id = "%{namespace_id}"
+}
+
+resource "google_biglake_iceberg_table" "my_iceberg_table" {
+  catalog   = google_biglake_iceberg_catalog.catalog.name
+  namespace = google_biglake_iceberg_namespace.namespace.namespace_id
+  name      = "%{table_name}"
+  schema {
+    type = "struct"
+    fields {
+      id       = 1
+      name     = "id"
+      type     = "long"
+      required = true
+    }
+    fields {
+      id       = 2
+      name     = "data"
+      type     = "long"
+      required = true
+    }
+  }
+  partition_spec {
+    fields {
+      source_id = 1
+      name      = "id_bucket"
+      transform = "bucket[8]"
+    }
+  }
+  sort_order {
+    fields {
+      source_id  = 1
+      transform  = "identity"
+      direction  = "asc"
+      null_order = "nulls-first"
+    }
+  }
+
+  properties = {
+    key = "initial"
+  }
+}
+`, context)
+}
+
+func testAccBiglakeIcebergIcebergTable_biglakeIcebergTableUpdateBiglakeCatalogExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "bucket" {
+  name          = "%{bucket_name}"
+  location      = "us-central1"
+  force_destroy = true
+  uniform_bucket_level_access = true
+}
+
+resource "google_biglake_iceberg_catalog" "catalog" {
+  name             = "%{catalog_name}"
+  catalog_type     = "CATALOG_TYPE_BIGLAKE"
+  default_location = "gs://${google_storage_bucket.bucket.name}"
+}
+
+resource "google_biglake_iceberg_namespace" "namespace" {
+  catalog = google_biglake_iceberg_catalog.catalog.name
+  namespace_id = "%{namespace_id}"
+}
+
+resource "google_biglake_iceberg_table" "my_iceberg_table" {
+  catalog   = google_biglake_iceberg_catalog.catalog.name
+  namespace = google_biglake_iceberg_namespace.namespace.namespace_id
+  name      = "%{table_name}"
+  schema {
+    type = "struct"
+    fields {
+      id       = 1
+      name     = "id"
+      type     = "long"
+      required = true
+    }
+    fields {
+      id       = 2
+      name     = "data"
+      type     = "long"
+      required = true
+    }
+    fields {
+      id       = 3
+      name     = "event_time"
+      type     = "timestamptz"
+      required = false
+      doc      = "Time of the event."
+    }
+  }
+  partition_spec {
+    fields {
+      source_id = 3
+      name      = "event_day"
+      transform = "day"
+    }
+  }
+  sort_order {
+    fields {
+      source_id  = 2
+      transform  = "bucket[4]"
+      direction  = "desc"
+      null_order = "nulls-last"
+    }
+  }
+
+  properties = {
+    key = "updated"
+  }
+}
+`, context)
+}
+
+func TestAccBiglakeIcebergIcebergTable_biglakeIcebergTableVendedCredentialsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":   "tf-test-my-bucket-" + randomSuffix,
+		"namespace_id":  "my_namespace_" + randomSuffix,
+		"table_name":    "tf-test-my_table_" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		CheckDestroy: testAccCheckBiglakeIcebergIcebergTableDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBiglakeIcebergIcebergTable_biglakeIcebergTableVendedCredentialsExample(context),
+			},
+			{
+				ResourceName:            "google_biglake_iceberg_table.my_iceberg_table",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"catalog", "namespace"},
+			},
+			{
+				ResourceName:       "google_biglake_iceberg_table.my_iceberg_table",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBiglakeIcebergIcebergTable_biglakeIcebergTableVendedCredentialsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "bucket" {
+  name          = "%{bucket_name}"
+  location      = "us-central1"
+  force_destroy = true
+  uniform_bucket_level_access = true
+}
+
+resource "google_biglake_iceberg_catalog" "catalog" {
+  name = google_storage_bucket.bucket.name
+  catalog_type = "CATALOG_TYPE_GCS_BUCKET"
+  credential_mode = "CREDENTIAL_MODE_VENDED_CREDENTIALS"
+}
+
+# The catalog's generated service account is not immediately usable in an IAM
+# binding right after the catalog is created, so wait for it to propagate before
+# referencing it.
+resource "time_sleep" "wait_for_biglake_service_account" {
+  depends_on      = [google_biglake_iceberg_catalog.catalog]
+  create_duration = "60s"
+}
+
+# Credential vending downscopes a generated service account to access the GCS
+# bucket, so it must be granted access before any table operation runs.
+resource "google_storage_bucket_iam_member" "cv_sa_storage_admin" {
+  bucket = google_storage_bucket.bucket.name
+  role   = "roles/storage.admin"
+  member = "serviceAccount:${google_biglake_iceberg_catalog.catalog.biglake_service_account}"
+
+  depends_on = [time_sleep.wait_for_biglake_service_account]
+}
+
+resource "google_biglake_iceberg_namespace" "namespace" {
+  catalog = google_biglake_iceberg_catalog.catalog.name
+  namespace_id = "%{namespace_id}"
+}
+
+resource "google_biglake_iceberg_table" "my_iceberg_table" {
+  catalog   = google_biglake_iceberg_catalog.catalog.name
+  namespace = google_biglake_iceberg_namespace.namespace.namespace_id
+  name      = "%{table_name}"
+  schema {
+    type = "struct"
+    fields {
+      id       = 1
+      name     = "id"
+      type     = "long"
+      required = true
+    }
+  }
+
+  properties = {
+    key = "initial"
+  }
+
+  depends_on = [google_storage_bucket_iam_member.cv_sa_storage_admin]
 }
 `, context)
 }

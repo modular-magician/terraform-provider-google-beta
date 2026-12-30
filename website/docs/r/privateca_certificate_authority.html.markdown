@@ -45,13 +45,18 @@ It is recommended to not set this field (or set it to true) until you're ready t
 
 
 ```hcl
+resource "google_privateca_ca_pool" "default" {
+  name = "ca-pool"
+  location = "us-central1"
+  tier = "ENTERPRISE"
+}
+
 resource "google_privateca_certificate_authority" "default" {
-  // This example assumes this pool already exists.
-  // Pools cannot be deleted in normal test circumstances, so we depend on static pools
-  pool = "ca-pool"
+  pool = google_privateca_ca_pool.default.name
   certificate_authority_id = "my-certificate-authority"
   location = "us-central1"
   deletion_protection = true
+  skip_grace_period = false
   config {
     subject_config {
       subject {
@@ -92,13 +97,18 @@ resource "google_privateca_certificate_authority" "default" {
 
 
 ```hcl
+resource "google_privateca_ca_pool" "default" {
+  name = "ca-pool"
+  location = "us-central1"
+  tier = "ENTERPRISE"
+}
+
 resource "google_privateca_certificate_authority" "default" {
-  // This example assumes this pool already exists.
-  // Pools cannot be deleted in normal test circumstances, so we depend on static pools
-  pool = "ca-pool"
+  pool = google_privateca_ca_pool.default.name
   certificate_authority_id = "my-certificate-authority"
   location = "us-central1"
   deletion_protection = true
+  skip_grace_period = false
   config {
     subject_config {
       subject {
@@ -138,8 +148,14 @@ resource "google_privateca_certificate_authority" "default" {
 
 
 ```hcl
+resource "google_privateca_ca_pool" "default" {
+  name = "ca-pool"
+  location = "us-central1"
+  tier = "ENTERPRISE"
+}
+
 resource "google_privateca_certificate_authority" "root-ca" {
-  pool = "ca-pool"
+  pool = google_privateca_ca_pool.default.name
   certificate_authority_id = "my-certificate-authority-root"
   location = "us-central1"
   config {
@@ -176,12 +192,11 @@ resource "google_privateca_certificate_authority" "root-ca" {
 }
 
 resource "google_privateca_certificate_authority" "default" {
-  // This example assumes this pool already exists.
-  // Pools cannot be deleted in normal test circumstances, so we depend on static pools
-  pool = "ca-pool"
+  pool = google_privateca_ca_pool.default.name
   certificate_authority_id = "my-certificate-authority-sub"
   location = "us-central1"
   deletion_protection = true
+  skip_grace_period = false
   subordinate_config {
     certificate_authority = google_privateca_certificate_authority.root-ca.name
   }
@@ -241,13 +256,18 @@ resource "google_kms_crypto_key_iam_member" "privateca_sa_keyuser_viewer" {
   member = google_project_service_identity.privateca_sa.member
 }
 
+resource "google_privateca_ca_pool" "default" {
+  name = "ca-pool"
+  location = "us-central1"
+  tier = "ENTERPRISE"
+}
+
 resource "google_privateca_certificate_authority" "default" {
-  // This example assumes this pool already exists.
-  // Pools cannot be deleted in normal test circumstances, so we depend on static pools
-  pool = "ca-pool"
+  pool = google_privateca_ca_pool.default.name
   certificate_authority_id = "my-certificate-authority"
   location = "us-central1"
   deletion_protection = true
+  skip_grace_period = false
   key_spec {
     cloud_kms_key_version = "projects/keys-project/locations/us-central1/keyRings/key-ring/cryptoKeys/crypto-key/cryptoKeyVersions/1"
   }
@@ -298,13 +318,18 @@ resource "google_privateca_certificate_authority" "default" {
 
 
 ```hcl
+resource "google_privateca_ca_pool" "default" {
+  name = "ca-pool"
+  location = "us-central1"
+  tier = "ENTERPRISE"
+}
+
 resource "google_privateca_certificate_authority" "default" {
- // This example assumes this pool already exists.
- // Pools cannot be deleted in normal test circumstances, so we depend on static pools
-  pool = "ca-pool"
+  pool = google_privateca_ca_pool.default.name
   certificate_authority_id = "my-certificate-authority"
   location = "us-central1"
   deletion_protection = true
+  skip_grace_period = false
   config {
     subject_config {
       subject {
@@ -346,13 +371,18 @@ resource "google_privateca_certificate_authority" "default" {
 
 
 ```hcl
+resource "google_privateca_ca_pool" "default" {
+  name = "ca-pool"
+  location = "us-central1"
+  tier = "ENTERPRISE"
+}
+
 resource "google_privateca_certificate_authority" "default" {
-  // This example assumes this pool already exists.
-  // Pools cannot be deleted in normal test circumstances, so we depend on static pools
-  pool = "ca-pool"
+  pool = google_privateca_ca_pool.default.name
   certificate_authority_id = "my-certificate-authority"
   location = "us-central1"
   deletion_protection = true
+  skip_grace_period = false
   config {
     subject_config {
       subject {
@@ -384,6 +414,84 @@ resource "google_privateca_certificate_authority" "default" {
   user_defined_access_urls {
     aia_issuing_certificate_urls = ["http://example.com/ca.crt", "http://example.com/anotherca.crt"]
     crl_access_urls = ["http://example.com/crl1.crt", "http://example.com/crl2.crt"]
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=privateca_certificate_authority_rdn_sequence&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Privateca Certificate Authority Rdn Sequence
+
+
+```hcl
+resource "google_privateca_ca_pool" "default" {
+  name = "ca-pool"
+  location = "us-central1"
+  tier = "ENTERPRISE"
+}
+
+resource "google_privateca_certificate_authority" "default" {
+  pool = google_privateca_ca_pool.default.name
+  certificate_authority_id = "my-certificate-authority"
+  location = "us-central1"
+  deletion_protection = true
+  skip_grace_period = false
+  config {
+    subject_config {
+      subject {
+        rdn_sequence {
+          attributes {
+            type  = "ORGANIZATION"
+            value = "ACME"
+          }
+        }
+        rdn_sequence {
+          attributes {
+            type  = "COMMON_NAME"
+            value = "my-certificate-authority"
+          }
+        }
+      }
+      subject_alt_name {
+        custom_sans {
+          object_id {
+            object_id_path = [1, 2, 3, 4, 5]
+          }
+          critical = true
+          value    = "DAp0ZXN0LXZhbHVl"
+        }
+        custom_sans {
+          object_id {
+            object_id_path = [1, 2, 3, 4, 6]
+          }
+          critical = false
+          value    = "DAp0ZXN0LXZhbHVl"
+        }
+      }
+    }
+    x509_config {
+      ca_options {
+        # is_ca *MUST* be true for certificate authorities
+        is_ca = true
+      }
+      key_usage {
+        base_key_usage {
+          # cert_sign and crl_sign *MUST* be true for certificate authorities
+          cert_sign = true
+          crl_sign = true
+        }
+        extended_key_usage {
+        }
+      }
+    }
+  }
+  # valid for 10 years
+  lifetime = "${10 * 365 * 24 * 3600}s"
+  key_spec {
+    algorithm = "RSA_PKCS1_4096_SHA256"
   }
 }
 ```
@@ -800,8 +908,49 @@ Possible values: ENABLED, DISABLED, STAGED.
   The postal code of the subject.
 
 * `common_name` -
-  (Required)
+  (Optional)
   The common name of the distinguished name.
+
+* `rdn_sequence` -
+  (Optional)
+  This field can be used in place of the named subject fields.
+  Note: `rdn_sequence` is not supported with CEL expressions in
+  `CertificateIdentityConstraints` or conditional IAM policies that
+  inspect the certificate subject; requests that combine them will be
+  rejected.
+  Structure is [documented below](#nested_config_subject_config_subject_rdn_sequence).
+
+
+<a name="nested_config_subject_config_subject_rdn_sequence"></a>The `rdn_sequence` block supports:
+
+* `attributes` -
+  (Required)
+  Attributes describes the attribute value assertions in the RDN.
+  Structure is [documented below](#nested_config_subject_config_subject_rdn_sequence_attributes).
+
+
+<a name="nested_config_subject_config_subject_rdn_sequence_attributes"></a>The `attributes` block supports:
+
+* `type` -
+  (Optional)
+  The attribute type of the attribute and value pair.
+  Possible values are: `COMMON_NAME`, `COUNTRY_CODE`, `ORGANIZATION`, `ORGANIZATIONAL_UNIT`, `LOCALITY`, `PROVINCE`, `STREET_ADDRESS`, `POSTAL_CODE`.
+
+* `object_id` -
+  (Optional)
+  Object ID for an attribute type of an attribute and value pair.
+  Structure is [documented below](#nested_config_subject_config_subject_rdn_sequence_attributes_object_id).
+
+* `value` -
+  (Required)
+  The value for the attribute type.
+
+
+<a name="nested_config_subject_config_subject_rdn_sequence_attributes_object_id"></a>The `object_id` block supports:
+
+* `object_id_path` -
+  (Required)
+  An ObjectId specifies an object identifier (OID). These provide context and describe types in ASN.1 messages.
 
 <a name="nested_config_subject_config_subject_alt_name"></a>The `subject_alt_name` block supports:
 
@@ -820,6 +969,36 @@ Possible values: ENABLED, DISABLED, STAGED.
 * `ip_addresses` -
   (Optional)
   Contains only valid 32-bit IPv4 addresses or RFC 4291 IPv6 addresses.
+
+* `custom_sans` -
+  (Optional)
+  Contains additional subject alternative name values.
+  For each custom_san, the `value` field must contain an ASN.1 encoded UTF8String.
+  Structure is [documented below](#nested_config_subject_config_subject_alt_name_custom_sans).
+
+
+<a name="nested_config_subject_config_subject_alt_name_custom_sans"></a>The `custom_sans` block supports:
+
+* `critical` -
+  (Optional)
+  Indicates whether or not this extension is critical (i.e., if the client does not know how to
+  handle this extension, the client should consider this to be an error).
+
+* `value` -
+  (Required)
+  The value of this X.509 extension. A base64-encoded string.
+
+* `object_id` -
+  (Required)
+  The OID for this X.509 extension.
+  Structure is [documented below](#nested_config_subject_config_subject_alt_name_custom_sans_object_id).
+
+
+<a name="nested_config_subject_config_subject_alt_name_custom_sans_object_id"></a>The `object_id` block supports:
+
+* `object_id_path` -
+  (Required)
+  An ObjectId specifies an object identifier (OID). These provide context and describe types in ASN.1 messages.
 
 <a name="nested_key_spec"></a>The `key_spec` block supports:
 
