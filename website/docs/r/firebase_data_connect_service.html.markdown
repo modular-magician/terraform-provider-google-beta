@@ -82,6 +82,56 @@ resource "google_firebase_data_connect_service" "default" {
 }
 ```
 
+## Example Usage - Firebasedataconnect Service Schemas
+
+
+```hcl
+# Create a Cloud SQL PostgreSQL instance
+resource "google_sql_database_instance" "instance_a" {
+  project             = "my-project-name"
+  name                = "fdc-instance-a"
+  database_version    = "POSTGRES_15"
+  region              = "us-east1"
+  deletion_protection = false
+
+  settings {
+    tier = "db-f1-micro"
+    database_flags {
+      name  = "cloudsql.iam_authentication"
+      value = "on"
+    }
+  }
+}
+
+# Create a PostgreSQL database
+resource "google_sql_database" "database_a" {
+  project  = "my-project-name"
+  name     = "fdc_db_a"
+  instance = google_sql_database_instance.instance_a.name
+}
+
+# Create a Firebase Data Connect service with a schema datasource
+resource "google_firebase_data_connect_service" "default" {
+  project         = "my-project-name"
+  location        = "us-east1"
+  service_id      = "example-service"
+  deletion_policy = "FORCE"
+
+  schemas {
+    datasources {
+      postgresql {
+        database         = google_sql_database.database_a.name
+        schema           = "public"
+        schema_migration = "MIGRATE_COMPATIBLE"
+        cloud_sql {
+          instance = "projects/my-project-name/locations/us-east1/instances/${google_sql_database_instance.instance_a.name}"
+        }
+      }
+    }
+  }
+}
+```
+
 ## Argument Reference
 
 The following arguments are supported:
@@ -113,6 +163,14 @@ The following arguments are supported:
   **Note**: This field is non-authoritative, and will only manage the labels present in your configuration.
   Please refer to the field `effective_labels` for all of the labels present on the resource.
 
+* `schemas` -
+  (Optional)
+  The list of schemas in this service. Only a single `main` schema with a
+  PostgreSQL datasource can be configured on the service.
+  Schemas returned on the service are a summary view that only includes
+  each schema's `name`, `datasources`, and `source`.
+  Structure is [documented below](#nested_schemas).
+
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
 
@@ -129,6 +187,123 @@ When set to "DELETE", the command will behave as if set to "DEFAULT".
 
 Possible values: DEFAULT, FORCE, PREVENT, ABANDON, DELETE
 
+
+<a name="nested_schemas"></a>The `schemas` block supports:
+
+* `name` -
+  (Output)
+  The relative resource name of the schema, in the format:
+  ```
+  projects/{project}/locations/{location}/services/{service}/schemas/{schema}
+  ```
+  Right now, the only supported schema is "main".
+
+* `source` -
+  (Output)
+  The source files that comprise the application schema.
+  Structure is [documented below](#nested_schemas_source).
+
+* `datasources` -
+  (Required)
+  The data sources linked in the schema.
+  Structure is [documented below](#nested_schemas_datasources).
+
+
+<a name="nested_schemas_source"></a>The `source` block contains:
+
+* `files` -
+  (Output)
+  The files that comprise the source set.
+  Structure is [documented below](#nested_schemas_source_files).
+
+
+<a name="nested_schemas_source_files"></a>The `files` block contains:
+
+* `path` -
+  (Output)
+  The file name including folder path, if applicable. The path should be
+  relative to a local workspace (e.g. dataconnect/(schema|connector)/*.gql)
+  and not an absolute path (e.g. /absolute/path/(schema|connector)/*.gql).
+
+* `content` -
+  (Output)
+  The file's textual content.
+
+<a name="nested_schemas_datasources"></a>The `datasources` block supports:
+
+* `postgresql` -
+  (Required)
+  PostgreSQL configurations.
+  Structure is [documented below](#nested_schemas_datasources_postgresql).
+
+* `http_graphql` -
+  (Output)
+  HTTP GraphQL server webhook configurations.
+  Only populated on secondary schemas returned by the API.
+  Structure is [documented below](#nested_schemas_datasources_http_graphql).
+
+
+<a name="nested_schemas_datasources_postgresql"></a>The `postgresql` block supports:
+
+* `database` -
+  (Required)
+  Name of the PostgreSQL database.
+
+* `ephemeral` -
+  (Output)
+  Ephemeral is true if this SQL Connect service is served from temporary
+  in-memory emulation of Postgres.
+
+* `schema` -
+  (Optional)
+  User-configured PostgreSQL schema. Defaults to "public" if not specified.
+
+* `schema_validation` -
+  (Optional)
+  Configure how much PostgreSQL schema validation to perform against the
+  live database before deploying the FDC schema.
+  Mutually exclusive with `schema_migration`. If neither `schema_validation`
+  nor `schema_migration` is specified, the server defaults `schema_migration`
+  to `MIGRATE_COMPATIBLE`.
+  Possible values are: `NONE`, `STRICT`, `COMPATIBLE`.
+
+* `schema_migration` -
+  (Optional)
+  Configure how to perform automatic PostgreSQL schema migration before
+  deploying the FDC schema. This is an additive-only operation.
+  Mutually exclusive with `schema_validation`. If neither `schema_validation`
+  nor `schema_migration` is specified, the server defaults `schema_migration`
+  to `MIGRATE_COMPATIBLE`.
+  Possible values are: `MIGRATE_COMPATIBLE`.
+
+* `cloud_sql` -
+  (Required)
+  Cloud SQL configurations.
+  Structure is [documented below](#nested_schemas_datasources_postgresql_cloud_sql).
+
+
+<a name="nested_schemas_datasources_postgresql_cloud_sql"></a>The `cloud_sql` block supports:
+
+* `instance` -
+  (Required)
+  Name of the CloudSQL instance, in the format:
+  ```
+  projects/{project}/locations/{location}/instances/{instance}
+  ```
+
+* `edition` -
+  (Output)
+  The Cloud SQL instance edition.
+
+<a name="nested_schemas_datasources_http_graphql"></a>The `http_graphql` block contains:
+
+* `uri` -
+  (Output)
+  The endpoint of the HTTP GraphQL server.
+
+* `timeout` -
+  (Output)
+  Timeout duration for the HTTP request.
 
 ## Attributes Reference
 
