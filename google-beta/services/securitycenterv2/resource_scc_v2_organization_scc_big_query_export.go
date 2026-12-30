@@ -215,6 +215,13 @@ This field is provided in responses, and is ignored when provided in create requ
 A timestamp in RFC3339 UTC "Zulu" format, with nanosecond resolution and up to nine fractional digits.
 Examples: "2014-10-02T15:01:23Z" and "2014-10-02T15:01:23.045123456Z".`,
 			},
+			"crypto_key_name": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The resource name of the Cloud KMS 'CryptoKey' used to protect this
+configuration's data, if configured during Security Command Center
+activation.`,
+			},
 			"most_recent_editor": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -678,6 +685,10 @@ func flattenSecurityCenterV2OrganizationSccBigQueryExportPrincipal(v interface{}
 	return v
 }
 
+func flattenSecurityCenterV2OrganizationSccBigQueryExportCryptoKeyName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenSecurityCenterV2OrganizationSccBigQueryExportFilter(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -728,6 +739,9 @@ func ResourceSecurityCenterV2OrganizationSccBigQueryExportFlatten(d *schema.Reso
 		return fmt.Errorf("Error reading OrganizationSccBigQueryExport: %s", err)
 	}
 	if err = d.Set("principal", flattenSecurityCenterV2OrganizationSccBigQueryExportPrincipal(res["principal"], d, config)); err != nil {
+		return fmt.Errorf("Error reading OrganizationSccBigQueryExport: %s", err)
+	}
+	if err = d.Set("crypto_key_name", flattenSecurityCenterV2OrganizationSccBigQueryExportCryptoKeyName(res["cryptoKeyName"], d, config)); err != nil {
 		return fmt.Errorf("Error reading OrganizationSccBigQueryExport: %s", err)
 	}
 	if err = d.Set("filter", flattenSecurityCenterV2OrganizationSccBigQueryExportFilter(res["filter"], d, config)); err != nil {
