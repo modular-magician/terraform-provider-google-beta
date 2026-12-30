@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -96,6 +97,87 @@ resource "google_contact_center_insights_qa_scorecard" "default" {
   display_name    = "My Scorecard"
   description     = "My Scorecard Description"
   is_default      = false
+  source          = "QA_SCORECARD_SOURCE_CUSTOMER_DEFINED"
+}
+`, context)
+}
+
+func TestAccContactCenterInsightsQaScorecard_contactCenterInsightsQaScorecardUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"scorecard_id":  "tf-test-qa-scorecard" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"scorecard_id":  "tf-test-qa-scorecard" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckContactCenterInsightsQaScorecardDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccContactCenterInsightsQaScorecard_contactCenterInsightsQaScorecardUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_contact_center_insights_qa_scorecard.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "qa_scorecard_id"},
+			},
+			{
+				ResourceName:       "google_contact_center_insights_qa_scorecard.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccContactCenterInsightsQaScorecard_contactCenterInsightsQaScorecardUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_contact_center_insights_qa_scorecard.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_contact_center_insights_qa_scorecard.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "qa_scorecard_id"},
+			},
+			{
+				ResourceName:       "google_contact_center_insights_qa_scorecard.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccContactCenterInsightsQaScorecard_contactCenterInsightsQaScorecardUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_contact_center_insights_qa_scorecard" "default" {
+  qa_scorecard_id = "%{scorecard_id}"
+  location        = "us-central1"
+  display_name    = "My Scorecard"
+  source          = "QA_SCORECARD_SOURCE_CUSTOMER_DEFINED"
+}
+`, context)
+}
+
+func testAccContactCenterInsightsQaScorecard_contactCenterInsightsQaScorecardUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_contact_center_insights_qa_scorecard" "default" {
+  qa_scorecard_id = "%{scorecard_id}"
+  location        = "us-central1"
+  display_name    = "My Scorecard Updated"
   source          = "QA_SCORECARD_SOURCE_CUSTOMER_DEFINED"
 }
 `, context)
