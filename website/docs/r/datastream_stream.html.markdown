@@ -1471,6 +1471,7 @@ resource "google_datastream_stream" "default" {
               objects {
                   object_name = "ObjectName"
               }
+            }
         }
     }
 
@@ -1494,7 +1495,7 @@ resource "google_datastream_stream" "default" {
 
 
 ```hcl
-mmv1/templates/terraform/examples/datastream_stream_spanner.tf.tmplresource "google_datastream_stream" "default" {
+resource "google_datastream_stream" "default" {
     display_name = "Spanner to BigQuery"
     location     = "us-central1"
     stream_id    = "spanner-stream"
