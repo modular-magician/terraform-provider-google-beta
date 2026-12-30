@@ -194,6 +194,12 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 				Computed:    true,
 				Description: `The Private Service Connect connection endpoint ip.`,
 			},
+			"state": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The current state of the Private Service Connect endpoint.
+Possible values include: 'PENDING', 'ACCEPTED', 'REJECTED', 'CLOSED', 'FROZEN', 'NEEDS_ATTENTION', 'ACCEPTED_NOT_PROGRAMMED'.`,
+			},
 			"terraform_labels": {
 				Type:     schema.TypeMap,
 				Computed: true,
@@ -346,7 +352,7 @@ func resourceIntegrationConnectorsEndpointAttachmentRead(d *schema.ResourceData,
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/endpointAttachments/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/endpointAttachments/{{name}}?view=ENDPOINT_ATTACHMENT_VIEW_FULL")
 	if err != nil {
 		return err
 	}
@@ -680,6 +686,10 @@ func flattenIntegrationConnectorsEndpointAttachmentEndpointGlobalAccess(v interf
 	return v
 }
 
+func flattenIntegrationConnectorsEndpointAttachmentState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenIntegrationConnectorsEndpointAttachmentTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -744,6 +754,9 @@ func ResourceIntegrationConnectorsEndpointAttachmentFlatten(d *schema.ResourceDa
 		return fmt.Errorf("Error reading EndpointAttachment: %s", err)
 	}
 	if err = d.Set("endpoint_global_access", flattenIntegrationConnectorsEndpointAttachmentEndpointGlobalAccess(res["endpointGlobalAccess"], d, config)); err != nil {
+		return fmt.Errorf("Error reading EndpointAttachment: %s", err)
+	}
+	if err = d.Set("state", flattenIntegrationConnectorsEndpointAttachmentState(res["state"], d, config)); err != nil {
 		return fmt.Errorf("Error reading EndpointAttachment: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenIntegrationConnectorsEndpointAttachmentTerraformLabels(res["labels"], d, config)); err != nil {

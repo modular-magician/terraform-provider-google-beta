@@ -84,6 +84,25 @@ resource "google_firebase_app_check_service_config" "default" {
 }
 ```
 
+## Example Usage - Firebase App Check Service Config Replay Protection
+
+
+```hcl
+resource "google_project_service" "appcheck" {
+  project = "my-project-name"
+  service = "firebaseappcheck.googleapis.com"
+}
+
+resource "google_firebase_app_check_service_config" "default" {
+  project           = "my-project-name"
+  service_id        = "firebaseml.googleapis.com"
+  enforcement_mode  = "ENFORCED"
+  replay_protection = "UNENFORCED"
+
+  depends_on = [google_project_service.appcheck]
+}
+```
+
 ## Argument Reference
 
 The following arguments are supported:
@@ -96,6 +115,7 @@ The following arguments are supported:
     firebasedatabase.googleapis.com (Firebase Realtime Database)
     firestore.googleapis.com (Cloud Firestore)
     identitytoolkit.googleapis.com (Authentication)
+    firebaseml.googleapis.com (Firebase AI Logic)
 
 
 * `enforcement_mode` -
@@ -125,6 +145,28 @@ The following arguments are supported:
   Check on your Firebase services.
   If your app has not launched yet, you should enable enforcement immediately, since there are no outdated
   clients in use.
+  Possible values are: `UNENFORCED`, `ENFORCED`.
+
+* `replay_protection` -
+  (Optional)
+  The App Check replay protection enforcement mode for a service supported by App Check.
+  Note that this field cannot be set to a level higher than that of baseline protection (`enforcement_mode`).
+  For example, if `enforcement_mode` is set to `UNENFORCED`, this field cannot be set to `ENFORCED`.
+  Currently, replay protection is only supported for `firebaseml.googleapis.com`.
+  Valid values are:
+  (Unset)
+  Replay protection is not applied for the service, nor are metrics related to replay protection collected.
+  An unconfigured service is in this mode by default. This is equivalent to `OFF` in the REST API.
+  Deleting the Terraform resource will also switch replay protection to `OFF` for this service.
+  UNENFORCED
+  Replay protection is not enforced for the service, but metrics related to replay protection are collected
+  to help you decide when to turn on enforcement. Setting this field to `UNENFORCED` is considered opting
+  into replay protection, which can impact your requests by adding latency and potentially cost depending on
+  your attestation provider.
+  ENFORCED
+  Replay protection is enforced for the service. The service will reject traffic that fails replay protection
+  checks. Setting this field to `ENFORCED` is considered opting into replay protection, which can impact your
+  requests by adding latency and potentially cost depending on your attestation provider.
   Possible values are: `UNENFORCED`, `ENFORCED`.
 
 * `project` - (Optional) The ID of the project in which the resource belongs.
