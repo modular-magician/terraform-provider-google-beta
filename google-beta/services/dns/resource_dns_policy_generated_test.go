@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -283,6 +284,488 @@ resource "google_project_service" "dns_project_2" {
   depends_on = [
     google_project_service.compute_project_2,
   ]
+}
+`, context)
+}
+
+func TestAccDNSPolicy_dnsPolicyIpv6Example(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"forwarding_path": "default",
+		"ipv6_address":    "fd20:3e9:7a70:680d:0:8::",
+		"network_1_name":  "tf-test-network-1" + randomSuffix,
+		"policy_name":     "tf-test-example-policy-ipv6" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"forwarding_path": "private",
+		"ipv6_address":    "fd20:3e9:7a70:680d:0:8::1",
+		"network_1_name":  "tf-test-network-1" + randomSuffix,
+		"policy_name":     "tf-test-example-policy-ipv6" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"network_1_name": "tf-test-network-1" + randomSuffix,
+		"policy_name":    "tf-test-example-policy-ipv6" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDNSPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDNSPolicy_dnsPolicyIpv6Example(context),
+			},
+			{
+				ResourceName:      "google_dns_policy.example-policy-ipv6",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_dns_policy.example-policy-ipv6",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDNSPolicy_dnsPolicyIpv6UpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dns_policy.example-policy-ipv6", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_dns_policy.example-policy-ipv6",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_dns_policy.example-policy-ipv6",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDNSPolicy_dnsPolicyIpv6UnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dns_policy.example-policy-ipv6", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_dns_policy.example-policy-ipv6",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_dns_policy.example-policy-ipv6",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDNSPolicy_dnsPolicyIpv6Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dns_policy" "example-policy-ipv6" {
+  name = "%{policy_name}"
+
+  alternative_name_server_config {
+    target_name_servers {
+      ipv6_address    = "%{ipv6_address}"
+      forwarding_path = "%{forwarding_path}"
+    }
+  }
+
+  networks {
+    network_url = google_compute_network.network-1.id
+  }
+}
+
+resource "google_compute_network" "network-1" {
+  name                    = "%{network_1_name}"
+  auto_create_subnetworks = false
+}
+`, context)
+}
+
+func testAccDNSPolicy_dnsPolicyIpv6UpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dns_policy" "example-policy-ipv6" {
+  name = "%{policy_name}"
+
+  alternative_name_server_config {
+    target_name_servers {
+      ipv6_address    = "%{ipv6_address}"
+      forwarding_path = "%{forwarding_path}"
+    }
+  }
+
+  networks {
+    network_url = google_compute_network.network-1.id
+  }
+}
+
+resource "google_compute_network" "network-1" {
+  name                    = "%{network_1_name}"
+  auto_create_subnetworks = false
+}
+`, context)
+}
+
+func testAccDNSPolicy_dnsPolicyIpv6UnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dns_policy" "example-policy-ipv6" {
+  name = "%{policy_name}"
+
+  alternative_name_server_config {
+    target_name_servers {
+      ipv4_address    = "172.16.1.10"
+      forwarding_path = "private"
+    }
+  }
+
+  networks {
+    network_url = google_compute_network.network-1.id
+  }
+}
+
+resource "google_compute_network" "network-1" {
+  name                    = "%{network_1_name}"
+  auto_create_subnetworks = false
+}
+`, context)
+}
+
+func TestAccDNSPolicy_dnsPolicyUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"enable_inbound_forwarding": true,
+		"first_nameserver":          "172.16.1.10",
+		"network":                   "google_compute_network.network-1.self_link",
+		"network_1_name":            "tf-test-network-1-" + randomSuffix,
+		"network_2_name":            "tf-test-network-2-" + randomSuffix,
+		"policy_name":               "tf-test-example-policy-" + randomSuffix,
+		"second_nameserver":         "172.16.1.30",
+		"random_suffix":             randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"enable_inbound_forwarding": false,
+		"first_nameserver":          "172.16.1.20",
+		"network":                   "google_compute_network.network-2.self_link",
+		"network_1_name":            "tf-test-network-1-" + randomSuffix,
+		"network_2_name":            "tf-test-network-2-" + randomSuffix,
+		"policy_name":               "tf-test-example-policy-" + randomSuffix,
+		"second_nameserver":         "172.16.1.40",
+		"random_suffix":             randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDNSPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDNSPolicy_dnsPolicyPrivateExample(context),
+			},
+			{
+				ResourceName:      "google_dns_policy.example-policy",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_dns_policy.example-policy",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDNSPolicy_dnsPolicyUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dns_policy.example-policy", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_dns_policy.example-policy",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_dns_policy.example-policy",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDNSPolicy_dnsPolicyPrivateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dns_policy" "example-policy" {
+  name                      = "%{policy_name}"
+  enable_inbound_forwarding = %{enable_inbound_forwarding}
+
+  alternative_name_server_config {
+    target_name_servers {
+      ipv4_address = "%{first_nameserver}"
+    }
+    target_name_servers {
+      ipv4_address    = "%{second_nameserver}"
+      forwarding_path = "private"
+    }
+  }
+
+  networks {
+    network_url = %{network}
+  }
+}
+
+resource "google_compute_network" "network-1" {
+  name                    = "%{network_1_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_network" "network-2" {
+  name                    = "%{network_2_name}"
+  auto_create_subnetworks = false
+}
+`, context)
+}
+
+func testAccDNSPolicy_dnsPolicyUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dns_policy" "example-policy" {
+  name                      = "%{policy_name}"
+  enable_inbound_forwarding = %{enable_inbound_forwarding}
+
+  alternative_name_server_config {
+    target_name_servers {
+      ipv4_address = "%{first_nameserver}"
+    }
+    target_name_servers {
+      ipv4_address    = "%{second_nameserver}"
+      forwarding_path = "private"
+    }
+  }
+
+  networks {
+    network_url = %{network}
+  }
+}
+
+resource "google_compute_network" "network-1" {
+  name                    = "%{network_1_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_network" "network-2" {
+  name                    = "%{network_2_name}"
+  auto_create_subnetworks = false
+}
+`, context)
+}
+
+func TestAccDNSPolicy_dnsPolicyOutboundEndpointsUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"endpoint":              "google_dns_outbound_endpoint.endpoint_1.id",
+		"endpoint_1_name":       "tf-test-dns-oe-1-" + randomSuffix,
+		"endpoint_2_name":       "tf-test-dns-oe-2-" + randomSuffix,
+		"network_name":          "tf-test-dns-oe-net-" + randomSuffix,
+		"policy_name":           "tf-test-outbound-policy-" + randomSuffix,
+		"proxy_subnetwork_name": "tf-test-dns-oe-proxy-" + randomSuffix,
+		"subnetwork_name":       "tf-test-dns-oe-subnet-" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"endpoint":              "google_dns_outbound_endpoint.endpoint_2.id",
+		"endpoint_1_name":       "tf-test-dns-oe-1-" + randomSuffix,
+		"endpoint_2_name":       "tf-test-dns-oe-2-" + randomSuffix,
+		"network_name":          "tf-test-dns-oe-net-" + randomSuffix,
+		"policy_name":           "tf-test-outbound-policy-" + randomSuffix,
+		"proxy_subnetwork_name": "tf-test-dns-oe-proxy-" + randomSuffix,
+		"subnetwork_name":       "tf-test-dns-oe-subnet-" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDNSPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDNSPolicy_dnsPolicyOutboundEndpointsExample(context),
+			},
+			{
+				ResourceName:      "google_dns_policy.example_policy",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_dns_policy.example_policy",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDNSPolicy_dnsPolicyOutboundEndpointsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dns_policy.example_policy", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_dns_policy.example_policy",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_dns_policy.example_policy",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDNSPolicy_dnsPolicyOutboundEndpointsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "default" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "default" {
+  name          = "%{subnetwork_name}"
+  ip_cidr_range = "10.10.0.0/16"
+  region        = "us-central1"
+  network       = google_compute_network.default.id
+}
+
+resource "google_compute_subnetwork" "proxy_subnet" {
+  name          = "%{proxy_subnetwork_name}"
+  ip_cidr_range = "10.20.0.0/24"
+  region        = "us-central1"
+  purpose       = "REGIONAL_MANAGED_PROXY"
+  role          = "ACTIVE"
+  network       = google_compute_network.default.id
+}
+
+resource "google_dns_outbound_endpoint" "endpoint_1" {
+  name        = "%{endpoint_1_name}"
+  location    = "us-central1"
+  network     = google_compute_network.default.id
+  subnetwork  = google_compute_subnetwork.default.id
+  endpoint_ip = "10.10.0.5"
+  depends_on  = [google_compute_subnetwork.proxy_subnet]
+}
+
+resource "google_dns_outbound_endpoint" "endpoint_2" {
+  name        = "%{endpoint_2_name}"
+  location    = "us-central1"
+  network     = google_compute_network.default.id
+  subnetwork  = google_compute_subnetwork.default.id
+  endpoint_ip = "10.10.0.6"
+  depends_on  = [google_compute_subnetwork.proxy_subnet]
+}
+
+resource "google_dns_policy" "example_policy" {
+  name = "%{policy_name}"
+  networks {
+    network_url = google_compute_network.default.id
+  }
+  alternative_name_server_config {
+    target_name_servers {
+      ipv4_address    = "192.168.1.1"
+      forwarding_path = "private"
+    }
+    outbound_endpoints {
+      name = %{endpoint}
+    }
+  }
+}
+`, context)
+}
+
+func testAccDNSPolicy_dnsPolicyOutboundEndpointsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "default" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "default" {
+  name          = "%{subnetwork_name}"
+  ip_cidr_range = "10.10.0.0/16"
+  region        = "us-central1"
+  network       = google_compute_network.default.id
+}
+
+resource "google_compute_subnetwork" "proxy_subnet" {
+  name          = "%{proxy_subnetwork_name}"
+  ip_cidr_range = "10.20.0.0/24"
+  region        = "us-central1"
+  purpose       = "REGIONAL_MANAGED_PROXY"
+  role          = "ACTIVE"
+  network       = google_compute_network.default.id
+}
+
+resource "google_dns_outbound_endpoint" "endpoint_1" {
+  name        = "%{endpoint_1_name}"
+  location    = "us-central1"
+  network     = google_compute_network.default.id
+  subnetwork  = google_compute_subnetwork.default.id
+  endpoint_ip = "10.10.0.5"
+  depends_on  = [google_compute_subnetwork.proxy_subnet]
+}
+
+resource "google_dns_outbound_endpoint" "endpoint_2" {
+  name        = "%{endpoint_2_name}"
+  location    = "us-central1"
+  network     = google_compute_network.default.id
+  subnetwork  = google_compute_subnetwork.default.id
+  endpoint_ip = "10.10.0.6"
+  depends_on  = [google_compute_subnetwork.proxy_subnet]
+}
+
+resource "google_dns_policy" "example_policy" {
+  name = "%{policy_name}"
+  networks {
+    network_url = google_compute_network.default.id
+  }
+  alternative_name_server_config {
+    target_name_servers {
+      ipv4_address    = "192.168.1.1"
+      forwarding_path = "private"
+    }
+    outbound_endpoints {
+      name = %{endpoint}
+    }
+  }
 }
 `, context)
 }
