@@ -53,6 +53,22 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+// cesDeploymentChannelTypeForceNewIfGoogleTelephonyConfig forces replacement
+// when channel_profile.channel_type changes on a deployment with
+// google_telephony_config, which the CES API rejects on in-place update.
+func cesDeploymentChannelTypeForceNewIfGoogleTelephonyConfig(_ context.Context, diff *schema.ResourceDiff, _ interface{}) error {
+	if !diff.HasChange("channel_profile.0.channel_type") {
+		return nil
+	}
+	oldCount, newCount := diff.GetChange("channel_profile.0.google_telephony_config.#")
+	oldN, _ := oldCount.(int)
+	newN, _ := newCount.(int)
+	if oldN > 0 || newN > 0 {
+		return diff.ForceNew("channel_profile.0.channel_type")
+	}
+	return nil
+}
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -111,6 +127,7 @@ func ResourceCESDeployment() *schema.Resource {
 		},
 
 		CustomizeDiff: customdiff.All(
+			cesDeploymentChannelTypeForceNewIfGoogleTelephonyConfig,
 			tpgresource.DefaultProviderProject,
 			tpgresource.DefaultProviderDeletionPolicy("DELETE"),
 		),
@@ -192,6 +209,97 @@ interrupt.`,
 							Type:        schema.TypeBool,
 							Optional:    true,
 							Description: `Whether to disable DTMF (dual-tone multi-frequency).`,
+						},
+						"google_telephony_config": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							ForceNew:    true,
+							Description: `Configuration specific to Google Telephony Platform deployments.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"phone_number_type": {
+										Type:         schema.TypeString,
+										Required:     true,
+										ForceNew:     true,
+										ValidateFunc: verify.ValidateEnum([]string{"PSTN", "VIRTUAL"}),
+										Description:  `The type of phone number to provision. Possible values: ["PSTN", "VIRTUAL"]`,
+									},
+									"country_code": {
+										Type:     schema.TypeInt,
+										Optional: true,
+										ForceNew: true,
+										Description: `The ITU country calling code for PSTN phone numbers (e.g. '1' for US).
+Defaults to '1' if unset.`,
+									},
+									"region": {
+										Type:     schema.TypeString,
+										Optional: true,
+										ForceNew: true,
+										Description: `The GCP region to provision the telephony resources in (e.g.
+'europe-west1'). Defaults to the deployment's location if unset.`,
+									},
+									"phone_number": {
+										Type:        schema.TypeList,
+										Computed:    true,
+										Description: `The provisioned Dialogflow phone number details.`,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"conversation_profile": {
+													Type:     schema.TypeString,
+													Computed: true,
+													Description: `The Dialogflow ConversationProfile resource name linked to the
+provisioned phone number.
+Format:
+'projects/{project}/locations/{location}/conversationProfiles/{conversation_profile}'.`,
+												},
+												"name": {
+													Type:     schema.TypeString,
+													Computed: true,
+													Description: `The Dialogflow PhoneNumber resource name.
+Format:
+'projects/{project}/locations/{location}/phoneNumbers/{phone_number}'.`,
+												},
+												"phone_number": {
+													Type:        schema.TypeString,
+													Computed:    true,
+													Description: `The provisioned phone number in E.164 format.`,
+												},
+											},
+										},
+									},
+								},
+							},
+						},
+						"instagram_config": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `Configuration specific to Instagram deployments.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"instagram_account_id": {
+										Type:        schema.TypeString,
+										Required:    true,
+										Description: `The Instagram Account ID.`,
+									},
+									"description": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `The description of the Meta business page or profile.`,
+									},
+									"display_name": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `The fetched Meta business page name.`,
+									},
+									"thumbnail_url": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `The fetched Meta business profile thumbnail URL.`,
+									},
+								},
+							},
 						},
 						"noise_suppression_level": {
 							Type:     schema.TypeString,
@@ -344,6 +452,61 @@ DARK`,
 				Required:    true,
 				ForceNew:    true,
 				Description: `Resource ID segment making up resource 'name'. It identifies the resource within its parent collection as described in https://google.aip.dev/122.`,
+			},
+			"experiment_config": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `Experiment configuration for the deployment.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"version_release": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `Version release for the experiment.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"state": {
+										Type:         schema.TypeString,
+										Optional:     true,
+										ValidateFunc: verify.ValidateEnum([]string{"PENDING", "RUNNING", "DONE", "EXPIRED", ""}),
+										Description:  `State of the version release. Possible values: ["PENDING", "RUNNING", "DONE", "EXPIRED"]`,
+									},
+									"traffic_allocations": {
+										Type:     schema.TypeList,
+										Optional: true,
+										Description: `Traffic allocations for the version release. When non-empty, the
+'traffic_percentage' values across all allocations must sum to '100',
+representing the split of remaining non-study traffic.`,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"traffic_percentage": {
+													Type:     schema.TypeInt,
+													Required: true,
+													Description: `Traffic percentage of the traffic allocation, relative to the remaining
+non-study traffic. Must be between '0' and '100'.`,
+												},
+												"app_version": {
+													Type:     schema.TypeString,
+													Optional: true,
+													Description: `App version of the traffic allocation.
+Format: 'projects/{project}/locations/{location}/apps/{app}/versions/{version}'`,
+												},
+												"id": {
+													Type:     schema.TypeString,
+													Optional: true,
+													Description: `Id of the traffic allocation.
+Free format string, up to 128 characters.`,
+												},
+											},
+										},
+									},
+								},
+							},
+						},
+					},
+				},
 			},
 			"instagram_credentials": {
 				Type:        schema.TypeList,
@@ -562,6 +725,12 @@ func resourceCESDeploymentCreate(d *schema.ResourceData, meta interface{}) error
 		return err
 	} else if v, ok := d.GetOkExists("display_name"); !tpgresource.IsEmptyValue(reflect.ValueOf(displayNameProp)) && (ok || !reflect.DeepEqual(v, displayNameProp)) {
 		obj["displayName"] = displayNameProp
+	}
+	experimentConfigProp, err := expandCESDeploymentExperimentConfig(d.Get("experiment_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("experiment_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(experimentConfigProp)) && (ok || !reflect.DeepEqual(v, experimentConfigProp)) {
+		obj["experimentConfig"] = experimentConfigProp
 	}
 	instagramCredentialsProp, err := expandCESDeploymentInstagramCredentials(d.Get("instagram_credentials"), d, config)
 	if err != nil {
@@ -833,6 +1002,12 @@ func resourceCESDeploymentUpdate(d *schema.ResourceData, meta interface{}) error
 	} else if v, ok := d.GetOkExists("display_name"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, displayNameProp)) {
 		obj["displayName"] = displayNameProp
 	}
+	experimentConfigProp, err := expandCESDeploymentExperimentConfig(d.Get("experiment_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("experiment_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, experimentConfigProp)) {
+		obj["experimentConfig"] = experimentConfigProp
+	}
 	instagramCredentialsProp, err := expandCESDeploymentInstagramCredentials(d.Get("instagram_credentials"), d, config)
 	if err != nil {
 		return err
@@ -877,6 +1052,10 @@ func resourceCESDeploymentUpdate(d *schema.ResourceData, meta interface{}) error
 
 	if d.HasChange("display_name") {
 		updateMask = append(updateMask, "displayName")
+	}
+
+	if d.HasChange("experiment_config") {
+		updateMask = append(updateMask, "experimentConfig")
 	}
 
 	if d.HasChange("instagram_credentials") {
@@ -1023,6 +1202,10 @@ func flattenCESDeploymentChannelProfile(v interface{}, d *schema.ResourceData, c
 		flattenCESDeploymentChannelProfileDisableBargeInControl(original["disableBargeInControl"], d, config)
 	transformed["disable_dtmf"] =
 		flattenCESDeploymentChannelProfileDisableDtmf(original["disableDtmf"], d, config)
+	transformed["google_telephony_config"] =
+		flattenCESDeploymentChannelProfileGoogleTelephonyConfig(original["googleTelephonyConfig"], d, config)
+	transformed["instagram_config"] =
+		flattenCESDeploymentChannelProfileInstagramConfig(original["instagramConfig"], d, config)
 	transformed["noise_suppression_level"] =
 		flattenCESDeploymentChannelProfileNoiseSuppressionLevel(original["noiseSuppressionLevel"], d, config)
 	transformed["persona_property"] =
@@ -1044,6 +1227,114 @@ func flattenCESDeploymentChannelProfileDisableBargeInControl(v interface{}, d *s
 }
 
 func flattenCESDeploymentChannelProfileDisableDtmf(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESDeploymentChannelProfileGoogleTelephonyConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["country_code"] =
+		flattenCESDeploymentChannelProfileGoogleTelephonyConfigCountryCode(original["countryCode"], d, config)
+	transformed["phone_number"] =
+		flattenCESDeploymentChannelProfileGoogleTelephonyConfigPhoneNumber(original["phoneNumber"], d, config)
+	transformed["phone_number_type"] =
+		flattenCESDeploymentChannelProfileGoogleTelephonyConfigPhoneNumberType(original["phoneNumberType"], d, config)
+	transformed["region"] =
+		flattenCESDeploymentChannelProfileGoogleTelephonyConfigRegion(original["region"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCESDeploymentChannelProfileGoogleTelephonyConfigCountryCode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenCESDeploymentChannelProfileGoogleTelephonyConfigPhoneNumber(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["conversation_profile"] =
+		flattenCESDeploymentChannelProfileGoogleTelephonyConfigPhoneNumberConversationProfile(original["conversationProfile"], d, config)
+	transformed["name"] =
+		flattenCESDeploymentChannelProfileGoogleTelephonyConfigPhoneNumberName(original["name"], d, config)
+	transformed["phone_number"] =
+		flattenCESDeploymentChannelProfileGoogleTelephonyConfigPhoneNumberPhoneNumber(original["phoneNumber"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCESDeploymentChannelProfileGoogleTelephonyConfigPhoneNumberConversationProfile(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESDeploymentChannelProfileGoogleTelephonyConfigPhoneNumberName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESDeploymentChannelProfileGoogleTelephonyConfigPhoneNumberPhoneNumber(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESDeploymentChannelProfileGoogleTelephonyConfigPhoneNumberType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESDeploymentChannelProfileGoogleTelephonyConfigRegion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESDeploymentChannelProfileInstagramConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["description"] =
+		flattenCESDeploymentChannelProfileInstagramConfigDescription(original["description"], d, config)
+	transformed["display_name"] =
+		flattenCESDeploymentChannelProfileInstagramConfigDisplayName(original["displayName"], d, config)
+	transformed["instagram_account_id"] =
+		flattenCESDeploymentChannelProfileInstagramConfigInstagramAccountId(original["instagramAccountId"], d, config)
+	transformed["thumbnail_url"] =
+		flattenCESDeploymentChannelProfileInstagramConfigThumbnailUrl(original["thumbnailUrl"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCESDeploymentChannelProfileInstagramConfigDescription(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESDeploymentChannelProfileInstagramConfigDisplayName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESDeploymentChannelProfileInstagramConfigInstagramAccountId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESDeploymentChannelProfileInstagramConfigThumbnailUrl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1197,6 +1488,84 @@ func flattenCESDeploymentEtag(v interface{}, d *schema.ResourceData, config *tra
 	return v
 }
 
+func flattenCESDeploymentExperimentConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["version_release"] =
+		flattenCESDeploymentExperimentConfigVersionRelease(original["versionRelease"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCESDeploymentExperimentConfigVersionRelease(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["state"] =
+		flattenCESDeploymentExperimentConfigVersionReleaseState(original["state"], d, config)
+	transformed["traffic_allocations"] =
+		flattenCESDeploymentExperimentConfigVersionReleaseTrafficAllocations(original["trafficAllocations"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCESDeploymentExperimentConfigVersionReleaseState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESDeploymentExperimentConfigVersionReleaseTrafficAllocations(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"app_version":        flattenCESDeploymentExperimentConfigVersionReleaseTrafficAllocationsAppVersion(original["appVersion"], d, config),
+			"id":                 flattenCESDeploymentExperimentConfigVersionReleaseTrafficAllocationsId(original["id"], d, config),
+			"traffic_percentage": flattenCESDeploymentExperimentConfigVersionReleaseTrafficAllocationsTrafficPercentage(original["trafficPercentage"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenCESDeploymentExperimentConfigVersionReleaseTrafficAllocationsAppVersion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESDeploymentExperimentConfigVersionReleaseTrafficAllocationsId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESDeploymentExperimentConfigVersionReleaseTrafficAllocationsTrafficPercentage(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
 func flattenCESDeploymentModality(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -1278,6 +1647,20 @@ func expandCESDeploymentChannelProfile(v interface{}, d tpgresource.TerraformRes
 		transformed["disableDtmf"] = transformedDisableDtmf
 	}
 
+	transformedGoogleTelephonyConfig, err := expandCESDeploymentChannelProfileGoogleTelephonyConfig(original["google_telephony_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGoogleTelephonyConfig); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["googleTelephonyConfig"] = transformedGoogleTelephonyConfig
+	}
+
+	transformedInstagramConfig, err := expandCESDeploymentChannelProfileInstagramConfig(original["instagram_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedInstagramConfig); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["instagramConfig"] = transformedInstagramConfig
+	}
+
 	transformedNoiseSuppressionLevel, err := expandCESDeploymentChannelProfileNoiseSuppressionLevel(original["noise_suppression_level"], d, config)
 	if err != nil {
 		return nil, err
@@ -1325,6 +1708,168 @@ func expandCESDeploymentChannelProfileDisableBargeInControl(v interface{}, d tpg
 }
 
 func expandCESDeploymentChannelProfileDisableDtmf(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESDeploymentChannelProfileGoogleTelephonyConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedCountryCode, err := expandCESDeploymentChannelProfileGoogleTelephonyConfigCountryCode(original["country_code"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCountryCode); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["countryCode"] = transformedCountryCode
+	}
+
+	transformedPhoneNumber, err := expandCESDeploymentChannelProfileGoogleTelephonyConfigPhoneNumber(original["phone_number"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPhoneNumber); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["phoneNumber"] = transformedPhoneNumber
+	}
+
+	transformedPhoneNumberType, err := expandCESDeploymentChannelProfileGoogleTelephonyConfigPhoneNumberType(original["phone_number_type"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPhoneNumberType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["phoneNumberType"] = transformedPhoneNumberType
+	}
+
+	transformedRegion, err := expandCESDeploymentChannelProfileGoogleTelephonyConfigRegion(original["region"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRegion); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["region"] = transformedRegion
+	}
+
+	return transformed, nil
+}
+
+func expandCESDeploymentChannelProfileGoogleTelephonyConfigCountryCode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESDeploymentChannelProfileGoogleTelephonyConfigPhoneNumber(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedConversationProfile, err := expandCESDeploymentChannelProfileGoogleTelephonyConfigPhoneNumberConversationProfile(original["conversation_profile"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedConversationProfile); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["conversationProfile"] = transformedConversationProfile
+	}
+
+	transformedName, err := expandCESDeploymentChannelProfileGoogleTelephonyConfigPhoneNumberName(original["name"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["name"] = transformedName
+	}
+
+	transformedPhoneNumber, err := expandCESDeploymentChannelProfileGoogleTelephonyConfigPhoneNumberPhoneNumber(original["phone_number"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPhoneNumber); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["phoneNumber"] = transformedPhoneNumber
+	}
+
+	return transformed, nil
+}
+
+func expandCESDeploymentChannelProfileGoogleTelephonyConfigPhoneNumberConversationProfile(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESDeploymentChannelProfileGoogleTelephonyConfigPhoneNumberName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESDeploymentChannelProfileGoogleTelephonyConfigPhoneNumberPhoneNumber(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESDeploymentChannelProfileGoogleTelephonyConfigPhoneNumberType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESDeploymentChannelProfileGoogleTelephonyConfigRegion(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESDeploymentChannelProfileInstagramConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedDescription, err := expandCESDeploymentChannelProfileInstagramConfigDescription(original["description"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDescription); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["description"] = transformedDescription
+	}
+
+	transformedDisplayName, err := expandCESDeploymentChannelProfileInstagramConfigDisplayName(original["display_name"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDisplayName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["displayName"] = transformedDisplayName
+	}
+
+	transformedInstagramAccountId, err := expandCESDeploymentChannelProfileInstagramConfigInstagramAccountId(original["instagram_account_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedInstagramAccountId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["instagramAccountId"] = transformedInstagramAccountId
+	}
+
+	transformedThumbnailUrl, err := expandCESDeploymentChannelProfileInstagramConfigThumbnailUrl(original["thumbnail_url"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedThumbnailUrl); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["thumbnailUrl"] = transformedThumbnailUrl
+	}
+
+	return transformed, nil
+}
+
+func expandCESDeploymentChannelProfileInstagramConfigDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESDeploymentChannelProfileInstagramConfigDisplayName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESDeploymentChannelProfileInstagramConfigInstagramAccountId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESDeploymentChannelProfileInstagramConfigThumbnailUrl(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1558,6 +2103,112 @@ func expandCESDeploymentChannelProfileWhatsappConfigWabaId(v interface{}, d tpgr
 }
 
 func expandCESDeploymentDisplayName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESDeploymentExperimentConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedVersionRelease, err := expandCESDeploymentExperimentConfigVersionRelease(original["version_release"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedVersionRelease); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["versionRelease"] = transformedVersionRelease
+	}
+
+	return transformed, nil
+}
+
+func expandCESDeploymentExperimentConfigVersionRelease(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedState, err := expandCESDeploymentExperimentConfigVersionReleaseState(original["state"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedState); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["state"] = transformedState
+	}
+
+	transformedTrafficAllocations, err := expandCESDeploymentExperimentConfigVersionReleaseTrafficAllocations(original["traffic_allocations"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTrafficAllocations); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["trafficAllocations"] = transformedTrafficAllocations
+	}
+
+	return transformed, nil
+}
+
+func expandCESDeploymentExperimentConfigVersionReleaseState(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESDeploymentExperimentConfigVersionReleaseTrafficAllocations(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedAppVersion, err := expandCESDeploymentExperimentConfigVersionReleaseTrafficAllocationsAppVersion(original["app_version"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedAppVersion); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["appVersion"] = transformedAppVersion
+		}
+
+		transformedId, err := expandCESDeploymentExperimentConfigVersionReleaseTrafficAllocationsId(original["id"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["id"] = transformedId
+		}
+
+		transformedTrafficPercentage, err := expandCESDeploymentExperimentConfigVersionReleaseTrafficAllocationsTrafficPercentage(original["traffic_percentage"], d, config)
+		if err != nil {
+			return nil, err
+		} else {
+			transformed["trafficPercentage"] = transformedTrafficPercentage
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandCESDeploymentExperimentConfigVersionReleaseTrafficAllocationsAppVersion(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESDeploymentExperimentConfigVersionReleaseTrafficAllocationsId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESDeploymentExperimentConfigVersionReleaseTrafficAllocationsTrafficPercentage(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1797,6 +2448,9 @@ func ResourceCESDeploymentFlatten(d *schema.ResourceData, meta interface{}, res 
 		return fmt.Errorf("Error reading Deployment: %s", err)
 	}
 	if err = d.Set("etag", flattenCESDeploymentEtag(res["etag"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Deployment: %s", err)
+	}
+	if err = d.Set("experiment_config", flattenCESDeploymentExperimentConfig(res["experimentConfig"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Deployment: %s", err)
 	}
 	if err = d.Set("modality", flattenCESDeploymentModality(res["modality"], d, config)); err != nil {
