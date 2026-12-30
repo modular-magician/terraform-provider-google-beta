@@ -985,6 +985,284 @@ resource "google_privateca_certificate" "default" {
 `, context)
 }
 
+func TestAccPrivatecaCertificate_privatecaCertificateRdnSequenceExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"ca_pool_id":       "tf-test-my-pool" + randomSuffix,
+		"certificate_name": "tf-test-my-certificate" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckPrivatecaCertificateDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccPrivatecaCertificate_privatecaCertificateRdnSequenceExample(context),
+			},
+			{
+				ResourceName:            "google_privateca_certificate.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"certificate_authority", "labels", "location", "name", "pool", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_privateca_certificate.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccPrivatecaCertificate_privatecaCertificateRdnSequenceExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_privateca_ca_pool" "default" {
+  location = "us-central1"
+  name     = "%{ca_pool_id}"
+  tier     = "ENTERPRISE"
+}
+
+resource "google_privateca_certificate_authority" "default" {
+  location                 = "us-central1"
+  pool                     = google_privateca_ca_pool.default.name
+  certificate_authority_id = "my-authority"
+  config {
+    subject_config {
+      subject {
+        organization = "HashiCorp"
+        common_name  = "my-certificate-authority"
+      }
+      subject_alt_name {
+        dns_names = ["hashicorp.com"]
+      }
+    }
+    x509_config {
+      ca_options {
+        is_ca = true
+      }
+      key_usage {
+        base_key_usage {
+          cert_sign = true
+          crl_sign  = true
+        }
+        extended_key_usage {
+          server_auth = true
+        }
+      }
+    }
+  }
+  key_spec {
+    algorithm = "RSA_PKCS1_4096_SHA256"
+  }
+
+  // Disable CA deletion related safe checks for easier cleanup.
+  deletion_protection                    = false
+  skip_grace_period                      = true
+  ignore_active_certificates_on_deletion = true
+}
+
+resource "google_privateca_certificate" "default" {
+  location              = "us-central1"
+  pool                  = google_privateca_ca_pool.default.name
+  certificate_authority = google_privateca_certificate_authority.default.certificate_authority_id
+  lifetime              = "86000s"
+  name                  = "%{certificate_name}"
+  subject_mode          = "RDN_SEQUENCE"
+  config {
+    subject_config {
+      subject {
+        rdn_sequence {
+          attributes {
+            type  = "COMMON_NAME"
+            value = "san1.example.com"
+          }
+        }
+        rdn_sequence {
+          attributes {
+            type  = "ORGANIZATION"
+            value = "Google"
+          }
+        }
+      }
+      subject_alt_name {
+        custom_sans {
+          object_id {
+            object_id_path = [1, 7]
+          }
+          critical = false
+          value    = "DAp0ZXN0LXZhbHVl"
+        }
+        custom_sans {
+          object_id {
+            object_id_path = [1, 9]
+          }
+          critical = true
+          value    = "DAp0ZXN0LXZhbHVl"
+        }
+      }
+    }
+    x509_config {
+      ca_options {
+        is_ca = false
+      }
+      key_usage {
+        base_key_usage {
+          crl_sign      = false
+          decipher_only = false
+        }
+        extended_key_usage {
+          server_auth = false
+        }
+      }
+    }
+    public_key {
+      format = "PEM"
+      key    = filebase64("test-fixtures/rsa_public.pem")
+    }
+  }
+}
+`, context)
+}
+
+func TestAccPrivatecaCertificate_privatecaCertificateRdnSequenceCustomOidExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"ca_pool_id":       "tf-test-my-pool" + randomSuffix,
+		"certificate_name": "tf-test-my-certificate" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckPrivatecaCertificateDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccPrivatecaCertificate_privatecaCertificateRdnSequenceCustomOidExample(context),
+			},
+			{
+				ResourceName:            "google_privateca_certificate.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"certificate_authority", "labels", "location", "name", "pool", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_privateca_certificate.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccPrivatecaCertificate_privatecaCertificateRdnSequenceCustomOidExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_privateca_ca_pool" "default" {
+  location = "us-central1"
+  name     = "%{ca_pool_id}"
+  tier     = "ENTERPRISE"
+}
+
+resource "google_privateca_certificate_authority" "default" {
+  location                 = "us-central1"
+  pool                     = google_privateca_ca_pool.default.name
+  certificate_authority_id = "my-authority"
+  config {
+    subject_config {
+      subject {
+        organization = "HashiCorp"
+        common_name  = "my-certificate-authority"
+      }
+      subject_alt_name {
+        dns_names = ["hashicorp.com"]
+      }
+    }
+    x509_config {
+      ca_options {
+        is_ca = true
+      }
+      key_usage {
+        base_key_usage {
+          cert_sign = true
+          crl_sign  = true
+        }
+        extended_key_usage {
+          server_auth = true
+        }
+      }
+    }
+  }
+  key_spec {
+    algorithm = "RSA_PKCS1_4096_SHA256"
+  }
+
+  // Disable CA deletion related safe checks for easier cleanup.
+  deletion_protection                    = false
+  skip_grace_period                      = true
+  ignore_active_certificates_on_deletion = true
+}
+
+resource "google_privateca_certificate" "default" {
+  location              = "us-central1"
+  pool                  = google_privateca_ca_pool.default.name
+  certificate_authority = google_privateca_certificate_authority.default.certificate_authority_id
+  lifetime              = "86000s"
+  name                  = "%{certificate_name}"
+  subject_mode          = "RDN_SEQUENCE"
+  config {
+    subject_config {
+      subject {
+        rdn_sequence {
+          attributes {
+            object_id {
+              object_id_path = [2, 5, 4, 5]
+            }
+            value = "12345"
+          }
+        }
+      }
+      subject_alt_name {
+        custom_sans {
+          object_id {
+            object_id_path = [1, 8]
+          }
+          value = "DAp0ZXN0LXZhbHVl"
+        }
+      }
+    }
+    x509_config {
+      ca_options {
+        is_ca = false
+      }
+      key_usage {
+        base_key_usage {
+          crl_sign      = false
+          decipher_only = false
+        }
+        extended_key_usage {
+          server_auth = false
+        }
+      }
+    }
+    public_key {
+      format = "PEM"
+      key    = filebase64("test-fixtures/rsa_public.pem")
+    }
+  }
+}
+`, context)
+}
+
 func testAccCheckPrivatecaCertificateDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
