@@ -157,9 +157,10 @@ func ResourceDNSResponsePolicyRule() *schema.Resource {
 				Description: `An identifier for this rule. Must be unique with the ResponsePolicy.`,
 			},
 			"behavior": {
-				Type:          schema.TypeString,
-				Optional:      true,
-				Description:   `Answer this query with a behavior rather than DNS data. Acceptable values are 'behaviorUnspecified', and 'bypassResponsePolicy'`,
+				Type:     schema.TypeString,
+				Optional: true,
+				Description: `Answer this query with a behavior rather than DNS data. Acceptable values include 'bypassResponsePolicy'.
+See the [Cloud DNS API documentation](https://cloud.google.com/dns/docs/reference/rest/v1/responsePolicyRules#Behavior) for possible values.`,
 				ConflictsWith: []string{"local_data"},
 			},
 			"local_data": {

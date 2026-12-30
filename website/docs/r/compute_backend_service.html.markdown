@@ -72,6 +72,25 @@ resource "google_compute_health_check" "default" {
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=backend_service_metadatas&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Backend Service Metadatas
+
+
+```hcl
+resource "google_compute_backend_service" "default" {
+  name                  = "backend-service-metadatas"
+  load_balancing_scheme = "INTERNAL_SELF_MANAGED"
+  metadatas = {
+    env  = "dev"
+    team = "platform"
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
   <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=backend_service_external_iap&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
     <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
   </a>
@@ -854,6 +873,27 @@ resource "google_network_security_backend_authentication_config" "default" {
   well_known_roots = "PUBLIC_ROOTS"
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=backend_service_connection_tracking_policy&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Backend Service Connection Tracking Policy
+
+
+```hcl
+resource "google_compute_backend_service" "default" {
+  name                  = "backend-service"
+  load_balancing_scheme = "EXTERNAL_PASSTHROUGH"
+  protocol              = "UNSPECIFIED"
+
+  connection_tracking_policy {
+    connection_persistence_on_unhealthy_backends = "NEVER_PERSIST"
+    tracking_mode                                = "PER_CONNECTION"
+  }
+}
+```
 
 ## Argument Reference
 
@@ -916,6 +956,12 @@ The following arguments are supported:
   (Optional)
   Time for which instance will be drained (not accept new
   connections, but still work to finish started).
+
+* `connection_tracking_policy` -
+  (Optional)
+  Connection Tracking configuration for this BackendService.
+  This is available only for Global External Passthrough Network Load Balancers.
+  Structure is [documented below](#nested_connection_tracking_policy).
 
 * `custom_request_headers` -
   (Optional)
@@ -1125,6 +1171,11 @@ The following arguments are supported:
   URL to networkservices.ServiceLbPolicy resource.
   Can only be set if load balancing scheme is EXTERNAL_MANAGED, INTERNAL_MANAGED or INTERNAL_SELF_MANAGED. For a global backend service, the service lb policy must be global. For a regional backend service, the service lb policy must be regional and in the same region.
 
+* `metadatas` -
+  (Optional)
+  Deployment metadata associated with the resource.
+  Only applicable when `load_balancing_scheme` is set to `INTERNAL_SELF_MANAGED`.
+
 * `tls_settings` -
   (Optional)
   Configuration for Backend Authenticated TLS and mTLS. May only be specified when the backend protocol is SSL, HTTPS or HTTP2.
@@ -1141,9 +1192,11 @@ The following arguments are supported:
   Structure is [documented below](#nested_max_stream_duration).
 
 * `network_pass_through_lb_traffic_policy` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional, [Beta](../guides/provider_versions.html.markdown), Deprecated)
   Configures traffic steering properties of internal passthrough Network Load Balancers.
   Structure is [documented below](#nested_network_pass_through_lb_traffic_policy).
+
+  ~> **Warning:** `network_pass_through_lb_traffic_policy` is deprecated and will be removed in a future major release. This field is only supported on regional internal passthrough Network Load Balancers; use `google_compute_region_backend_service` instead.
 
 * `dynamic_forwarding` -
   (Optional)
@@ -1456,6 +1509,10 @@ The following arguments are supported:
   existing Cache-Control header. The actual headers served in
   responses will not be altered.
 
+* `signed_url_key_names` -
+  (Output)
+  Names of the keys for signing request URLs.
+
 * `default_ttl` -
   (Optional)
   Specifies the default TTL for cached content served by this origin for responses
@@ -1557,6 +1614,42 @@ The following arguments are supported:
 * `header_name` -
   (Required)
   The header field name to match on when bypassing cache. Values are case-insensitive.
+
+<a name="nested_connection_tracking_policy"></a>The `connection_tracking_policy` block supports:
+
+* `connection_persistence_on_unhealthy_backends` -
+  (Optional)
+  Specifies connection persistence when backends are unhealthy.
+  If set to `DEFAULT_FOR_PROTOCOL`, the existing connections persist on
+  unhealthy backends only for connection-oriented protocols (TCP and SCTP)
+  and only if the Tracking Mode is PER_CONNECTION (default tracking mode)
+  or the Session Affinity is configured for 5-tuple. They do not persist
+  for UDP.
+  If set to `NEVER_PERSIST`, after a backend becomes unhealthy, the existing
+  connections on the unhealthy backend are never persisted on the unhealthy
+  backend. They are always diverted to newly selected healthy backends
+  (unless all backends are unhealthy).
+  If set to `ALWAYS_PERSIST`, existing connections always persist on
+  unhealthy backends regardless of protocol and session affinity. It is
+  generally not recommended to use this mode overriding the default.
+  Default value is `DEFAULT_FOR_PROTOCOL`.
+  Possible values are: `DEFAULT_FOR_PROTOCOL`, `NEVER_PERSIST`, `ALWAYS_PERSIST`.
+
+* `tracking_mode` -
+  (Optional)
+  Specifies the key used for connection tracking. For Global External Passthrough
+  Network Load Balancers, only `PER_CONNECTION` is supported.
+  `PER_CONNECTION`: The Connection Tracking is performed as per the
+  Connection Key (default Hash Method) for the specific protocol.
+  Default value is `PER_CONNECTION`.
+  Possible values are: `PER_CONNECTION`.
+
+* `idle_timeout_sec` -
+  (Output)
+  Specifies how long to keep a Connection Tracking entry while there is
+  no matching traffic (in seconds). For Global External Passthrough
+  Network Load Balancers, this value is always 60 seconds and cannot
+  be modified.
 
 <a name="nested_iap"></a>The `iap` block supports:
 
@@ -1969,13 +2062,13 @@ The following arguments are supported:
 <a name="nested_network_pass_through_lb_traffic_policy_zonal_affinity"></a>The `zonal_affinity` block supports:
 
 * `spillover` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   This field indicates whether zonal affinity is enabled or not.
   Default value is `ZONAL_AFFINITY_DISABLED`.
   Possible values are: `ZONAL_AFFINITY_DISABLED`, `ZONAL_AFFINITY_SPILL_CROSS_ZONE`, `ZONAL_AFFINITY_STAY_WITHIN_ZONE`.
 
 * `spillover_ratio` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   The value of the field must be in [0, 1]. When the ratio of the count of healthy backend endpoints in a zone
   to the count of backend endpoints in that same zone is equal to or above this threshold, the load balancer
   distributes new connections to all healthy endpoints in the local zone only. When the ratio of the count
@@ -2004,11 +2097,11 @@ The following arguments are supported:
 <a name="nested_dynamic_forwarding_forward_proxy"></a>The `forward_proxy` block supports:
 
 * `enabled` -
-  (Required, [Beta](../guides/provider_versions.html.markdown))
+  (Required)
   A boolean flag enabling dynamic forwarding proxy.
 
 * `proxy_mode` -
-  (Required, [Beta](../guides/provider_versions.html.markdown))
+  (Required)
   Determines the dynamic forwarding proxy mode
   Possible values are: `DIRECT_FORWARDING`, `CLOUD_RUN`.
 
@@ -2035,8 +2128,18 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `generated_id` -
   The unique identifier for the resource. This identifier is defined by the server.
+
+* `used_by` -
+  List of resources referencing given backend service.
+  Structure is [documented below](#nested_used_by).
 * `self_link` - The URI of the created resource.
 
+
+<a name="nested_used_by"></a>The `used_by` block contains:
+
+* `reference` -
+  (Output)
+  Server-defined URL for resources referencing given BackendService like UrlMaps, TargetTcpProxies, TargetSslProxies and ForwardingRule.
 
 ## Timeouts
 

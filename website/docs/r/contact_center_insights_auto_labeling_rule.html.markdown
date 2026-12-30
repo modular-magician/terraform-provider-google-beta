@@ -27,7 +27,7 @@ to all conversations that match the filter defined in the rule.
 
 To get more information about AutoLabelingRule, see:
 
-* [API documentation](https://cloud.google.com/contact-center/insights/docs/reference/rest/v1/projects.locations.autoLabelingRules)
+* [API documentation](https://docs.cloud.google.com/contact-center/insights/docs/reference/rest/v1/projects.locations.autoLabelingRules)
 * How-to Guides
     * [Configure auto labeling rules using the API](https://cloud.google.com/contact-center/insights/docs/auto-labeling-rule)
 

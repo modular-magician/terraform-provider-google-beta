@@ -1,0 +1,22 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_dialogflow_conversation_dataset
+generation_type: mmv1
+source_file: products/dialogflowv2/ConversationDataset.yaml
+api_service_name: dialogflow.googleapis.com
+api_version: v2
+api_resource_type_kind: ConversationDataset
+fields:
+    - api_field: conversationCount
+    - api_field: conversationInfo.languageCode
+    - api_field: createTime
+    - api_field: description
+    - api_field: displayName
+    - api_field: inputConfig.gcsSource.uris
+    - field: location
+      provider_only: true
+    - api_field: name
+    - api_field: satisfiesPzi
+    - api_field: satisfiesPzs
+    - field: deletion_policy
+      provider_only: true

@@ -10,6 +10,7 @@ fields:
     - api_field: createTime
     - api_field: customInterceptProfile
     - api_field: customMirroringProfile
+    - api_field: dataPathId
     - api_field: description
     - field: effective_labels
       provider_only: true
