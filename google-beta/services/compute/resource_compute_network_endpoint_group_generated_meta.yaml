@@ -7,8 +7,12 @@ api_service_name: compute.googleapis.com
 api_version: beta
 api_resource_type_kind: NetworkEndpointGroup
 fields:
+    - api_field: annotations
+    - api_field: creationTimestamp
     - api_field: defaultPort
     - api_field: description
+    - field: effective_annotations
+      provider_only: true
     - api_field: id
       field: generated_id
     - api_field: name
