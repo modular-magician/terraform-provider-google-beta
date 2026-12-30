@@ -134,6 +134,10 @@ In addition to the arguments listed above, the following computed attributes are
 * `name` -
   The resource name of the Policy. Format: `policies/{policy_id}`.
 
+* `type` -
+  The type of the policy.
+  For possible values, see the [API documentation](https://cloud.google.com/identity/docs/reference/rest/v1/policies#policytype).
+
 
 ## Timeouts
 

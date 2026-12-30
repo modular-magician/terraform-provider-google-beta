@@ -297,6 +297,45 @@ the UI if web grounding is enabled.`,
 				Description: `Description for additional information. Expected to be shown on the
 configuration UI, not to the users of the assistant.`,
 			},
+			"enabled_tools": {
+				Type:     schema.TypeSet,
+				Optional: true,
+				Description: `The enabled tools on this assistant.
+The keys are data connector resource names, in the format
+'projects/{project}/locations/{location}/collections/{collection}/dataConnector'.
+The values consist of admin enabled tools towards the connector instance.
+Admin can selectively enable multiple tools on any of the connector instances
+that they created in the project.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"data_connector": {
+							Type:     schema.TypeString,
+							Required: true,
+						},
+						"tool_info": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `The list of tools with corresponding tool information.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"tool_display_name": {
+										Type:        schema.TypeString,
+										Optional:    true,
+										Description: `The display name of the tool.`,
+									},
+									"tool_name": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Description: `The name of the tool as defined by 'DataConnectorService.QueryAvailableActions'.
+Note: it's using 'action' in the DataConnectorService APIs, but they are
+the same as the 'tool' here.`,
+									},
+								},
+							},
+						},
+					},
+				},
+			},
 			"generation_config": {
 				Type:        schema.TypeList,
 				Optional:    true,
@@ -304,12 +343,25 @@ configuration UI, not to the users of the assistant.`,
 				MaxItems:    1,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
+						"allowed_model_ids": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `The list of models that are allowed to be used for assistant.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
 						"default_language": {
 							Type:     schema.TypeString,
 							Optional: true,
 							Description: `The default language to use for the generation of the assistant response.
 Use an ISO 639-1 language code such as 'en'.
 If not specified, the language will be automatically detected.`,
+						},
+						"default_model_id": {
+							Type:        schema.TypeString,
+							Optional:    true,
+							Description: `The default model to use for assistant.`,
 						},
 						"system_instruction": {
 							Type:     schema.TypeList,
@@ -336,6 +388,11 @@ See also https://cloud.google.com/vertex-ai/generative-ai/docs/learn/prompts/sys
 				Description: `The type of web grounding to use.
 The supported values: 'WEB_GROUNDING_TYPE_DISABLED', 'WEB_GROUNDING_TYPE_GOOGLE_SEARCH', 'WEB_GROUNDING_TYPE_ENTERPRISE_WEB_SEARCH'.`,
 			},
+			"create_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Represents the time when this Assistant was created.`,
+			},
 			"name": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -344,6 +401,11 @@ Format:
 'projects/{project}/locations/{location}/collections/{collection}/engines/{engine}/assistants/{assistant}'
 
 It must be a UTF-8 encoded string with a length limit of 1024 characters.`,
+			},
+			"update_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Represents the time when this Assistant was most recently updated.`,
 			},
 			"project": {
 				Type:     schema.TypeString,
@@ -411,6 +473,12 @@ func resourceDiscoveryEngineAssistantCreate(d *schema.ResourceData, meta interfa
 		return err
 	} else if v, ok := d.GetOkExists("default_web_grounding_toggle_off"); ok || !reflect.DeepEqual(v, defaultWebGroundingToggleOffProp) {
 		obj["defaultWebGroundingToggleOff"] = defaultWebGroundingToggleOffProp
+	}
+	enabledToolsProp, err := expandDiscoveryEngineAssistantEnabledTools(d.Get("enabled_tools"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("enabled_tools"); !tpgresource.IsEmptyValue(reflect.ValueOf(enabledToolsProp)) && (ok || !reflect.DeepEqual(v, enabledToolsProp)) {
+		obj["enabledTools"] = enabledToolsProp
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/collections/{{collection_id}}/engines/{{engine_id}}/assistants?assistantId={{assistant_id}}")
@@ -692,6 +760,12 @@ func resourceDiscoveryEngineAssistantUpdate(d *schema.ResourceData, meta interfa
 	} else if v, ok := d.GetOkExists("default_web_grounding_toggle_off"); ok || !reflect.DeepEqual(v, defaultWebGroundingToggleOffProp) {
 		obj["defaultWebGroundingToggleOff"] = defaultWebGroundingToggleOffProp
 	}
+	enabledToolsProp, err := expandDiscoveryEngineAssistantEnabledTools(d.Get("enabled_tools"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("enabled_tools"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, enabledToolsProp)) {
+		obj["enabledTools"] = enabledToolsProp
+	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/collections/{{collection_id}}/engines/{{engine_id}}/assistants/{{assistant_id}}")
 	if err != nil {
@@ -727,6 +801,10 @@ func resourceDiscoveryEngineAssistantUpdate(d *schema.ResourceData, meta interfa
 
 	if d.HasChange("default_web_grounding_toggle_off") {
 		updateMask = append(updateMask, "defaultWebGroundingToggleOff")
+	}
+
+	if d.HasChange("enabled_tools") {
+		updateMask = append(updateMask, "enabledTools")
 	}
 	// updateMask is a URL parameter but not present in the schema, so ReplaceVars
 	// won't set it
@@ -862,12 +940,24 @@ func flattenDiscoveryEngineAssistantGenerationConfig(v interface{}, d *schema.Re
 		return nil
 	}
 	transformed := make(map[string]interface{})
+	transformed["default_model_id"] =
+		flattenDiscoveryEngineAssistantGenerationConfigDefaultModelId(original["defaultModelId"], d, config)
+	transformed["allowed_model_ids"] =
+		flattenDiscoveryEngineAssistantGenerationConfigAllowedModelIds(original["allowedModelIds"], d, config)
 	transformed["system_instruction"] =
 		flattenDiscoveryEngineAssistantGenerationConfigSystemInstruction(original["systemInstruction"], d, config)
 	transformed["default_language"] =
 		flattenDiscoveryEngineAssistantGenerationConfigDefaultLanguage(original["defaultLanguage"], d, config)
 	return []interface{}{transformed}
 }
+func flattenDiscoveryEngineAssistantGenerationConfigDefaultModelId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDiscoveryEngineAssistantGenerationConfigAllowedModelIds(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenDiscoveryEngineAssistantGenerationConfigSystemInstruction(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -1006,6 +1096,57 @@ func flattenDiscoveryEngineAssistantDefaultWebGroundingToggleOff(v interface{}, 
 	return v
 }
 
+func flattenDiscoveryEngineAssistantEnabledTools(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.(map[string]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for k, raw := range l {
+		original := raw.(map[string]interface{})
+		transformed = append(transformed, map[string]interface{}{
+			"data_connector": k,
+			"tool_info":      flattenDiscoveryEngineAssistantEnabledToolsToolInfo(original["toolInfo"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenDiscoveryEngineAssistantEnabledToolsToolInfo(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"tool_name":         flattenDiscoveryEngineAssistantEnabledToolsToolInfoToolName(original["toolName"], d, config),
+			"tool_display_name": flattenDiscoveryEngineAssistantEnabledToolsToolInfoToolDisplayName(original["toolDisplayName"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenDiscoveryEngineAssistantEnabledToolsToolInfoToolName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDiscoveryEngineAssistantEnabledToolsToolInfoToolDisplayName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDiscoveryEngineAssistantCreateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDiscoveryEngineAssistantUpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandDiscoveryEngineAssistantDisplayName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -1026,6 +1167,20 @@ func expandDiscoveryEngineAssistantGenerationConfig(v interface{}, d tpgresource
 	original := raw.(map[string]interface{})
 	transformed := make(map[string]interface{})
 
+	transformedDefaultModelId, err := expandDiscoveryEngineAssistantGenerationConfigDefaultModelId(original["default_model_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDefaultModelId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["defaultModelId"] = transformedDefaultModelId
+	}
+
+	transformedAllowedModelIds, err := expandDiscoveryEngineAssistantGenerationConfigAllowedModelIds(original["allowed_model_ids"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedAllowedModelIds); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["allowedModelIds"] = transformedAllowedModelIds
+	}
+
 	transformedSystemInstruction, err := expandDiscoveryEngineAssistantGenerationConfigSystemInstruction(original["system_instruction"], d, config)
 	if err != nil {
 		return nil, err
@@ -1041,6 +1196,14 @@ func expandDiscoveryEngineAssistantGenerationConfig(v interface{}, d tpgresource
 	}
 
 	return transformed, nil
+}
+
+func expandDiscoveryEngineAssistantGenerationConfigDefaultModelId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDiscoveryEngineAssistantGenerationConfigAllowedModelIds(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
 }
 
 func expandDiscoveryEngineAssistantGenerationConfigSystemInstruction(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -1264,6 +1427,71 @@ func expandDiscoveryEngineAssistantDefaultWebGroundingToggleOff(v interface{}, d
 	return v, nil
 }
 
+func expandDiscoveryEngineAssistantEnabledTools(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]interface{}, error) {
+	if v == nil {
+		return map[string]interface{}{}, nil
+	}
+	m := make(map[string]interface{})
+	for _, raw := range v.(*schema.Set).List() {
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedToolInfo, err := expandDiscoveryEngineAssistantEnabledToolsToolInfo(original["tool_info"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedToolInfo); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["toolInfo"] = transformedToolInfo
+		}
+
+		transformedDataConnector, err := tpgresource.ExpandString(original["data_connector"], d, config)
+		if err != nil {
+			return nil, err
+		}
+		m[transformedDataConnector] = transformed
+	}
+	return m, nil
+}
+
+func expandDiscoveryEngineAssistantEnabledToolsToolInfo(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedToolName, err := expandDiscoveryEngineAssistantEnabledToolsToolInfoToolName(original["tool_name"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedToolName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["toolName"] = transformedToolName
+		}
+
+		transformedToolDisplayName, err := expandDiscoveryEngineAssistantEnabledToolsToolInfoToolDisplayName(original["tool_display_name"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedToolDisplayName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["toolDisplayName"] = transformedToolDisplayName
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandDiscoveryEngineAssistantEnabledToolsToolInfoToolName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDiscoveryEngineAssistantEnabledToolsToolInfoToolDisplayName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func ResourceDiscoveryEngineAssistantFlatten(d *schema.ResourceData, meta interface{}, res map[string]interface{}, config *transport_tpg.Config, project string, userAgent string, billingProject string, url string, headers http.Header) error {
 	var err error
 
@@ -1286,6 +1514,15 @@ func ResourceDiscoveryEngineAssistantFlatten(d *schema.ResourceData, meta interf
 		return fmt.Errorf("Error reading Assistant: %s", err)
 	}
 	if err = d.Set("default_web_grounding_toggle_off", flattenDiscoveryEngineAssistantDefaultWebGroundingToggleOff(res["defaultWebGroundingToggleOff"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Assistant: %s", err)
+	}
+	if err = d.Set("enabled_tools", flattenDiscoveryEngineAssistantEnabledTools(res["enabledTools"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Assistant: %s", err)
+	}
+	if err = d.Set("create_time", flattenDiscoveryEngineAssistantCreateTime(res["createTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Assistant: %s", err)
+	}
+	if err = d.Set("update_time", flattenDiscoveryEngineAssistantUpdateTime(res["updateTime"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Assistant: %s", err)
 	}
 

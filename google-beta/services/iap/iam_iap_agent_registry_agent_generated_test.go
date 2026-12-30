@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -78,6 +79,11 @@ func TestAccIapAgentRegistryAgentIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccIapAgentRegistryAgentIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iap_agent_registry_agent_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_iap_agent_registry_agent_iam_binding.foo",
@@ -170,6 +176,11 @@ func TestAccIapAgentRegistryAgentIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccIapAgentRegistryAgentIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iap_agent_registry_agent_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_iap_agent_registry_agent_iam_policy.foo",
@@ -577,14 +588,14 @@ data "google_agent_registry_agent" "default" {
   depends_on = [time_sleep.wait_for_agent_creation]
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_iap_agent_registry_agent_iam_policy" "foo" {
   project = data.google_agent_registry_agent.default.project
   location = data.google_agent_registry_agent.default.location
   agent_id = data.google_agent_registry_agent.default.agent_id
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }
