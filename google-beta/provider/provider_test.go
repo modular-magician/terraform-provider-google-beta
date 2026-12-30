@@ -31,7 +31,6 @@ import (
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
@@ -40,10 +39,6 @@ func TestProvider(t *testing.T) {
 	if err := provider.Provider().InternalValidate(); err != nil {
 		t.Fatalf("err: %s", err)
 	}
-}
-
-func TestProvider_impl(t *testing.T) {
-	var _ *schema.Provider = provider.Provider()
 }
 
 func TestAccProviderBasePath_setBasePath(t *testing.T) {
@@ -199,6 +194,7 @@ func TestAccProvider_external_credentials_upgrade(t *testing.T) {
 			// old provider - access_token
 			{
 				PreConfig: func() {
+					t.Setenv("GOOGLE_IMPERSONATE_SERVICE_ACCOUNT", "")
 					for _, env := range envvar.CredsEnvVars {
 						t.Setenv(env, "")
 					}
@@ -214,6 +210,7 @@ func TestAccProvider_external_credentials_upgrade(t *testing.T) {
 			{
 				// new provider - access_token
 				PreConfig: func() {
+					t.Setenv("GOOGLE_IMPERSONATE_SERVICE_ACCOUNT", "")
 					for _, env := range envvar.CredsEnvVars {
 						t.Setenv(env, "")
 					}
@@ -229,6 +226,7 @@ func TestAccProvider_external_credentials_upgrade(t *testing.T) {
 			{
 				ExternalProviders: oldVersion,
 				PreConfig: func() {
+					t.Setenv("GOOGLE_IMPERSONATE_SERVICE_ACCOUNT", "")
 					for _, env := range envvar.CredsEnvVars {
 						t.Setenv(env, "")
 					}
@@ -244,6 +242,7 @@ func TestAccProvider_external_credentials_upgrade(t *testing.T) {
 				// new provider - credentials
 				ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
 				PreConfig: func() {
+					t.Setenv("GOOGLE_IMPERSONATE_SERVICE_ACCOUNT", "")
 					for _, env := range envvar.CredsEnvVars {
 						t.Setenv(env, "")
 					}

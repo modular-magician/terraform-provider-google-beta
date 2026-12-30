@@ -101,6 +101,52 @@ resource "google_gke_backup_restore_channel" "basic" {
 `, context)
 }
 
+func TestAccGKEBackupRestoreChannel_gkebackupRestorechannelEmptyDescriptionExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"name":          "tf-test-basic-channel" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckGKEBackupRestoreChannelDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccGKEBackupRestoreChannel_gkebackupRestorechannelEmptyDescriptionExample(context),
+			},
+			{
+				ResourceName:            "google_gke_backup_restore_channel.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gke_backup_restore_channel.basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccGKEBackupRestoreChannel_gkebackupRestorechannelEmptyDescriptionExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gke_backup_restore_channel" "basic" {
+  name                = "%{name}"
+  location            = "us-east1"
+  description         = ""
+  destination_project = "projects/331279474308"
+  labels              = { "key" : "some-value" }
+}
+`, context)
+}
+
 func testAccCheckGKEBackupRestoreChannelDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
