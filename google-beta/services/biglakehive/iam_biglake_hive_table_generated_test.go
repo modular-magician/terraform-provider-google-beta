@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -79,6 +80,11 @@ func TestAccBiglakeHiveHiveTableIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccBiglakeHiveHiveTableIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_biglake_hive_table_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_biglake_hive_table_iam_binding.foo",
@@ -173,6 +179,11 @@ func TestAccBiglakeHiveHiveTableIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccBiglakeHiveHiveTableIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_biglake_hive_table_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_biglake_hive_table_iam_policy.foo",
@@ -363,7 +374,7 @@ resource "google_biglake_hive_table" "my_hive_table" {
   parameters = %{parameters}
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_biglake_hive_table_iam_policy" "foo" {
@@ -371,7 +382,7 @@ resource "google_biglake_hive_table_iam_policy" "foo" {
   catalog      = google_biglake_hive_table.my_hive_table.catalog
   database     = google_biglake_hive_table.my_hive_table.database
   name         = google_biglake_hive_table.my_hive_table.name
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }

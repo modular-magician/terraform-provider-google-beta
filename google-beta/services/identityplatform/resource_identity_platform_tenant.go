@@ -145,6 +145,11 @@ func ResourceIdentityPlatformTenant() *schema.Resource {
 				Optional:    true,
 				Description: `Whether to allow email/password user authentication.`,
 			},
+			"autodelete_anonymous_users": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				Description: `Whether anonymous users will be auto-deleted after a period of 30 days.`,
+			},
 			"client": {
 				Type:        schema.TypeList,
 				Optional:    true,
@@ -182,6 +187,24 @@ func ResourceIdentityPlatformTenant() *schema.Resource {
 the disabled tenant are not allowed to sign-in. Admins of the disabled tenant
 are not able to manage its users.`,
 			},
+			"email_privacy_config": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Optional:    true,
+				Description: `Configuration for settings related to email privacy and public visibility.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"enable_improved_email_privacy": {
+							Type:     schema.TypeBool,
+							Optional: true,
+							Description: `Migrates the tenant to a state of improved email privacy.
+For example certain error codes are more generic to avoid giving away
+information on whether the account exists.`,
+						},
+					},
+				},
+			},
 			"enable_anonymous_user": {
 				Type:        schema.TypeBool,
 				Optional:    true,
@@ -191,6 +214,349 @@ are not able to manage its users.`,
 				Type:        schema.TypeBool,
 				Optional:    true,
 				Description: `Whether to enable email link user authentication.`,
+			},
+			"inheritance": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Optional:    true,
+				Description: `Specify the settings that the tenant could inherit from project level.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"email_sending_config": {
+							Type:     schema.TypeBool,
+							Optional: true,
+							Description: `Whether to allow the tenant to inherit custom domains, email templates,
+and custom SMTP settings. If true, email sent from tenant will follow the
+project level email sending configurations. If false (by default), emails
+will go with the default settings with no customizations.`,
+						},
+					},
+				},
+			},
+			"mfa_config": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `The tenant-level configuration of MFA options.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"enabled_providers": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `A list of usable second factors for this tenant. Possible values: ["PHONE_SMS"]`,
+							Elem: &schema.Schema{
+								Type:         schema.TypeString,
+								ValidateFunc: verify.ValidateEnum([]string{"PHONE_SMS"}),
+							},
+						},
+						"provider_configs": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Description: `A list of usable second factors for this tenant along with their configurations.
+This field does not support phone based MFA, for that use the 'enabled_providers' field.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"state": {
+										Type:         schema.TypeString,
+										Required:     true,
+										ValidateFunc: verify.ValidateEnum([]string{"DISABLED", "ENABLED", "MANDATORY"}),
+										Description:  `Describes the state of the MultiFactor Authentication type. Possible values: ["DISABLED", "ENABLED", "MANDATORY"]`,
+									},
+									"totp_provider_config": {
+										Type:        schema.TypeList,
+										Required:    true,
+										Description: `TOTP MFA provider config for this tenant.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"adjacent_intervals": {
+													Type:        schema.TypeInt,
+													Optional:    true,
+													Description: `The allowed number of adjacent intervals that will be used for verification to avoid clock skew.`,
+												},
+											},
+										},
+									},
+								},
+							},
+						},
+						"state": {
+							Type:         schema.TypeString,
+							Optional:     true,
+							ValidateFunc: verify.ValidateEnum([]string{"DISABLED", "ENABLED", "MANDATORY", ""}),
+							Description:  `Whether MultiFactor Authentication has been enabled for this tenant. Possible values: ["DISABLED", "ENABLED", "MANDATORY"]`,
+						},
+					},
+				},
+			},
+			"monitoring": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Optional:    true,
+				Description: `Configuration related to monitoring tenant activity.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"request_logging": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Optional:    true,
+							Description: `Configuration for logging requests made to this tenant to Stackdriver Logging.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"enabled": {
+										Type:        schema.TypeBool,
+										Optional:    true,
+										Description: `Whether logging is enabled for this tenant or not.`,
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+			"password_policy_config": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `The tenant-level password policy config.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"force_upgrade_on_signin": {
+							Type:        schema.TypeBool,
+							Optional:    true,
+							Description: `Users must have a password compliant with the password policy to sign-in.`,
+						},
+						"password_policy_enforcement_state": {
+							Type:         schema.TypeString,
+							Optional:     true,
+							ValidateFunc: verify.ValidateEnum([]string{"OFF", "ENFORCE", ""}),
+							Description:  `Which enforcement mode to use for the password policy. Possible values: ["OFF", "ENFORCE"]`,
+						},
+						"password_policy_versions": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `Must be of length 1. Contains the strength attributes for the password policy.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"custom_strength_options": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `The custom strength options enforced by the password policy.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"contains_lowercase_character": {
+													Type:        schema.TypeBool,
+													Optional:    true,
+													Description: `The password must contain a lower case character.`,
+												},
+												"contains_non_alphanumeric_character": {
+													Type:        schema.TypeBool,
+													Optional:    true,
+													Description: `The password must contain a non alpha numeric character.`,
+												},
+												"contains_numeric_character": {
+													Type:        schema.TypeBool,
+													Optional:    true,
+													Description: `The password must contain a numeric character.`,
+												},
+												"contains_uppercase_character": {
+													Type:        schema.TypeBool,
+													Optional:    true,
+													Description: `The password must contain an upper case character.`,
+												},
+												"max_password_length": {
+													Type:        schema.TypeInt,
+													Optional:    true,
+													Description: `Maximum password length. No default max length.`,
+												},
+												"min_password_length": {
+													Type:        schema.TypeInt,
+													Optional:    true,
+													Description: `Minimum password length. Range from 6 to 30.`,
+												},
+											},
+										},
+									},
+									"schema_version": {
+										Type:        schema.TypeInt,
+										Computed:    true,
+										Description: `Schema version number for the password policy.`,
+									},
+								},
+							},
+						},
+						"last_update_time": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The last time the password policy on the tenant was updated.`,
+						},
+					},
+				},
+			},
+			"recaptcha_config": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `The reCAPTCHA Enterprise integration config for the tenant.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"email_password_enforcement_state": {
+							Type:         schema.TypeString,
+							Optional:     true,
+							ValidateFunc: verify.ValidateEnum([]string{"OFF", "AUDIT", "ENFORCE", ""}),
+							Description: `The reCAPTCHA config for the email/password provider, containing the enforcement status.
+The email/password provider contains all email-related user flows protected by reCAPTCHA. Possible values: ["OFF", "AUDIT", "ENFORCE"]`,
+						},
+						"managed_rules": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Description: `The managed rules for authentication action based on reCAPTCHA scores.
+The rules are shared across providers for a given tenant project.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"action": {
+										Type:         schema.TypeString,
+										Required:     true,
+										ValidateFunc: verify.ValidateEnum([]string{"BLOCK"}),
+										Description: `The action taken if the reCAPTCHA score of a request is within the
+interval [start_score, end_score]. Possible values: ["BLOCK"]`,
+									},
+									"end_score": {
+										Type:     schema.TypeFloat,
+										Optional: true,
+										Description: `The end score (inclusive) of the score range for an action.
+Must be a value between 0.0 and 1.0, at 11 discrete values;
+e.g. 0.0, 0.1, 0.2, 0.3, ... 0.9, 1.0.
+A score of 0.0 indicates the riskiest request (likely a bot),
+whereas 1.0 indicates the safest request (likely a human).`,
+									},
+								},
+							},
+						},
+						"phone_enforcement_state": {
+							Type:         schema.TypeString,
+							Optional:     true,
+							ValidateFunc: verify.ValidateEnum([]string{"OFF", "ENFORCE", ""}),
+							Description: `The reCAPTCHA config for the phone provider, containing the enforcement status.
+The phone provider contains all SMS-related user flows protected by reCAPTCHA. Possible values: ["OFF", "ENFORCE"]`,
+						},
+						"recaptcha_keys": {
+							Type:        schema.TypeSet,
+							Computed:    true,
+							Optional:    true,
+							Description: `The reCAPTCHA Enterprise keys used by the tenant.`,
+							Elem:        identityplatformTenantRecaptchaConfigRecaptchaKeysSchema(),
+							// Default schema.HashSchema is used.
+						},
+						"toll_fraud_managed_rules": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Description: `The managed rules for the authentication action based on reCAPTCHA toll
+fraud risk scores. Toll fraud managed rules only take effect when
+'phone_enforcement_state' is 'ENFORCE' and 'use_sms_toll_fraud_protection'
+is true.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"action": {
+										Type:         schema.TypeString,
+										Required:     true,
+										ValidateFunc: verify.ValidateEnum([]string{"BLOCK"}),
+										Description: `The action taken if the reCAPTCHA score of a request is within the
+interval [start_score, end_score]. Possible values: ["BLOCK"]`,
+									},
+									"start_score": {
+										Type:     schema.TypeFloat,
+										Optional: true,
+										Description: `The start score (inclusive) for an action.
+Must be a value between 0.0 and 1.0, at 11 discrete values;
+e.g. 0.0, 0.1, 0.2, 0.3, ... 0.9, 1.0.
+A score of 0.0 indicates the safest request (likely legitimate),
+whereas 1.0 indicates the riskiest request (likely toll fraud).`,
+									},
+								},
+							},
+						},
+						"use_account_defender": {
+							Type:     schema.TypeBool,
+							Optional: true,
+							Description: `Whether to use the account defender for reCAPTCHA assessment.
+Defaults to 'false'.`,
+						},
+						"use_sms_bot_score": {
+							Type:     schema.TypeBool,
+							Optional: true,
+							Description: `Whether to use the reCAPTCHA Enterprise bot score for the reCAPTCHA phone provider.
+Can only be true when 'phone_enforcement_state' is 'ENFORCE'.`,
+						},
+						"use_sms_toll_fraud_protection": {
+							Type:     schema.TypeBool,
+							Optional: true,
+							Description: `Whether to use the reCAPTCHA Enterprise SMS toll fraud protection risk score
+for the reCAPTCHA phone provider. Can only be true when 'phone_enforcement_state'
+is 'ENFORCE'.`,
+						},
+					},
+				},
+			},
+			"sms_region_config": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `Configures which regions are enabled for SMS verification code sending. This is based on the calling code of the destination phone number.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"allow_by_default": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `A policy of allowing SMS to every region by default and adding disallowed regions to a disallow list.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"disallowed_regions": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `Two letter unicode region codes to disallow as defined by https://cldr.unicode.org/ The full list of these region codes is here: https://github.com/unicode-cldr/cldr-localenames-full/blob/master/main/en/territories.json`,
+										Elem: &schema.Schema{
+											Type: schema.TypeString,
+										},
+									},
+								},
+							},
+							ExactlyOneOf: []string{"sms_region_config.0.allow_by_default", "sms_region_config.0.allowlist_only"},
+						},
+						"allowlist_only": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `A policy of only allowing regions by explicitly adding them to an allowlist.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"allowed_regions": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `Two letter unicode region codes to allow as defined by https://cldr.unicode.org/ The full list of these region codes is here: https://github.com/unicode-cldr/cldr-localenames-full/blob/master/main/en/territories.json`,
+										Elem: &schema.Schema{
+											Type: schema.TypeString,
+										},
+									},
+								},
+							},
+							ExactlyOneOf: []string{"sms_region_config.0.allow_by_default", "sms_region_config.0.allowlist_only"},
+						},
+					},
+				},
+			},
+			"test_phone_numbers": {
+				Type:     schema.TypeMap,
+				Optional: true,
+				Description: `A map of <test phone number, fake code> pairs that can be used for MFA.
+The phone number should be in E.164 format (https://www.itu.int/rec/T-REC-E.164/)
+and a maximum of 10 pairs can be added (error will be thrown once exceeded).`,
+				Elem: &schema.Schema{Type: schema.TypeString},
 			},
 			"name": {
 				Type:        schema.TypeString,
@@ -217,6 +583,25 @@ When set to "DELETE", deleting the resource is allowed.
 			},
 		},
 		UseJSONNumber: true,
+	}
+}
+
+func identityplatformTenantRecaptchaConfigRecaptchaKeysSchema() *schema.Resource {
+	return &schema.Resource{
+		Schema: map[string]*schema.Schema{
+			"key": {
+				Type:     schema.TypeString,
+				Required: true,
+				Description: `The reCAPTCHA Enterprise key resource name, e.g.
+"projects/{project}/keys/{key}".`,
+			},
+			"type": {
+				Type:         schema.TypeString,
+				Required:     true,
+				ValidateFunc: verify.ValidateEnum([]string{"WEB", "IOS", "ANDROID"}),
+				Description:  `The client's platform type. Possible values: ["WEB", "IOS", "ANDROID"]`,
+			},
+		},
 	}
 }
 
@@ -263,6 +648,65 @@ func resourceIdentityPlatformTenantCreate(d *schema.ResourceData, meta interface
 		return err
 	} else if v, ok := d.GetOkExists("client"); !tpgresource.IsEmptyValue(reflect.ValueOf(clientProp)) && (ok || !reflect.DeepEqual(v, clientProp)) {
 		obj["client"] = clientProp
+	}
+	autodeleteAnonymousUsersProp, err := expandIdentityPlatformTenantAutodeleteAnonymousUsers(d.Get("autodelete_anonymous_users"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("autodelete_anonymous_users"); !tpgresource.IsEmptyValue(reflect.ValueOf(autodeleteAnonymousUsersProp)) && (ok || !reflect.DeepEqual(v, autodeleteAnonymousUsersProp)) {
+		obj["autodeleteAnonymousUsers"] = autodeleteAnonymousUsersProp
+	}
+	emailPrivacyConfigProp, err := expandIdentityPlatformTenantEmailPrivacyConfig(d.Get("email_privacy_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("email_privacy_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(emailPrivacyConfigProp)) && (ok || !reflect.DeepEqual(v, emailPrivacyConfigProp)) {
+		obj["emailPrivacyConfig"] = emailPrivacyConfigProp
+	}
+	inheritanceProp, err := expandIdentityPlatformTenantInheritance(d.Get("inheritance"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("inheritance"); !tpgresource.IsEmptyValue(reflect.ValueOf(inheritanceProp)) && (ok || !reflect.DeepEqual(v, inheritanceProp)) {
+		obj["inheritance"] = inheritanceProp
+	}
+	mfaConfigProp, err := expandIdentityPlatformTenantMfaConfig(d.Get("mfa_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("mfa_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(mfaConfigProp)) && (ok || !reflect.DeepEqual(v, mfaConfigProp)) {
+		obj["mfaConfig"] = mfaConfigProp
+	}
+	monitoringProp, err := expandIdentityPlatformTenantMonitoring(d.Get("monitoring"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("monitoring"); !tpgresource.IsEmptyValue(reflect.ValueOf(monitoringProp)) && (ok || !reflect.DeepEqual(v, monitoringProp)) {
+		obj["monitoring"] = monitoringProp
+	}
+	smsRegionConfigProp, err := expandIdentityPlatformTenantSmsRegionConfig(d.Get("sms_region_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("sms_region_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(smsRegionConfigProp)) && (ok || !reflect.DeepEqual(v, smsRegionConfigProp)) {
+		obj["smsRegionConfig"] = smsRegionConfigProp
+	}
+	testPhoneNumbersProp, err := expandIdentityPlatformTenantTestPhoneNumbers(d.Get("test_phone_numbers"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("test_phone_numbers"); !tpgresource.IsEmptyValue(reflect.ValueOf(testPhoneNumbersProp)) && (ok || !reflect.DeepEqual(v, testPhoneNumbersProp)) {
+		obj["testPhoneNumbers"] = testPhoneNumbersProp
+	}
+	recaptchaConfigProp, err := expandIdentityPlatformTenantRecaptchaConfig(d.Get("recaptcha_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("recaptcha_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(recaptchaConfigProp)) && (ok || !reflect.DeepEqual(v, recaptchaConfigProp)) {
+		obj["recaptchaConfig"] = recaptchaConfigProp
+	}
+	passwordPolicyConfigProp, err := expandIdentityPlatformTenantPasswordPolicyConfig(d.Get("password_policy_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("password_policy_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(passwordPolicyConfigProp)) && (ok || !reflect.DeepEqual(v, passwordPolicyConfigProp)) {
+		obj["passwordPolicyConfig"] = passwordPolicyConfigProp
+	}
+
+	obj, err = resourceIdentityPlatformTenantEncoder(d, meta, obj)
+	if err != nil {
+		return err
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/tenants")
@@ -311,6 +755,44 @@ func resourceIdentityPlatformTenantCreate(d *schema.ResourceData, meta interface
 		return fmt.Errorf("Error constructing id: %s", err)
 	}
 	d.SetId(id)
+
+	// CreateTenant ignores recaptchaConfig and autodeleteAnonymousUsers on POST,
+	// so apply them via PATCH immediately after creation when set.
+	patchBody := make(map[string]interface{})
+	updateMask := []string{}
+	if recaptchaConfig, ok := obj["recaptchaConfig"]; ok {
+		patchBody["recaptchaConfig"] = recaptchaConfig
+		updateMask = append(updateMask, "recaptchaConfig")
+	}
+	if v, ok := d.GetOk("autodelete_anonymous_users"); ok && v.(bool) {
+		patchBody["autodeleteAnonymousUsers"] = true
+		updateMask = append(updateMask, "autodeleteAnonymousUsers")
+	}
+	if len(updateMask) > 0 {
+		url, err = tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/tenants/{{name}}")
+		if err != nil {
+			return fmt.Errorf("error constructing post-create update URL for Tenant %q: %w", d.Id(), err)
+		}
+		url, err = transport_tpg.AddQueryParams(url, map[string]string{"updateMask": strings.Join(updateMask, ",")})
+		if err != nil {
+			return fmt.Errorf("error adding updateMask query param for Tenant %q: %w", d.Id(), err)
+		}
+
+		log.Printf("[DEBUG] Updating Tenant %q after creation: %#v", d.Id(), patchBody)
+		res, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+			Config:    config,
+			Method:    "PATCH",
+			Project:   billingProject,
+			RawURL:    url,
+			UserAgent: userAgent,
+			Body:      patchBody,
+			Timeout:   d.Timeout(schema.TimeoutCreate),
+			Headers:   headers,
+		})
+		if err != nil {
+			return fmt.Errorf("error updating Tenant %q after creation: %w", d.Id(), err)
+		}
+	}
 
 	log.Printf("[DEBUG] Finished creating Tenant %q: %#v", d.Id(), res)
 
@@ -372,6 +854,18 @@ func resourceIdentityPlatformTenantRead(d *schema.ResourceData, meta interface{}
 	}
 
 	log.Printf("[DEBUG] Finished reading IdentityPlatformTenant %q: %#v", d.Id(), res)
+
+	res, err = resourceIdentityPlatformTenantDecoder(d, meta, res)
+	if err != nil {
+		return err
+	}
+
+	if res == nil {
+		// Decoding the object has resulted in it being gone. It may be marked deleted
+		log.Printf("[DEBUG] Removing IdentityPlatformTenant because it no longer exists.")
+		d.SetId("")
+		return nil
+	}
 
 	// Explicitly set virtual fields to default values if unset
 	if _, ok := d.GetOkExists("deletion_policy"); !ok {
@@ -496,6 +990,65 @@ func resourceIdentityPlatformTenantUpdate(d *schema.ResourceData, meta interface
 	} else if v, ok := d.GetOkExists("client"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, clientProp)) {
 		obj["client"] = clientProp
 	}
+	autodeleteAnonymousUsersProp, err := expandIdentityPlatformTenantAutodeleteAnonymousUsers(d.Get("autodelete_anonymous_users"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("autodelete_anonymous_users"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, autodeleteAnonymousUsersProp)) {
+		obj["autodeleteAnonymousUsers"] = autodeleteAnonymousUsersProp
+	}
+	emailPrivacyConfigProp, err := expandIdentityPlatformTenantEmailPrivacyConfig(d.Get("email_privacy_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("email_privacy_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, emailPrivacyConfigProp)) {
+		obj["emailPrivacyConfig"] = emailPrivacyConfigProp
+	}
+	inheritanceProp, err := expandIdentityPlatformTenantInheritance(d.Get("inheritance"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("inheritance"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, inheritanceProp)) {
+		obj["inheritance"] = inheritanceProp
+	}
+	mfaConfigProp, err := expandIdentityPlatformTenantMfaConfig(d.Get("mfa_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("mfa_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, mfaConfigProp)) {
+		obj["mfaConfig"] = mfaConfigProp
+	}
+	monitoringProp, err := expandIdentityPlatformTenantMonitoring(d.Get("monitoring"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("monitoring"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, monitoringProp)) {
+		obj["monitoring"] = monitoringProp
+	}
+	smsRegionConfigProp, err := expandIdentityPlatformTenantSmsRegionConfig(d.Get("sms_region_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("sms_region_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, smsRegionConfigProp)) {
+		obj["smsRegionConfig"] = smsRegionConfigProp
+	}
+	testPhoneNumbersProp, err := expandIdentityPlatformTenantTestPhoneNumbers(d.Get("test_phone_numbers"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("test_phone_numbers"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, testPhoneNumbersProp)) {
+		obj["testPhoneNumbers"] = testPhoneNumbersProp
+	}
+	recaptchaConfigProp, err := expandIdentityPlatformTenantRecaptchaConfig(d.Get("recaptcha_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("recaptcha_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, recaptchaConfigProp)) {
+		obj["recaptchaConfig"] = recaptchaConfigProp
+	}
+	passwordPolicyConfigProp, err := expandIdentityPlatformTenantPasswordPolicyConfig(d.Get("password_policy_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("password_policy_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, passwordPolicyConfigProp)) {
+		obj["passwordPolicyConfig"] = passwordPolicyConfigProp
+	}
+
+	obj, err = resourceIdentityPlatformTenantUpdateEncoder(d, meta, obj)
+	if err != nil {
+		return err
+	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/tenants/{{name}}")
 	if err != nil {
@@ -528,6 +1081,42 @@ func resourceIdentityPlatformTenantUpdate(d *schema.ResourceData, meta interface
 
 	if d.HasChange("client") {
 		updateMask = append(updateMask, "client")
+	}
+
+	if d.HasChange("autodelete_anonymous_users") {
+		updateMask = append(updateMask, "autodeleteAnonymousUsers")
+	}
+
+	if d.HasChange("email_privacy_config") {
+		updateMask = append(updateMask, "emailPrivacyConfig")
+	}
+
+	if d.HasChange("inheritance") {
+		updateMask = append(updateMask, "inheritance")
+	}
+
+	if d.HasChange("mfa_config") {
+		updateMask = append(updateMask, "mfaConfig")
+	}
+
+	if d.HasChange("monitoring") {
+		updateMask = append(updateMask, "monitoring")
+	}
+
+	if d.HasChange("sms_region_config") {
+		updateMask = append(updateMask, "smsRegionConfig")
+	}
+
+	if d.HasChange("test_phone_numbers") {
+		updateMask = append(updateMask, "testPhoneNumbers")
+	}
+
+	if d.HasChange("recaptcha_config") {
+		updateMask = append(updateMask, "recaptchaConfig")
+	}
+
+	if d.HasChange("password_policy_config") {
+		updateMask = append(updateMask, "passwordPolicyConfig")
 	}
 	// updateMask is a URL parameter but not present in the schema, so ReplaceVars
 	// won't set it
@@ -702,6 +1291,460 @@ func flattenIdentityPlatformTenantClientPermissionsDisabledUserDeletion(v interf
 	return v
 }
 
+func flattenIdentityPlatformTenantAutodeleteAnonymousUsers(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantEmailPrivacyConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	transformed := make(map[string]interface{})
+	transformed["enable_improved_email_privacy"] =
+		flattenIdentityPlatformTenantEmailPrivacyConfigEnableImprovedEmailPrivacy(original["enableImprovedEmailPrivacy"], d, config)
+	return []interface{}{transformed}
+}
+func flattenIdentityPlatformTenantEmailPrivacyConfigEnableImprovedEmailPrivacy(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantInheritance(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	transformed := make(map[string]interface{})
+	transformed["email_sending_config"] =
+		flattenIdentityPlatformTenantInheritanceEmailSendingConfig(original["emailSendingConfig"], d, config)
+	return []interface{}{transformed}
+}
+func flattenIdentityPlatformTenantInheritanceEmailSendingConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantMfaConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["state"] =
+		flattenIdentityPlatformTenantMfaConfigState(original["state"], d, config)
+	transformed["enabled_providers"] =
+		flattenIdentityPlatformTenantMfaConfigEnabledProviders(original["enabledProviders"], d, config)
+	transformed["provider_configs"] =
+		flattenIdentityPlatformTenantMfaConfigProviderConfigs(original["providerConfigs"], d, config)
+	return []interface{}{transformed}
+}
+func flattenIdentityPlatformTenantMfaConfigState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantMfaConfigEnabledProviders(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantMfaConfigProviderConfigs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"state":                flattenIdentityPlatformTenantMfaConfigProviderConfigsState(original["state"], d, config),
+			"totp_provider_config": flattenIdentityPlatformTenantMfaConfigProviderConfigsTotpProviderConfig(original["totpProviderConfig"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenIdentityPlatformTenantMfaConfigProviderConfigsState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantMfaConfigProviderConfigsTotpProviderConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	transformed := make(map[string]interface{})
+	transformed["adjacent_intervals"] =
+		flattenIdentityPlatformTenantMfaConfigProviderConfigsTotpProviderConfigAdjacentIntervals(original["adjacentIntervals"], d, config)
+	return []interface{}{transformed}
+}
+func flattenIdentityPlatformTenantMfaConfigProviderConfigsTotpProviderConfigAdjacentIntervals(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenIdentityPlatformTenantMonitoring(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["request_logging"] =
+		flattenIdentityPlatformTenantMonitoringRequestLogging(original["requestLogging"], d, config)
+	return []interface{}{transformed}
+}
+func flattenIdentityPlatformTenantMonitoringRequestLogging(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	transformed := make(map[string]interface{})
+	transformed["enabled"] =
+		flattenIdentityPlatformTenantMonitoringRequestLoggingEnabled(original["enabled"], d, config)
+	return []interface{}{transformed}
+}
+func flattenIdentityPlatformTenantMonitoringRequestLoggingEnabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantSmsRegionConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["allow_by_default"] =
+		flattenIdentityPlatformTenantSmsRegionConfigAllowByDefault(original["allowByDefault"], d, config)
+	transformed["allowlist_only"] =
+		flattenIdentityPlatformTenantSmsRegionConfigAllowlistOnly(original["allowlistOnly"], d, config)
+	return []interface{}{transformed}
+}
+func flattenIdentityPlatformTenantSmsRegionConfigAllowByDefault(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	transformed := make(map[string]interface{})
+	transformed["disallowed_regions"] =
+		flattenIdentityPlatformTenantSmsRegionConfigAllowByDefaultDisallowedRegions(original["disallowedRegions"], d, config)
+	return []interface{}{transformed}
+}
+func flattenIdentityPlatformTenantSmsRegionConfigAllowByDefaultDisallowedRegions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantSmsRegionConfigAllowlistOnly(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	transformed := make(map[string]interface{})
+	transformed["allowed_regions"] =
+		flattenIdentityPlatformTenantSmsRegionConfigAllowlistOnlyAllowedRegions(original["allowedRegions"], d, config)
+	return []interface{}{transformed}
+}
+func flattenIdentityPlatformTenantSmsRegionConfigAllowlistOnlyAllowedRegions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantTestPhoneNumbers(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantRecaptchaConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["email_password_enforcement_state"] =
+		flattenIdentityPlatformTenantRecaptchaConfigEmailPasswordEnforcementState(original["emailPasswordEnforcementState"], d, config)
+	transformed["phone_enforcement_state"] =
+		flattenIdentityPlatformTenantRecaptchaConfigPhoneEnforcementState(original["phoneEnforcementState"], d, config)
+	transformed["managed_rules"] =
+		flattenIdentityPlatformTenantRecaptchaConfigManagedRules(original["managedRules"], d, config)
+	transformed["toll_fraud_managed_rules"] =
+		flattenIdentityPlatformTenantRecaptchaConfigTollFraudManagedRules(original["tollFraudManagedRules"], d, config)
+	transformed["recaptcha_keys"] =
+		flattenIdentityPlatformTenantRecaptchaConfigRecaptchaKeys(original["recaptchaKeys"], d, config)
+	transformed["use_account_defender"] =
+		flattenIdentityPlatformTenantRecaptchaConfigUseAccountDefender(original["useAccountDefender"], d, config)
+	transformed["use_sms_bot_score"] =
+		flattenIdentityPlatformTenantRecaptchaConfigUseSmsBotScore(original["useSmsBotScore"], d, config)
+	transformed["use_sms_toll_fraud_protection"] =
+		flattenIdentityPlatformTenantRecaptchaConfigUseSmsTollFraudProtection(original["useSmsTollFraudProtection"], d, config)
+	return []interface{}{transformed}
+}
+func flattenIdentityPlatformTenantRecaptchaConfigEmailPasswordEnforcementState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantRecaptchaConfigPhoneEnforcementState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantRecaptchaConfigManagedRules(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"end_score": flattenIdentityPlatformTenantRecaptchaConfigManagedRulesEndScore(original["endScore"], d, config),
+			"action":    flattenIdentityPlatformTenantRecaptchaConfigManagedRulesAction(original["action"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenIdentityPlatformTenantRecaptchaConfigManagedRulesEndScore(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantRecaptchaConfigManagedRulesAction(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantRecaptchaConfigTollFraudManagedRules(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"start_score": flattenIdentityPlatformTenantRecaptchaConfigTollFraudManagedRulesStartScore(original["startScore"], d, config),
+			"action":      flattenIdentityPlatformTenantRecaptchaConfigTollFraudManagedRulesAction(original["action"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenIdentityPlatformTenantRecaptchaConfigTollFraudManagedRulesStartScore(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantRecaptchaConfigTollFraudManagedRulesAction(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantRecaptchaConfigRecaptchaKeys(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := schema.NewSet(schema.HashResource(identityplatformTenantRecaptchaConfigRecaptchaKeysSchema()), []interface{}{})
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed.Add(map[string]interface{}{
+			"key":  flattenIdentityPlatformTenantRecaptchaConfigRecaptchaKeysKey(original["key"], d, config),
+			"type": flattenIdentityPlatformTenantRecaptchaConfigRecaptchaKeysType(original["type"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenIdentityPlatformTenantRecaptchaConfigRecaptchaKeysKey(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantRecaptchaConfigRecaptchaKeysType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantRecaptchaConfigUseAccountDefender(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantRecaptchaConfigUseSmsBotScore(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantRecaptchaConfigUseSmsTollFraudProtection(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantPasswordPolicyConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["password_policy_enforcement_state"] =
+		flattenIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyEnforcementState(original["passwordPolicyEnforcementState"], d, config)
+	transformed["password_policy_versions"] =
+		flattenIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersions(original["passwordPolicyVersions"], d, config)
+	transformed["force_upgrade_on_signin"] =
+		flattenIdentityPlatformTenantPasswordPolicyConfigForceUpgradeOnSignin(original["forceUpgradeOnSignin"], d, config)
+	transformed["last_update_time"] =
+		flattenIdentityPlatformTenantPasswordPolicyConfigLastUpdateTime(original["lastUpdateTime"], d, config)
+	return []interface{}{transformed}
+}
+func flattenIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyEnforcementState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"custom_strength_options": flattenIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptions(original["customStrengthOptions"], d, config),
+			"schema_version":          flattenIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsSchemaVersion(original["schemaVersion"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["min_password_length"] =
+		flattenIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptionsMinPasswordLength(original["minPasswordLength"], d, config)
+	transformed["max_password_length"] =
+		flattenIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptionsMaxPasswordLength(original["maxPasswordLength"], d, config)
+	transformed["contains_lowercase_character"] =
+		flattenIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptionsContainsLowercaseCharacter(original["containsLowercaseCharacter"], d, config)
+	transformed["contains_uppercase_character"] =
+		flattenIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptionsContainsUppercaseCharacter(original["containsUppercaseCharacter"], d, config)
+	transformed["contains_numeric_character"] =
+		flattenIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptionsContainsNumericCharacter(original["containsNumericCharacter"], d, config)
+	transformed["contains_non_alphanumeric_character"] =
+		flattenIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptionsContainsNonAlphanumericCharacter(original["containsNonAlphanumericCharacter"], d, config)
+	return []interface{}{transformed}
+}
+func flattenIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptionsMinPasswordLength(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptionsMaxPasswordLength(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptionsContainsLowercaseCharacter(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptionsContainsUppercaseCharacter(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptionsContainsNumericCharacter(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptionsContainsNonAlphanumericCharacter(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsSchemaVersion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenIdentityPlatformTenantPasswordPolicyConfigForceUpgradeOnSignin(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenIdentityPlatformTenantPasswordPolicyConfigLastUpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandIdentityPlatformTenantDisplayName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -781,8 +1824,847 @@ func expandIdentityPlatformTenantClientPermissionsDisabledUserDeletion(v interfa
 	return v, nil
 }
 
+func expandIdentityPlatformTenantAutodeleteAnonymousUsers(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantEmailPrivacyConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedEnableImprovedEmailPrivacy, err := expandIdentityPlatformTenantEmailPrivacyConfigEnableImprovedEmailPrivacy(original["enable_improved_email_privacy"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["enableImprovedEmailPrivacy"] = transformedEnableImprovedEmailPrivacy
+	}
+
+	return transformed, nil
+}
+
+func expandIdentityPlatformTenantEmailPrivacyConfigEnableImprovedEmailPrivacy(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantInheritance(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedEmailSendingConfig, err := expandIdentityPlatformTenantInheritanceEmailSendingConfig(original["email_sending_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["emailSendingConfig"] = transformedEmailSendingConfig
+	}
+
+	return transformed, nil
+}
+
+func expandIdentityPlatformTenantInheritanceEmailSendingConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantMfaConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedState, err := expandIdentityPlatformTenantMfaConfigState(original["state"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedState); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["state"] = transformedState
+	}
+
+	transformedEnabledProviders, err := expandIdentityPlatformTenantMfaConfigEnabledProviders(original["enabled_providers"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEnabledProviders); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["enabledProviders"] = transformedEnabledProviders
+	}
+
+	transformedProviderConfigs, err := expandIdentityPlatformTenantMfaConfigProviderConfigs(original["provider_configs"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProviderConfigs); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["providerConfigs"] = transformedProviderConfigs
+	}
+
+	return transformed, nil
+}
+
+func expandIdentityPlatformTenantMfaConfigState(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantMfaConfigEnabledProviders(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantMfaConfigProviderConfigs(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedState, err := expandIdentityPlatformTenantMfaConfigProviderConfigsState(original["state"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedState); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["state"] = transformedState
+		}
+
+		transformedTotpProviderConfig, err := expandIdentityPlatformTenantMfaConfigProviderConfigsTotpProviderConfig(original["totp_provider_config"], d, config)
+		if err != nil {
+			return nil, err
+		} else {
+			transformed["totpProviderConfig"] = transformedTotpProviderConfig
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandIdentityPlatformTenantMfaConfigProviderConfigsState(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantMfaConfigProviderConfigsTotpProviderConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedAdjacentIntervals, err := expandIdentityPlatformTenantMfaConfigProviderConfigsTotpProviderConfigAdjacentIntervals(original["adjacent_intervals"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedAdjacentIntervals); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["adjacentIntervals"] = transformedAdjacentIntervals
+	}
+
+	return transformed, nil
+}
+
+func expandIdentityPlatformTenantMfaConfigProviderConfigsTotpProviderConfigAdjacentIntervals(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantMonitoring(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedRequestLogging, err := expandIdentityPlatformTenantMonitoringRequestLogging(original["request_logging"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["requestLogging"] = transformedRequestLogging
+	}
+
+	return transformed, nil
+}
+
+func expandIdentityPlatformTenantMonitoringRequestLogging(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedEnabled, err := expandIdentityPlatformTenantMonitoringRequestLoggingEnabled(original["enabled"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["enabled"] = transformedEnabled
+	}
+
+	return transformed, nil
+}
+
+func expandIdentityPlatformTenantMonitoringRequestLoggingEnabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantSmsRegionConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedAllowByDefault, err := expandIdentityPlatformTenantSmsRegionConfigAllowByDefault(original["allow_by_default"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedAllowByDefault); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["allowByDefault"] = transformedAllowByDefault
+	}
+
+	transformedAllowlistOnly, err := expandIdentityPlatformTenantSmsRegionConfigAllowlistOnly(original["allowlist_only"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedAllowlistOnly); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["allowlistOnly"] = transformedAllowlistOnly
+	}
+
+	return transformed, nil
+}
+
+func expandIdentityPlatformTenantSmsRegionConfigAllowByDefault(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedDisallowedRegions, err := expandIdentityPlatformTenantSmsRegionConfigAllowByDefaultDisallowedRegions(original["disallowed_regions"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDisallowedRegions); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["disallowedRegions"] = transformedDisallowedRegions
+	}
+
+	return transformed, nil
+}
+
+func expandIdentityPlatformTenantSmsRegionConfigAllowByDefaultDisallowedRegions(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantSmsRegionConfigAllowlistOnly(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedAllowedRegions, err := expandIdentityPlatformTenantSmsRegionConfigAllowlistOnlyAllowedRegions(original["allowed_regions"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedAllowedRegions); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["allowedRegions"] = transformedAllowedRegions
+	}
+
+	return transformed, nil
+}
+
+func expandIdentityPlatformTenantSmsRegionConfigAllowlistOnlyAllowedRegions(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantTestPhoneNumbers(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
+func expandIdentityPlatformTenantRecaptchaConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedEmailPasswordEnforcementState, err := expandIdentityPlatformTenantRecaptchaConfigEmailPasswordEnforcementState(original["email_password_enforcement_state"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEmailPasswordEnforcementState); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["emailPasswordEnforcementState"] = transformedEmailPasswordEnforcementState
+	}
+
+	transformedPhoneEnforcementState, err := expandIdentityPlatformTenantRecaptchaConfigPhoneEnforcementState(original["phone_enforcement_state"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPhoneEnforcementState); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["phoneEnforcementState"] = transformedPhoneEnforcementState
+	}
+
+	transformedManagedRules, err := expandIdentityPlatformTenantRecaptchaConfigManagedRules(original["managed_rules"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedManagedRules); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["managedRules"] = transformedManagedRules
+	}
+
+	transformedTollFraudManagedRules, err := expandIdentityPlatformTenantRecaptchaConfigTollFraudManagedRules(original["toll_fraud_managed_rules"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTollFraudManagedRules); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["tollFraudManagedRules"] = transformedTollFraudManagedRules
+	}
+
+	transformedRecaptchaKeys, err := expandIdentityPlatformTenantRecaptchaConfigRecaptchaKeys(original["recaptcha_keys"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRecaptchaKeys); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["recaptchaKeys"] = transformedRecaptchaKeys
+	}
+
+	transformedUseAccountDefender, err := expandIdentityPlatformTenantRecaptchaConfigUseAccountDefender(original["use_account_defender"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["useAccountDefender"] = transformedUseAccountDefender
+	}
+
+	transformedUseSmsBotScore, err := expandIdentityPlatformTenantRecaptchaConfigUseSmsBotScore(original["use_sms_bot_score"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["useSmsBotScore"] = transformedUseSmsBotScore
+	}
+
+	transformedUseSmsTollFraudProtection, err := expandIdentityPlatformTenantRecaptchaConfigUseSmsTollFraudProtection(original["use_sms_toll_fraud_protection"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["useSmsTollFraudProtection"] = transformedUseSmsTollFraudProtection
+	}
+
+	return transformed, nil
+}
+
+func expandIdentityPlatformTenantRecaptchaConfigEmailPasswordEnforcementState(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantRecaptchaConfigPhoneEnforcementState(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantRecaptchaConfigManagedRules(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedEndScore, err := expandIdentityPlatformTenantRecaptchaConfigManagedRulesEndScore(original["end_score"], d, config)
+		if err != nil {
+			return nil, err
+		} else {
+			transformed["endScore"] = transformedEndScore
+		}
+
+		transformedAction, err := expandIdentityPlatformTenantRecaptchaConfigManagedRulesAction(original["action"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedAction); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["action"] = transformedAction
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandIdentityPlatformTenantRecaptchaConfigManagedRulesEndScore(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantRecaptchaConfigManagedRulesAction(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantRecaptchaConfigTollFraudManagedRules(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedStartScore, err := expandIdentityPlatformTenantRecaptchaConfigTollFraudManagedRulesStartScore(original["start_score"], d, config)
+		if err != nil {
+			return nil, err
+		} else {
+			transformed["startScore"] = transformedStartScore
+		}
+
+		transformedAction, err := expandIdentityPlatformTenantRecaptchaConfigTollFraudManagedRulesAction(original["action"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedAction); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["action"] = transformedAction
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandIdentityPlatformTenantRecaptchaConfigTollFraudManagedRulesStartScore(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantRecaptchaConfigTollFraudManagedRulesAction(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantRecaptchaConfigRecaptchaKeys(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	v = v.(*schema.Set).List()
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedKey, err := expandIdentityPlatformTenantRecaptchaConfigRecaptchaKeysKey(original["key"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedKey); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["key"] = transformedKey
+		}
+
+		transformedType, err := expandIdentityPlatformTenantRecaptchaConfigRecaptchaKeysType(original["type"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["type"] = transformedType
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandIdentityPlatformTenantRecaptchaConfigRecaptchaKeysKey(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantRecaptchaConfigRecaptchaKeysType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantRecaptchaConfigUseAccountDefender(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantRecaptchaConfigUseSmsBotScore(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantRecaptchaConfigUseSmsTollFraudProtection(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantPasswordPolicyConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedPasswordPolicyEnforcementState, err := expandIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyEnforcementState(original["password_policy_enforcement_state"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPasswordPolicyEnforcementState); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["passwordPolicyEnforcementState"] = transformedPasswordPolicyEnforcementState
+	}
+
+	transformedPasswordPolicyVersions, err := expandIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersions(original["password_policy_versions"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPasswordPolicyVersions); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["passwordPolicyVersions"] = transformedPasswordPolicyVersions
+	}
+
+	transformedForceUpgradeOnSignin, err := expandIdentityPlatformTenantPasswordPolicyConfigForceUpgradeOnSignin(original["force_upgrade_on_signin"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedForceUpgradeOnSignin); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["forceUpgradeOnSignin"] = transformedForceUpgradeOnSignin
+	}
+
+	transformedLastUpdateTime, err := expandIdentityPlatformTenantPasswordPolicyConfigLastUpdateTime(original["last_update_time"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedLastUpdateTime); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["lastUpdateTime"] = transformedLastUpdateTime
+	}
+
+	return transformed, nil
+}
+
+func expandIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyEnforcementState(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersions(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedCustomStrengthOptions, err := expandIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptions(original["custom_strength_options"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedCustomStrengthOptions); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["customStrengthOptions"] = transformedCustomStrengthOptions
+		}
+
+		transformedSchemaVersion, err := expandIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsSchemaVersion(original["schema_version"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedSchemaVersion); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["schemaVersion"] = transformedSchemaVersion
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptions(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedMinPasswordLength, err := expandIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptionsMinPasswordLength(original["min_password_length"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMinPasswordLength); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["minPasswordLength"] = transformedMinPasswordLength
+	}
+
+	transformedMaxPasswordLength, err := expandIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptionsMaxPasswordLength(original["max_password_length"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMaxPasswordLength); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["maxPasswordLength"] = transformedMaxPasswordLength
+	}
+
+	transformedContainsLowercaseCharacter, err := expandIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptionsContainsLowercaseCharacter(original["contains_lowercase_character"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedContainsLowercaseCharacter); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["containsLowercaseCharacter"] = transformedContainsLowercaseCharacter
+	}
+
+	transformedContainsUppercaseCharacter, err := expandIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptionsContainsUppercaseCharacter(original["contains_uppercase_character"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedContainsUppercaseCharacter); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["containsUppercaseCharacter"] = transformedContainsUppercaseCharacter
+	}
+
+	transformedContainsNumericCharacter, err := expandIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptionsContainsNumericCharacter(original["contains_numeric_character"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedContainsNumericCharacter); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["containsNumericCharacter"] = transformedContainsNumericCharacter
+	}
+
+	transformedContainsNonAlphanumericCharacter, err := expandIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptionsContainsNonAlphanumericCharacter(original["contains_non_alphanumeric_character"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedContainsNonAlphanumericCharacter); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["containsNonAlphanumericCharacter"] = transformedContainsNonAlphanumericCharacter
+	}
+
+	return transformed, nil
+}
+
+func expandIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptionsMinPasswordLength(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptionsMaxPasswordLength(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptionsContainsLowercaseCharacter(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptionsContainsUppercaseCharacter(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptionsContainsNumericCharacter(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsCustomStrengthOptionsContainsNonAlphanumericCharacter(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantPasswordPolicyConfigPasswordPolicyVersionsSchemaVersion(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantPasswordPolicyConfigForceUpgradeOnSignin(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandIdentityPlatformTenantPasswordPolicyConfigLastUpdateTime(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func resourceIdentityPlatformTenantEncoder(d *schema.ResourceData, meta interface{}, obj map[string]interface{}) (map[string]interface{}, error) {
+	// Preserve empty allow_by_default {} / allowlist_only {} blocks inside sms_region_config,
+	// which MMv1's default expander drops as empty maps.
+	if l, ok := d.Get("sms_region_config").([]interface{}); ok && len(l) > 0 && l[0] != nil {
+		raw := l[0].(map[string]interface{})
+		smsMap, _ := obj["smsRegionConfig"].(map[string]interface{})
+		if smsMap == nil {
+			smsMap = make(map[string]interface{})
+		}
+		if abd, ok := raw["allow_by_default"].([]interface{}); ok && len(abd) > 0 {
+			if _, exists := smsMap["allowByDefault"]; !exists {
+				smsMap["allowByDefault"] = map[string]interface{}{}
+			}
+			obj["smsRegionConfig"] = smsMap
+		} else if alo, ok := raw["allowlist_only"].([]interface{}); ok && len(alo) > 0 {
+			if _, exists := smsMap["allowlistOnly"]; !exists {
+				smsMap["allowlistOnly"] = map[string]interface{}{}
+			}
+			obj["smsRegionConfig"] = smsMap
+		}
+	}
+	return obj, nil
+}
+
+func resourceIdentityPlatformTenantUpdateEncoder(d *schema.ResourceData, meta interface{}, obj map[string]interface{}) (map[string]interface{}, error) {
+	obj, err := resourceIdentityPlatformTenantEncoder(d, meta, obj)
+	if err != nil {
+		return nil, err
+	}
+	// UpdateTenant requires an explicit empty object when clearing recaptchaConfig or smsRegionConfig.
+	if d.HasChange("recaptcha_config") && obj["recaptchaConfig"] == nil {
+		obj["recaptchaConfig"] = map[string]interface{}{}
+	}
+	if d.HasChange("sms_region_config") {
+		if l, ok := d.Get("sms_region_config").([]interface{}); !ok || len(l) == 0 {
+			obj["smsRegionConfig"] = map[string]interface{}{}
+		}
+	}
+	return obj, nil
+}
+
+func resourceIdentityPlatformTenantDecoder(d *schema.ResourceData, meta interface{}, res map[string]interface{}) (map[string]interface{}, error) {
+	if res == nil {
+		return res, nil
+	}
+	recaptchaConfig, ok := res["recaptchaConfig"].(map[string]interface{})
+	if !ok || recaptchaConfig == nil {
+		return res, nil
+	}
+
+	// Strip unspecified enum defaults returned by the API for unset providers.
+	for _, field := range []string{
+		"emailPasswordEnforcementState",
+		"phoneEnforcementState",
+	} {
+		if recaptchaConfig[field] == "RECAPTCHA_PROVIDER_ENFORCEMENT_STATE_UNSPECIFIED" {
+			delete(recaptchaConfig, field)
+		}
+	}
+
+	// Drop platform key placeholders returned without a populated key resource name.
+	if rawKeys, ok := recaptchaConfig["recaptchaKeys"].([]interface{}); ok {
+		filteredKeys := make([]interface{}, 0, len(rawKeys))
+		for _, rawKey := range rawKeys {
+			keyMap, ok := rawKey.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			if keyVal, ok := keyMap["key"].(string); ok && keyVal != "" {
+				filteredKeys = append(filteredKeys, keyMap)
+			}
+		}
+		if len(filteredKeys) == 0 {
+			delete(recaptchaConfig, "recaptchaKeys")
+		} else {
+			recaptchaConfig["recaptchaKeys"] = filteredKeys
+		}
+	}
+
+	// Keep recaptchaConfig if any provider state, rule, or key remains populated.
+	for _, field := range []string{
+		"emailPasswordEnforcementState",
+		"phoneEnforcementState",
+		"managedRules",
+		"tollFraudManagedRules",
+		"recaptchaKeys",
+	} {
+		val, exists := recaptchaConfig[field]
+		if !exists || val == nil {
+			continue
+		}
+		if s, ok := val.(string); ok && s == "" {
+			continue
+		}
+		if slice, ok := val.([]interface{}); ok && len(slice) == 0 {
+			continue
+		}
+		return res, nil
+	}
+
+	// Keep recaptchaConfig if any boolean toggle is explicitly enabled.
+	for _, field := range []string{
+		"useAccountDefender",
+		"useSmsBotScore",
+		"useSmsTollFraudProtection",
+	} {
+		if b, ok := recaptchaConfig[field].(bool); ok && b {
+			return res, nil
+		}
+	}
+
+	// After clearing recaptchaConfig, the API still returns default false booleans;
+	// drop the empty config object to avoid perpetual diff.
+	delete(res, "recaptchaConfig")
+	return res, nil
+}
 func resourceIdentityPlatformTenantPostCreateSetComputedFields(d *schema.ResourceData, meta interface{}, res map[string]interface{}) error {
 	config := meta.(*transport_tpg.Config)
+	res, err := resourceIdentityPlatformTenantDecoder(d, meta, res)
+	if err != nil {
+		return fmt.Errorf("decoding response: %w", err)
+	}
+	if res == nil {
+		return fmt.Errorf("decoding response, could not find object")
+	}
 	if err := d.Set("name", flattenIdentityPlatformTenantName(res["name"], d, config)); err != nil {
 		return fmt.Errorf(`Error setting computed identity field "name": %s`, err)
 	}
@@ -811,6 +2693,33 @@ func ResourceIdentityPlatformTenantFlatten(d *schema.ResourceData, meta interfac
 		return fmt.Errorf("Error reading Tenant: %s", err)
 	}
 	if err = d.Set("client", flattenIdentityPlatformTenantClient(res["client"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Tenant: %s", err)
+	}
+	if err = d.Set("autodelete_anonymous_users", flattenIdentityPlatformTenantAutodeleteAnonymousUsers(res["autodeleteAnonymousUsers"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Tenant: %s", err)
+	}
+	if err = d.Set("email_privacy_config", flattenIdentityPlatformTenantEmailPrivacyConfig(res["emailPrivacyConfig"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Tenant: %s", err)
+	}
+	if err = d.Set("inheritance", flattenIdentityPlatformTenantInheritance(res["inheritance"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Tenant: %s", err)
+	}
+	if err = d.Set("mfa_config", flattenIdentityPlatformTenantMfaConfig(res["mfaConfig"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Tenant: %s", err)
+	}
+	if err = d.Set("monitoring", flattenIdentityPlatformTenantMonitoring(res["monitoring"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Tenant: %s", err)
+	}
+	if err = d.Set("sms_region_config", flattenIdentityPlatformTenantSmsRegionConfig(res["smsRegionConfig"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Tenant: %s", err)
+	}
+	if err = d.Set("test_phone_numbers", flattenIdentityPlatformTenantTestPhoneNumbers(res["testPhoneNumbers"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Tenant: %s", err)
+	}
+	if err = d.Set("recaptcha_config", flattenIdentityPlatformTenantRecaptchaConfig(res["recaptchaConfig"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Tenant: %s", err)
+	}
+	if err = d.Set("password_policy_config", flattenIdentityPlatformTenantPasswordPolicyConfig(res["passwordPolicyConfig"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Tenant: %s", err)
 	}
 

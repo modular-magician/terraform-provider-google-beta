@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -104,6 +105,90 @@ resource "google_network_security_mirroring_deployment_group" "default" {
   description                   = "some description"
   labels = {
     foo = "bar"
+  }
+}
+`, context)
+}
+
+func TestAccNetworkSecurityMirroringDeploymentGroup_networkSecurityMirroringDeploymentGroupUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"deployment_group_id": "tf-test-example-dg" + randomSuffix,
+		"description":         "initial description",
+		"label_foo":           "bar",
+		"network_name":        "tf-test-example-network" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"deployment_group_id": "tf-test-example-dg" + randomSuffix,
+		"description":         "updated description",
+		"label_foo":           "goo",
+		"network_name":        "tf-test-example-network" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkSecurityMirroringDeploymentGroupDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkSecurityMirroringDeploymentGroup_networkSecurityMirroringDeploymentGroupUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_network_security_mirroring_deployment_group.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "mirroring_deployment_group_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_security_mirroring_deployment_group.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkSecurityMirroringDeploymentGroup_networkSecurityMirroringDeploymentGroupUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_security_mirroring_deployment_group.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_security_mirroring_deployment_group.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "mirroring_deployment_group_id", "terraform_labels", "update_time"},
+			},
+			{
+				ResourceName:       "google_network_security_mirroring_deployment_group.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkSecurityMirroringDeploymentGroup_networkSecurityMirroringDeploymentGroupUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "network" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_network_security_mirroring_deployment_group" "default" {
+  mirroring_deployment_group_id = "%{deployment_group_id}"
+  location                      = "global"
+  network                       = google_compute_network.network.id
+  description                   = "%{description}"
+  labels = {
+    foo = "%{label_foo}"
   }
 }
 `, context)

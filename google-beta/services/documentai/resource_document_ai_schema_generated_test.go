@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -89,6 +90,89 @@ func TestAccDocumentAISchema_documentaiSchemaExample(t *testing.T) {
 }
 
 func testAccDocumentAISchema_documentaiSchemaExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_document_ai_schema" "schema" {
+  location     = "us"
+  display_name = "%{display_name}"
+  labels = {
+    "env" = "test"
+  }
+}
+`, context)
+}
+
+func TestAccDocumentAISchema_documentaiSchemaUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"display_name":  "my-schema",
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"display_name":  "updated-schema",
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDocumentAISchemaDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDocumentAISchema_documentaiSchemaUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_document_ai_schema.schema",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_document_ai_schema.schema",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDocumentAISchema_documentaiSchemaUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_document_ai_schema.schema", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_document_ai_schema.schema",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_document_ai_schema.schema",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDocumentAISchema_documentaiSchemaUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_document_ai_schema" "schema" {
+  location     = "us"
+  display_name = "%{display_name}"
+  labels = {
+    "env" = "test"
+  }
+}
+`, context)
+}
+
+func testAccDocumentAISchema_documentaiSchemaUpdateExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_document_ai_schema" "schema" {
   location     = "us"

@@ -16,7 +16,11 @@
 // ----------------------------------------------------------------------------
 package acctest
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
+)
 
 func TestNprintf(t *testing.T) {
 	var nilStringPtr *string
@@ -123,5 +127,18 @@ func TestNprintf(t *testing.T) {
 				t.Errorf("Nprintf(%q, %v) =\n%s\nwant:\n%s", tc.format, tc.params, got, tc.want)
 			}
 		})
+	}
+}
+
+func TestGetAccessTokenFromTestCredsFromEnv_accessToken(t *testing.T) {
+	for _, env := range envvar.CredsEnvVars {
+		t.Setenv(env, "")
+	}
+	t.Setenv("GOOGLE_IMPERSONATE_SERVICE_ACCOUNT", "")
+	t.Setenv("GOOGLE_OAUTH_ACCESS_TOKEN", "test-access-token")
+
+	got := GetAccessTokenFromTestCredsFromEnv(t)
+	if got != "test-access-token" {
+		t.Fatalf("GetAccessTokenFromTestCredsFromEnv() = %q, want %q", got, "test-access-token")
 	}
 }
