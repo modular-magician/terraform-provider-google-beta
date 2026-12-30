@@ -15,6 +15,7 @@ fields:
     - api_field: bindingEvaluationSummary.matchingResourceCount
     - api_field: bindingEvaluationSummary.protectedResourceCount
     - api_field: createTime
+    - api_field: description
     - api_field: etag
     - field: location
       provider_only: true
