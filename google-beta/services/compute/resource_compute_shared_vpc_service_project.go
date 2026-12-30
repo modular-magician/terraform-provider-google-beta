@@ -32,6 +32,8 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+const ComputeSharedVpcServiceProjectApiVersion = "2026-11-01"
+
 func ResourceComputeSharedVpcServiceProject() *schema.Resource {
 	return &schema.Resource{
 		Create: resourceComputeSharedVpcServiceProjectCreate,
@@ -87,7 +89,7 @@ func resourceComputeSharedVpcServiceProjectCreate(d *schema.ResourceData, meta i
 	hostProject := d.Get("host_project").(string)
 	serviceProject := d.Get("service_project").(string)
 
-	url := fmt.Sprintf("%sprojects/%s/enableXpnResource", transport_tpg.BaseUrl(Product, config), hostProject)
+	url := fmt.Sprintf("%sprojects/%s/enableXpnResource", transport_tpg.VersionedUrl(Product, config), hostProject)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
 		Config:    config,
 		Method:    "POST",
@@ -100,6 +102,7 @@ func resourceComputeSharedVpcServiceProjectCreate(d *schema.ResourceData, meta i
 				"type": "PROJECT",
 			},
 		},
+		ApiVersion: ComputeSharedVpcServiceProjectApiVersion,
 	})
 	if err != nil {
 		return err
@@ -128,13 +131,14 @@ func resourceComputeSharedVpcServiceProjectRead(d *schema.ResourceData, meta int
 	hostProject := split[0]
 	serviceProject := split[1]
 
-	url := fmt.Sprintf("%sprojects/%s/getXpnHost", transport_tpg.BaseUrl(Product, config), serviceProject)
+	url := fmt.Sprintf("%sprojects/%s/getXpnHost", transport_tpg.VersionedUrl(Product, config), serviceProject)
 	associatedHostProject, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   serviceProject,
-		RawURL:    url,
-		UserAgent: userAgent,
+		Config:     config,
+		Method:     "GET",
+		Project:    serviceProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		ApiVersion: ComputeSharedVpcServiceProjectApiVersion,
 	})
 	if err != nil {
 		log.Printf("[WARN] Removing shared VPC service. The service project is not associated with any host")
@@ -187,7 +191,7 @@ func disableXpnResource(d *schema.ResourceData, config *transport_tpg.Config, ho
 		return err
 	}
 
-	url := fmt.Sprintf("%sprojects/%s/disableXpnResource", transport_tpg.BaseUrl(Product, config), hostProject)
+	url := fmt.Sprintf("%sprojects/%s/disableXpnResource", transport_tpg.VersionedUrl(Product, config), hostProject)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
 		Config:    config,
 		Method:    "POST",
@@ -200,6 +204,7 @@ func disableXpnResource(d *schema.ResourceData, config *transport_tpg.Config, ho
 				"type": "PROJECT",
 			},
 		},
+		ApiVersion: ComputeSharedVpcServiceProjectApiVersion,
 	})
 	if err != nil {
 		return err
