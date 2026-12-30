@@ -567,7 +567,7 @@ func flattenComputePreemptionNoticeDuration(v map[string]interface{}) []interfac
 	return []interface{}{transformed}
 }
 
-func flattenAccessConfigs(accessConfigs []interface{}) ([]map[string]interface{}, string) {
+func flattenAccessConfigs(accessConfigs []interface{}, includeName bool) ([]map[string]interface{}, string) {
 	flattened := make([]map[string]interface{}, 0, len(accessConfigs))
 	natIP := ""
 	for _, raw := range accessConfigs {
@@ -586,6 +586,13 @@ func flattenAccessConfigs(accessConfigs []interface{}) ([]map[string]interface{}
 		entry := map[string]interface{}{
 			"nat_ip":       natIPVal,
 			"network_tier": networkTier,
+		}
+		if includeName {
+			if name, ok := ac["name"].(string); ok {
+				entry["name"] = name
+			} else if ac["name"] != nil {
+				log.Printf("[WARN] flattenAccessConfigs: unexpected type for name: %T", ac["name"])
+			}
 		}
 		if setPublicPtr, ok := ac["setPublicPtr"].(bool); ok && setPublicPtr {
 			entry["public_ptr_domain_name"] = ac["publicPtrDomainName"]
@@ -661,6 +668,16 @@ func flattenNetworkInterfaceInt64(v interface{}) int64 {
 }
 
 func flattenNetworkInterfaces(d *schema.ResourceData, config *transport_tpg.Config, networkInterfaces []interface{}) ([]map[string]interface{}, string, string, string, error) {
+	return flattenNetworkInterfacesInternal(d, config, networkInterfaces, false)
+}
+
+// flattenInstanceNetworkInterfaces populates access_config.name for instance callers;
+// instance template schemas share flattenNetworkInterfaces and do not define access_config.name.
+func flattenInstanceNetworkInterfaces(d *schema.ResourceData, config *transport_tpg.Config, networkInterfaces []interface{}) ([]map[string]interface{}, string, string, string, error) {
+	return flattenNetworkInterfacesInternal(d, config, networkInterfaces, true)
+}
+
+func flattenNetworkInterfacesInternal(d *schema.ResourceData, config *transport_tpg.Config, networkInterfaces []interface{}, includeAccessConfigName bool) ([]map[string]interface{}, string, string, string, error) {
 	flattened := make([]map[string]interface{}, len(networkInterfaces))
 	var region, internalIP, externalIP string
 
@@ -693,7 +710,7 @@ func flattenNetworkInterfaces(d *schema.ResourceData, config *transport_tpg.Conf
 		}
 
 		var ac []map[string]interface{}
-		ac, externalIP = flattenAccessConfigs(accessConfigs)
+		ac, externalIP = flattenAccessConfigs(accessConfigs, includeAccessConfigName)
 
 		networkIP, ok := iface["networkIP"].(string)
 		if !ok && iface["networkIP"] != nil {
@@ -841,6 +858,10 @@ func firstAccessConfigSecurityPolicy(accessConfigs []interface{}) string {
 }
 
 func expandAccessConfigs(configs []interface{}) []interface{} {
+	return expandAccessConfigsInternal(configs, false)
+}
+
+func expandAccessConfigsInternal(configs []interface{}, includeName bool) []interface{} {
 	acs := make([]interface{}, len(configs))
 	for i, raw := range configs {
 		// Build a map keyed by the API JSON field names, omitting empty/zero values
@@ -850,6 +871,11 @@ func expandAccessConfigs(configs []interface{}) []interface{} {
 		}
 		if raw != nil {
 			data := raw.(map[string]interface{})
+			if includeName {
+				if name, ok := data["name"].(string); ok && name != "" {
+					ac["name"] = name
+				}
+			}
 			if v := data["nat_ip"].(string); v != "" {
 				ac["natIP"] = v
 			}
@@ -901,6 +927,14 @@ func expandIpv6AccessConfigs(configs []interface{}) []interface{} {
 }
 
 func expandNetworkInterfaces(d tpgresource.TerraformResourceData, config *transport_tpg.Config) ([]interface{}, error) {
+	return expandNetworkInterfacesInternal(d, config, false)
+}
+
+// expandNetworkInterfacesInternal expands network_interface blocks. Set
+// includeAccessConfigName to true only for callers whose schema accepts
+// access_config.name as input (google_compute_instance currently exposes it
+// as Computed-only).
+func expandNetworkInterfacesInternal(d tpgresource.TerraformResourceData, config *transport_tpg.Config, includeAccessConfigName bool) ([]interface{}, error) {
 	configs := d.Get("network_interface").([]interface{})
 	ifaces := make([]interface{}, len(configs))
 	for i, raw := range configs {
@@ -956,7 +990,7 @@ func expandNetworkInterfaces(d tpgresource.TerraformResourceData, config *transp
 		if v := sf.RelativeLink(); v != "" {
 			iface["subnetwork"] = v
 		}
-		if acs := expandAccessConfigs(data["access_config"].([]interface{})); len(acs) > 0 {
+		if acs := expandAccessConfigsInternal(data["access_config"].([]interface{}), includeAccessConfigName); len(acs) > 0 {
 			iface["accessConfigs"] = acs
 		}
 		if air := expandAliasIpRanges(data["alias_ip_range"].([]interface{})); len(air) > 0 {
