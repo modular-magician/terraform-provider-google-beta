@@ -50,13 +50,51 @@ func Rfc3339TimeDiffSuppress(k, old, new string, d *schema.ResourceData) bool {
 	return false
 }
 
+// Non-standard protobuf duration guard: recurring_maintenance_window.window_duration
+// originally shipped accepting Go time.ParseDuration syntax ("4h", "1.5m", etc.).
+// Standard google.protobuf.Duration fields in services/container/ omit ValidateFunc
+// and pass duration strings straight through to the API.
+var protobufDurationRegexp = regexp.MustCompile(`^-?\d+(\.\d{1,9})?s$`)
+
+// Deprecated: Remove validateDuration and ValidateFunc from
+// recurring_maintenance_window.window_duration in the next major release once
+// Go-duration syntax support is dropped.
 func validateDuration(v interface{}, k string) (ws []string, errors []error) {
 	s := v.(string)
-	_, err := time.ParseDuration(s)
-	if err != nil {
+	if _, err := time.ParseDuration(s); err != nil {
 		errors = append(errors, fmt.Errorf("%q is not a valid duration: %s", k, err))
+		return
+	}
+	if !protobufDurationRegexp.MatchString(s) {
+		ws = append(ws, fmt.Sprintf("%q value %q uses non-protobuf duration syntax, which is deprecated and will be removed in a future major release. Use a duration in seconds with up to nine fractional digits ending with 's' (for example, \"14400s\").", k, s))
 	}
 	return
+}
+
+// Deprecated: Remove expandRecurringMaintenanceWindowDuration in the next major
+// release and pass rmw["window_duration"].(string) directly to the API like
+// other google.protobuf.Duration fields in services/container/.
+func expandRecurringMaintenanceWindowDuration(raw string) string {
+	if protobufDurationRegexp.MatchString(raw) {
+		return raw
+	}
+	duration, err := time.ParseDuration(raw)
+	if err != nil {
+		return raw
+	}
+	secs := duration / time.Second
+	nanos := duration % time.Second
+	if nanos == 0 {
+		return fmt.Sprintf("%ds", secs)
+	}
+	if nanos < 0 {
+		nanos = -nanos
+	}
+	frac := strings.TrimRight(fmt.Sprintf("%09d", nanos), "0")
+	if secs == 0 && duration < 0 {
+		return fmt.Sprintf("-0.%ss", frac)
+	}
+	return fmt.Sprintf("%d.%ss", secs, frac)
 }
 
 var (
@@ -302,6 +340,7 @@ func ResourceContainerCluster() *schema.Resource {
 			containerClusterNodeVersionRemoveDefaultCustomizeDiff,
 			containerClusterNetworkPolicyEmptyCustomizeDiff,
 			containerClusterSurgeSettingsCustomizeDiff,
+			containerClusterDefaultComputeClassCustomizeDiff,
 			containerClusterEnableK8sBetaApisCustomizeDiff,
 			containerClusterNodeVersionCustomizeDiff,
 			containerClusterSkipNodePoolRefreshCustomizeDiff,
@@ -1135,6 +1174,34 @@ func ResourceContainerCluster() *schema.Resource {
 							Optional:    true,
 							Description: `Specifies whether default compute class behaviour is enabled. If enabled, cluster autoscaler will use Compute Class with name default for all the workloads, if not overriden.`,
 						},
+						"default_compute_class": {
+							Type:        schema.TypeString,
+							Optional:    true,
+							Description: `Specifies the name of the built-in default compute class to use for all workloads if not overridden (for example, "autopilot" or "autopilot-spot"). Requires default_compute_class_enabled to be set to true. See https://docs.cloud.google.com/kubernetes-engine/docs/how-to/run-pods-default-compute-classes#built-in-cc-cluster-default for supported values and minimum GKE version requirements.`,
+						},
+						"scale_to_zero_config": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Computed:    true,
+							MaxItems:    1,
+							Description: `Configuration for cluster scale-to-zero.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"enabled": {
+										Type:        schema.TypeBool,
+										Required:    true,
+										Description: `Specifies whether Cluster Autoscaler should scale down the cluster to 0 nodes when there are no non-system workloads running. On Autopilot clusters, scale-to-zero is always enabled and enabled must be set to true. Removing scale_to_zero_config from configuration leaves the server setting unchanged; set enabled = false to disable on Standard clusters.`,
+									},
+									"delay": {
+										Type:             schema.TypeString,
+										Optional:         true,
+										Computed:         true,
+										DiffSuppressFunc: tpgresource.DurationDiffSuppress,
+										Description:      `Delay before cluster is scaled down to 0 nodes by Cluster Autoscaler. A duration in seconds with up to nine fractional digits, ending with 's'. Example: "600s". Must be between 0s and 10800s (3 hours), inclusive. Default value is 10800s. On Standard clusters, delay can only be set when enabled is true. Removing delay from configuration leaves the server setting unchanged.`,
+									},
+								},
+							},
+						},
 					},
 				},
 			},
@@ -1470,7 +1537,10 @@ func ResourceContainerCluster() *schema.Resource {
 										Required:         true,
 										Type:             schema.TypeString,
 										DiffSuppressFunc: tpgresource.DurationDiffSuppress,
-										ValidateFunc:     validateDuration,
+										// Non-standard: kept temporarily to warn on deprecated Go-duration units
+										// until the next major release; other google.protobuf.Duration fields
+										// in services/container/ omit ValidateFunc.
+										ValidateFunc: validateDuration,
 									},
 									"window_start_time": {
 										Required: true,
@@ -6485,7 +6555,6 @@ func expandMaintenancePolicy(d *schema.ResourceData, meta interface{}) *containe
 	}
 	if recurringMaintenanceWindow, ok := maintenancePolicy["recurring_maintenance_window"]; ok && len(recurringMaintenanceWindow.([]interface{})) > 0 {
 		rmw := recurringMaintenanceWindow.([]interface{})[0].(map[string]interface{})
-		duration, _ := time.ParseDuration(rmw["window_duration"].(string))
 
 		policy := &container.MaintenancePolicy{
 			Window: &container.MaintenanceWindow{
@@ -6496,7 +6565,9 @@ func expandMaintenancePolicy(d *schema.ResourceData, meta interface{}) *containe
 						Minutes: int64(rmw["window_start_time"].([]interface{})[0].(map[string]interface{})["minutes"].(int)),
 						Seconds: int64(rmw["window_start_time"].([]interface{})[0].(map[string]interface{})["seconds"].(int)),
 					},
-					WindowDuration: fmt.Sprintf("%ds", int(duration.Seconds())),
+					// Non-standard: convert legacy Go-duration values while passing
+					// protobuf Duration strings straight through until the next major release.
+					WindowDuration: expandRecurringMaintenanceWindowDuration(rmw["window_duration"].(string)),
 					Recurrence:     rmw["recurrence"].(string),
 				},
 			},
@@ -6556,6 +6627,16 @@ func expandClusterAutoscaling(configured interface{}, d *schema.ResourceData) *c
 			Enabled: defaultCCEnabled.(bool),
 		}
 	}
+	if defaultCC, ok := config["default_compute_class"].(string); ok && defaultCC != "" {
+		if defaultCCConfig == nil {
+			defaultCCConfig = &container.DefaultComputeClassConfig{}
+		}
+		defaultCCConfig.ComputeClass = defaultCC
+	}
+	var scaleToZeroConfig *container.ScaleToZeroConfig
+	if shouldInclude(d, "cluster_autoscaling.0.scale_to_zero_config") {
+		scaleToZeroConfig = expandScaleToZeroConfig(config["scale_to_zero_config"], d)
+	}
 	var defaults *container.AutoprovisioningNodePoolDefaults
 	if shouldInclude(d, "cluster_autoscaling.0.auto_provisioning_defaults") {
 		defaults = expandAutoProvisioningDefaults(config["auto_provisioning_defaults"], d)
@@ -6564,10 +6645,33 @@ func expandClusterAutoscaling(configured interface{}, d *schema.ResourceData) *c
 		EnableNodeAutoprovisioning:       config["enabled"].(bool),
 		ResourceLimits:                   resourceLimits,
 		DefaultComputeClassConfig:        defaultCCConfig,
+		ScaleToZeroConfig:                scaleToZeroConfig,
 		AutoscalingProfile:               config["autoscaling_profile"].(string),
 		AutoprovisioningNodePoolDefaults: defaults,
 		AutoprovisioningLocations:        tpgresource.ConvertStringArr(config["auto_provisioning_locations"].([]interface{})),
 	}
+}
+
+func expandScaleToZeroConfig(configured interface{}, d *schema.ResourceData) *container.ScaleToZeroConfig {
+	l, ok := configured.([]interface{})
+	if !ok || len(l) == 0 || l[0] == nil {
+		return nil
+	}
+	config := l[0].(map[string]interface{})
+	stz := &container.ScaleToZeroConfig{
+		Enabled:         config["enabled"].(bool),
+		ForceSendFields: []string{"Enabled"},
+	}
+
+	// delay is Optional+Computed, so only send it on create or when changed
+	// (e.g. disabling on Standard clusters preserves the old delay in state,
+	// and the API rejects delay when enabled = false).
+	if delay, ok := config["delay"].(string); ok && delay != "" && shouldInclude(d, "cluster_autoscaling.0.scale_to_zero_config.0.delay") {
+		stz.Delay = delay
+		stz.ForceSendFields = append(stz.ForceSendFields, "Delay")
+	}
+
+	return stz
 }
 
 func expandAutoProvisioningDefaults(configured interface{}, d *schema.ResourceData) *container.AutoprovisioningNodePoolDefaults {
@@ -8613,9 +8717,26 @@ func flattenClusterAutoscaling(a *container.ClusterAutoscaling) []map[string]int
 
 	if a.DefaultComputeClassConfig != nil {
 		r["default_compute_class_enabled"] = a.DefaultComputeClassConfig.Enabled
+		r["default_compute_class"] = a.DefaultComputeClassConfig.ComputeClass
+	}
+
+	if a.ScaleToZeroConfig != nil {
+		r["scale_to_zero_config"] = flattenScaleToZeroConfig(a.ScaleToZeroConfig)
 	}
 
 	return []map[string]interface{}{r}
+}
+
+func flattenScaleToZeroConfig(stz *container.ScaleToZeroConfig) []map[string]interface{} {
+	if stz == nil {
+		return nil
+	}
+	return []map[string]interface{}{
+		{
+			"enabled": stz.Enabled,
+			"delay":   stz.Delay,
+		},
+	}
 }
 
 func flattenAutoProvisioningDefaults(a *container.AutoprovisioningNodePoolDefaults) []map[string]interface{} {
@@ -9476,6 +9597,42 @@ func containerClusterSurgeSettingsCustomizeDiff(_ context.Context, d *schema.Res
 		}
 	}
 
+	return nil
+}
+
+// containerClusterDefaultComputeClassCustomizeDiff rejects setting
+// default_compute_class unless default_compute_class_enabled is true. The GKE
+// API automatically sets enabled to true whenever computeClass is non-empty,
+// which would otherwise cause a perpetual diff on default_compute_class_enabled
+// and silently keep the feature enabled when setting it to false. It inspects
+// the proposed plan so values preserved by lifecycle.ignore_changes are checked.
+func containerClusterDefaultComputeClassCustomizeDiff(_ context.Context, diff *schema.ResourceDiff, _ interface{}) error {
+	return validateDefaultComputeClassConfig(diff.GetRawPlan())
+}
+
+func validateDefaultComputeClassConfig(rawPlan cty.Value) error {
+	if rawPlan.IsNull() || !rawPlan.IsKnown() || !rawPlan.Type().HasAttribute("cluster_autoscaling") {
+		return nil
+	}
+	ca := rawPlan.GetAttr("cluster_autoscaling")
+	if ca.IsNull() || !ca.IsKnown() || ca.LengthInt() == 0 {
+		return nil
+	}
+	elem := ca.Index(cty.NumberIntVal(0))
+	if elem.IsNull() || !elem.IsKnown() {
+		return nil
+	}
+	computeClass := elem.GetAttr("default_compute_class")
+	if computeClass.IsNull() || !computeClass.IsKnown() || computeClass.AsString() == "" {
+		return nil
+	}
+	enabled := elem.GetAttr("default_compute_class_enabled")
+	if !enabled.IsKnown() {
+		return nil
+	}
+	if enabled.IsNull() || !enabled.True() {
+		return fmt.Errorf("cluster_autoscaling.0.default_compute_class requires cluster_autoscaling.0.default_compute_class_enabled to be set to true")
+	}
 	return nil
 }
 
