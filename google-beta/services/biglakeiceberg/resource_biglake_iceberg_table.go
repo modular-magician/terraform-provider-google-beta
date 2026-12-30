@@ -380,10 +380,12 @@ func ResourceBiglakeIcebergIcebergTable() *schema.Resource {
 				Description: `The parent namespace of the table.`,
 			},
 			"schema": {
-				Type:        schema.TypeList,
-				Required:    true,
-				Description: `The schema of the table.`,
-				MaxItems:    1,
+				Type:     schema.TypeList,
+				Required: true,
+				Description: `The schema of the table. Changes are applied in place. Columns are matched by field 'id':
+a new 'id' adds a column, a removed 'id' drops it, and a new 'name' on an existing 'id'
+renames the column. Columns take the order of the 'fields' blocks.`,
+				MaxItems: 1,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
 						"fields": {
