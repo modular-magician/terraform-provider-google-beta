@@ -1,0 +1,22 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_translate_adaptive_mt_dataset
+generation_type: mmv1
+source_file: products/translate/AdaptiveMtDataset.yaml
+api_service_name: translate.googleapis.com
+api_version: v3
+api_resource_type_kind: AdaptiveMtDataset
+autogen_status: true
+autogen_version: 2
+fields:
+    - api_field: createTime
+    - api_field: displayName
+    - api_field: exampleCount
+    - field: location
+      provider_only: true
+    - api_field: name
+    - api_field: sourceLanguageCode
+    - api_field: targetLanguageCode
+    - api_field: updateTime
+    - field: deletion_policy
+      provider_only: true

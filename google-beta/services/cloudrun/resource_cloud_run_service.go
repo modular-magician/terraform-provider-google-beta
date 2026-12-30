@@ -929,6 +929,87 @@ Use the following node selector keys to configure features on a Revision:
   - 'run.googleapis.com/accelerator' sets the [type of GPU](https://cloud.google.com/run/docs/configuring/services/gpu) required by the Revision to run.`,
 										Elem: &schema.Schema{Type: schema.TypeString},
 									},
+									"sandboxes": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `Sandbox configuration that can be launched through the 'sandbox' CLI.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"templates": {
+													Type:        schema.TypeList,
+													Required:    true,
+													Description: `Sandbox templates that can be launched through the 'sandbox' CLI.`,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"image": {
+																Type:        schema.TypeString,
+																Required:    true,
+																Description: `Name of the container image in Dockerhub or Artifact Registry. If the host is not provided, Dockerhub is assumed.`,
+															},
+															"name": {
+																Type:        schema.TypeString,
+																Required:    true,
+																Description: `Name of the sandbox specified as a DNS_LABEL (RFC 1123).`,
+															},
+															"args": {
+																Type:        schema.TypeList,
+																Optional:    true,
+																Description: `Arguments to the entrypoint. The docker image's CMD is used if this is not provided.`,
+																Elem: &schema.Schema{
+																	Type: schema.TypeString,
+																},
+															},
+															"command": {
+																Type:        schema.TypeList,
+																Optional:    true,
+																Description: `Entrypoint array. Not executed within a shell. The docker image's ENTRYPOINT is used if this is not provided.`,
+																Elem: &schema.Schema{
+																	Type: schema.TypeString,
+																},
+															},
+															"env": {
+																Type:        schema.TypeSet,
+																Optional:    true,
+																Description: `List of environment variables to set in the sandbox.`,
+																Elem:        cloudrunServiceSpecTemplateSpecSandboxesTemplatesTemplatesEnvSchema(),
+																// Default schema.HashSchema is used.
+															},
+															"volume_mounts": {
+																Type:        schema.TypeList,
+																Optional:    true,
+																Description: `Volume to mount into the container's filesystem.`,
+																Elem: &schema.Resource{
+																	Schema: map[string]*schema.Schema{
+																		"mount_path": {
+																			Type:        schema.TypeString,
+																			Required:    true,
+																			Description: `Path within the container at which the volume should be mounted. Must not contain ':'.`,
+																		},
+																		"name": {
+																			Type:        schema.TypeString,
+																			Required:    true,
+																			Description: `The name of the volume. There must be a corresponding Volume with the same name.`,
+																		},
+																		"sub_path": {
+																			Type:        schema.TypeString,
+																			Optional:    true,
+																			Description: `Path within the volume from which the container's volume should be mounted. Defaults to "" (volume's root).`,
+																		},
+																	},
+																},
+															},
+															"working_dir": {
+																Type:        schema.TypeString,
+																Optional:    true,
+																Description: `Container's working directory. If not specified, the container runtime's default will be used, which might be configured in the container image.`,
+															},
+														},
+													},
+												},
+											},
+										},
+									},
 									"service_account_name": {
 										Type:     schema.TypeString,
 										Computed: true,
@@ -1219,6 +1300,17 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 							Description: `In Cloud Run the namespace must be equal to either the
 project ID or project number.`,
 						},
+						"creation_timestamp": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `UTC timestamp representing the server time when this object was created.`,
+						},
+						"deletion_timestamp": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `The read-only soft deletion timestamp for this resource. In Cloud Run, users are not able
+to set this field. Instead, they must call the corresponding Delete API.`,
+						},
 						"effective_annotations": {
 							Type:        schema.TypeMap,
 							Computed:    true,
@@ -1272,12 +1364,31 @@ allowed to change on PUT operations.`,
 				Description: `The current status of the Service.`,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
+						"address": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `From RouteStatus. Similar to url, information on where the service is available on HTTP.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"url": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `The URL on which the service is available.`,
+									},
+								},
+							},
+						},
 						"conditions": {
 							Type:        schema.TypeList,
 							Computed:    true,
 							Description: `Array of observed Service Conditions, indicating the current ready state of the service.`,
 							Elem: &schema.Resource{
 								Schema: map[string]*schema.Schema{
+									"last_transition_time": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `Last time the condition transitioned from one status to another.`,
+									},
 									"message": {
 										Type:        schema.TypeString,
 										Computed:    true,
@@ -1287,6 +1398,12 @@ allowed to change on PUT operations.`,
 										Type:        schema.TypeString,
 										Computed:    true,
 										Description: `One-word CamelCase reason for the condition's current status.`,
+									},
+									"severity": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `How to interpret this condition. One of Error, Warning, or Info.
+Conditions of severity Info do not contribute to resource readiness.`,
 									},
 									"status": {
 										Type:        schema.TypeString,
@@ -1456,6 +1573,24 @@ The alias definitions must be set on the run.googleapis.com/secrets annotation.`
 						},
 					},
 				},
+			},
+		},
+	}
+}
+
+func cloudrunServiceSpecTemplateSpecSandboxesTemplatesTemplatesEnvSchema() *schema.Resource {
+	return &schema.Resource{
+		Schema: map[string]*schema.Schema{
+			"name": {
+				Type:        schema.TypeString,
+				Required:    true,
+				Description: `Name of the environment variable.`,
+			},
+			"value": {
+				Type:        schema.TypeString,
+				Optional:    true,
+				Description: `Value of the environment variable. Defaults to "". Variable references are not supported in Cloud Run.`,
+				Default:     "",
 			},
 		},
 	}
@@ -2087,6 +2222,8 @@ func flattenCloudRunServiceSpecTemplateSpec(v interface{}, d *schema.ResourceDat
 	transformed := make(map[string]interface{})
 	transformed["containers"] =
 		flattenCloudRunServiceSpecTemplateSpecContainers(original["containers"], d, config)
+	transformed["sandboxes"] =
+		flattenCloudRunServiceSpecTemplateSpecSandboxes(original["sandboxes"], d, config)
 	transformed["node_selector"] =
 		flattenCloudRunServiceSpecTemplateSpecNodeSelector(original["nodeSelector"], d, config)
 	transformed["container_concurrency"] =
@@ -2981,6 +3118,125 @@ func flattenCloudRunServiceSpecTemplateSpecContainersLivenessProbeGrpcService(v 
 	return v
 }
 
+func flattenCloudRunServiceSpecTemplateSpecSandboxes(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["templates"] =
+		flattenCloudRunServiceSpecTemplateSpecSandboxesTemplates(original["templates"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCloudRunServiceSpecTemplateSpecSandboxesTemplates(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"name":          flattenCloudRunServiceSpecTemplateSpecSandboxesTemplatesName(original["name"], d, config),
+			"image":         flattenCloudRunServiceSpecTemplateSpecSandboxesTemplatesImage(original["image"], d, config),
+			"command":       flattenCloudRunServiceSpecTemplateSpecSandboxesTemplatesCommand(original["command"], d, config),
+			"args":          flattenCloudRunServiceSpecTemplateSpecSandboxesTemplatesArgs(original["args"], d, config),
+			"env":           flattenCloudRunServiceSpecTemplateSpecSandboxesTemplatesEnv(original["env"], d, config),
+			"volume_mounts": flattenCloudRunServiceSpecTemplateSpecSandboxesTemplatesVolumeMounts(original["volumeMounts"], d, config),
+			"working_dir":   flattenCloudRunServiceSpecTemplateSpecSandboxesTemplatesWorkingDir(original["workingDir"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenCloudRunServiceSpecTemplateSpecSandboxesTemplatesName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunServiceSpecTemplateSpecSandboxesTemplatesImage(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunServiceSpecTemplateSpecSandboxesTemplatesCommand(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunServiceSpecTemplateSpecSandboxesTemplatesArgs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunServiceSpecTemplateSpecSandboxesTemplatesEnv(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := schema.NewSet(schema.HashResource(cloudrunServiceSpecTemplateSpecSandboxesTemplatesTemplatesEnvSchema()), []interface{}{})
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed.Add(map[string]interface{}{
+			"name":  flattenCloudRunServiceSpecTemplateSpecSandboxesTemplatesEnvName(original["name"], d, config),
+			"value": flattenCloudRunServiceSpecTemplateSpecSandboxesTemplatesEnvValue(original["value"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenCloudRunServiceSpecTemplateSpecSandboxesTemplatesEnvName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunServiceSpecTemplateSpecSandboxesTemplatesEnvValue(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunServiceSpecTemplateSpecSandboxesTemplatesVolumeMounts(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"name":       flattenCloudRunServiceSpecTemplateSpecSandboxesTemplatesVolumeMountsName(original["name"], d, config),
+			"mount_path": flattenCloudRunServiceSpecTemplateSpecSandboxesTemplatesVolumeMountsMountPath(original["mountPath"], d, config),
+			"sub_path":   flattenCloudRunServiceSpecTemplateSpecSandboxesTemplatesVolumeMountsSubPath(original["subPath"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenCloudRunServiceSpecTemplateSpecSandboxesTemplatesVolumeMountsName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunServiceSpecTemplateSpecSandboxesTemplatesVolumeMountsMountPath(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunServiceSpecTemplateSpecSandboxesTemplatesVolumeMountsSubPath(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunServiceSpecTemplateSpecSandboxesTemplatesWorkingDir(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenCloudRunServiceSpecTemplateSpecNodeSelector(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -3232,6 +3488,8 @@ func flattenCloudRunServiceStatus(v interface{}, d *schema.ResourceData, config 
 		flattenCloudRunServiceStatusConditions(original["conditions"], d, config)
 	transformed["url"] =
 		flattenCloudRunServiceStatusUrl(original["url"], d, config)
+	transformed["address"] =
+		flattenCloudRunServiceStatusAddress(original["address"], d, config)
 	transformed["observed_generation"] =
 		flattenCloudRunServiceStatusObservedGeneration(original["observedGeneration"], d, config)
 	transformed["latest_created_revision_name"] =
@@ -3256,10 +3514,12 @@ func flattenCloudRunServiceStatusConditions(v interface{}, d *schema.ResourceDat
 			continue
 		}
 		transformed = append(transformed, map[string]interface{}{
-			"message": flattenCloudRunServiceStatusConditionsMessage(original["message"], d, config),
-			"status":  flattenCloudRunServiceStatusConditionsStatus(original["status"], d, config),
-			"reason":  flattenCloudRunServiceStatusConditionsReason(original["reason"], d, config),
-			"type":    flattenCloudRunServiceStatusConditionsType(original["type"], d, config),
+			"message":              flattenCloudRunServiceStatusConditionsMessage(original["message"], d, config),
+			"status":               flattenCloudRunServiceStatusConditionsStatus(original["status"], d, config),
+			"reason":               flattenCloudRunServiceStatusConditionsReason(original["reason"], d, config),
+			"type":                 flattenCloudRunServiceStatusConditionsType(original["type"], d, config),
+			"last_transition_time": flattenCloudRunServiceStatusConditionsLastTransitionTime(original["lastTransitionTime"], d, config),
+			"severity":             flattenCloudRunServiceStatusConditionsSeverity(original["severity"], d, config),
 		})
 	}
 	return transformed
@@ -3280,7 +3540,32 @@ func flattenCloudRunServiceStatusConditionsType(v interface{}, d *schema.Resourc
 	return v
 }
 
+func flattenCloudRunServiceStatusConditionsLastTransitionTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunServiceStatusConditionsSeverity(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenCloudRunServiceStatusUrl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunServiceStatusAddress(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["url"] =
+		flattenCloudRunServiceStatusAddressUrl(original["url"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCloudRunServiceStatusAddressUrl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -3384,6 +3669,10 @@ func flattenCloudRunServiceMetadata(v interface{}, d *schema.ResourceData, confi
 		flattenCloudRunServiceMetadataSelfLink(original["selfLink"], d, config)
 	transformed["uid"] =
 		flattenCloudRunServiceMetadataUid(original["uid"], d, config)
+	transformed["creation_timestamp"] =
+		flattenCloudRunServiceMetadataCreationTimestamp(original["creationTimestamp"], d, config)
+	transformed["deletion_timestamp"] =
+		flattenCloudRunServiceMetadataDeletionTimestamp(original["deletionTimestamp"], d, config)
 	transformed["namespace"] =
 		flattenCloudRunServiceMetadataNamespace(original["namespace"], d, config)
 	transformed["annotations"] =
@@ -3437,6 +3726,14 @@ func flattenCloudRunServiceMetadataSelfLink(v interface{}, d *schema.ResourceDat
 }
 
 func flattenCloudRunServiceMetadataUid(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunServiceMetadataCreationTimestamp(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudRunServiceMetadataDeletionTimestamp(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -3747,6 +4044,13 @@ func expandCloudRunServiceSpecTemplateSpec(v interface{}, d tpgresource.Terrafor
 		return nil, err
 	} else if val := reflect.ValueOf(transformedContainers); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 		transformed["containers"] = transformedContainers
+	}
+
+	transformedSandboxes, err := expandCloudRunServiceSpecTemplateSpecSandboxes(original["sandboxes"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSandboxes); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["sandboxes"] = transformedSandboxes
 	}
 
 	transformedNodeSelector, err := expandCloudRunServiceSpecTemplateSpecNodeSelector(original["node_selector"], d, config)
@@ -4958,6 +5262,207 @@ func expandCloudRunServiceSpecTemplateSpecContainersLivenessProbeGrpcService(v i
 	return v, nil
 }
 
+func expandCloudRunServiceSpecTemplateSpecSandboxes(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedTemplates, err := expandCloudRunServiceSpecTemplateSpecSandboxesTemplates(original["templates"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTemplates); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["templates"] = transformedTemplates
+	}
+
+	return transformed, nil
+}
+
+func expandCloudRunServiceSpecTemplateSpecSandboxesTemplates(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedName, err := expandCloudRunServiceSpecTemplateSpecSandboxesTemplatesName(original["name"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["name"] = transformedName
+		}
+
+		transformedImage, err := expandCloudRunServiceSpecTemplateSpecSandboxesTemplatesImage(original["image"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedImage); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["image"] = transformedImage
+		}
+
+		transformedCommand, err := expandCloudRunServiceSpecTemplateSpecSandboxesTemplatesCommand(original["command"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedCommand); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["command"] = transformedCommand
+		}
+
+		transformedArgs, err := expandCloudRunServiceSpecTemplateSpecSandboxesTemplatesArgs(original["args"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedArgs); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["args"] = transformedArgs
+		}
+
+		transformedEnv, err := expandCloudRunServiceSpecTemplateSpecSandboxesTemplatesEnv(original["env"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedEnv); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["env"] = transformedEnv
+		}
+
+		transformedVolumeMounts, err := expandCloudRunServiceSpecTemplateSpecSandboxesTemplatesVolumeMounts(original["volume_mounts"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedVolumeMounts); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["volumeMounts"] = transformedVolumeMounts
+		}
+
+		transformedWorkingDir, err := expandCloudRunServiceSpecTemplateSpecSandboxesTemplatesWorkingDir(original["working_dir"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedWorkingDir); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["workingDir"] = transformedWorkingDir
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandCloudRunServiceSpecTemplateSpecSandboxesTemplatesName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunServiceSpecTemplateSpecSandboxesTemplatesImage(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunServiceSpecTemplateSpecSandboxesTemplatesCommand(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunServiceSpecTemplateSpecSandboxesTemplatesArgs(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunServiceSpecTemplateSpecSandboxesTemplatesEnv(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	v = v.(*schema.Set).List()
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedName, err := expandCloudRunServiceSpecTemplateSpecSandboxesTemplatesEnvName(original["name"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["name"] = transformedName
+		}
+
+		transformedValue, err := expandCloudRunServiceSpecTemplateSpecSandboxesTemplatesEnvValue(original["value"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedValue); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["value"] = transformedValue
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandCloudRunServiceSpecTemplateSpecSandboxesTemplatesEnvName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunServiceSpecTemplateSpecSandboxesTemplatesEnvValue(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunServiceSpecTemplateSpecSandboxesTemplatesVolumeMounts(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedName, err := expandCloudRunServiceSpecTemplateSpecSandboxesTemplatesVolumeMountsName(original["name"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["name"] = transformedName
+		}
+
+		transformedMountPath, err := expandCloudRunServiceSpecTemplateSpecSandboxesTemplatesVolumeMountsMountPath(original["mount_path"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedMountPath); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["mountPath"] = transformedMountPath
+		}
+
+		transformedSubPath, err := expandCloudRunServiceSpecTemplateSpecSandboxesTemplatesVolumeMountsSubPath(original["sub_path"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedSubPath); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["subPath"] = transformedSubPath
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandCloudRunServiceSpecTemplateSpecSandboxesTemplatesVolumeMountsName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunServiceSpecTemplateSpecSandboxesTemplatesVolumeMountsMountPath(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunServiceSpecTemplateSpecSandboxesTemplatesVolumeMountsSubPath(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunServiceSpecTemplateSpecSandboxesTemplatesWorkingDir(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandCloudRunServiceSpecTemplateSpecNodeSelector(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
 	if v == nil {
 		return map[string]string{}, nil
@@ -5317,6 +5822,20 @@ func expandCloudRunServiceMetadata(v interface{}, d tpgresource.TerraformResourc
 		transformed["uid"] = transformedUid
 	}
 
+	transformedCreationTimestamp, err := expandCloudRunServiceMetadataCreationTimestamp(original["creation_timestamp"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCreationTimestamp); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["creationTimestamp"] = transformedCreationTimestamp
+	}
+
+	transformedDeletionTimestamp, err := expandCloudRunServiceMetadataDeletionTimestamp(original["deletion_timestamp"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDeletionTimestamp); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["deletionTimestamp"] = transformedDeletionTimestamp
+	}
+
 	transformedNamespace, err := expandCloudRunServiceMetadataNamespace(original["namespace"], d, config)
 	if err != nil {
 		return nil, err
@@ -5354,6 +5873,14 @@ func expandCloudRunServiceMetadataSelfLink(v interface{}, d tpgresource.Terrafor
 }
 
 func expandCloudRunServiceMetadataUid(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunServiceMetadataCreationTimestamp(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudRunServiceMetadataDeletionTimestamp(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 

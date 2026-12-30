@@ -23,8 +23,6 @@ description: |-
 
 Secure Access Connect Realm resource
 
-~> **Warning:** This resource is in beta, and should be used with the terraform-provider-google-beta provider.
-See [Provider Versions](../guides/provider_versions.html.markdown) for more details on beta resources.
 
 To get more information about SacRealm, see:
 
@@ -43,8 +41,7 @@ To get more information about SacRealm, see:
 
 ```hcl
 resource "google_network_security_sac_realm" "default" {
-  provider      = google-beta
-  name          = "sac-realm-name"
+  name             = "sac-realm-name"
   labels = {
     label-one = "value-one"
   }
@@ -92,7 +89,7 @@ The following arguments are supported:
   Please refer to the field `effective_labels` for all of the labels present on the resource.
 
 * `symantec_options` -
-  (Optional)
+  (Optional, [Beta](../guides/provider_versions.html.markdown))
   Configuration required for Symantec realms.
   Structure is [documented below](#nested_symantec_options).
 

@@ -53,6 +53,31 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+func secretManagerRegionalSecretManagedRotationCustomizeDiff(_ context.Context, diff *schema.ResourceDiff, _ interface{}) error {
+	// Allow initial create.
+	if diff.Id() == "" {
+		return nil
+	}
+	// Allow ForceNew replacement onto a different secret; CustomizeDiff still runs during plan
+	// with the prior diff.Id() populated when ForceNew attributes change together.
+	if diff.HasChange("secret_id") || diff.HasChange("location") || diff.HasChange("project") {
+		return nil
+	}
+	// Check persisted ForceNew leaf attributes rather than the parent block because write-only
+	// password_wo is absent from state but present in the proposed diff until after CustomizeDiff.
+	if !diff.HasChange("cloud_sql_single_user_credentials.0.instance_id") &&
+		!diff.HasChange("cloud_sql_single_user_credentials.0.username") &&
+		!diff.HasChange("cloud_sql_single_user_credentials.0.password") &&
+		!diff.HasChange("cloud_sql_single_user_credentials.0.password_wo_version") {
+		return nil
+	}
+	oldVal, _ := diff.GetChange("cloud_sql_single_user_credentials")
+	if oldList, ok := oldVal.([]interface{}); !ok || len(oldList) == 0 {
+		return nil
+	}
+	return fmt.Errorf("`cloud_sql_single_user_credentials` cannot be modified on an existing `google_secret_manager_regional_secret_managed_rotation` for the same regional secret: Secret Manager only allows enabling managed rotation once per secret and cannot disable or re-enable it. To change `instance_id` or `username`, recreate the parent `google_secret_manager_regional_secret` (for example with a new `secret_id`, or destroy and recreate the secret first). To rotate the password on demand, use the Secret Manager RotateSecret API or `gcloud secrets rotate-secret` instead of changing `password` or `password_wo_version`")
+}
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -109,6 +134,7 @@ func ResourceSecretManagerRegionalRegionalSecretManagedRotation() *schema.Resour
 		},
 
 		CustomizeDiff: customdiff.All(
+			secretManagerRegionalSecretManagedRotationCustomizeDiff,
 			tpgresource.DefaultProviderProject,
 		),
 

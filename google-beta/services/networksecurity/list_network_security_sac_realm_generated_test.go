@@ -58,7 +58,7 @@ func TestAccNetworkSecuritySacRealmListQuery_generated(t *testing.T) {
 			tfversion.SkipBelow(tfversion.Version1_14_0),
 		},
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
-		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
 		CheckDestroy:             testAccCheckNetworkSecuritySacRealmDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
@@ -93,7 +93,7 @@ func TestAccNetworkSecuritySacRealmListQuery_generated(t *testing.T) {
 func testAccNetworkSecuritySacRealm_sacRealmPrismaAccessExampleListQuery(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 list "google_network_security_sac_realm" "list_query" {
-    provider = google-beta
+    provider = google
 	limit = 10000
     config {
     }
