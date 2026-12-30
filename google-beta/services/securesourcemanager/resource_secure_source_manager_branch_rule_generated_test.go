@@ -69,33 +69,62 @@ func TestAccSecureSourceManagerBranchRule_secureSourceManagerBranchRuleBasicExam
 	}
 
 	context_1 := map[string]interface{}{
-		"allow_stale_reviews":       false,
-		"branch_rule_id":            "tf-test-my-basic-branchrule" + randomSuffix,
-		"deletion_policy":           "DELETE",
-		"disabled":                  false,
-		"instance_id":               "tf-test-my-basic-instance" + randomSuffix,
-		"minimum_approvals_count":   2,
-		"minimum_reviews_count":     2,
-		"repository_id":             "tf-test-my-basic-repository" + randomSuffix,
-		"require_comments_resolved": true,
-		"require_linear_history":    true,
-		"require_pull_request":      true,
-		"random_suffix":             randomSuffix,
+		"allow_stale_reviews":           false,
+		"branch_rule_id":                "tf-test-my-basic-branchrule" + randomSuffix,
+		"deletion_policy":               "DELETE",
+		"disabled":                      false,
+		"instance_id":                   "tf-test-my-basic-instance" + randomSuffix,
+		"minimum_approvals_count":       2,
+		"minimum_reviews_count":         2,
+		"repository_id":                 "tf-test-my-basic-repository" + randomSuffix,
+		"require_code_owner_approval":   true,
+		"require_comments_resolved":     true,
+		"require_linear_history":        true,
+		"require_pull_request":          true,
+		"required_status_check_context": "ci/test",
+		"random_suffix":                 randomSuffix,
 	}
 
 	context_2 := map[string]interface{}{
-		"allow_stale_reviews":       true,
-		"branch_rule_id":            "tf-test-my-basic-branchrule" + randomSuffix,
-		"deletion_policy":           "DELETE",
-		"disabled":                  true,
-		"instance_id":               "tf-test-my-basic-instance" + randomSuffix,
-		"minimum_approvals_count":   1,
-		"minimum_reviews_count":     1,
-		"repository_id":             "tf-test-my-basic-repository" + randomSuffix,
-		"require_comments_resolved": false,
-		"require_linear_history":    false,
-		"require_pull_request":      false,
-		"random_suffix":             randomSuffix,
+		"allow_stale_reviews":           true,
+		"branch_rule_id":                "tf-test-my-basic-branchrule" + randomSuffix,
+		"deletion_policy":               "DELETE",
+		"disabled":                      true,
+		"instance_id":                   "tf-test-my-basic-instance" + randomSuffix,
+		"minimum_approvals_count":       1,
+		"minimum_reviews_count":         1,
+		"repository_id":                 "tf-test-my-basic-repository" + randomSuffix,
+		"require_code_owner_approval":   false,
+		"require_comments_resolved":     false,
+		"require_linear_history":        false,
+		"require_pull_request":          false,
+		"required_status_check_context": "ci/lint",
+		"random_suffix":                 randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"allow_stale_reviews":           false,
+		"branch_rule_id":                "tf-test-my-basic-branchrule" + randomSuffix,
+		"deletion_policy":               "DELETE",
+		"disabled":                      false,
+		"instance_id":                   "tf-test-my-basic-instance" + randomSuffix,
+		"minimum_approvals_count":       2,
+		"minimum_reviews_count":         2,
+		"repository_id":                 "tf-test-my-basic-repository" + randomSuffix,
+		"require_code_owner_approval":   true,
+		"require_comments_resolved":     true,
+		"require_linear_history":        true,
+		"require_pull_request":          true,
+		"required_status_check_context": "ci/test",
+		"random_suffix":                 randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"branch_rule_id":  "tf-test-my-basic-branchrule" + randomSuffix,
+		"deletion_policy": "DELETE",
+		"instance_id":     "tf-test-my-basic-instance" + randomSuffix,
+		"repository_id":   "tf-test-my-basic-repository" + randomSuffix,
+		"random_suffix":   randomSuffix,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -140,6 +169,46 @@ func TestAccSecureSourceManagerBranchRule_secureSourceManagerBranchRuleBasicExam
 			},
 			{
 				Config: testAccSecureSourceManagerBranchRule_secureSourceManagerBranchRuleWithFieldsExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secure_source_manager_branch_rule.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secure_source_manager_branch_rule.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"branch_rule_id", "deletion_policy", "location", "repository_id"},
+			},
+			{
+				ResourceName:       "google_secure_source_manager_branch_rule.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecureSourceManagerBranchRule_secureSourceManagerBranchRuleWithFieldsExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secure_source_manager_branch_rule.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secure_source_manager_branch_rule.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"branch_rule_id", "deletion_policy", "location", "repository_id"},
+			},
+			{
+				ResourceName:       "google_secure_source_manager_branch_rule.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecureSourceManagerBranchRule_secureSourceManagerBranchRuleBasicExample(context_4),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction("google_secure_source_manager_branch_rule.default", plancheck.ResourceActionUpdate),
@@ -215,13 +284,17 @@ resource "google_secure_source_manager_branch_rule" "default" {
     location = google_secure_source_manager_repository.repository.location
     repository_id = google_secure_source_manager_repository.repository.repository_id
     include_pattern = "test"
-    minimum_approvals_count   = %{minimum_approvals_count}
-    minimum_reviews_count     = %{minimum_reviews_count}
-    require_comments_resolved = %{require_comments_resolved}
-    require_linear_history    = %{require_linear_history}
-    require_pull_request      = %{require_pull_request}
-    disabled = %{disabled}
-    allow_stale_reviews = %{allow_stale_reviews}
+    minimum_approvals_count     = %{minimum_approvals_count}
+    minimum_reviews_count       = %{minimum_reviews_count}
+    require_code_owner_approval = %{require_code_owner_approval}
+    require_comments_resolved   = %{require_comments_resolved}
+    require_linear_history      = %{require_linear_history}
+    require_pull_request        = %{require_pull_request}
+    disabled                    = %{disabled}
+    allow_stale_reviews         = %{allow_stale_reviews}
+    required_status_checks {
+        context = "%{required_status_check_context}"
+    }
 }
 `, context)
 }

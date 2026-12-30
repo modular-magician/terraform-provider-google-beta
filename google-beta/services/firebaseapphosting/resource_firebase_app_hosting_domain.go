@@ -111,6 +111,8 @@ func ResourceFirebaseAppHostingDomain() *schema.Resource {
 		},
 
 		CustomizeDiff: customdiff.All(
+			tpgresource.SetLabelsDiff,
+			tpgresource.SetAnnotationsDiff,
 			tpgresource.DefaultProviderProject,
 			tpgresource.DefaultProviderDeletionPolicy("DELETE"),
 		),
@@ -161,6 +163,30 @@ Must be a valid domain name, such as "foo.com"`,
 				Required:    true,
 				ForceNew:    true,
 				Description: `The location of the Backend that this Domain is associated with`,
+			},
+			"annotations": {
+				Type:     schema.TypeMap,
+				Optional: true,
+				Description: `Annotations as key value pairs.
+
+**Note**: This field is non-authoritative, and will only manage the annotations present in your configuration.
+Please refer to the field 'effective_annotations' for all of the annotations present on the resource.`,
+				Elem: &schema.Schema{Type: schema.TypeString},
+			},
+			"display_name": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Description: `Mutable human-readable name for the domain. 63 character limit. e.g.
+'prod domain'.`,
+			},
+			"labels": {
+				Type:     schema.TypeMap,
+				Optional: true,
+				Description: `Labels as key value pairs.
+
+**Note**: This field is non-authoritative, and will only manage the labels present in your configuration.
+Please refer to the field 'effective_labels' for all of the labels present on the resource.`,
+				Elem: &schema.Schema{Type: schema.TypeString},
 			},
 			"serve": {
 				Type:     schema.TypeList,
@@ -503,6 +529,18 @@ CAA`,
 				Computed:    true,
 				Description: `Time at which the domain was deleted.`,
 			},
+			"effective_annotations": {
+				Type:        schema.TypeMap,
+				Computed:    true,
+				Description: `All of annotations (key/value pairs) present on the resource in GCP, including the annotations configured through Terraform, other clients and services.`,
+				Elem:        &schema.Schema{Type: schema.TypeString},
+			},
+			"effective_labels": {
+				Type:        schema.TypeMap,
+				Computed:    true,
+				Description: `All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.`,
+				Elem:        &schema.Schema{Type: schema.TypeString},
+			},
 			"etag": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -520,6 +558,13 @@ on update or delete to ensure operation is done on expected resource.`,
 				Computed: true,
 				Description: `Time at which a soft-deleted domain will be purged, rendering in
 permanently deleted.`,
+			},
+			"terraform_labels": {
+				Type:     schema.TypeMap,
+				Computed: true,
+				Description: `The combination of labels configured directly on the resource
+ and default labels configured on the provider.`,
+				Elem: &schema.Schema{Type: schema.TypeString},
 			},
 			"uid": {
 				Type:        schema.TypeString,
@@ -562,11 +607,29 @@ func resourceFirebaseAppHostingDomainCreate(d *schema.ResourceData, meta interfa
 	}
 
 	obj := make(map[string]interface{})
+	displayNameProp, err := expandFirebaseAppHostingDomainDisplayName(d.Get("display_name"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("display_name"); !tpgresource.IsEmptyValue(reflect.ValueOf(displayNameProp)) && (ok || !reflect.DeepEqual(v, displayNameProp)) {
+		obj["displayName"] = displayNameProp
+	}
 	serveProp, err := expandFirebaseAppHostingDomainServe(d.Get("serve"), d, config)
 	if err != nil {
 		return err
 	} else if v, ok := d.GetOkExists("serve"); !tpgresource.IsEmptyValue(reflect.ValueOf(serveProp)) && (ok || !reflect.DeepEqual(v, serveProp)) {
 		obj["serve"] = serveProp
+	}
+	effectiveLabelsProp, err := expandFirebaseAppHostingDomainEffectiveLabels(d.Get("effective_labels"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("effective_labels"); !tpgresource.IsEmptyValue(reflect.ValueOf(effectiveLabelsProp)) && (ok || !reflect.DeepEqual(v, effectiveLabelsProp)) {
+		obj["labels"] = effectiveLabelsProp
+	}
+	effectiveAnnotationsProp, err := expandFirebaseAppHostingDomainEffectiveAnnotations(d.Get("effective_annotations"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("effective_annotations"); !tpgresource.IsEmptyValue(reflect.ValueOf(effectiveAnnotationsProp)) && (ok || !reflect.DeepEqual(v, effectiveAnnotationsProp)) {
+		obj["annotations"] = effectiveAnnotationsProp
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/backends/{{backend}}/domains?domainId={{domain_id}}")
@@ -836,11 +899,29 @@ func resourceFirebaseAppHostingDomainUpdate(d *schema.ResourceData, meta interfa
 	billingProject = project
 
 	obj := make(map[string]interface{})
+	displayNameProp, err := expandFirebaseAppHostingDomainDisplayName(d.Get("display_name"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("display_name"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, displayNameProp)) {
+		obj["displayName"] = displayNameProp
+	}
 	serveProp, err := expandFirebaseAppHostingDomainServe(d.Get("serve"), d, config)
 	if err != nil {
 		return err
 	} else if v, ok := d.GetOkExists("serve"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, serveProp)) {
 		obj["serve"] = serveProp
+	}
+	effectiveLabelsProp, err := expandFirebaseAppHostingDomainEffectiveLabels(d.Get("effective_labels"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("effective_labels"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, effectiveLabelsProp)) {
+		obj["labels"] = effectiveLabelsProp
+	}
+	effectiveAnnotationsProp, err := expandFirebaseAppHostingDomainEffectiveAnnotations(d.Get("effective_annotations"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("effective_annotations"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, effectiveAnnotationsProp)) {
+		obj["annotations"] = effectiveAnnotationsProp
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/backends/{{backend}}/domains/{{domain_id}}")
@@ -852,8 +933,20 @@ func resourceFirebaseAppHostingDomainUpdate(d *schema.ResourceData, meta interfa
 	headers := make(http.Header)
 	updateMask := []string{}
 
+	if d.HasChange("display_name") {
+		updateMask = append(updateMask, "displayName")
+	}
+
 	if d.HasChange("serve") {
 		updateMask = append(updateMask, "serve")
+	}
+
+	if d.HasChange("effective_labels") {
+		updateMask = append(updateMask, "labels")
+	}
+
+	if d.HasChange("effective_annotations") {
+		updateMask = append(updateMask, "annotations")
 	}
 	// updateMask is a URL parameter but not present in the schema, so ReplaceVars
 	// won't set it
@@ -1337,6 +1430,40 @@ func flattenFirebaseAppHostingDomainEtag(v interface{}, d *schema.ResourceData, 
 	return v
 }
 
+func flattenFirebaseAppHostingDomainDisplayName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseAppHostingDomainLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+
+	transformed := make(map[string]interface{})
+	if l, ok := d.GetOkExists("labels"); ok {
+		for k := range l.(map[string]interface{}) {
+			transformed[k] = v.(map[string]interface{})[k]
+		}
+	}
+
+	return transformed
+}
+
+func flattenFirebaseAppHostingDomainAnnotations(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+
+	transformed := make(map[string]interface{})
+	if l, ok := d.GetOkExists("annotations"); ok {
+		for k := range l.(map[string]interface{}) {
+			transformed[k] = v.(map[string]interface{})[k]
+		}
+	}
+
+	return transformed
+}
+
 func flattenFirebaseAppHostingDomainServe(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -1387,6 +1514,33 @@ func flattenFirebaseAppHostingDomainDeleteTime(v interface{}, d *schema.Resource
 
 func flattenFirebaseAppHostingDomainCreateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
+}
+
+func flattenFirebaseAppHostingDomainTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+
+	transformed := make(map[string]interface{})
+	if l, ok := d.GetOkExists("terraform_labels"); ok {
+		for k := range l.(map[string]interface{}) {
+			transformed[k] = v.(map[string]interface{})[k]
+		}
+	}
+
+	return transformed
+}
+
+func flattenFirebaseAppHostingDomainEffectiveLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseAppHostingDomainEffectiveAnnotations(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func expandFirebaseAppHostingDomainDisplayName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
 }
 
 func expandFirebaseAppHostingDomainServe(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -1448,6 +1602,28 @@ func expandFirebaseAppHostingDomainServeRedirectStatus(v interface{}, d tpgresou
 	return v, nil
 }
 
+func expandFirebaseAppHostingDomainEffectiveLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
+func expandFirebaseAppHostingDomainEffectiveAnnotations(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
 func ResourceFirebaseAppHostingDomainFlatten(d *schema.ResourceData, meta interface{}, res map[string]interface{}, config *transport_tpg.Config, project string, userAgent string, billingProject string, url string, headers http.Header) error {
 	var err error
 
@@ -1463,6 +1639,15 @@ func ResourceFirebaseAppHostingDomainFlatten(d *schema.ResourceData, meta interf
 	if err = d.Set("etag", flattenFirebaseAppHostingDomainEtag(res["etag"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Domain: %s", err)
 	}
+	if err = d.Set("display_name", flattenFirebaseAppHostingDomainDisplayName(res["displayName"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Domain: %s", err)
+	}
+	if err = d.Set("labels", flattenFirebaseAppHostingDomainLabels(res["labels"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Domain: %s", err)
+	}
+	if err = d.Set("annotations", flattenFirebaseAppHostingDomainAnnotations(res["annotations"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Domain: %s", err)
+	}
 	if err = d.Set("serve", flattenFirebaseAppHostingDomainServe(res["serve"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Domain: %s", err)
 	}
@@ -1476,6 +1661,15 @@ func ResourceFirebaseAppHostingDomainFlatten(d *schema.ResourceData, meta interf
 		return fmt.Errorf("Error reading Domain: %s", err)
 	}
 	if err = d.Set("create_time", flattenFirebaseAppHostingDomainCreateTime(res["createTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Domain: %s", err)
+	}
+	if err = d.Set("terraform_labels", flattenFirebaseAppHostingDomainTerraformLabels(res["labels"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Domain: %s", err)
+	}
+	if err = d.Set("effective_labels", flattenFirebaseAppHostingDomainEffectiveLabels(res["labels"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Domain: %s", err)
+	}
+	if err = d.Set("effective_annotations", flattenFirebaseAppHostingDomainEffectiveAnnotations(res["annotations"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Domain: %s", err)
 	}
 
