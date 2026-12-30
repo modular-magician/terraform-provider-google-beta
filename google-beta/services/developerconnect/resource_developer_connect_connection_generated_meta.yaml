@@ -36,6 +36,8 @@ fields:
     - field: effective_labels
       provider_only: true
     - api_field: etag
+    - api_field: gitProxyConfig.enabled
+    - api_field: gitProxyConfig.httpProxyBaseUri
     - api_field: githubConfig.appInstallationId
     - api_field: githubConfig.authorizerCredential.oauthTokenSecretVersion
     - api_field: githubConfig.authorizerCredential.username
@@ -46,6 +48,7 @@ fields:
     - api_field: githubEnterpriseConfig.appSlug
     - api_field: githubEnterpriseConfig.hostUri
     - api_field: githubEnterpriseConfig.installationUri
+    - api_field: githubEnterpriseConfig.organization
     - api_field: githubEnterpriseConfig.privateKeySecretVersion
     - api_field: githubEnterpriseConfig.serverVersion
     - api_field: githubEnterpriseConfig.serviceDirectoryConfig.service
@@ -79,6 +82,7 @@ fields:
       provider_only: true
     - api_field: name
     - api_field: reconciling
+    - api_field: secureSourceManagerInstanceConfig.instance
     - field: terraform_labels
       provider_only: true
     - api_field: uid

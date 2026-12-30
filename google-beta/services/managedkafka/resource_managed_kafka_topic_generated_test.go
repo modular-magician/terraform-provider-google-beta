@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -113,6 +114,103 @@ resource "google_managed_kafka_topic" "example" {
   cluster = google_managed_kafka_cluster.cluster.cluster_id
   location = "us-central1"
   partition_count = 2
+  replication_factor = 3
+  configs = {
+    "cleanup.policy" = "compact"
+  }
+}
+
+data "google_project" "project" {
+}
+`, context)
+}
+
+func TestAccManagedKafkaTopic_managedkafkaTopicUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cluster_id":      "tf-test-my-cluster" + randomSuffix,
+		"partition_count": 2,
+		"topic_id":        "tf-test-my-topic" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"cluster_id":      "tf-test-my-cluster" + randomSuffix,
+		"partition_count": 3,
+		"topic_id":        "tf-test-my-topic" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckManagedKafkaTopicDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccManagedKafkaTopic_managedkafkaTopicUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_managed_kafka_topic.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cluster", "location", "topic_id"},
+			},
+			{
+				ResourceName:       "google_managed_kafka_topic.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccManagedKafkaTopic_managedkafkaTopicUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_managed_kafka_topic.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_managed_kafka_topic.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"cluster", "location", "topic_id"},
+			},
+			{
+				ResourceName:       "google_managed_kafka_topic.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccManagedKafkaTopic_managedkafkaTopicUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_managed_kafka_cluster" "example" {
+  cluster_id = "%{cluster_id}"
+  location = "us-central1"
+  capacity_config {
+    vcpu_count = 3
+    memory_bytes = 3221225472
+  }
+  gcp_config {
+    access_config {
+      network_configs {
+        subnet = "projects/${data.google_project.project.number}/regions/us-central1/subnetworks/default"
+      }
+    }
+  }
+}
+
+resource "google_managed_kafka_topic" "example" {
+  cluster = google_managed_kafka_cluster.example.cluster_id
+  topic_id = "%{topic_id}"
+  location = "us-central1"
+  partition_count = %{partition_count}
   replication_factor = 3
   configs = {
     "cleanup.policy" = "compact"
