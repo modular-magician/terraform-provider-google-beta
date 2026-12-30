@@ -56,31 +56,43 @@ resource "google_dialogflow_cx_agent" "agent" {
 }
 
 
+resource "google_secret_manager_secret" "secret" {
+  secret_id = "dialogflowcx-secret"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version" {
+  secret      = google_secret_manager_secret.secret.id
+  secret_data = "username:password"
+}
+
 resource "google_dialogflow_cx_webhook" "standard_webhook" {
   parent       = google_dialogflow_cx_agent.agent.id
   display_name = "MyFlow"
   generic_web_service {
     allowed_ca_certs = ["BQA="]
-		uri = "https://example.com"
+    uri = "https://example.com"
     request_headers = { "example-key": "example-value" }
     webhook_type = "STANDARD"
     oauth_config {
       client_id = "example-client-id"
-      secret_version_for_client_secret = "projects/example-proj/secrets/example-secret/versions/example-version"
+      secret_version_for_client_secret = google_secret_manager_secret_version.secret_version.name
       token_endpoint = "https://example.com"
       scopes = ["example-scope"]
     }
     service_agent_auth = "NONE"
-    secret_version_for_username_password = "projects/example-proj/secrets/example-secret/versions/example-version"
+    secret_version_for_username_password = google_secret_manager_secret_version.secret_version.name
     secret_versions_for_request_headers {
       key = "example-key-1"
-      secret_version = "projects/example-proj/secrets/example-secret/versions/example-version"
+      secret_version = google_secret_manager_secret_version.secret_version.name
     }
     secret_versions_for_request_headers {
       key = "example-key-2"
-      secret_version = "projects/example-proj/secrets/example-secret/versions/example-version-2"
+      secret_version = google_secret_manager_secret_version.secret_version.name
     }
-	}
+  }
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
@@ -154,6 +166,18 @@ resource "google_dialogflow_cx_agent" "agent" {
 }
 
 
+resource "google_secret_manager_secret" "secret" {
+  secret_id = "dialogflowcx-secret"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version" {
+  secret      = google_secret_manager_secret.secret.id
+  secret_data = "username:password"
+}
+
 resource "google_dialogflow_cx_webhook" "standard_webhook" {
   parent       = google_dialogflow_cx_agent.agent.id
   display_name = "MyFlow"
@@ -166,19 +190,19 @@ resource "google_dialogflow_cx_webhook" "standard_webhook" {
       webhook_type = "STANDARD"
       oauth_config {
         client_id = "example-client-id"
-        secret_version_for_client_secret = "projects/example-proj/secrets/example-secret/versions/example-version"
+        secret_version_for_client_secret = google_secret_manager_secret_version.secret_version.name
         token_endpoint = "https://example.com"
         scopes = ["example-scope"]
       }
       service_agent_auth = "NONE"
-      secret_version_for_username_password = "projects/example-proj/secrets/example-secret/versions/example-version"
+      secret_version_for_username_password = google_secret_manager_secret_version.secret_version.name
       secret_versions_for_request_headers {
         key = "example-key-1"
-        secret_version = "projects/example-proj/secrets/example-secret/versions/example-version"
+        secret_version = google_secret_manager_secret_version.secret_version.name
       }
       secret_versions_for_request_headers {
         key = "example-key-2"
-        secret_version = "projects/example-proj/secrets/example-secret/versions/example-version-2"
+        secret_version = google_secret_manager_secret_version.secret_version.name
       }
     }
   }

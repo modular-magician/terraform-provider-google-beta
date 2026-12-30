@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -68,6 +69,11 @@ func TestAccRuntimeConfigConfigIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccRuntimeConfigConfigIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_runtimeconfig_config_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_runtimeconfig_config_iam_binding.foo",
@@ -142,6 +148,11 @@ func TestAccRuntimeConfigConfigIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccRuntimeConfigConfigIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_runtimeconfig_config_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_runtimeconfig_config_iam_policy.foo",
@@ -213,7 +224,7 @@ resource "google_runtimeconfig_config" "config" {
   description = "Runtime configuration values for my service"
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
   provider = google-beta
 }
 
@@ -221,7 +232,7 @@ resource "google_runtimeconfig_config_iam_policy" "foo" {
   provider = google-beta
   project = google_runtimeconfig_config.config.project
   config = google_runtimeconfig_config.config.name
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }
