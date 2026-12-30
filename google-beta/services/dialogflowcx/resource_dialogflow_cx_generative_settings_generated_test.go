@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -126,6 +127,84 @@ resource "google_dialogflow_cx_generative_settings" "full_generative_settings" {
     model = "gemini-2.5-flash"
     prompt_text = "example prompt text"
   }
+}
+`, context)
+}
+
+func TestAccDialogflowCXGenerativeSettings_dialogflowcxGenerativeSettingsUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"agent_name":    "tf-test-" + randomSuffix + "update",
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"agent_name":    "tf-test-" + randomSuffix + "update",
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDialogflowCXGenerativeSettings_dialogflowcxGenerativeSettingsFullExample(context),
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_generative_settings.full_generative_settings",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"fallback_settings.0.prompt_templates", "parent"},
+			},
+			{
+				Config: testAccDialogflowCXGenerativeSettings_dialogflowcxGenerativeSettingsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_generative_settings.full_generative_settings", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_generative_settings.full_generative_settings",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"fallback_settings.0.prompt_templates", "parent"},
+			},
+		},
+	})
+}
+
+func testAccDialogflowCXGenerativeSettings_dialogflowcxGenerativeSettingsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_cx_agent" "agent" {
+  display_name          = "%{agent_name}"
+  location              = "global"
+  default_language_code = "en"
+  time_zone             = "America/New_York"
+  description           = "Example description."
+}
+
+resource "google_dialogflow_cx_generative_settings" "full_generative_settings" {
+  parent = google_dialogflow_cx_agent.agent.id
+
+  knowledge_connector_settings {
+    business = "updated business"
+    agent    = "updated agent"
+  }
+
+  fallback_settings {
+    selected_prompt = "example prompt"
+    prompt_templates {
+      display_name = "example prompt"
+      prompt_text  = "example prompt text"
+      frozen       = false
+    }
+  }
+
+  language_code = "en"
 }
 `, context)
 }

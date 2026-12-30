@@ -46,11 +46,12 @@ func TestAccVertexAIDatasetListQuery_generated(t *testing.T) {
 
 	randomSuffix := acctest.RandString(t, 10)
 	context := map[string]interface{}{
-		"description":   nil,
-		"display_name":  "tf-test-terraform" + randomSuffix,
-		"region":        envvar.GetTestRegionFromEnv(),
-		"project":       envvar.GetTestProjectFromEnv(),
-		"random_suffix": randomSuffix,
+		"description":     nil,
+		"display_name":    "tf-test-terraform" + randomSuffix,
+		"model_reference": nil,
+		"region":          envvar.GetTestRegionFromEnv(),
+		"project":         envvar.GetTestProjectFromEnv(),
+		"random_suffix":   randomSuffix,
 	}
 
 	var listDisplayName acctest.ListDisplayName
