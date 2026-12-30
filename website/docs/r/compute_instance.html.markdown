@@ -252,7 +252,7 @@ is desired, you will need to modify your state file manually using
 * `reservation_affinity` - (Optional) Specifies the reservations that this instance can consume from.
     Structure is [documented below](#nested_reservation_affinity).
 
-* `confidential_instance_config` (Optional) - Enable [Confidential Mode](https://cloud.google.com/compute/confidential-vm/docs/about-cvm) on this VM. Structure is [documented below](#nested_confidential_instance_config)
+* `confidential_instance_config` (Optional) - Enable [Confidential Mode](https://docs.cloud.google.com/compute/confidential-vm/docs/about-cvm) on this VM. Structure is [documented below](#nested_confidential_instance_config)
 
 * `advanced_machine_features` (Optional) - Configure Nested Virtualisation and Simultaneous Hyper Threading  on this VM. Structure is [documented below](#nested_advanced_machine_features)
 
@@ -266,6 +266,10 @@ is desired, you will need to modify your state file manually using
 * `partner_metadata` - (optional) [Beta](../guides/provider_versions.html.markdown) key/value pair represents partner metadata assigned to instance where key represent a defined namespace and value is a json string represent the entries associted with the namespace.
 
 * `key_revocation_action_type` - (optional) Action to be taken when a customer's encryption key is revoked. Supports `STOP` and `NONE`, with `NONE` being the default.
+
+* `local_ssd_encryption_mode` - (Optional) Specifies which method should be used for encrypting the Local SSDs attached to the VM. Possible values include `STANDARD_ENCRYPTION` and `EPHEMERAL_KEY_ENCRYPTION`. For more information, see the [Compute Engine API documentation](https://cloud.google.com/compute/docs/reference/rest/v1/instances).
+
+* `private_ipv6_google_access` - (Optional) The private IPv6 google access type for the VM. If not specified, uses `INHERIT_FROM_SUBNETWORK` as default. Possible values include `INHERIT_FROM_SUBNETWORK`, `ENABLE_OUTBOUND_VM_ACCESS_TO_GOOGLE`, and `ENABLE_BIDIRECTIONAL_ACCESS_TO_GOOGLE`. For more information, see the [Compute Engine API documentation](https://cloud.google.com/compute/docs/reference/rest/v1/instances).
 
 * `instance_encryption_key` - (optional) Configuration for data encryption on the instance with encryption keys. Structure is [documented below](#nested_instance_encryption_key).
 
@@ -384,6 +388,12 @@ is desired, you will need to modify your state file manually using
     * /{storagePool}
 
 * `replica_zones` - (Optional) A list of short names or self_links of zones in which to create the disk. Setting this field converts the disk to a regional disk. You must provide exactly two replica zones, and one zone must be the same as the instance zone.
+
+* `description` - (Optional) An optional description of the disk.
+
+* `disk_name` - (Optional) Specifies the disk name. If not specified, the default is to use the name of the instance.
+
+* `licenses` - (Optional) A list of publicly visible licenses. Reserved for Google's use.
 
 <a name="nested_scratch_disk"></a>The `scratch_disk` block supports:
 
@@ -719,6 +729,14 @@ specified, then this instance will have no external IPv6 Internet access. Struct
 
 * `resource_manager_tags` (Optional) - A tag is a key-value pair that can be attached to a Google Cloud resource. You can use tags to conditionally allow or deny policies based on whether a resource has a specific tag. This value is not returned by the API. In Terraform, this value cannot be updated and changing it will recreate the resource.
 
+* `request_valid_for_duration` - (Optional) Relative deadline for waiting for capacity when creating a Flex Start instance. This value is not returned by the API. Structure is [documented below](#nested_request_valid_for_duration).
+
+<a name="nested_request_valid_for_duration"></a>The `request_valid_for_duration` block supports:
+
+* `seconds` - (Required) Span of time at a resolution of a second. Must be from 0 to 315,576,000,000 inclusive.
+
+* `nanos` - (Optional) Span of time that's a fraction of a second at nanosecond resolution. Durations less than one second are represented with a 0 `seconds` field and a positive `nanos` field. Must be from 0 to 999,999,999 inclusive.
+
 <a name="nested_shielded_instance_config"></a>The `shielded_instance_config` block supports:
 
 * `enable_secure_boot` (Optional) -- Verify the digital signature of all boot components, and halt the boot process if signature verification fails. Defaults to false.
@@ -767,9 +785,11 @@ specified, then this instance will have no external IPv6 Internet access. Struct
 
 <a name="nested_workload_identity_config"></a>The `workload_identity_config` block supports:
 
-* `identity` - (Required) Identity SPIFFE id.
+* `identity` - (Optional) Identity SPIFFE id. Required unless `identity_type` is specified; server-assigned when `identity_type` is `AGENT_IDENTITY`.
 
-* `identity_certificate_enabled` - (Required) Specifies whether identity certificates are enabled.
+* `identity_certificate_enabled` - (Optional) Specifies whether identity certificates are enabled. Required unless `identity_type` is specified; when omitted with `identity_type`, defaults to `true` for `AGENT_IDENTITY` and `false` for `SERVICE_ACCOUNT`.
+
+* `identity_type` - (Optional) The type of identity to use. Possible values are: `SERVICE_ACCOUNT`, `AGENT_IDENTITY`.
 
 ## Attributes Reference
 
@@ -779,6 +799,22 @@ exported:
 * `id` - an identifier for the resource with format `projects/{{project}}/zones/{{zone}}/instances/{{name}}`
 
 * `creation_timestamp` - Creation timestamp in RFC3339 text format.
+
+* `last_start_timestamp` - Last start timestamp in RFC3339 text format.
+
+* `last_stop_timestamp` - Last stop timestamp in RFC3339 text format.
+
+* `last_suspended_timestamp` - Last suspended timestamp in RFC3339 text format.
+
+* `resource_status` - Specifies values set for instance attributes as compared to the values requested by the user in the corresponding input fields. Structure is [documented below](#nested_resource_status).
+
+* `satisfies_pzi` - Reserved for future use.
+
+* `satisfies_pzs` - Reserved for future use.
+
+* `start_restricted` - Whether a VM has been restricted for start because Compute Engine has detected suspicious activity.
+
+* `status_message` - An optional, human-readable explanation of the status.
 
 * `instance_id` - The server-assigned unique identifier of this instance.
 
@@ -798,6 +834,8 @@ This field is always inherited from its subnetwork.
 * `current_status` - The current status of the instance. This could be one of the following values: PROVISIONING, STAGING, RUNNING, STOPPING, SUSPENDING, SUSPENDED, REPAIRING, and TERMINATED. For more information about the status of the instance, see [Instance life cycle](https://cloud.google.com/compute/docs/instances/instance-life-cycle).
 
 * `network_interface.0.name` - The name of the interface.
+
+* `network_interface.0.access_config.0.name` - The name of this access configuration.
 
 * `network_interface.0.access_config.0.security_policy` - The URL of the security policy applied to this access config. To set it, use `network_interface.security_policy`.
 
@@ -819,6 +857,60 @@ This field is always inherited from its subnetwork.
     encoded SHA-256 hash of the [customer-supplied encryption key]
     (https://cloud.google.com/compute/docs/disks/customer-supplied-encryption) that protects this resource.
 
+* `boot_disk.0.architecture` - The architecture of the attached disk.
+
+* `boot_disk.0.boot` - Indicates that this is a boot disk.
+
+* `boot_disk.0.index` - A zero-based index to this disk, where 0 is reserved for the boot disk.
+
+* `boot_disk.0.kind` - Type of the resource. Always `compute#attachedDisk` for attached disks.
+
+* `boot_disk.0.licenses` - Any valid publicly visible licenses.
+
+* `boot_disk.0.shielded_instance_initial_state` - Any shielded instance initial state. Structure is [documented below](#nested_disk_shielded_instance_initial_state).
+
+* `boot_disk.0.type` - Specifies the type of the disk, either `SCRATCH` or `PERSISTENT`.
+
+* `attached_disk.0.architecture` - The architecture of the attached disk.
+
+* `attached_disk.0.boot` - Indicates that this is a boot disk.
+
+* `attached_disk.0.index` - A zero-based index to this disk, where 0 is reserved for the boot disk.
+
+* `attached_disk.0.kind` - Type of the resource. Always `compute#attachedDisk` for attached disks.
+
+* `attached_disk.0.licenses` - Any valid publicly visible licenses.
+
+* `attached_disk.0.shielded_instance_initial_state` - Any shielded instance initial state. Structure is [documented below](#nested_disk_shielded_instance_initial_state).
+
+* `attached_disk.0.type` - Specifies the type of the disk, either `SCRATCH` or `PERSISTENT`.
+
+* `scratch_disk.0.boot` - Indicates that this is a boot disk.
+
+* `scratch_disk.0.index` - A zero-based index to this disk, where 0 is reserved for the boot disk.
+
+* `scratch_disk.0.kind` - Type of the resource. Always `compute#attachedDisk` for attached disks.
+
+* `scratch_disk.0.saved_state` - For LocalSSD disks on VM Instances in `STOPPED` or `SUSPENDED` state, this field is set to `PRESERVED` if the LocalSSD data has been saved to a persistent location by customer request.
+
+* `scratch_disk.0.type` - Specifies the type of the disk, either `SCRATCH` or `PERSISTENT`.
+
+<a name="nested_disk_shielded_instance_initial_state"></a>The `shielded_instance_initial_state` block contains:
+
+* `dbs` - The Key Database (db). Structure is [documented below](#nested_disk_shielded_instance_initial_state_file_content_buffer).
+
+* `dbxs` - The forbidden key database (dbx). Structure is [documented below](#nested_disk_shielded_instance_initial_state_file_content_buffer).
+
+* `keks` - The Key Exchange Key (KEK). Structure is [documented below](#nested_disk_shielded_instance_initial_state_file_content_buffer).
+
+* `pk` - The Platform Key (PK). Structure is [documented below](#nested_disk_shielded_instance_initial_state_file_content_buffer).
+
+<a name="nested_disk_shielded_instance_initial_state_file_content_buffer"></a>The `dbs`, `dbxs`, `keks`, and `pk` blocks contain:
+
+* `content` - The raw content in the secure keys file.
+
+* `file_type` - The file type of source file.
+
 * `boot_disk.initialize_params.source_image_encryption_key.sha256` - The [RFC 4648 base64](https://tools.ietf.org/html/rfc4648#section-4)
     encoded SHA-256 hash of the [customer-supplied encryption key]
     (https://cloud.google.com/compute/docs/disks/customer-supplied-encryption) that protects this resource.
@@ -830,6 +922,106 @@ This field is always inherited from its subnetwork.
 * `disk.0.disk_encryption_key_sha256` - The [RFC 4648 base64](https://tools.ietf.org/html/rfc4648#section-4)
     encoded SHA-256 hash of the [customer-supplied encryption key]
     (https://cloud.google.com/compute/docs/disks/customer-supplied-encryption) that protects this resource.
+
+<a name="nested_resource_status"></a>The `resource_status` block contains:
+
+* `effective_instance_metadata` - Effective metadata consolidating project, zonal instance settings, and instance-level predefined metadata keys to provide the overridden value for those metadata keys at the instance level. Structure is [documented below](#nested_resource_status_effective_instance_metadata).
+
+* `physical_host` - The precise location of the instance within the zone's data center, including the block, sub-block, and host, formatted as `blockId/subBlockId/hostId`.
+
+* `physical_host_topology` - A series of fields containing the global name of the Compute Engine cluster, as well as the ID of the block, sub-block, and host on which the running instance is located. Structure is [documented below](#nested_resource_status_physical_host_topology).
+
+* `reservation_consumption_info` - Reservation information that the instance is consuming from. Structure is [documented below](#nested_resource_status_reservation_consumption_info).
+
+* `scheduling` - Actual scheduling status fields set on the instance. Structure is [documented below](#nested_resource_status_scheduling).
+
+* `shutdown_details` - Details about the instance stopping state when the instance is in `PENDING_STOP` state or has a programmed stop scheduled. Structure is [documented below](#nested_resource_status_shutdown_details).
+
+* `upcoming_maintenance` - Upcoming maintenance notification information. Structure is [documented below](#nested_resource_status_upcoming_maintenance).
+
+<a name="nested_resource_status_effective_instance_metadata"></a>The `effective_instance_metadata` block contains:
+
+* `block_project_ssh_keys_metadata_value` - Effective `block-project-ssh-keys` value at the instance level.
+
+* `enable_guest_attributes_metadata_value` - Effective `enable-guest-attributes` value at the instance level.
+
+* `enable_os_inventory_metadata_value` - Effective `enable-os-inventory` value at the instance level.
+
+* `enable_osconfig_metadata_value` - Effective `enable-osconfig` value at the instance level.
+
+* `enable_oslogin_metadata_value` - Effective `enable-oslogin` value at the instance level.
+
+* `serial_port_enable_metadata_value` - Effective `serial-port-enable` value at the instance level.
+
+* `serial_port_logging_enable_metadata_value` - Effective `serial-port-logging-enable` value at the instance level.
+
+* `vm_dns_setting_metadata_value` - Effective VM DNS setting at the instance level.
+
+<a name="nested_resource_status_physical_host_topology"></a>The `physical_host_topology` block contains:
+
+* `additional_attributes` - Additional location information of the running instance. Structure is [documented below](#nested_resource_status_physical_host_topology_additional_attributes).
+
+* `block` - The ID of the block in which the running instance is located.
+
+* `cluster` - The global name of the Compute Engine cluster where the running instance is located.
+
+* `host` - The ID of the host on which the running instance is located.
+
+* `subblock` - The ID of the sub-block in which the running instance is located.
+
+<a name="nested_resource_status_physical_host_topology_additional_attributes"></a>The `additional_attributes` block contains:
+
+* `accelerator_topology_ids` - The IDs of the accelerator topologies the instance belongs to. Keys are topologies such as `"4x4"` or `"2x2x2"` and values are the location IDs of the topologies.
+
+<a name="nested_resource_status_reservation_consumption_info"></a>The `reservation_consumption_info` block contains:
+
+* `consumed_reservation` - The full resource name of the reservation that this instance is consuming from.
+
+* `consumed_reservation_block` - The full resource name of the reservation block that this instance is consuming from.
+
+* `consumed_reservation_sub_block` - The full resource name of the reservation sub-block that this instance is consuming from.
+
+<a name="nested_resource_status_scheduling"></a>The `scheduling` block contains:
+
+* `availability_domain` - The availability domain in which the instance is placed.
+
+* `graceful_shutdown_timestamp` - The timestamp when the instance will start the graceful shutdown process, in RFC3339 text format.
+
+* `termination_timestamp` - Time in the future when the instance will be terminated, in RFC3339 text format.
+
+<a name="nested_resource_status_shutdown_details"></a>The `shutdown_details` block contains:
+
+* `max_duration` - The duration for graceful shutdown. Only applicable when `stop_state` is `PENDING_STOP`. Structure is [documented below](#nested_resource_status_shutdown_details_max_duration).
+
+* `request_timestamp` - Past timestamp indicating the beginning of the current `stop_state`, in RFC3339 text format.
+
+* `stop_state` - Current stopping state of the instance. See the [Compute Engine instances REST API documentation](https://cloud.google.com/compute/docs/reference/rest/v1/instances) for possible values.
+
+* `target_state` - Target instance state. See the [Compute Engine instances REST API documentation](https://cloud.google.com/compute/docs/reference/rest/v1/instances) for possible values.
+
+<a name="nested_resource_status_shutdown_details_max_duration"></a>The `max_duration` block contains:
+
+* `nanos` - Span of time that is a fraction of a second at nanosecond resolution, from 0 to 999,999,999 inclusive.
+
+* `seconds` - Span of time at a resolution of a second, from 0 to 315,576,000,000 inclusive.
+
+<a name="nested_resource_status_upcoming_maintenance"></a>The `upcoming_maintenance` block contains:
+
+* `can_reschedule` - Indicates whether the maintenance can be customer triggered.
+
+* `latest_window_start_time` - The latest time for the planned maintenance window to start, in RFC3339 text format.
+
+* `maintenance_on_shutdown` - Indicates whether the upcoming maintenance will be triggered on VM shutdown.
+
+* `maintenance_reasons` - The reasons for the maintenance. See the [Compute Engine instances REST API documentation](https://cloud.google.com/compute/docs/reference/rest/v1/instances) for possible values.
+
+* `maintenance_status` - Status of the upcoming maintenance. See the [Compute Engine instances REST API documentation](https://cloud.google.com/compute/docs/reference/rest/v1/instances) for possible values.
+
+* `type` - Defines the type of maintenance. See the [Compute Engine instances REST API documentation](https://cloud.google.com/compute/docs/reference/rest/v1/instances) for possible values.
+
+* `window_end_time` - The time by which the maintenance disruption will be completed, in RFC3339 text format.
+
+* `window_start_time` - The current start time of the maintenance window, in RFC3339 text format.
 
 ## Timeouts
 

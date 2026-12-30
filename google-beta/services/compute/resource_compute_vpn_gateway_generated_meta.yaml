@@ -9,12 +9,21 @@ api_resource_type_kind: VpnGateway
 fields:
     - api_field: creationTimestamp
     - api_field: description
+    - field: effective_labels
+      provider_only: true
+    - api_field: forwardingRules
     - api_field: id
       field: gateway_id
+    - api_field: labelFingerprint
+    - api_field: labels
     - api_field: name
     - api_field: network
     - api_field: params.resourceManagerTags
     - api_field: region
+    - api_field: status
+    - field: terraform_labels
+      provider_only: true
+    - api_field: tunnels
     - api_field: selfLink
     - field: deletion_policy
       provider_only: true

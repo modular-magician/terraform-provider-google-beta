@@ -128,6 +128,14 @@ func computeInstanceFromMachineImageSchema() map[string]*schema.Schema {
 	for _, field := range initializeParamsSchema {
 		field.AtLeastOneOf = []string{}
 	}
+	for _, name := range []string{"description", "disk_name", "licenses"} {
+		if field, ok := initializeParamsSchema[name]; ok {
+			field.Optional = false
+			field.Computed = true
+			field.ForceNew = false
+			field.ValidateFunc = nil
+		}
+	}
 	// End disk schema modifications
 
 	return s
@@ -181,16 +189,6 @@ func resourceComputeInstanceFromMachineImageCreate(d *schema.ResourceData, meta 
 		instanceBody["partnerMetadata"] = partnerMetadataConverted
 	}
 
-	sa := d.Get("service_account").([]interface{})
-	if len(sa) == 0 {
-		// ServiceAccount is required when the image is from a different project
-		instanceBody["serviceAccounts"] = []interface{}{
-			map[string]interface{}{
-				"email": "default",
-			},
-		}
-	}
-
 	src := d.Get("source_machine_image").(string)
 	instanceBody["sourceMachineImage"] = src
 
@@ -218,6 +216,26 @@ func resourceComputeInstanceFromMachineImageCreate(d *schema.ResourceData, meta 
 	})
 	if err != nil {
 		return err
+	}
+
+	if sa := d.Get("service_account").([]interface{}); len(sa) == 0 {
+		wic, _ := instanceBody["workloadIdentityConfig"].(map[string]interface{})
+		if idType, _ := wic["identityType"].(string); idType == "AGENT_IDENTITY" {
+			miProps, _ := miRes["instanceProperties"].(map[string]interface{})
+			srcProps, _ := miRes["sourceInstanceProperties"].(map[string]interface{})
+			miSAs, _ := miProps["serviceAccounts"].([]interface{})
+			srcSAs, _ := srcProps["serviceAccounts"].([]interface{})
+			if len(miSAs) > 0 || len(srcSAs) > 0 {
+				instanceBody["serviceAccounts"] = []interface{}{}
+			}
+		} else {
+			// ServiceAccount is required when the image is from a different project
+			instanceBody["serviceAccounts"] = []interface{}{
+				map[string]interface{}{
+					"email": "default",
+				},
+			}
+		}
 	}
 
 	disks, err := adjustInstanceFromMachineImageDisks(d, config, miRes, project)
@@ -257,6 +275,8 @@ func resourceComputeInstanceFromMachineImageCreate(d *schema.ResourceData, meta 
 		"min_cpu_platform":            "minCpuPlatform",
 		"name":                        "name",
 		"key_revocation_action_type":  "keyRevocationActionType",
+		"local_ssd_encryption_mode":   "localSsdEncryptionMode",
+		"private_ipv6_google_access":  "privateIpv6GoogleAccess",
 		"erase_windows_vss_signature": "eraseWindowsVssSignature",
 	}
 	for field, key := range forceableScalars {
