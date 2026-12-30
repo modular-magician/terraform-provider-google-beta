@@ -791,6 +791,8 @@ when deciding to remove nodes from a cluster. Can be `BALANCED` or `OPTIMIZE_UTI
 
 * `default_compute_class_enabled` - (Optional) Specifies whether default compute class behaviour is enabled. If enabled, cluster autoscaler will use Compute Class with name default for all the workloads, if not overriden.
 
+* `default_compute_class` - (Optional) Specifies the name of the built-in default compute class to use for all workloads if not overridden (for example, `autopilot` or `autopilot-spot`). Requires `default_compute_class_enabled` to be set to `true`. See the [default ComputeClass documentation](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/run-pods-default-compute-classes#built-in-cc-cluster-default) for supported values and minimum GKE version requirements.
+
 <a name="nested_resource_limits"></a>The `resource_limits` block supports:
 
 * `resource_type` - (Required) The type of the resource. For example, `cpu` and
@@ -965,7 +967,7 @@ maintenance_policy {
       *   `minutes`: The minute of the hour (integer value between 0 and 59).
       *   `seconds`: The second of the minute (integer value between 0 and 59).
 
-  *   `window_duration`: The length of each maintenance window instance. Specified as a sequence of decimal numbers, each with an optional fraction and a unit suffix, such as `"300s"`, `"1.5m"`, and `"2h45m"`. Valid time units are "ns", "us" (or "µs"), "ms", "s", "m", "h". The value must be a positive duration.
+  *   `window_duration`: The length of each maintenance window instance. A duration in seconds with up to nine fractional digits, ending with 's'. Example: `"14400s"`. The value must be a positive duration. Note: Go duration units other than `"s"` (such as `"4h"`, `"1.5m"`, `"2h45m"`) are deprecated and will be removed in a future major release.
 
   *   `recurrence`: Defines when the window recurs, using the [RFC5545](https://tools.ietf.org/html/rfc5545#section-3.8.5.3) RRULE format.
 
@@ -983,7 +985,7 @@ maintenance_policy {
       minutes = 0
       seconds = 0
     }
-    window_duration = "4h"
+    window_duration = "14400s"
     recurrence      = "FREQ=DAILY"
   }
 }
@@ -1002,7 +1004,7 @@ maintenance_policy {
       minutes = 0
       seconds = 0
     }
-    window_duration = "8h"
+    window_duration = "28800s"
     recurrence      = "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR"
   }
 }
@@ -1923,6 +1925,8 @@ those in the Guaranteed QoS class, by influencing NUMA affinity. Structure is [d
 
 * `shutdown_grace_period_critical_pods_seconds` - (Optional) The grace period (in seconds) to use during a graceful node shutdown for critical pods. This value must be less than or equal to `shutdown_grace_period_seconds`. This field can only be configured if the node pool uses Spot VMs or Preemptible VMs.
 
+* `reserved_system_cpus` - (Optional) The `reserved_system_cpus` option specifies the CPU list reserved for the host system services. Format: a list of CPU IDs (e.g. `"0-3"`, `"0,1"`) that can be parsed as a cpuset.
+
 <a name="nested_eviction_soft"></a>The `eviction_soft` block supports:
 
 * `memory_available` - (Optional) Defines quantity of soft eviction threshold for memory.available. The value must be a quantity, such as `"100Mi"`. The value must be greater than or equal to the GKE default hard eviction threshold of `"100Mi"` and less than 50% of machine memory.
@@ -1998,6 +2002,20 @@ linux_node_config {
 * `accurate_time_config` - (Optional) Accurate time configuration for the node. Structure is [documented below](#nested_accurate_time_config).
 
 * `custom_node_init` - (Optional) Custom node init settings. Structure is [documented below](#nested_custom_node_init).
+
+* `additional_etc_hosts` - (Optional) Additional entries to be added to `/etc/hosts`. May be specified multiple times. Structure is [documented below](#nested_additional_etc_hosts).
+
+* `additional_etc_resolv_conf` - (Optional) Additional entries to be added to `/etc/resolv.conf`. May be specified multiple times. Structure is [documented below](#nested_additional_etc_resolv_conf).
+
+* `additional_etc_systemd_resolved_conf` - (Optional) Additional entries to be added to `/etc/systemd/resolved.conf`. May be specified multiple times. Structure is [documented below](#nested_additional_etc_systemd_resolved_conf).
+
+* `disk_io_scheduler` - (Optional) Controls the configuration for the disk IO scheduler. Structure is [documented below](#nested_disk_io_scheduler).
+
+* `kernel_overrides` - (Optional) Defines the kernel overrides to be applied to the nodes. Structure is [documented below](#nested_kernel_overrides).
+
+* `node_vfio_config` - (Optional) Contains VFIO-related configurations for this node. Structure is [documented below](#nested_node_vfio_config).
+
+* `time_zone` - (Optional) Configures the IANA time zone of the node (for example, `UTC` or `America/New_York`). See the [NodeConfig REST reference](https://cloud.google.com/kubernetes-engine/docs/reference/rest/v1/NodeConfig) for details.
 
 * `transparent_hugepage_enabled` - (Optional) The Linux kernel transparent hugepage setting.
     Accepted values are:
@@ -2076,6 +2094,56 @@ linux_node_config {
 * `gcs_generation` - (Optional) The generation of the init script in Google Cloud Storage. If `gcs_uri` is used, `gcs_generation` is required.
 
 * `gcp_secret_manager_secret_uri` - (Optional) The Google Cloud Secret Manager secret version URI for storing the init script. Format: `projects/PROJECT_ID/secrets/SECRET_NAME/versions/VERSION`. The service account on the nodepool must have access to the secret version. Conflicts with `gcs_uri`.
+
+<a name="nested_additional_etc_hosts"></a>The `additional_etc_hosts` block supports:
+
+* `host` - (Required) The hostname of the host.
+
+* `ip` - (Required) The IPv4 or IPv6 address of the host.
+
+<a name="nested_additional_etc_resolv_conf"></a>The `additional_etc_resolv_conf` block supports:
+
+* `key` - (Required) The key of `resolv.conf`.
+
+* `value` - (Optional) A list of string values for the `resolv.conf` entry.
+
+<a name="nested_additional_etc_systemd_resolved_conf"></a>The `additional_etc_systemd_resolved_conf` block supports:
+
+* `key` - (Required) The key of `resolved.conf`.
+
+* `value` - (Optional) A list of string values for the `resolved.conf` entry.
+
+<a name="nested_disk_io_scheduler"></a>The `disk_io_scheduler` block supports:
+
+* `node_system_io_scheduler` - (Optional) Configures the IO scheduler for the boot disk or ephemeral local SSD that runs node system workloads. Supported values include `mq-deadline`, `bfq`, `kyber`, and `none`. See the [NodeConfig REST reference](https://cloud.google.com/kubernetes-engine/docs/reference/rest/v1/NodeConfig) for details.
+
+* `node_attached_disk_io_scheduler` - (Optional) Configures the IO scheduler for the attached disks. Supported values include `mq-deadline`, `bfq`, `kyber`, and `none`. See the [NodeConfig REST reference](https://cloud.google.com/kubernetes-engine/docs/reference/rest/v1/NodeConfig) for details.
+
+<a name="nested_kernel_overrides"></a>The `kernel_overrides` block supports:
+
+* `kernel_commandline_overrides` - (Optional) Allows setting optional kernel command line argument overrides. Structure is [documented below](#nested_kernel_commandline_overrides).
+
+* `lru_gen` - (Optional) Multi-Gen LRU (`lrugen`) options. Structure is [documented below](#nested_lru_gen). Omitting this block or setting `enabled = false` (with `min_ttl_ms` unset or `0`) clears `lru_gen` on the node pool, because GKE rejects disabled `lru_gen` payloads. Setting `enabled = false` with a non-zero `min_ttl_ms` is rejected by GKE.
+
+<a name="nested_kernel_commandline_overrides"></a>The `kernel_commandline_overrides` block supports:
+
+* `init_on_alloc` - (Optional) Defines the change of `init_on_alloc`.
+    Accepted values are:
+    * `INIT_ON_ALLOC_OFF`: Disable `init_on_alloc`.
+
+* `spec_rstack_overflow` - (Optional) Defines the change of `spec_rstack_overflow`.
+    Accepted values are:
+    * `SPEC_RSTACK_OVERFLOW_OFF`: Disable `spec_rstack_overflow`.
+
+<a name="nested_lru_gen"></a>The `lru_gen` block supports:
+
+* `enabled` - (Optional) Enables `lrugen`.
+
+* `min_ttl_ms` - (Optional) Minimum TTL in milliseconds to prevent the working set from getting evicted.
+
+<a name="nested_node_vfio_config"></a>The `node_vfio_config` block supports:
+
+* `dma_entry_limit` - (Optional) Specifies the maximum number of DMA entries (pages) that can be mapped by the VFIO IOMMU type 1 driver for a container. Supported values are integers between `65535` and `4194304`.
 
 <a name="nested_windows_node_config"></a>The `windows_node_config` block supports:
 

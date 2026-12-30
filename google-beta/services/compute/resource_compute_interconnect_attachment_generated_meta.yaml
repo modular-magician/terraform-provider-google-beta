@@ -17,9 +17,13 @@ fields:
     - api_field: candidateSubnets
     - api_field: cloudRouterIpAddress
     - api_field: cloudRouterIpv6Address
+    - api_field: configurationConstraints.bgpMd5
+    - api_field: configurationConstraints.bgpPeerAsnRanges.max
+    - api_field: configurationConstraints.bgpPeerAsnRanges.min
     - api_field: creationTimestamp
     - api_field: customerRouterIpAddress
     - api_field: customerRouterIpv6Address
+    - api_field: dataplaneVersion
     - api_field: description
     - api_field: edgeAvailabilityDomain
     - field: effective_labels
@@ -28,11 +32,16 @@ fields:
     - api_field: googleReferenceId
     - api_field: interconnect
     - api_field: ipsecInternalAddresses
-    - api_field: l2Forwarding.applianceMappings.applianceIpAddress
-    - api_field: l2Forwarding.applianceMappings.innerVlanToApplianceMappings.innerApplianceIpAddress
-    - api_field: l2Forwarding.applianceMappings.innerVlanToApplianceMappings.innerVlanTags
-    - api_field: l2Forwarding.applianceMappings.name
-    - api_field: l2Forwarding.applianceMappings.vlanId
+    - api_field: l2Forwarding.applianceMappings.value.applianceIpAddress
+      field: l2_forwarding.appliance_mappings.appliance_ip_address
+    - api_field: l2Forwarding.applianceMappings.value.innerVlanToApplianceMappings.innerApplianceIpAddress
+      field: l2_forwarding.appliance_mappings.inner_vlan_to_appliance_mappings.inner_appliance_ip_address
+    - api_field: l2Forwarding.applianceMappings.value.innerVlanToApplianceMappings.innerVlanTags
+      field: l2_forwarding.appliance_mappings.inner_vlan_to_appliance_mappings.inner_vlan_tags
+    - api_field: l2Forwarding.applianceMappings.value.name
+      field: l2_forwarding.appliance_mappings.name
+    - api_field: l2Forwarding.applianceMappings.key
+      field: l2_forwarding.appliance_mappings.vlan_id
     - api_field: l2Forwarding.defaultApplianceIpAddress
     - api_field: l2Forwarding.geneveHeader.vni
     - api_field: l2Forwarding.network
@@ -41,12 +50,18 @@ fields:
     - api_field: labels
     - api_field: mtu
     - api_field: name
+    - api_field: operationalStatus
     - api_field: pairingKey
     - api_field: params.resourceManagerTags
     - api_field: partnerAsn
+    - api_field: partnerMetadata.interconnectName
+    - api_field: partnerMetadata.partnerName
+    - api_field: partnerMetadata.portalUrl
     - api_field: privateInterconnectInfo.tag8021q
     - api_field: region
+    - api_field: remoteService
     - api_field: router
+    - api_field: satisfiesPzs
     - api_field: stackType
     - api_field: state
     - api_field: subnetLength
