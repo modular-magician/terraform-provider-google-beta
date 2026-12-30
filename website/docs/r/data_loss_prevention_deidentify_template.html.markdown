@@ -1078,6 +1078,10 @@ The following arguments are supported:
   (Optional)
   A string value.
 
+* `boolean_value` -
+  (Optional)
+  A boolean value.
+
 * `timestamp_value` -
   (Optional)
   A timestamp in RFC3339 UTC "Zulu" format, with nanosecond resolution and up to nine fractional digits. Examples: "2014-10-02T15:01:23Z" and "2014-10-02T15:01:23.045123456Z".

@@ -175,6 +175,11 @@ In addition to the arguments listed above, the following computed attributes are
   is retrieved from the linked endpoint group.
   Structure is [documented below](#nested_locations).
 
+* `network_cookie` -
+  Identifier used by the data-path.
+  See the NSI GENEVE format for more details:
+  https://docs.cloud.google.com/network-security-integration/docs/understand-geneve#network_id
+
 * `terraform_labels` -
   The combination of labels configured directly on the resource
    and default labels configured on the provider.
