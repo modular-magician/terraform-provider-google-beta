@@ -53,6 +53,20 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+// The API sets schema_migration to MIGRATE_COMPATIBLE when neither
+// schema_validation nor schema_migration is configured. Suppress that server
+// default only while schema_validation is also unset, so that configuring
+// schema_validation still clears schema_migration.
+func firebasedataconnectServiceSchemaMigrationDiffSuppress(k, old, new string, d *schema.ResourceData) bool {
+	if d == nil || old != "MIGRATE_COMPATIBLE" || new != "" || !strings.HasSuffix(k, ".schema_migration") {
+		return false
+	}
+	prefix := strings.TrimSuffix(k, ".schema_migration")
+	_, newValidation := d.GetChange(prefix + ".schema_validation")
+	newVal, _ := newValidation.(string)
+	return newVal == ""
+}
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -177,6 +191,158 @@ Please refer to the field 'effective_annotations' for all of the annotations pre
 Please refer to the field 'effective_labels' for all of the labels present on the resource.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
 			},
+			"schemas": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Optional: true,
+				Description: `The list of schemas in this service. Only a single 'main' schema with a
+PostgreSQL datasource can be configured on the service.
+
+Schemas returned on the service are a summary view that only includes
+each schema's 'name', 'datasources', and 'source'.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"datasources": {
+							Type:        schema.TypeList,
+							Required:    true,
+							Description: `The data sources linked in the schema.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"postgresql": {
+										Type:        schema.TypeList,
+										Required:    true,
+										Description: `PostgreSQL configurations.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"cloud_sql": {
+													Type:        schema.TypeList,
+													Required:    true,
+													Description: `Cloud SQL configurations.`,
+													MaxItems:    1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"instance": {
+																Type:     schema.TypeString,
+																Required: true,
+																Description: `Name of the CloudSQL instance, in the format:
+'''
+projects/{project}/locations/{location}/instances/{instance}
+'''`,
+															},
+															"edition": {
+																Type:        schema.TypeString,
+																Computed:    true,
+																Description: `The Cloud SQL instance edition.`,
+															},
+														},
+													},
+												},
+												"database": {
+													Type:        schema.TypeString,
+													Required:    true,
+													Description: `Name of the PostgreSQL database.`,
+												},
+												"schema": {
+													Type:        schema.TypeString,
+													Optional:    true,
+													Description: `User-configured PostgreSQL schema. Defaults to "public" if not specified.`,
+												},
+												"schema_migration": {
+													Type:             schema.TypeString,
+													Optional:         true,
+													ValidateFunc:     verify.ValidateEnum([]string{"MIGRATE_COMPATIBLE", ""}),
+													DiffSuppressFunc: firebasedataconnectServiceSchemaMigrationDiffSuppress,
+													Description: `Configure how to perform automatic PostgreSQL schema migration before
+deploying the FDC schema. This is an additive-only operation.
+Mutually exclusive with 'schema_validation'. If neither 'schema_validation'
+nor 'schema_migration' is specified, the server defaults 'schema_migration'
+to 'MIGRATE_COMPATIBLE'. Possible values: ["MIGRATE_COMPATIBLE"]`,
+												},
+												"schema_validation": {
+													Type:         schema.TypeString,
+													Optional:     true,
+													ValidateFunc: verify.ValidateEnum([]string{"NONE", "STRICT", "COMPATIBLE", ""}),
+													Description: `Configure how much PostgreSQL schema validation to perform against the
+live database before deploying the FDC schema.
+Mutually exclusive with 'schema_migration'. If neither 'schema_validation'
+nor 'schema_migration' is specified, the server defaults 'schema_migration'
+to 'MIGRATE_COMPATIBLE'. Possible values: ["NONE", "STRICT", "COMPATIBLE"]`,
+												},
+												"ephemeral": {
+													Type:     schema.TypeBool,
+													Computed: true,
+													Description: `Ephemeral is true if this SQL Connect service is served from temporary
+in-memory emulation of Postgres.`,
+												},
+											},
+										},
+									},
+									"http_graphql": {
+										Type:     schema.TypeList,
+										Computed: true,
+										Description: `HTTP GraphQL server webhook configurations.
+Only populated on secondary schemas returned by the API.`,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"timeout": {
+													Type:        schema.TypeString,
+													Computed:    true,
+													Description: `Timeout duration for the HTTP request.`,
+												},
+												"uri": {
+													Type:        schema.TypeString,
+													Computed:    true,
+													Description: `The endpoint of the HTTP GraphQL server.`,
+												},
+											},
+										},
+									},
+								},
+							},
+						},
+						"name": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `The relative resource name of the schema, in the format:
+'''
+projects/{project}/locations/{location}/services/{service}/schemas/{schema}
+'''
+Right now, the only supported schema is "main".`,
+						},
+						"source": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `The source files that comprise the application schema.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"files": {
+										Type:        schema.TypeList,
+										Computed:    true,
+										Description: `The files that comprise the source set.`,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"content": {
+													Type:        schema.TypeString,
+													Computed:    true,
+													Description: `The file's textual content.`,
+												},
+												"path": {
+													Type:     schema.TypeString,
+													Computed: true,
+													Description: `The file name including folder path, if applicable. The path should be
+relative to a local workspace (e.g. dataconnect/(schema|connector)/*.gql)
+and not an absolute path (e.g. /absolute/path/(schema|connector)/*.gql).`,
+												},
+											},
+										},
+									},
+								},
+							},
+						},
+					},
+				},
+			},
 			"create_time": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -273,6 +439,12 @@ func resourceFirebaseDataConnectServiceCreate(d *schema.ResourceData, meta inter
 		return err
 	} else if v, ok := d.GetOkExists("etag"); !tpgresource.IsEmptyValue(reflect.ValueOf(etagProp)) && (ok || !reflect.DeepEqual(v, etagProp)) {
 		obj["etag"] = etagProp
+	}
+	schemasProp, err := expandFirebaseDataConnectServiceSchemas(d.Get("schemas"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("schemas"); !tpgresource.IsEmptyValue(reflect.ValueOf(schemasProp)) && (ok || !reflect.DeepEqual(v, schemasProp)) {
+		obj["schemas"] = schemasProp
 	}
 	effectiveAnnotationsProp, err := expandFirebaseDataConnectServiceEffectiveAnnotations(d.Get("effective_annotations"), d, config)
 	if err != nil {
@@ -514,6 +686,12 @@ func resourceFirebaseDataConnectServiceUpdate(d *schema.ResourceData, meta inter
 	} else if v, ok := d.GetOkExists("etag"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, etagProp)) {
 		obj["etag"] = etagProp
 	}
+	schemasProp, err := expandFirebaseDataConnectServiceSchemas(d.Get("schemas"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("schemas"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, schemasProp)) {
+		obj["schemas"] = schemasProp
+	}
 	effectiveAnnotationsProp, err := expandFirebaseDataConnectServiceEffectiveAnnotations(d.Get("effective_annotations"), d, config)
 	if err != nil {
 		return err
@@ -542,6 +720,10 @@ func resourceFirebaseDataConnectServiceUpdate(d *schema.ResourceData, meta inter
 
 	if d.HasChange("etag") {
 		updateMask = append(updateMask, "etag")
+	}
+
+	if d.HasChange("schemas") {
+		updateMask = append(updateMask, "schemas")
 	}
 
 	if d.HasChange("effective_annotations") {
@@ -740,6 +922,181 @@ func flattenFirebaseDataConnectServiceUid(v interface{}, d *schema.ResourceData,
 	return v
 }
 
+func flattenFirebaseDataConnectServiceSchemas(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"name":        flattenFirebaseDataConnectServiceSchemasName(original["name"], d, config),
+			"source":      flattenFirebaseDataConnectServiceSchemasSource(original["source"], d, config),
+			"datasources": flattenFirebaseDataConnectServiceSchemasDatasources(original["datasources"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenFirebaseDataConnectServiceSchemasName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseDataConnectServiceSchemasSource(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["files"] =
+		flattenFirebaseDataConnectServiceSchemasSourceFiles(original["files"], d, config)
+	return []interface{}{transformed}
+}
+func flattenFirebaseDataConnectServiceSchemasSourceFiles(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"path":    flattenFirebaseDataConnectServiceSchemasSourceFilesPath(original["path"], d, config),
+			"content": flattenFirebaseDataConnectServiceSchemasSourceFilesContent(original["content"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenFirebaseDataConnectServiceSchemasSourceFilesPath(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseDataConnectServiceSchemasSourceFilesContent(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseDataConnectServiceSchemasDatasources(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"postgresql":   flattenFirebaseDataConnectServiceSchemasDatasourcesPostgresql(original["postgresql"], d, config),
+			"http_graphql": flattenFirebaseDataConnectServiceSchemasDatasourcesHttpGraphql(original["httpGraphql"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenFirebaseDataConnectServiceSchemasDatasourcesPostgresql(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["database"] =
+		flattenFirebaseDataConnectServiceSchemasDatasourcesPostgresqlDatabase(original["database"], d, config)
+	transformed["ephemeral"] =
+		flattenFirebaseDataConnectServiceSchemasDatasourcesPostgresqlEphemeral(original["ephemeral"], d, config)
+	transformed["schema"] =
+		flattenFirebaseDataConnectServiceSchemasDatasourcesPostgresqlSchema(original["schema"], d, config)
+	transformed["schema_validation"] =
+		flattenFirebaseDataConnectServiceSchemasDatasourcesPostgresqlSchemaValidation(original["schemaValidation"], d, config)
+	transformed["schema_migration"] =
+		flattenFirebaseDataConnectServiceSchemasDatasourcesPostgresqlSchemaMigration(original["schemaMigration"], d, config)
+	transformed["cloud_sql"] =
+		flattenFirebaseDataConnectServiceSchemasDatasourcesPostgresqlCloudSql(original["cloudSql"], d, config)
+	return []interface{}{transformed}
+}
+func flattenFirebaseDataConnectServiceSchemasDatasourcesPostgresqlDatabase(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseDataConnectServiceSchemasDatasourcesPostgresqlEphemeral(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseDataConnectServiceSchemasDatasourcesPostgresqlSchema(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseDataConnectServiceSchemasDatasourcesPostgresqlSchemaValidation(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseDataConnectServiceSchemasDatasourcesPostgresqlSchemaMigration(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseDataConnectServiceSchemasDatasourcesPostgresqlCloudSql(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["instance"] =
+		flattenFirebaseDataConnectServiceSchemasDatasourcesPostgresqlCloudSqlInstance(original["instance"], d, config)
+	transformed["edition"] =
+		flattenFirebaseDataConnectServiceSchemasDatasourcesPostgresqlCloudSqlEdition(original["edition"], d, config)
+	return []interface{}{transformed}
+}
+func flattenFirebaseDataConnectServiceSchemasDatasourcesPostgresqlCloudSqlInstance(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseDataConnectServiceSchemasDatasourcesPostgresqlCloudSqlEdition(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseDataConnectServiceSchemasDatasourcesHttpGraphql(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["uri"] =
+		flattenFirebaseDataConnectServiceSchemasDatasourcesHttpGraphqlUri(original["uri"], d, config)
+	transformed["timeout"] =
+		flattenFirebaseDataConnectServiceSchemasDatasourcesHttpGraphqlTimeout(original["timeout"], d, config)
+	return []interface{}{transformed}
+}
+func flattenFirebaseDataConnectServiceSchemasDatasourcesHttpGraphqlUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseDataConnectServiceSchemasDatasourcesHttpGraphqlTimeout(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenFirebaseDataConnectServiceEffectiveAnnotations(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -768,6 +1125,294 @@ func expandFirebaseDataConnectServiceDisplayName(v interface{}, d tpgresource.Te
 }
 
 func expandFirebaseDataConnectServiceEtag(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseDataConnectServiceSchemas(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedName, err := expandFirebaseDataConnectServiceSchemasName(original["name"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["name"] = transformedName
+		}
+
+		transformedSource, err := expandFirebaseDataConnectServiceSchemasSource(original["source"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedSource); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["source"] = transformedSource
+		}
+
+		transformedDatasources, err := expandFirebaseDataConnectServiceSchemasDatasources(original["datasources"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedDatasources); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["datasources"] = transformedDatasources
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandFirebaseDataConnectServiceSchemasName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseDataConnectServiceSchemasSource(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedFiles, err := expandFirebaseDataConnectServiceSchemasSourceFiles(original["files"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedFiles); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["files"] = transformedFiles
+	}
+
+	return transformed, nil
+}
+
+func expandFirebaseDataConnectServiceSchemasSourceFiles(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedPath, err := expandFirebaseDataConnectServiceSchemasSourceFilesPath(original["path"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedPath); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["path"] = transformedPath
+		}
+
+		transformedContent, err := expandFirebaseDataConnectServiceSchemasSourceFilesContent(original["content"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedContent); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["content"] = transformedContent
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandFirebaseDataConnectServiceSchemasSourceFilesPath(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseDataConnectServiceSchemasSourceFilesContent(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseDataConnectServiceSchemasDatasources(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedPostgresql, err := expandFirebaseDataConnectServiceSchemasDatasourcesPostgresql(original["postgresql"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedPostgresql); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["postgresql"] = transformedPostgresql
+		}
+
+		transformedHttpGraphql, err := expandFirebaseDataConnectServiceSchemasDatasourcesHttpGraphql(original["http_graphql"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedHttpGraphql); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["httpGraphql"] = transformedHttpGraphql
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandFirebaseDataConnectServiceSchemasDatasourcesPostgresql(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedDatabase, err := expandFirebaseDataConnectServiceSchemasDatasourcesPostgresqlDatabase(original["database"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDatabase); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["database"] = transformedDatabase
+	}
+
+	transformedEphemeral, err := expandFirebaseDataConnectServiceSchemasDatasourcesPostgresqlEphemeral(original["ephemeral"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEphemeral); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["ephemeral"] = transformedEphemeral
+	}
+
+	transformedSchema, err := expandFirebaseDataConnectServiceSchemasDatasourcesPostgresqlSchema(original["schema"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSchema); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["schema"] = transformedSchema
+	}
+
+	transformedSchemaValidation, err := expandFirebaseDataConnectServiceSchemasDatasourcesPostgresqlSchemaValidation(original["schema_validation"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSchemaValidation); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["schemaValidation"] = transformedSchemaValidation
+	}
+
+	transformedSchemaMigration, err := expandFirebaseDataConnectServiceSchemasDatasourcesPostgresqlSchemaMigration(original["schema_migration"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSchemaMigration); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["schemaMigration"] = transformedSchemaMigration
+	}
+
+	transformedCloudSql, err := expandFirebaseDataConnectServiceSchemasDatasourcesPostgresqlCloudSql(original["cloud_sql"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCloudSql); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["cloudSql"] = transformedCloudSql
+	}
+
+	return transformed, nil
+}
+
+func expandFirebaseDataConnectServiceSchemasDatasourcesPostgresqlDatabase(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseDataConnectServiceSchemasDatasourcesPostgresqlEphemeral(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseDataConnectServiceSchemasDatasourcesPostgresqlSchema(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseDataConnectServiceSchemasDatasourcesPostgresqlSchemaValidation(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseDataConnectServiceSchemasDatasourcesPostgresqlSchemaMigration(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseDataConnectServiceSchemasDatasourcesPostgresqlCloudSql(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedInstance, err := expandFirebaseDataConnectServiceSchemasDatasourcesPostgresqlCloudSqlInstance(original["instance"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedInstance); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["instance"] = transformedInstance
+	}
+
+	transformedEdition, err := expandFirebaseDataConnectServiceSchemasDatasourcesPostgresqlCloudSqlEdition(original["edition"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEdition); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["edition"] = transformedEdition
+	}
+
+	return transformed, nil
+}
+
+func expandFirebaseDataConnectServiceSchemasDatasourcesPostgresqlCloudSqlInstance(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseDataConnectServiceSchemasDatasourcesPostgresqlCloudSqlEdition(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseDataConnectServiceSchemasDatasourcesHttpGraphql(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedUri, err := expandFirebaseDataConnectServiceSchemasDatasourcesHttpGraphqlUri(original["uri"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedUri); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["uri"] = transformedUri
+	}
+
+	transformedTimeout, err := expandFirebaseDataConnectServiceSchemasDatasourcesHttpGraphqlTimeout(original["timeout"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTimeout); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["timeout"] = transformedTimeout
+	}
+
+	return transformed, nil
+}
+
+func expandFirebaseDataConnectServiceSchemasDatasourcesHttpGraphqlUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseDataConnectServiceSchemasDatasourcesHttpGraphqlTimeout(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -821,6 +1466,9 @@ func ResourceFirebaseDataConnectServiceFlatten(d *schema.ResourceData, meta inte
 		return fmt.Errorf("Error reading Service: %s", err)
 	}
 	if err = d.Set("uid", flattenFirebaseDataConnectServiceUid(res["uid"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Service: %s", err)
+	}
+	if err = d.Set("schemas", flattenFirebaseDataConnectServiceSchemas(res["schemas"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Service: %s", err)
 	}
 	if err = d.Set("effective_annotations", flattenFirebaseDataConnectServiceEffectiveAnnotations(res["annotations"], d, config)); err != nil {

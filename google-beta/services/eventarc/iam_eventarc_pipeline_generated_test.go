@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -70,6 +71,11 @@ func TestAccEventarcPipelineIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccEventarcPipelineIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_eventarc_pipeline_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_eventarc_pipeline_iam_binding.foo",
@@ -146,6 +152,11 @@ func TestAccEventarcPipelineIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccEventarcPipelineIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_eventarc_pipeline_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_eventarc_pipeline_iam_policy.foo",
@@ -255,14 +266,14 @@ resource "google_eventarc_pipeline" "primary" {
   display_name = "Testing Pipeline"
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_eventarc_pipeline_iam_policy" "foo" {
   project = google_eventarc_pipeline.primary.project
   location = google_eventarc_pipeline.primary.location
   pipeline_id = google_eventarc_pipeline.primary.pipeline_id
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }

@@ -84,7 +84,7 @@ func TestAccColabNotebookExecution_colabNotebookExecutionBasicExample(t *testing
 				ResourceName:            "google_colab_notebook_execution.notebook-execution",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"custom_environment_spec.0.shielded_instance_config", "location", "notebook_execution_job_id", "workbench_runtime"},
+				ImportStateVerifyIgnore: []string{"custom_environment_spec.0.shielded_instance_config", "labels", "location", "notebook_execution_job_id", "terraform_labels", "workbench_runtime"},
 			},
 			{
 				ResourceName:       "google_colab_notebook_execution.notebook-execution",
@@ -202,7 +202,7 @@ func TestAccColabNotebookExecution_colabNotebookExecutionCustomEnvExample(t *tes
 				ResourceName:            "google_colab_notebook_execution.notebook-execution",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"custom_environment_spec.0.shielded_instance_config", "location", "notebook_execution_job_id", "workbench_runtime"},
+				ImportStateVerifyIgnore: []string{"custom_environment_spec.0.shielded_instance_config", "labels", "location", "notebook_execution_job_id", "terraform_labels", "workbench_runtime"},
 			},
 			{
 				ResourceName:       "google_colab_notebook_execution.notebook-execution",
@@ -339,7 +339,7 @@ func TestAccColabNotebookExecution_colabNotebookExecutionWorkbenchRuntimeCustomC
 				ResourceName:            "google_colab_notebook_execution.notebook-execution",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"custom_environment_spec.0.shielded_instance_config", "location", "notebook_execution_job_id", "workbench_runtime"},
+				ImportStateVerifyIgnore: []string{"custom_environment_spec.0.shielded_instance_config", "labels", "location", "notebook_execution_job_id", "terraform_labels", "workbench_runtime"},
 			},
 			{
 				ResourceName:       "google_colab_notebook_execution.notebook-execution",
@@ -458,7 +458,7 @@ func TestAccColabNotebookExecution_colabNotebookExecutionWorkbenchRuntimeCustomC
 				ResourceName:            "google_colab_notebook_execution.notebook-execution",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"custom_environment_spec.0.shielded_instance_config", "location", "notebook_execution_job_id", "workbench_runtime"},
+				ImportStateVerifyIgnore: []string{"custom_environment_spec.0.shielded_instance_config", "labels", "location", "notebook_execution_job_id", "terraform_labels", "workbench_runtime"},
 			},
 			{
 				ResourceName:       "google_colab_notebook_execution.notebook-execution",
@@ -576,7 +576,7 @@ func TestAccColabNotebookExecution_colabNotebookExecutionWorkbenchRuntimeVmExamp
 				ResourceName:            "google_colab_notebook_execution.notebook-execution",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"custom_environment_spec.0.shielded_instance_config", "location", "notebook_execution_job_id", "workbench_runtime"},
+				ImportStateVerifyIgnore: []string{"custom_environment_spec.0.shielded_instance_config", "labels", "location", "notebook_execution_job_id", "terraform_labels", "workbench_runtime"},
 			},
 			{
 				ResourceName:       "google_colab_notebook_execution.notebook-execution",
@@ -693,7 +693,7 @@ func TestAccColabNotebookExecution_colabNotebookExecutionWorkbenchRuntimeVmNameE
 				ResourceName:            "google_colab_notebook_execution.notebook-execution",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"custom_environment_spec.0.shielded_instance_config", "location", "notebook_execution_job_id", "workbench_runtime"},
+				ImportStateVerifyIgnore: []string{"custom_environment_spec.0.shielded_instance_config", "labels", "location", "notebook_execution_job_id", "terraform_labels", "workbench_runtime"},
 			},
 			{
 				ResourceName:       "google_colab_notebook_execution.notebook-execution",
@@ -812,7 +812,7 @@ func TestAccColabNotebookExecution_colabNotebookExecutionFullExample(t *testing.
 				ResourceName:            "google_colab_notebook_execution.notebook-execution",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"custom_environment_spec.0.shielded_instance_config", "location", "notebook_execution_job_id", "workbench_runtime"},
+				ImportStateVerifyIgnore: []string{"custom_environment_spec.0.shielded_instance_config", "labels", "location", "notebook_execution_job_id", "terraform_labels", "workbench_runtime"},
 			},
 			{
 				ResourceName:       "google_colab_notebook_execution.notebook-execution",
@@ -951,7 +951,7 @@ func TestAccColabNotebookExecution_colabNotebookExecutionDataformExample(t *test
 				ResourceName:            "google_colab_notebook_execution.notebook-execution",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"custom_environment_spec.0.shielded_instance_config", "location", "notebook_execution_job_id", "workbench_runtime"},
+				ImportStateVerifyIgnore: []string{"custom_environment_spec.0.shielded_instance_config", "labels", "location", "notebook_execution_job_id", "terraform_labels", "workbench_runtime"},
 			},
 			{
 				ResourceName:       "google_colab_notebook_execution.notebook-execution",
@@ -1068,12 +1068,19 @@ func testAccCheckColabNotebookExecutionDestroyProducer(t *testing.T) func(s *ter
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(colab.Product, config)+"projects/{{project}}/locations/{{location}}/notebookExecutionJobs/{{notebook_execution_job_id}}?view=NOTEBOOK_EXECUTION_JOB_VIEW_FULL")
+			baseUrl := transport_tpg.BaseUrl(colab.Product, config)
+			if strings.Contains(baseUrl, "{{location}}") {
+				regionalVal, err := tpgresource.ReplaceVarsForTest(config, rs, "{{location}}")
+				if err != nil {
+					return err
+				}
+				if regionalVal == "" {
+					return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", baseUrl)
+				}
+			}
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, baseUrl+"projects/{{project}}/locations/{{location}}/notebookExecutionJobs/{{notebook_execution_job_id}}?view=NOTEBOOK_EXECUTION_JOB_VIEW_FULL")
 			if err != nil {
 				return err
-			}
-			if strings.Contains(url, "{{location}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 			}
 
 			billingProject := ""
