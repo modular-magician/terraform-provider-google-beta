@@ -286,6 +286,222 @@ preserved when modifying objects.
 Please refer to the field 'effective_annotations' for all of the annotations present on the resource.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
 			},
+			"config": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Optional:    true,
+				ForceNew:    true,
+				Description: `Additional configuration of the service.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"env": {
+							Type:     schema.TypeList,
+							Optional: true,
+							ForceNew: true,
+							Description: `Supplied environment variables for a specific build.
+Provided at Build creation time and immutable afterwards. This field is only
+applicable for Builds using a build image (for example, 'source.container').
+Attempts to set this for other build types will result in an error.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"variable": {
+										Type:     schema.TypeString,
+										Required: true,
+										ForceNew: true,
+										Description: `The name of the environment variable.
+The environment variables reserved by [Cloud
+Run](https://docs.cloud.google.com/run/docs/configuring/services/environment-variables#reserved)
+should not be set. Additionally, variable names cannot start
+with "X_FIREBASE_".`,
+									},
+									"availability": {
+										Type:     schema.TypeList,
+										Optional: true,
+										ForceNew: true,
+										Description: `Where this variable should be made available. If left unspecified, will
+be available in both BUILD and RUNTIME. Possible values: ["BUILD", "RUNTIME"]`,
+										Elem: &schema.Schema{
+											Type:         schema.TypeString,
+											ValidateFunc: verify.ValidateEnum([]string{"BUILD", "RUNTIME"}),
+										},
+									},
+									"secret": {
+										Type:     schema.TypeString,
+										Optional: true,
+										ForceNew: true,
+										Description: `A fully qualified secret version. The value of the secret will be
+accessed once while building the application and once per cold start
+of the container at runtime. The service account used by Cloud Build
+and by Cloud Run must each have the 'secretmanager.versions.access'
+permission on the secret.
+Exactly one of 'value' or 'secret' must be set.`,
+									},
+									"value": {
+										Type:     schema.TypeString,
+										Optional: true,
+										ForceNew: true,
+										Description: `A plaintext value. This value is encrypted at rest, but all project
+readers can view the value when reading your backend configuration.
+Exactly one of 'value' or 'secret' must be set.`,
+									},
+									"origin": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `The high-level origin category of the environment variable.
+Possible values:
+BACKEND_OVERRIDES
+BUILD_CONFIG
+APPHOSTING_YAML
+FIREBASE_SYSTEM`,
+									},
+									"origin_file_name": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `Specific detail about the source. For APPHOSTING_YAML
+origins, this will contain the exact filename, such as
+"apphosting.yaml" or "apphosting.staging.yaml".`,
+									},
+								},
+							},
+						},
+						"run_config": {
+							Type:     schema.TypeList,
+							Optional: true,
+							ForceNew: true,
+							Description: `Additional configuration of the Cloud Run
+['service'](https://cloud.google.com/run/docs/reference/rest/v2/projects.locations.services#resource:-service).`,
+							MaxItems: 1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"concurrency": {
+										Type:     schema.TypeInt,
+										Optional: true,
+										ForceNew: true,
+										Description: `Maximum number of requests that each Cloud Run instance can receive. By default,
+each instance can receive Cloud Run's default of up to 80 requests at the same
+time. Concurrency can be set to any integer value up to 1000.`,
+									},
+									"cpu": {
+										Type:     schema.TypeFloat,
+										Optional: true,
+										ForceNew: true,
+										Description: `Number of CPUs used for each serving instance. By default, cpu defaults to the
+Cloud Run's default of 1.0.
+CPU can be set to value 1, 2, 4, 6, or 8 CPUs, and for less than 1 CPU, a value
+from 0.08 to less than 1.00, in increments of 0.01.
+If you set a value of less than 1 CPU, you must set concurrency to 1, and CPU
+will only be allocated during request processing.
+Increasing CPUs limit may require increase in memory limits:
+- 4 CPUs: at least 2 GiB
+- 6 CPUs: at least 4 GiB
+- 8 CPUs: at least 4 GiB`,
+									},
+									"max_instances": {
+										Type:     schema.TypeInt,
+										Optional: true,
+										ForceNew: true,
+										Description: `Number of Cloud Run instances to maintain at maximum for each revision. By
+default, each Cloud Run
+['service'](https://cloud.google.com/run/docs/reference/rest/v2/projects.locations.services#resource:-service)
+scales out to Cloud Run's default of a maximum of 100 instances. The maximum
+max_instances limit is based on your quota. See
+https://cloud.google.com/run/docs/configuring/max-instances#limits.`,
+									},
+									"memory_mib": {
+										Type:     schema.TypeInt,
+										Optional: true,
+										ForceNew: true,
+										Description: `Amount of memory allocated for each serving instance in MiB. By default, memory
+defaults to the Cloud Run's default where each instance is allocated 512 MiB of
+memory.
+Memory can be set to any integer value between 128 to 32768.
+Increasing memory limit may require increase in CPUs limits:
+- Over 4 GiB: at least 2 CPUs
+- Over 8 GiB: at least 4 CPUs
+- Over 16 GiB: at least 6 CPUs
+- Over 24 GiB: at least 8 CPUs`,
+									},
+									"min_instances": {
+										Type:     schema.TypeInt,
+										Optional: true,
+										ForceNew: true,
+										Description: `Number of Cloud Run instances to maintain at minimum for each Cloud Run
+Service. By default, there are no minimum. Even if the service splits traffic
+across multiple revisions, the total number of instances for a service will be
+capped at this value.`,
+									},
+								},
+							},
+						},
+						"effective_env": {
+							Type:     schema.TypeList,
+							Computed: true,
+							Description: `This field represents all environment variables employed during both the build
+and runtime. This list reflects the result of merging variables from all sources
+(Backend.override_env, Build.Config.env, YAML, defaults, system). Each variable
+includes its 'origin'.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"availability": {
+										Type:     schema.TypeList,
+										Computed: true,
+										Description: `Where this variable should be made available. If left unspecified, will
+be available in both BUILD and RUNTIME.
+Possible values:
+BUILD
+RUNTIME`,
+										Elem: &schema.Schema{
+											Type: schema.TypeString,
+										},
+									},
+									"origin": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `The high-level origin category of the environment variable.
+Possible values:
+BACKEND_OVERRIDES
+BUILD_CONFIG
+APPHOSTING_YAML
+FIREBASE_SYSTEM`,
+									},
+									"origin_file_name": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `Specific detail about the source. For APPHOSTING_YAML
+origins, this will contain the exact filename, such as
+"apphosting.yaml" or "apphosting.staging.yaml".`,
+									},
+									"secret": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `A fully qualified secret version. The value of the secret will be
+accessed once while building the application and once per cold start
+of the container at runtime. The service account used by Cloud Build
+and by Cloud Run must each have the 'secretmanager.versions.access'
+permission on the secret.`,
+									},
+									"value": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `A plaintext value. This value is encrypted at rest, but all project
+readers can view the value when reading your backend configuration.`,
+									},
+									"variable": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `The name of the environment variable.
+The environment variables reserved by [Cloud
+Run](https://docs.cloud.google.com/run/docs/configuring/services/environment-variables#reserved)
+should not be set. Additionally, variable names cannot start
+with "X_FIREBASE_".`,
+									},
+								},
+							},
+						},
+					},
+				},
+			},
 			"display_name": {
 				Type:        schema.TypeString,
 				Optional:    true,
@@ -460,6 +676,12 @@ func resourceFirebaseAppHostingBuildCreate(d *schema.ResourceData, meta interfac
 		return err
 	} else if v, ok := d.GetOkExists("etag"); !tpgresource.IsEmptyValue(reflect.ValueOf(etagProp)) && (ok || !reflect.DeepEqual(v, etagProp)) {
 		obj["etag"] = etagProp
+	}
+	configProp, err := expandFirebaseAppHostingBuildConfig(d.Get("config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("config"); !tpgresource.IsEmptyValue(reflect.ValueOf(configProp)) && (ok || !reflect.DeepEqual(v, configProp)) {
+		obj["config"] = configProp
 	}
 	sourceProp, err := expandFirebaseAppHostingBuildSource(d.Get("source"), d, config)
 	if err != nil {
@@ -752,6 +974,212 @@ func flattenFirebaseAppHostingBuildEnvironment(v interface{}, d *schema.Resource
 	return v
 }
 
+func flattenFirebaseAppHostingBuildConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["run_config"] =
+		flattenFirebaseAppHostingBuildConfigRunConfig(original["runConfig"], d, config)
+	transformed["env"] =
+		flattenFirebaseAppHostingBuildConfigEnv(original["env"], d, config)
+	transformed["effective_env"] =
+		flattenFirebaseAppHostingBuildConfigEffectiveEnv(original["effectiveEnv"], d, config)
+	return []interface{}{transformed}
+}
+func flattenFirebaseAppHostingBuildConfigRunConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["cpu"] =
+		flattenFirebaseAppHostingBuildConfigRunConfigCpu(original["cpu"], d, config)
+	transformed["memory_mib"] =
+		flattenFirebaseAppHostingBuildConfigRunConfigMemoryMib(original["memoryMib"], d, config)
+	transformed["concurrency"] =
+		flattenFirebaseAppHostingBuildConfigRunConfigConcurrency(original["concurrency"], d, config)
+	transformed["max_instances"] =
+		flattenFirebaseAppHostingBuildConfigRunConfigMaxInstances(original["maxInstances"], d, config)
+	transformed["min_instances"] =
+		flattenFirebaseAppHostingBuildConfigRunConfigMinInstances(original["minInstances"], d, config)
+	return []interface{}{transformed}
+}
+func flattenFirebaseAppHostingBuildConfigRunConfigCpu(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseAppHostingBuildConfigRunConfigMemoryMib(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenFirebaseAppHostingBuildConfigRunConfigConcurrency(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenFirebaseAppHostingBuildConfigRunConfigMaxInstances(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenFirebaseAppHostingBuildConfigRunConfigMinInstances(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenFirebaseAppHostingBuildConfigEnv(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"variable":         flattenFirebaseAppHostingBuildConfigEnvVariable(original["variable"], d, config),
+			"value":            flattenFirebaseAppHostingBuildConfigEnvValue(original["value"], d, config),
+			"secret":           flattenFirebaseAppHostingBuildConfigEnvSecret(original["secret"], d, config),
+			"availability":     flattenFirebaseAppHostingBuildConfigEnvAvailability(original["availability"], d, config),
+			"origin":           flattenFirebaseAppHostingBuildConfigEnvOrigin(original["origin"], d, config),
+			"origin_file_name": flattenFirebaseAppHostingBuildConfigEnvOriginFileName(original["originFileName"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenFirebaseAppHostingBuildConfigEnvVariable(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseAppHostingBuildConfigEnvValue(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseAppHostingBuildConfigEnvSecret(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseAppHostingBuildConfigEnvAvailability(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseAppHostingBuildConfigEnvOrigin(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseAppHostingBuildConfigEnvOriginFileName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseAppHostingBuildConfigEffectiveEnv(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"variable":         flattenFirebaseAppHostingBuildConfigEffectiveEnvVariable(original["variable"], d, config),
+			"value":            flattenFirebaseAppHostingBuildConfigEffectiveEnvValue(original["value"], d, config),
+			"secret":           flattenFirebaseAppHostingBuildConfigEffectiveEnvSecret(original["secret"], d, config),
+			"availability":     flattenFirebaseAppHostingBuildConfigEffectiveEnvAvailability(original["availability"], d, config),
+			"origin":           flattenFirebaseAppHostingBuildConfigEffectiveEnvOrigin(original["origin"], d, config),
+			"origin_file_name": flattenFirebaseAppHostingBuildConfigEffectiveEnvOriginFileName(original["originFileName"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenFirebaseAppHostingBuildConfigEffectiveEnvVariable(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseAppHostingBuildConfigEffectiveEnvValue(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseAppHostingBuildConfigEffectiveEnvSecret(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseAppHostingBuildConfigEffectiveEnvAvailability(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseAppHostingBuildConfigEffectiveEnvOrigin(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenFirebaseAppHostingBuildConfigEffectiveEnvOriginFileName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenFirebaseAppHostingBuildSource(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -938,6 +1366,280 @@ func expandFirebaseAppHostingBuildDisplayName(v interface{}, d tpgresource.Terra
 }
 
 func expandFirebaseAppHostingBuildEtag(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseAppHostingBuildConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedRunConfig, err := expandFirebaseAppHostingBuildConfigRunConfig(original["run_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRunConfig); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["runConfig"] = transformedRunConfig
+	}
+
+	transformedEnv, err := expandFirebaseAppHostingBuildConfigEnv(original["env"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEnv); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["env"] = transformedEnv
+	}
+
+	transformedEffectiveEnv, err := expandFirebaseAppHostingBuildConfigEffectiveEnv(original["effective_env"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEffectiveEnv); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["effectiveEnv"] = transformedEffectiveEnv
+	}
+
+	return transformed, nil
+}
+
+func expandFirebaseAppHostingBuildConfigRunConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedCpu, err := expandFirebaseAppHostingBuildConfigRunConfigCpu(original["cpu"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCpu); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["cpu"] = transformedCpu
+	}
+
+	transformedMemoryMib, err := expandFirebaseAppHostingBuildConfigRunConfigMemoryMib(original["memory_mib"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMemoryMib); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["memoryMib"] = transformedMemoryMib
+	}
+
+	transformedConcurrency, err := expandFirebaseAppHostingBuildConfigRunConfigConcurrency(original["concurrency"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedConcurrency); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["concurrency"] = transformedConcurrency
+	}
+
+	transformedMaxInstances, err := expandFirebaseAppHostingBuildConfigRunConfigMaxInstances(original["max_instances"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMaxInstances); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["maxInstances"] = transformedMaxInstances
+	}
+
+	transformedMinInstances, err := expandFirebaseAppHostingBuildConfigRunConfigMinInstances(original["min_instances"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMinInstances); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["minInstances"] = transformedMinInstances
+	}
+
+	return transformed, nil
+}
+
+func expandFirebaseAppHostingBuildConfigRunConfigCpu(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseAppHostingBuildConfigRunConfigMemoryMib(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseAppHostingBuildConfigRunConfigConcurrency(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseAppHostingBuildConfigRunConfigMaxInstances(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseAppHostingBuildConfigRunConfigMinInstances(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseAppHostingBuildConfigEnv(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedVariable, err := expandFirebaseAppHostingBuildConfigEnvVariable(original["variable"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedVariable); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["variable"] = transformedVariable
+		}
+
+		transformedValue, err := expandFirebaseAppHostingBuildConfigEnvValue(original["value"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedValue); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["value"] = transformedValue
+		}
+
+		transformedSecret, err := expandFirebaseAppHostingBuildConfigEnvSecret(original["secret"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedSecret); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["secret"] = transformedSecret
+		}
+
+		transformedAvailability, err := expandFirebaseAppHostingBuildConfigEnvAvailability(original["availability"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedAvailability); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["availability"] = transformedAvailability
+		}
+
+		transformedOrigin, err := expandFirebaseAppHostingBuildConfigEnvOrigin(original["origin"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedOrigin); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["origin"] = transformedOrigin
+		}
+
+		transformedOriginFileName, err := expandFirebaseAppHostingBuildConfigEnvOriginFileName(original["origin_file_name"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedOriginFileName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["originFileName"] = transformedOriginFileName
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandFirebaseAppHostingBuildConfigEnvVariable(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseAppHostingBuildConfigEnvValue(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseAppHostingBuildConfigEnvSecret(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseAppHostingBuildConfigEnvAvailability(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseAppHostingBuildConfigEnvOrigin(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseAppHostingBuildConfigEnvOriginFileName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseAppHostingBuildConfigEffectiveEnv(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedVariable, err := expandFirebaseAppHostingBuildConfigEffectiveEnvVariable(original["variable"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedVariable); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["variable"] = transformedVariable
+		}
+
+		transformedValue, err := expandFirebaseAppHostingBuildConfigEffectiveEnvValue(original["value"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedValue); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["value"] = transformedValue
+		}
+
+		transformedSecret, err := expandFirebaseAppHostingBuildConfigEffectiveEnvSecret(original["secret"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedSecret); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["secret"] = transformedSecret
+		}
+
+		transformedAvailability, err := expandFirebaseAppHostingBuildConfigEffectiveEnvAvailability(original["availability"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedAvailability); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["availability"] = transformedAvailability
+		}
+
+		transformedOrigin, err := expandFirebaseAppHostingBuildConfigEffectiveEnvOrigin(original["origin"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedOrigin); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["origin"] = transformedOrigin
+		}
+
+		transformedOriginFileName, err := expandFirebaseAppHostingBuildConfigEffectiveEnvOriginFileName(original["origin_file_name"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedOriginFileName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["originFileName"] = transformedOriginFileName
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandFirebaseAppHostingBuildConfigEffectiveEnvVariable(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseAppHostingBuildConfigEffectiveEnvValue(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseAppHostingBuildConfigEffectiveEnvSecret(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseAppHostingBuildConfigEffectiveEnvAvailability(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseAppHostingBuildConfigEffectiveEnvOrigin(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandFirebaseAppHostingBuildConfigEffectiveEnvOriginFileName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1205,6 +1907,9 @@ func ResourceFirebaseAppHostingBuildFlatten(d *schema.ResourceData, meta interfa
 		return fmt.Errorf("Error reading Build: %s", err)
 	}
 	if err = d.Set("environment", flattenFirebaseAppHostingBuildEnvironment(res["environment"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Build: %s", err)
+	}
+	if err = d.Set("config", flattenFirebaseAppHostingBuildConfig(res["config"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Build: %s", err)
 	}
 	if err = d.Set("source", flattenFirebaseAppHostingBuildSource(res["source"], d, config)); err != nil {
