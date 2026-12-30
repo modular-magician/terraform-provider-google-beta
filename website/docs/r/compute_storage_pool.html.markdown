@@ -211,6 +211,16 @@ In addition to the arguments listed above, the following computed attributes are
 * `creation_timestamp` -
   Creation timestamp in RFC3339 text format.
 
+* `state` -
+  The status of storage pool creation.
+  * `CREATING`: Storage pool is provisioning.
+  * `FAILED`: Storage pool creation failed.
+  * `READY`: Storage pool is ready for use.
+  * `DELETING`: Storage pool is deleting.
+
+* `self_link_with_id` -
+  Server-defined URL for this resource's resource id.
+
 * `label_fingerprint` -
   The fingerprint used for optimistic locking of this resource.
   Used internally during updates.
@@ -279,6 +289,22 @@ In addition to the arguments listed above, the following computed attributes are
   Sum of all the disks' provisioned throughput in MB/s,
   minus some amount that is allowed per disk that is not counted towards pool's throughput capacity.
 
+* `exapool_max_read_iops` -
+  (Output)
+  Maximum allowed read IOPS for this Exapool.
+
+* `exapool_max_write_iops` -
+  (Output)
+  Maximum allowed write IOPS for this Exapool.
+
+* `exapool_max_read_throughput` -
+  (Output)
+  Maximum allowed read throughput in MiB/s for this Exapool.
+
+* `exapool_max_write_throughput` -
+  (Output)
+  Maximum allowed write throughput in MiB/s for this Exapool.
+
 <a name="nested_status"></a>The `status` block contains:
 
 * `last_resize_timestamp` -
@@ -323,6 +349,22 @@ In addition to the arguments listed above, the following computed attributes are
   (Output)
   Sum of all the disks' provisioned throughput in MB/s,
   minus some amount that is allowed per disk that is not counted towards pool's throughput capacity.
+
+* `exapool_max_read_iops` -
+  (Output)
+  Maximum allowed read IOPS for this Exapool.
+
+* `exapool_max_write_iops` -
+  (Output)
+  Maximum allowed write IOPS for this Exapool.
+
+* `exapool_max_read_throughput` -
+  (Output)
+  Maximum allowed read throughput in MiB/s for this Exapool.
+
+* `exapool_max_write_throughput` -
+  (Output)
+  Maximum allowed write throughput in MiB/s for this Exapool.
 
 ## Timeouts
 
