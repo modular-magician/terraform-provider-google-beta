@@ -70,6 +70,30 @@ func TestAccSecureSourceManagerRepository_secureSourceManagerRepositoryBasicExam
 	}
 
 	context_1 := map[string]interface{}{
+		"deletion_policy":                "DELETE",
+		"instance_id":                    "tf-test-my-instance" + randomSuffix,
+		"repository_id":                  "tf-test-my-repository" + randomSuffix,
+		"vulnerability_scanning_enabled": true,
+		"random_suffix":                  randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"deletion_policy":                "DELETE",
+		"instance_id":                    "tf-test-my-instance" + randomSuffix,
+		"repository_id":                  "tf-test-my-repository" + randomSuffix,
+		"vulnerability_scanning_enabled": false,
+		"random_suffix":                  randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"deletion_policy":                "DELETE",
+		"instance_id":                    "tf-test-my-instance" + randomSuffix,
+		"repository_id":                  "tf-test-my-repository" + randomSuffix,
+		"vulnerability_scanning_enabled": true,
+		"random_suffix":                  randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
 		"project":                 envvar.GetTestProjectFromEnv(),
 		"deletion_policy":         "DELETE",
 		"description":             "This is a test repository",
@@ -80,7 +104,7 @@ func TestAccSecureSourceManagerRepository_secureSourceManagerRepositoryBasicExam
 		"random_suffix":           randomSuffix,
 	}
 
-	context_2 := map[string]interface{}{
+	context_5 := map[string]interface{}{
 		"project":                 envvar.GetTestProjectFromEnv(),
 		"deletion_policy":         "DELETE",
 		"description":             "This is an updated test repository",
@@ -91,7 +115,7 @@ func TestAccSecureSourceManagerRepository_secureSourceManagerRepositoryBasicExam
 		"random_suffix":           randomSuffix,
 	}
 
-	context_3 := map[string]interface{}{
+	context_6 := map[string]interface{}{
 		"project":                 envvar.GetTestProjectFromEnv(),
 		"deletion_policy":         "DELETE",
 		"description":             "This is a test repository",
@@ -126,7 +150,7 @@ func TestAccSecureSourceManagerRepository_secureSourceManagerRepositoryBasicExam
 				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
 			},
 			{
-				Config: testAccSecureSourceManagerRepository_secureSourceManagerRepositorySecretScanningExample(context_1),
+				Config: testAccSecureSourceManagerRepository_secureSourceManagerRepositoryVulnerabilityScanningExample(context_1),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction("google_secure_source_manager_repository.default", plancheck.ResourceActionUpdate),
@@ -146,7 +170,7 @@ func TestAccSecureSourceManagerRepository_secureSourceManagerRepositoryBasicExam
 				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
 			},
 			{
-				Config: testAccSecureSourceManagerRepository_secureSourceManagerRepositorySecretScanningExample(context_2),
+				Config: testAccSecureSourceManagerRepository_secureSourceManagerRepositoryVulnerabilityScanningExample(context_2),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction("google_secure_source_manager_repository.default", plancheck.ResourceActionUpdate),
@@ -166,7 +190,67 @@ func TestAccSecureSourceManagerRepository_secureSourceManagerRepositoryBasicExam
 				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
 			},
 			{
-				Config: testAccSecureSourceManagerRepository_secureSourceManagerRepositorySecretScanningExample(context_3),
+				Config: testAccSecureSourceManagerRepository_secureSourceManagerRepositoryVulnerabilityScanningExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secure_source_manager_repository.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secure_source_manager_repository.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"deletion_policy", "initial_config", "location", "repository_id"},
+			},
+			{
+				ResourceName:       "google_secure_source_manager_repository.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecureSourceManagerRepository_secureSourceManagerRepositorySecretScanningExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secure_source_manager_repository.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secure_source_manager_repository.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"deletion_policy", "initial_config", "location", "repository_id"},
+			},
+			{
+				ResourceName:       "google_secure_source_manager_repository.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecureSourceManagerRepository_secureSourceManagerRepositorySecretScanningExample(context_5),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secure_source_manager_repository.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secure_source_manager_repository.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"deletion_policy", "initial_config", "location", "repository_id"},
+			},
+			{
+				ResourceName:       "google_secure_source_manager_repository.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecureSourceManagerRepository_secureSourceManagerRepositorySecretScanningExample(context_6),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction("google_secure_source_manager_repository.default", plancheck.ResourceActionUpdate),
@@ -206,6 +290,29 @@ resource "google_secure_source_manager_repository" "default" {
 
     # Prevent accidental deletions.
     deletion_policy = "%{deletion_policy}"
+}
+`, context)
+}
+
+func testAccSecureSourceManagerRepository_secureSourceManagerRepositoryVulnerabilityScanningExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secure_source_manager_instance" "instance" {
+  location = "europe-west4"
+  instance_id = "%{instance_id}"
+  deletion_policy = "%{deletion_policy}"
+}
+
+resource "google_secure_source_manager_repository" "default" {
+  location = "europe-west4"
+  repository_id = "%{repository_id}"
+  instance = google_secure_source_manager_instance.instance.name
+  deletion_policy = "%{deletion_policy}"
+
+  scan_config {
+    vulnerability_scan_config {
+      enabled = %{vulnerability_scanning_enabled}
+    }
+  }
 }
 `, context)
 }

@@ -9,12 +9,15 @@ api_resource_type_kind: Component
 fields:
     - api_field: apis
     - api_field: applicationInfo.apphubApplicationId
+    - api_field: applicationInfo.attributes.businessOwners.channel.uri
     - api_field: applicationInfo.attributes.businessOwners.displayName
     - api_field: applicationInfo.attributes.businessOwners.email
     - api_field: applicationInfo.attributes.criticality.type
+    - api_field: applicationInfo.attributes.developerOwners.channel.uri
     - api_field: applicationInfo.attributes.developerOwners.displayName
     - api_field: applicationInfo.attributes.developerOwners.email
     - api_field: applicationInfo.attributes.environment.type
+    - api_field: applicationInfo.attributes.operatorOwners.channel.uri
     - api_field: applicationInfo.attributes.operatorOwners.displayName
     - api_field: applicationInfo.attributes.operatorOwners.email
     - api_field: applicationInfo.deploymentRegion
@@ -36,6 +39,8 @@ fields:
       json: true
     - api_field: createTime
     - api_field: displayName
+    - api_field: inputVariableAliases.alias
+    - api_field: inputVariableAliases.variable
     - field: location
       provider_only: true
     - api_field: name
