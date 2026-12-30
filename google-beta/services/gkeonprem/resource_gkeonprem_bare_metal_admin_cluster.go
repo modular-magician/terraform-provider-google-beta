@@ -173,6 +173,23 @@ Please refer to the field 'effective_annotations' for all of the annotations pre
 				Optional:    true,
 				Description: `A human readable description of this Bare Metal Admin Cluster.`,
 			},
+			"binary_authorization": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `Binary Authorization related configurations.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"evaluation_mode": {
+							Type:         schema.TypeString,
+							Optional:     true,
+							ValidateFunc: verify.ValidateEnum([]string{"DISABLED", "PROJECT_SINGLETON_POLICY_ENFORCE", ""}),
+							Description:  `Mode of operation for binauthz policy evaluation. Default value: "DISABLED" Possible values: ["DISABLED", "PROJECT_SINGLETON_POLICY_ENFORCE"]`,
+							Default:      "DISABLED",
+						},
+					},
+				},
+			},
 			"cluster_operations": {
 				Type:        schema.TypeList,
 				Optional:    true,
@@ -670,6 +687,22 @@ assigned to the node will be derived from this parameter.`,
 					},
 				},
 			},
+			"os_environment_config": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `OS environment related configurations.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"package_repo_excluded": {
+							Type:     schema.TypeBool,
+							Required: true,
+							Description: `Whether the package repo should not be included when initializing
+bare metal machines.`,
+						},
+					},
+				},
+			},
 			"proxy": {
 				Type:        schema.TypeList,
 				Optional:    true,
@@ -1091,6 +1124,18 @@ func resourceGkeonpremBareMetalAdminClusterCreate(d *schema.ResourceData, meta i
 	} else if v, ok := d.GetOkExists("security_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(securityConfigProp)) && (ok || !reflect.DeepEqual(v, securityConfigProp)) {
 		obj["securityConfig"] = securityConfigProp
 	}
+	osEnvironmentConfigProp, err := expandGkeonpremBareMetalAdminClusterOsEnvironmentConfig(d.Get("os_environment_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("os_environment_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(osEnvironmentConfigProp)) && (ok || !reflect.DeepEqual(v, osEnvironmentConfigProp)) {
+		obj["osEnvironmentConfig"] = osEnvironmentConfigProp
+	}
+	binaryAuthorizationProp, err := expandGkeonpremBareMetalAdminClusterBinaryAuthorization(d.Get("binary_authorization"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("binary_authorization"); !tpgresource.IsEmptyValue(reflect.ValueOf(binaryAuthorizationProp)) && (ok || !reflect.DeepEqual(v, binaryAuthorizationProp)) {
+		obj["binaryAuthorization"] = binaryAuthorizationProp
+	}
 	effectiveAnnotationsProp, err := expandGkeonpremBareMetalAdminClusterEffectiveAnnotations(d.Get("effective_annotations"), d, config)
 	if err != nil {
 		return err
@@ -1371,6 +1416,18 @@ func resourceGkeonpremBareMetalAdminClusterUpdate(d *schema.ResourceData, meta i
 	} else if v, ok := d.GetOkExists("security_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, securityConfigProp)) {
 		obj["securityConfig"] = securityConfigProp
 	}
+	osEnvironmentConfigProp, err := expandGkeonpremBareMetalAdminClusterOsEnvironmentConfig(d.Get("os_environment_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("os_environment_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, osEnvironmentConfigProp)) {
+		obj["osEnvironmentConfig"] = osEnvironmentConfigProp
+	}
+	binaryAuthorizationProp, err := expandGkeonpremBareMetalAdminClusterBinaryAuthorization(d.Get("binary_authorization"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("binary_authorization"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, binaryAuthorizationProp)) {
+		obj["binaryAuthorization"] = binaryAuthorizationProp
+	}
 	effectiveAnnotationsProp, err := expandGkeonpremBareMetalAdminClusterEffectiveAnnotations(d.Get("effective_annotations"), d, config)
 	if err != nil {
 		return err
@@ -1433,6 +1490,14 @@ func resourceGkeonpremBareMetalAdminClusterUpdate(d *schema.ResourceData, meta i
 
 	if d.HasChange("security_config") {
 		updateMask = append(updateMask, "securityConfig")
+	}
+
+	if d.HasChange("os_environment_config") {
+		updateMask = append(updateMask, "osEnvironmentConfig")
+	}
+
+	if d.HasChange("binary_authorization") {
+		updateMask = append(updateMask, "binaryAuthorization")
 	}
 
 	if d.HasChange("effective_annotations") {
@@ -2538,6 +2603,37 @@ func flattenGkeonpremBareMetalAdminClusterSecurityConfigAuthorizationAdminUsers(
 	return transformed
 }
 func flattenGkeonpremBareMetalAdminClusterSecurityConfigAuthorizationAdminUsersUsername(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGkeonpremBareMetalAdminClusterOsEnvironmentConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	transformed := make(map[string]interface{})
+	transformed["package_repo_excluded"] =
+		flattenGkeonpremBareMetalAdminClusterOsEnvironmentConfigPackageRepoExcluded(original["packageRepoExcluded"], d, config)
+	return []interface{}{transformed}
+}
+func flattenGkeonpremBareMetalAdminClusterOsEnvironmentConfigPackageRepoExcluded(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGkeonpremBareMetalAdminClusterBinaryAuthorization(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["evaluation_mode"] =
+		flattenGkeonpremBareMetalAdminClusterBinaryAuthorizationEvaluationMode(original["evaluationMode"], d, config)
+	return []interface{}{transformed}
+}
+func flattenGkeonpremBareMetalAdminClusterBinaryAuthorizationEvaluationMode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -3767,6 +3863,63 @@ func expandGkeonpremBareMetalAdminClusterSecurityConfigAuthorizationAdminUsersUs
 	return v, nil
 }
 
+func expandGkeonpremBareMetalAdminClusterOsEnvironmentConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedPackageRepoExcluded, err := expandGkeonpremBareMetalAdminClusterOsEnvironmentConfigPackageRepoExcluded(original["package_repo_excluded"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["packageRepoExcluded"] = transformedPackageRepoExcluded
+	}
+
+	return transformed, nil
+}
+
+func expandGkeonpremBareMetalAdminClusterOsEnvironmentConfigPackageRepoExcluded(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGkeonpremBareMetalAdminClusterBinaryAuthorization(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedEvaluationMode, err := expandGkeonpremBareMetalAdminClusterBinaryAuthorizationEvaluationMode(original["evaluation_mode"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEvaluationMode); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["evaluationMode"] = transformedEvaluationMode
+	}
+
+	return transformed, nil
+}
+
+func expandGkeonpremBareMetalAdminClusterBinaryAuthorizationEvaluationMode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandGkeonpremBareMetalAdminClusterEffectiveAnnotations(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
 	if v == nil {
 		return map[string]string{}, nil
@@ -3859,6 +4012,12 @@ func ResourceGkeonpremBareMetalAdminClusterFlatten(d *schema.ResourceData, meta 
 		return fmt.Errorf("Error reading BareMetalAdminCluster: %s", err)
 	}
 	if err = d.Set("security_config", flattenGkeonpremBareMetalAdminClusterSecurityConfig(res["securityConfig"], d, config)); err != nil {
+		return fmt.Errorf("Error reading BareMetalAdminCluster: %s", err)
+	}
+	if err = d.Set("os_environment_config", flattenGkeonpremBareMetalAdminClusterOsEnvironmentConfig(res["osEnvironmentConfig"], d, config)); err != nil {
+		return fmt.Errorf("Error reading BareMetalAdminCluster: %s", err)
+	}
+	if err = d.Set("binary_authorization", flattenGkeonpremBareMetalAdminClusterBinaryAuthorization(res["binaryAuthorization"], d, config)); err != nil {
 		return fmt.Errorf("Error reading BareMetalAdminCluster: %s", err)
 	}
 	if err = d.Set("effective_annotations", flattenGkeonpremBareMetalAdminClusterEffectiveAnnotations(res["annotations"], d, config)); err != nil {
