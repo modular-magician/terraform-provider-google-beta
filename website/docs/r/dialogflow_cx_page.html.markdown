@@ -834,6 +834,11 @@ The following arguments are supported:
   (Optional)
   The tag used by the webhook to identify which fulfillment is being called. This field is required if webhook is specified.
 
+* `code_block_function` -
+  (Optional)
+  The name of the code block function to execute, if this is a code block fulfillment. The code block itself is implied by the fulfillment's parent, e.g. a playbook.
+  Mutually exclusive with `webhook`.
+
 * `set_parameter_actions` -
   (Optional)
   Set parameter values before executing the webhook.
@@ -843,6 +848,21 @@ The following arguments are supported:
   (Optional)
   Conditional cases for this fulfillment.
   Structure is [documented below](#nested_entry_fulfillment_conditional_cases).
+
+* `advanced_settings` -
+  (Optional)
+  Hierarchical advanced settings for this fulfillment. The settings exposed at the lower level overrides the settings exposed at the higher level.
+  Hierarchy: Agent->Flow->Page->Fulfillment/Parameter.
+  Structure is [documented below](#nested_entry_fulfillment_advanced_settings).
+
+* `enable_generative_fallback` -
+  (Optional)
+  If the flag is true, the agent will utilize LLM to generate a text response. If LLM generation fails, the defined responses in the fulfillment will be respected. This flag is only useful for fulfillments associated with no-match event handlers.
+
+* `generators` -
+  (Optional)
+  A list of Generators to be called during this fulfillment.
+  Structure is [documented below](#nested_entry_fulfillment_generators).
 
 
 <a name="nested_entry_fulfillment_messages"></a>The `messages` block supports:
@@ -892,6 +912,12 @@ The following arguments are supported:
   (Optional)
   Represents the signal that telles the client to transfer the phone call connected to the agent to a third-party endpoint.
   Structure is [documented below](#nested_entry_fulfillment_messages_telephony_transfer_call).
+
+* `knowledge_info_card` -
+  (Optional)
+  This type has no fields.
+  Represents info card response. If the response contains generative knowledge prediction, Dialogflow will return a payload with Infobot Messenger compatible info card.
+  Otherwise, the info card response is skipped.
 
 
 <a name="nested_entry_fulfillment_messages_text"></a>The `text` block supports:
@@ -962,6 +988,88 @@ The following arguments are supported:
   (Optional)
   A JSON encoded list of cascading if-else conditions. Cases are mutually exclusive. The first one with a matching condition is selected, all the rest ignored.
   See [Case](https://cloud.google.com/dialogflow/cx/docs/reference/rest/v3/Fulfillment#case) for the schema.
+
+<a name="nested_entry_fulfillment_advanced_settings"></a>The `advanced_settings` block supports:
+
+* `speech_settings` -
+  (Optional)
+  Settings for speech to text detection. Exposed at the following levels:
+  * Agent level
+  * Flow level
+  * Page level
+  * Parameter level
+  Structure is [documented below](#nested_entry_fulfillment_advanced_settings_speech_settings).
+
+* `dtmf_settings` -
+  (Optional)
+  Define behaviors for DTMF (dual tone multi frequency). DTMF settings does not override each other. DTMF settings set at different levels define DTMF detections running in parallel. Exposed at the following levels:
+  * Agent level
+  * Flow level
+  * Page level
+  * Parameter level
+  Structure is [documented below](#nested_entry_fulfillment_advanced_settings_dtmf_settings).
+
+
+<a name="nested_entry_fulfillment_advanced_settings_speech_settings"></a>The `speech_settings` block supports:
+
+* `endpointer_sensitivity` -
+  (Optional)
+  Sensitivity of the speech model that detects the end of speech. Scale from 0 to 100.
+
+* `no_speech_timeout` -
+  (Optional)
+  Timeout before detecting no speech.
+  A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.500s".
+
+* `use_timeout_based_endpointing` -
+  (Optional)
+  Use timeout based endpointing, interpreting endpointer sensitivity as seconds of timeout value.
+
+* `models` -
+  (Optional)
+  Mapping from language to Speech-to-Text model. The mapped Speech-to-Text model will be selected for requests from its corresponding language. For more information, see [Speech models](https://cloud.google.com/dialogflow/cx/docs/concept/speech-models).
+  An object containing a list of **"key": value** pairs. Example: **{ "name": "wrench", "mass": "1.3kg", "count": "3" }**.
+
+<a name="nested_entry_fulfillment_advanced_settings_dtmf_settings"></a>The `dtmf_settings` block supports:
+
+* `enabled` -
+  (Optional)
+  If true, incoming audio is processed for DTMF (dual tone multi frequency) events. For example, if the caller presses a button on their telephone keypad and DTMF processing is enabled, Dialogflow will detect the event (e.g. a "3" was pressed) in the incoming audio and pass the event to the bot to drive business logic (e.g. when 3 is pressed, return the account balance).
+
+* `max_digits` -
+  (Optional)
+  Max length of DTMF digits.
+
+* `finish_digit` -
+  (Optional)
+  The digit that terminates a DTMF digit sequence.
+
+* `interdigit_timeout_duration` -
+  (Optional)
+  Interdigit timeout setting for matching dtmf input to regex.
+  A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.500s".
+
+* `endpointing_timeout_duration` -
+  (Optional)
+  Endpoint timeout setting for matching dtmf input to regex.
+  A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.500s".
+
+<a name="nested_entry_fulfillment_generators"></a>The `generators` block supports:
+
+* `generator` -
+  (Required)
+  The generator to call.
+  Format: `projects/<ProjectID>/locations/<LocationID>/agents/<AgentID>/generators/<GeneratorID>`.
+
+* `input_parameters` -
+  (Optional)
+  Map from placeholder parameter in the Generator to corresponding session parameters. By default, Dialogflow uses the session parameter with the same name to fill in the generator template. e.g. If there is a placeholder parameter `city` in the Generator, Dialogflow default to fill in the `$city` with `$session.params.city`. However, you may choose to fill `$city` with `$session.params.destination-city`.
+  * Map key: parameter ID
+  * Map value: session parameter name
+
+* `output_parameter` -
+  (Required)
+  Output parameter which should contain the generator response.
 
 <a name="nested_form"></a>The `form` block supports:
 
@@ -1582,11 +1690,19 @@ The following arguments are supported:
   (Optional)
   The target page to transition to.
   Format: projects/<Project ID>/locations/<Location ID>/agents/<Agent ID>/flows/<Flow ID>/pages/<Page ID>.
+  Only one of `target_page`, `target_flow`, or `target_playbook` may be set.
 
 * `target_flow` -
   (Optional)
   The target flow to transition to.
   Format: projects/<Project ID>/locations/<Location ID>/agents/<Agent ID>/flows/<Flow ID>.
+  Only one of `target_page`, `target_flow`, or `target_playbook` may be set.
+
+* `target_playbook` -
+  (Optional)
+  The target playbook to transition to.
+  Format: projects/<Project ID>/locations/<Location ID>/agents/<Agent ID>/playbooks/<Playbook ID>.
+  Only one of `target_page`, `target_flow`, or `target_playbook` may be set.
 
 
 <a name="nested_event_handlers_trigger_fulfillment"></a>The `trigger_fulfillment` block supports:
@@ -1599,6 +1715,7 @@ The following arguments are supported:
 * `webhook` -
   (Optional)
   The webhook to call. Format: projects/<Project ID>/locations/<Location ID>/agents/<Agent ID>/webhooks/<Webhook ID>.
+  Mutually exclusive with `code_block_function`; if both are set, `code_block_function` is ignored by the API.
 
 * `return_partial_responses` -
   (Optional)
@@ -1607,6 +1724,11 @@ The following arguments are supported:
 * `tag` -
   (Optional)
   The tag used by the webhook to identify which fulfillment is being called. This field is required if webhook is specified.
+
+* `code_block_function` -
+  (Optional)
+  The name of the code block function to execute, if this is a code block fulfillment. The code block itself is implied by the fulfillment's parent, e.g. a playbook.
+  Mutually exclusive with `webhook`; if both are set, `code_block_function` is ignored by the API.
 
 * `set_parameter_actions` -
   (Optional)
@@ -1617,6 +1739,21 @@ The following arguments are supported:
   (Optional)
   Conditional cases for this fulfillment.
   Structure is [documented below](#nested_event_handlers_trigger_fulfillment_conditional_cases).
+
+* `advanced_settings` -
+  (Optional)
+  Hierarchical advanced settings for this fulfillment. The settings exposed at the lower level overrides the settings exposed at the higher level.
+  Hierarchy: Agent->Flow->Page->Fulfillment/Parameter.
+  Structure is [documented below](#nested_event_handlers_trigger_fulfillment_advanced_settings).
+
+* `enable_generative_fallback` -
+  (Optional)
+  If the flag is true, the agent will utilize LLM to generate a text response. If LLM generation fails, the defined responses in the fulfillment will be respected. This flag is only useful for fulfillments associated with no-match event handlers.
+
+* `generators` -
+  (Optional)
+  A list of Generators to be called during this fulfillment.
+  Structure is [documented below](#nested_event_handlers_trigger_fulfillment_generators).
 
 
 <a name="nested_event_handlers_trigger_fulfillment_messages"></a>The `messages` block supports:
@@ -1666,6 +1803,12 @@ The following arguments are supported:
   (Optional)
   Represents the signal that telles the client to transfer the phone call connected to the agent to a third-party endpoint.
   Structure is [documented below](#nested_event_handlers_trigger_fulfillment_messages_telephony_transfer_call).
+
+* `knowledge_info_card` -
+  (Optional)
+  This type has no fields.
+  Represents info card response. If the response contains generative knowledge prediction, Dialogflow will return a payload with Infobot Messenger compatible info card.
+  Otherwise, the info card response is skipped.
 
 
 <a name="nested_event_handlers_trigger_fulfillment_messages_text"></a>The `text` block supports:
@@ -1736,6 +1879,88 @@ The following arguments are supported:
   (Optional)
   A JSON encoded list of cascading if-else conditions. Cases are mutually exclusive. The first one with a matching condition is selected, all the rest ignored.
   See [Case](https://cloud.google.com/dialogflow/cx/docs/reference/rest/v3/Fulfillment#case) for the schema.
+
+<a name="nested_event_handlers_trigger_fulfillment_advanced_settings"></a>The `advanced_settings` block supports:
+
+* `speech_settings` -
+  (Optional)
+  Settings for speech to text detection. Exposed at the following levels:
+  * Agent level
+  * Flow level
+  * Page level
+  * Parameter level
+  Structure is [documented below](#nested_event_handlers_trigger_fulfillment_advanced_settings_speech_settings).
+
+* `dtmf_settings` -
+  (Optional)
+  Define behaviors for DTMF (dual tone multi frequency). DTMF settings does not override each other. DTMF settings set at different levels define DTMF detections running in parallel. Exposed at the following levels:
+  * Agent level
+  * Flow level
+  * Page level
+  * Parameter level
+  Structure is [documented below](#nested_event_handlers_trigger_fulfillment_advanced_settings_dtmf_settings).
+
+
+<a name="nested_event_handlers_trigger_fulfillment_advanced_settings_speech_settings"></a>The `speech_settings` block supports:
+
+* `endpointer_sensitivity` -
+  (Optional)
+  Sensitivity of the speech model that detects the end of speech. Scale from 0 to 100.
+
+* `no_speech_timeout` -
+  (Optional)
+  Timeout before detecting no speech.
+  A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.500s".
+
+* `use_timeout_based_endpointing` -
+  (Optional)
+  Use timeout based endpointing, interpreting endpointer sensitivity as seconds of timeout value.
+
+* `models` -
+  (Optional)
+  Mapping from language to Speech-to-Text model. The mapped Speech-to-Text model will be selected for requests from its corresponding language. For more information, see [Speech models](https://cloud.google.com/dialogflow/cx/docs/concept/speech-models).
+  An object containing a list of **"key": value** pairs. Example: **{ "name": "wrench", "mass": "1.3kg", "count": "3" }**.
+
+<a name="nested_event_handlers_trigger_fulfillment_advanced_settings_dtmf_settings"></a>The `dtmf_settings` block supports:
+
+* `enabled` -
+  (Optional)
+  If true, incoming audio is processed for DTMF (dual tone multi frequency) events. For example, if the caller presses a button on their telephone keypad and DTMF processing is enabled, Dialogflow will detect the event (e.g. a "3" was pressed) in the incoming audio and pass the event to the bot to drive business logic (e.g. when 3 is pressed, return the account balance).
+
+* `max_digits` -
+  (Optional)
+  Max length of DTMF digits.
+
+* `finish_digit` -
+  (Optional)
+  The digit that terminates a DTMF digit sequence.
+
+* `interdigit_timeout_duration` -
+  (Optional)
+  Interdigit timeout setting for matching dtmf input to regex.
+  A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.500s".
+
+* `endpointing_timeout_duration` -
+  (Optional)
+  Endpoint timeout setting for matching dtmf input to regex.
+  A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.500s".
+
+<a name="nested_event_handlers_trigger_fulfillment_generators"></a>The `generators` block supports:
+
+* `generator` -
+  (Required)
+  The generator to call.
+  Format: `projects/<ProjectID>/locations/<LocationID>/agents/<AgentID>/generators/<GeneratorID>`.
+
+* `input_parameters` -
+  (Optional)
+  Map from placeholder parameter in the Generator to corresponding session parameters. By default, Dialogflow uses the session parameter with the same name to fill in the generator template. e.g. If there is a placeholder parameter `city` in the Generator, Dialogflow default to fill in the `$city` with `$session.params.city`. However, you may choose to fill `$city` with `$session.params.destination-city`.
+  * Map key: parameter ID
+  * Map value: session parameter name
+
+* `output_parameter` -
+  (Required)
+  Output parameter which should contain the generator response.
 
 <a name="nested_advanced_settings"></a>The `advanced_settings` block supports:
 
