@@ -338,6 +338,14 @@ TYPE_SYNCHRONIZED`,
 							Computed:    true,
 							Description: `The status code, which should be an enum value of google.rpc.Code.`,
 						},
+						"details": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `Error details, with each message encoded as a JSON string.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
 						"message": {
 							Type:        schema.TypeString,
 							Computed:    true,
@@ -1184,6 +1192,8 @@ func flattenSaasRuntimeSaasError(v interface{}, d *schema.ResourceData, config *
 	transformed := make(map[string]interface{})
 	transformed["code"] =
 		flattenSaasRuntimeSaasErrorCode(original["code"], d, config)
+	transformed["details"] =
+		flattenSaasRuntimeSaasErrorDetails(original["details"], d, config)
 	transformed["message"] =
 		flattenSaasRuntimeSaasErrorMessage(original["message"], d, config)
 	return []interface{}{transformed}
@@ -1203,6 +1213,25 @@ func flattenSaasRuntimeSaasErrorCode(v interface{}, d *schema.ResourceData, conf
 	}
 
 	return v // let terraform core handle it otherwise
+}
+
+func flattenSaasRuntimeSaasErrorDetails(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		b, err := json.Marshal(raw)
+		if err != nil {
+			log.Printf("[ERROR] failed to marshal schema to JSON: %v", err)
+		}
+		transformed = append(transformed, string(b))
+	}
+	return transformed
 }
 
 func flattenSaasRuntimeSaasErrorMessage(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {

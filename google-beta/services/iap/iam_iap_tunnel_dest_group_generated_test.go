@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -70,6 +71,11 @@ func TestAccIapTunnelDestGroupIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccIapTunnelDestGroupIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iap_tunnel_dest_group_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 		},
 	})
@@ -136,6 +142,11 @@ func TestAccIapTunnelDestGroupIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccIapTunnelDestGroupIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iap_tunnel_dest_group_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 		},
 	})
@@ -378,14 +389,14 @@ resource "google_iap_tunnel_dest_group" "dest_group" {
   ]
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_iap_tunnel_dest_group_iam_policy" "foo" {
   project = google_iap_tunnel_dest_group.dest_group.project
   region = google_iap_tunnel_dest_group.dest_group.region
   dest_group = google_iap_tunnel_dest_group.dest_group.group_name
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }
