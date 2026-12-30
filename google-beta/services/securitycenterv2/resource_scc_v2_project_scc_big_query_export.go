@@ -206,6 +206,13 @@ for information on how to write a filter.`,
 A timestamp in RFC3339 UTC "Zulu" format, with nanosecond resolution and up to nine fractional digits.
 Examples: "2014-10-02T15:01:23Z" and "2014-10-02T15:01:23.045123456Z".`,
 			},
+			"crypto_key_name": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The resource name of the Cloud KMS CryptoKey used to protect this
+configuration's data, if configured during Security Command Center
+activation.`,
+			},
 			"most_recent_editor": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -687,6 +694,10 @@ func flattenSecurityCenterV2ProjectSccBigQueryExportDeletionNotificationsEnabled
 	return v
 }
 
+func flattenSecurityCenterV2ProjectSccBigQueryExportCryptoKeyName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandSecurityCenterV2ProjectSccBigQueryExportDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -731,6 +742,9 @@ func ResourceSecurityCenterV2ProjectSccBigQueryExportFlatten(d *schema.ResourceD
 		return fmt.Errorf("Error reading ProjectSccBigQueryExport: %s", err)
 	}
 	if err = d.Set("deletion_notifications_enabled", flattenSecurityCenterV2ProjectSccBigQueryExportDeletionNotificationsEnabled(res["deletionNotificationsEnabled"], d, config)); err != nil {
+		return fmt.Errorf("Error reading ProjectSccBigQueryExport: %s", err)
+	}
+	if err = d.Set("crypto_key_name", flattenSecurityCenterV2ProjectSccBigQueryExportCryptoKeyName(res["cryptoKeyName"], d, config)); err != nil {
 		return fmt.Errorf("Error reading ProjectSccBigQueryExport: %s", err)
 	}
 

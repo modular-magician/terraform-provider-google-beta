@@ -9,6 +9,7 @@ api_resource_type_kind: BareMetalAdminCluster
 fields:
     - api_field: annotations
     - api_field: bareMetalVersion
+    - api_field: binaryAuthorization.evaluationMode
     - api_field: clusterOperations.enableApplicationLogs
     - api_field: controlPlane.apiServerArgs.argument
     - api_field: controlPlane.apiServerArgs.value
@@ -60,6 +61,7 @@ fields:
     - api_field: networkConfig.multipleNetworkInterfacesConfig.enabled
     - api_field: nodeAccessConfig.loginUser
     - api_field: nodeConfig.maxPodsPerNode
+    - api_field: osEnvironmentConfig.packageRepoExcluded
     - api_field: proxy.noProxy
     - api_field: proxy.uri
     - api_field: reconciling

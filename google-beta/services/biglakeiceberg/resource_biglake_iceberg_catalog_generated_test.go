@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -348,6 +349,85 @@ resource "google_biglake_iceberg_catalog" "my_iceberg_catalog" {
       }
     }
   }
+}
+`, context)
+}
+
+func TestAccBiglakeIcebergIcebergCatalog_biglakeIcebergCatalogUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"name":          "tf_test_my_iceberg_catalog" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"name":          "tf_test_my_iceberg_catalog" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBiglakeIcebergIcebergCatalogDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBiglakeIcebergIcebergCatalog_biglakeIcebergCatalogExample(context),
+			},
+			{
+				ResourceName:            "google_biglake_iceberg_catalog.my_iceberg_catalog",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"name", "primary_location"},
+			},
+			{
+				ResourceName:       "google_biglake_iceberg_catalog.my_iceberg_catalog",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBiglakeIcebergIcebergCatalog_biglakeIcebergCatalogUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_biglake_iceberg_catalog.my_iceberg_catalog", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_biglake_iceberg_catalog.my_iceberg_catalog",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"name", "primary_location"},
+			},
+			{
+				ResourceName:       "google_biglake_iceberg_catalog.my_iceberg_catalog",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBiglakeIcebergIcebergCatalog_biglakeIcebergCatalogUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "bucket_for_my_iceberg_catalog" {
+  name          = "%{name}"
+  location      = "us-central1"
+  force_destroy = true
+  uniform_bucket_level_access = true
+}
+
+resource "google_biglake_iceberg_catalog" "my_iceberg_catalog" {
+    name = google_storage_bucket.bucket_for_my_iceberg_catalog.name
+    catalog_type = "CATALOG_TYPE_GCS_BUCKET"
+		credential_mode = "CREDENTIAL_MODE_END_USER"
+    depends_on = [
+      google_storage_bucket.bucket_for_my_iceberg_catalog
+    ]
 }
 `, context)
 }
