@@ -9,9 +9,13 @@ api_resource_type_kind: ForwardingRule
 api_variant_patterns:
     - projects/{project}/global/forwardingRules/{forwardingRule}
 fields:
-    - api_field: allowPscGlobalAccess
+    - api_field: allPorts
+    - field: allow_psc_global_access
+      provider_only: true
+    - api_field: attachedExtensions.reference
     - api_field: backendService
     - api_field: baseForwardingRule
+    - api_field: creationTimestamp
     - api_field: description
     - field: effective_labels
       provider_only: true
@@ -34,8 +38,10 @@ fields:
     - api_field: networkTier
     - api_field: noAutomateDnsZone
     - api_field: portRange
+    - api_field: ports
     - api_field: pscConnectionId
     - api_field: pscConnectionStatus
+    - api_field: selfLinkWithId
     - api_field: serviceDirectoryRegistrations.namespace
     - api_field: serviceDirectoryRegistrations.serviceDirectoryRegion
     - api_field: sourceIpRanges
