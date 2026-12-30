@@ -30,6 +30,7 @@ fields:
     - api_field: description
     - api_field: displayName
     - api_field: documentation.externalUri
+    - api_field: gatewayType
     - api_field: hostingService.serviceUri
     - field: location
       provider_only: true

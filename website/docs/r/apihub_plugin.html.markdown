@@ -25,6 +25,34 @@ A plugin resource in the API hub.
 
 
 
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=apihub_plugin_basic&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Apihub Plugin Basic
+
+
+```hcl
+resource "google_apihub_plugin" "apihub_plugin_basic" {
+  location        = "us-central1"
+  display_name    = "Test Plugin"
+  plugin_id       = "plugin-basic"
+  plugin_category = "API_GATEWAY"
+  actions_config {
+    id           = "sync-metadata"
+    display_name = "Sync Metadata"
+    description  = "Syncs API metadata."
+    trigger_mode = "NON_API_HUB_MANAGED"
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=apihub_plugin_full&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
 
 ## Example Usage - Apihub Plugin Full
 
@@ -36,6 +64,7 @@ resource "google_apihub_plugin" "apihub_plugin_full" {
   description="Test description"
   plugin_id = "plugin-full"
   plugin_category = "API_GATEWAY"
+  gateway_type = "OTHERS"
   actions_config {
     id = "sync-metadata"
     display_name = "Sync Metadata"
@@ -158,6 +187,20 @@ The following arguments are supported:
   The information related to the service implemented by the plugin
   developer, used to invoke the plugin's functionality.
   Structure is [documented below](#nested_hosting_service).
+
+* `gateway_type` -
+  (Optional)
+  The type of the gateway.
+  Possible values:
+  APIGEE_X_AND_HYBRID
+  APIGEE_EDGE_PUBLIC_CLOUD
+  APIGEE_EDGE_PRIVATE_CLOUD
+  CLOUD_API_GATEWAY
+  CLOUD_ENDPOINTS
+  API_DISCOVERY
+  OTHERS
+  AWS_API_GATEWAY
+  AZURE_API_MANAGEMENT
 
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
@@ -355,6 +398,10 @@ This resource provides the following
 
 - `create` - Default is 20 minutes.
 - `delete` - Default is 20 minutes.
+
+## Regional Endpoint Policies
+
+This resource supports Regional Endpoint Policies (REP). See the [provider reference](https://registry.terraform.io/providers/hashicorp/google/latest/docs/guides/provider_reference#prefer_regional_endpoints) for more details on configuration.
 
 ## Import
 

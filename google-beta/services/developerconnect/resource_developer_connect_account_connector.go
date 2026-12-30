@@ -317,6 +317,12 @@ DYNATRACE`,
 							Description: `Setting this to true allows the git and http proxies to perform actions on
 behalf of the user configured under the account connector.`,
 						},
+						"http_proxy_base_uri": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `The base URI of the HTTP proxy endpoint when the proxy is enabled.
+Has the format 'https://{generatedID}-a-h-{shortRegion}.developerconnect.dev'.`,
+						},
 					},
 				},
 			},
@@ -354,6 +360,11 @@ behalf of the user configured under the account connector.`,
 				Description: `The combination of labels configured directly on the resource
  and default labels configured on the provider.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
+			},
+			"uid": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `A system-assigned unique identifier for the Account Connector.`,
 			},
 			"update_time": {
 				Type:        schema.TypeString,
@@ -1007,9 +1018,19 @@ func flattenDeveloperConnectAccountConnectorProxyConfig(v interface{}, d *schema
 	transformed := make(map[string]interface{})
 	transformed["enabled"] =
 		flattenDeveloperConnectAccountConnectorProxyConfigEnabled(original["enabled"], d, config)
+	transformed["http_proxy_base_uri"] =
+		flattenDeveloperConnectAccountConnectorProxyConfigHttpProxyBaseUri(original["httpProxyBaseUri"], d, config)
 	return []interface{}{transformed}
 }
 func flattenDeveloperConnectAccountConnectorProxyConfigEnabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDeveloperConnectAccountConnectorProxyConfigHttpProxyBaseUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDeveloperConnectAccountConnectorUid(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1258,10 +1279,21 @@ func expandDeveloperConnectAccountConnectorProxyConfig(v interface{}, d tpgresou
 		transformed["enabled"] = transformedEnabled
 	}
 
+	transformedHttpProxyBaseUri, err := expandDeveloperConnectAccountConnectorProxyConfigHttpProxyBaseUri(original["http_proxy_base_uri"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedHttpProxyBaseUri); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["httpProxyBaseUri"] = transformedHttpProxyBaseUri
+	}
+
 	return transformed, nil
 }
 
 func expandDeveloperConnectAccountConnectorProxyConfigEnabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDeveloperConnectAccountConnectorProxyConfigHttpProxyBaseUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1315,6 +1347,9 @@ func ResourceDeveloperConnectAccountConnectorFlatten(d *schema.ResourceData, met
 		return fmt.Errorf("Error reading AccountConnector: %s", err)
 	}
 	if err = d.Set("proxy_config", flattenDeveloperConnectAccountConnectorProxyConfig(res["proxyConfig"], d, config)); err != nil {
+		return fmt.Errorf("Error reading AccountConnector: %s", err)
+	}
+	if err = d.Set("uid", flattenDeveloperConnectAccountConnectorUid(res["uid"], d, config)); err != nil {
 		return fmt.Errorf("Error reading AccountConnector: %s", err)
 	}
 	if err = d.Set("update_time", flattenDeveloperConnectAccountConnectorUpdateTime(res["updateTime"], d, config)); err != nil {

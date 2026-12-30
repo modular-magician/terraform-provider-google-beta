@@ -393,6 +393,22 @@ points).`,
 					},
 				},
 			},
+			"gateway_type": {
+				Type:     schema.TypeString,
+				Optional: true,
+				ForceNew: true,
+				Description: `The type of the gateway.
+Possible values:
+APIGEE_X_AND_HYBRID
+APIGEE_EDGE_PUBLIC_CLOUD
+APIGEE_EDGE_PRIVATE_CLOUD
+CLOUD_API_GATEWAY
+CLOUD_ENDPOINTS
+API_DISCOVERY
+OTHERS
+AWS_API_GATEWAY
+AZURE_API_MANAGEMENT`,
+			},
 			"hosting_service": {
 				Type:     schema.TypeList,
 				Optional: true,
@@ -532,10 +548,19 @@ func resourceApihubPluginCreate(d *schema.ResourceData, meta interface{}) error 
 	} else if v, ok := d.GetOkExists("hosting_service"); !tpgresource.IsEmptyValue(reflect.ValueOf(hostingServiceProp)) && (ok || !reflect.DeepEqual(v, hostingServiceProp)) {
 		obj["hostingService"] = hostingServiceProp
 	}
+	gatewayTypeProp, err := expandApihubPluginGatewayType(d.Get("gateway_type"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("gateway_type"); !tpgresource.IsEmptyValue(reflect.ValueOf(gatewayTypeProp)) && (ok || !reflect.DeepEqual(v, gatewayTypeProp)) {
+		obj["gatewayType"] = gatewayTypeProp
+	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/plugins?pluginId={{plugin_id}}")
 	if err != nil {
 		return err
+	}
+	if strings.Contains(url, "{{location}}") {
+		return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 	}
 
 	log.Printf("[DEBUG] Creating new Plugin: %#v", obj)
@@ -610,6 +635,9 @@ func resourceApihubPluginRead(d *schema.ResourceData, meta interface{}) error {
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/plugins/{{plugin_id}}")
 	if err != nil {
 		return err
+	}
+	if strings.Contains(url, "{{location}}") {
+		return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 	}
 
 	billingProject := ""
@@ -719,6 +747,9 @@ func resourceApihubPluginDelete(d *schema.ResourceData, meta interface{}) error 
 	if err != nil {
 		return err
 	}
+	if strings.Contains(url, "{{location}}") {
+		return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
+	}
 
 	var obj map[string]interface{}
 
@@ -742,6 +773,16 @@ func resourceApihubPluginDelete(d *schema.ResourceData, meta interface{}) error 
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "Plugin")
+	}
+
+	// Derive location for use in REP endpoints
+	endpointLocation := tpgresource.LocationFromId(d.Id())
+	err = ApihubOperationWaitTime(
+		config, res, project, endpointLocation, "Deleting Plugin", userAgent,
+		d.Timeout(schema.TimeoutDelete))
+
+	if err != nil {
+		return err
 	}
 
 	log.Printf("[DEBUG] Finished deleting Plugin %q: %#v", d.Id(), res)
@@ -1031,6 +1072,10 @@ func flattenApihubPluginCreateTime(v interface{}, d *schema.ResourceData, config
 }
 
 func flattenApihubPluginUpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenApihubPluginGatewayType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1437,6 +1482,10 @@ func expandApihubPluginHostingServiceServiceUri(v interface{}, d tpgresource.Ter
 	return v, nil
 }
 
+func expandApihubPluginGatewayType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func ResourceApihubPluginFlatten(d *schema.ResourceData, meta interface{}, res map[string]interface{}, config *transport_tpg.Config, project string, userAgent string, billingProject string, url string, headers http.Header) error {
 	var err error
 
@@ -1474,6 +1523,9 @@ func ResourceApihubPluginFlatten(d *schema.ResourceData, meta interface{}, res m
 		return fmt.Errorf("Error reading Plugin: %s", err)
 	}
 	if err = d.Set("update_time", flattenApihubPluginUpdateTime(res["updateTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Plugin: %s", err)
+	}
+	if err = d.Set("gateway_type", flattenApihubPluginGatewayType(res["gatewayType"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Plugin: %s", err)
 	}
 
