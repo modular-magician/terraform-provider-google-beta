@@ -53,6 +53,8 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+const ComputeInterconnectAttachmentGroupApiVersion = "2026-11-01"
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -442,7 +444,7 @@ func resourceComputeInterconnectAttachmentGroupCreate(d *schema.ResourceData, me
 		obj["intent"] = intentProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/interconnectAttachmentGroups")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/interconnectAttachmentGroups")
 	if err != nil {
 		return err
 	}
@@ -463,14 +465,15 @@ func resourceComputeInterconnectAttachmentGroupCreate(d *schema.ResourceData, me
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutCreate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutCreate),
+		Headers:    headers,
+		ApiVersion: ComputeInterconnectAttachmentGroupApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating InterconnectAttachmentGroup: %s", err)
@@ -521,7 +524,7 @@ func resourceComputeInterconnectAttachmentGroupRead(d *schema.ResourceData, meta
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/interconnectAttachmentGroups/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/interconnectAttachmentGroups/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -541,12 +544,13 @@ func resourceComputeInterconnectAttachmentGroupRead(d *schema.ResourceData, meta
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Headers:   headers,
+		Config:     config,
+		Method:     "GET",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Headers:    headers,
+		ApiVersion: ComputeInterconnectAttachmentGroupApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputeInterconnectAttachmentGroup %q", d.Id()))
@@ -666,7 +670,7 @@ func resourceComputeInterconnectAttachmentGroupUpdate(d *schema.ResourceData, me
 		obj["intent"] = intentProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/interconnectAttachmentGroups/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/interconnectAttachmentGroups/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -680,14 +684,15 @@ func resourceComputeInterconnectAttachmentGroupUpdate(d *schema.ResourceData, me
 	}
 
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "PATCH",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutUpdate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "PATCH",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutUpdate),
+		Headers:    headers,
+		ApiVersion: ComputeInterconnectAttachmentGroupApiVersion,
 	})
 
 	if err != nil {
@@ -728,7 +733,7 @@ func resourceComputeInterconnectAttachmentGroupDelete(d *schema.ResourceData, me
 		return fmt.Errorf("Error fetching project for InterconnectAttachmentGroup: %s", err)
 	}
 	billingProject = project
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/interconnectAttachmentGroups/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/interconnectAttachmentGroups/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -744,14 +749,15 @@ func resourceComputeInterconnectAttachmentGroupDelete(d *schema.ResourceData, me
 
 	log.Printf("[DEBUG] Deleting InterconnectAttachmentGroup %q", d.Id())
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "DELETE",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutDelete),
-		Headers:   headers,
+		Config:     config,
+		Method:     "DELETE",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutDelete),
+		Headers:    headers,
+		ApiVersion: ComputeInterconnectAttachmentGroupApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "InterconnectAttachmentGroup")

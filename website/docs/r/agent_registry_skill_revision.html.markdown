@@ -97,7 +97,7 @@ resource "google_storage_bucket_iam_member" "viewer" {
 resource "google_storage_bucket_object" "archive" {
   name   = "skill.zip"
   bucket = google_storage_bucket.bucket.name
-  # Self-contained UTF-8-safe ZIP for this example; for local binary ZIP files, use source = "path/to/skill.zip".
+  # Self-contained UTF-8-safe ZIP for this example; for local binary ZIP files, use source = "/path/to/skill.zip".
   content = base64decode("UEsDBBQAAAAAAAAAIQBbV0s5OAAAADgAAAAIAAAAU0tJTEwubWQtLS0KbmFtZTogbXktdGVzdC1za2lsbApkZXNjcmlwdGlvbjogQSB0ZXN0IHNraWxsIDQKLS0tClBLAQIUAxQAAAAAAAAAIQBbV0s5OAAAADgAAAAIAAAAAAAAAAAAAQAAAAAAAABTS0lMTC5tZFBLBQYAAAAAAQABADYAAABeAAAAAAA=")
 }
 

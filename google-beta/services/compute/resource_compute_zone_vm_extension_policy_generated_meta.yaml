@@ -15,7 +15,6 @@ fields:
       field: extension_policies.pinned_version
     - api_field: extensionPolicies.value.stringConfig
       field: extension_policies.string_config
-    - api_field: id
     - api_field: instanceSelectors.labelSelector.inclusionLabels
     - api_field: kind
     - api_field: managedByGlobal
