@@ -8,6 +8,8 @@ api_version: v1
 api_resource_type_kind: Engine
 fields:
     - api_field: appType
+    - api_field: cmekConfig.kmsKey
+    - api_field: cmekConfig.name
     - field: collection_id
       provider_only: true
     - api_field: commonConfig.companyName
@@ -35,6 +37,8 @@ fields:
     - api_field: searchEngineConfig.requiredSubscriptionTier
     - api_field: searchEngineConfig.searchAddOns
     - api_field: searchEngineConfig.searchTier
+    - api_field: sessionConfig.sessionManagementPolicy
+    - api_field: sessionConfig.sessionTtl.days
     - api_field: updateTime
     - field: deletion_policy
       provider_only: true
