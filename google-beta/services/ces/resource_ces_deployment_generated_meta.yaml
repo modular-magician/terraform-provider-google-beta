@@ -15,6 +15,16 @@ fields:
     - api_field: channelProfile.channelType
     - api_field: channelProfile.disableBargeInControl
     - api_field: channelProfile.disableDtmf
+    - api_field: channelProfile.googleTelephonyConfig.countryCode
+    - api_field: channelProfile.googleTelephonyConfig.phoneNumber.conversationProfile
+    - api_field: channelProfile.googleTelephonyConfig.phoneNumber.name
+    - api_field: channelProfile.googleTelephonyConfig.phoneNumber.phoneNumber
+    - api_field: channelProfile.googleTelephonyConfig.phoneNumberType
+    - api_field: channelProfile.googleTelephonyConfig.region
+    - api_field: channelProfile.instagramConfig.description
+    - api_field: channelProfile.instagramConfig.displayName
+    - api_field: channelProfile.instagramConfig.instagramAccountId
+    - api_field: channelProfile.instagramConfig.thumbnailUrl
     - api_field: channelProfile.noiseSuppressionLevel
     - api_field: channelProfile.personaProperty.persona
     - api_field: channelProfile.profileId
@@ -34,6 +44,10 @@ fields:
     - api_field: createTime
     - api_field: displayName
     - api_field: etag
+    - api_field: experimentConfig.versionRelease.state
+    - api_field: experimentConfig.versionRelease.trafficAllocations.appVersion
+    - api_field: experimentConfig.versionRelease.trafficAllocations.id
+    - api_field: experimentConfig.versionRelease.trafficAllocations.trafficPercentage
     - api_field: instagramCredentials.authCode
     - api_field: instagramCredentials.authCode
       field: instagram_credentials.auth_code_wo

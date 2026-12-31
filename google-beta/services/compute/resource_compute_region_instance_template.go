@@ -381,6 +381,48 @@ Google Cloud KMS. Only one of kms_key_self_link, rsa_encrypted_key and raw_key m
 							DiffSuppressFunc: tpgresource.CompareResourceNames,
 							Description:      `The self_link or ID of the Storage Pool to create this disk in.`,
 						},
+
+						"description": {
+							Type:        schema.TypeString,
+							Optional:    true,
+							ForceNew:    true,
+							Description: `An optional description of this disk. Provide this property when you create the resource.`,
+						},
+
+						"enable_confidential_compute": {
+							Type:        schema.TypeBool,
+							Optional:    true,
+							ForceNew:    true,
+							Description: `Whether this disk is using confidential compute mode. Note: Only supported on hyperdisk skus, disk_encryption_key is required when setting to true.`,
+						},
+
+						"index": {
+							Type:        schema.TypeInt,
+							Computed:    true,
+							Description: `A zero-based index to this disk, where 0 is reserved for the boot disk.`,
+						},
+
+						"licenses": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							ForceNew:    true,
+							Description: `A list of publicly visible licenses. Reserved for Google's use. A License represents billing and aggregate usage data for public and marketplace images.`,
+							Elem: &schema.Schema{
+								Type:             schema.TypeString,
+								DiffSuppressFunc: tpgresource.CompareSelfLinkOrResourceName,
+							},
+						},
+
+						"replica_zones": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							ForceNew:    true,
+							Description: `URLs of the zones where the disk should be replicated to. Only applicable for regional disks.`,
+							Elem: &schema.Schema{
+								Type:             schema.TypeString,
+								DiffSuppressFunc: tpgresource.CompareSelfLinkOrResourceName,
+							},
+						},
 					},
 				},
 			},
@@ -569,6 +611,12 @@ Google Cloud KMS. Only one of kms_key_self_link, rsa_encrypted_key and raw_key m
 							Description: `Access configurations, i.e. IPs via which this instance can be accessed via the Internet. Omit to ensure that the instance is not accessible from the Internet (this means that ssh provisioners will not work unless you are running Terraform can send traffic to the instance's network (e.g. via tunnel or because it is running on another cloud instance on that network). This block can be repeated multiple times.`,
 							Elem: &schema.Resource{
 								Schema: map[string]*schema.Schema{
+									"name": {
+										Type:        schema.TypeString,
+										Optional:    true,
+										ForceNew:    true,
+										Description: `The name of this access configuration.`,
+									},
 									"nat_ip": {
 										Type:        schema.TypeString,
 										Optional:    true,
@@ -1315,6 +1363,13 @@ be from 0 to 999,999,999 inclusive.`,
 				ValidateFunc: validation.StringInSlice([]string{"NONE", "STOP", ""}, false),
 				Description:  `Action to be taken when a customer's encryption key is revoked. Supports "STOP" and "NONE", with "NONE" being the default.`,
 			},
+			"private_ipv6_google_access": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ForceNew:     true,
+				ValidateFunc: validation.StringInSlice([]string{"INHERIT_FROM_SUBNETWORK", "ENABLE_OUTBOUND_VM_ACCESS_TO_GOOGLE", "ENABLE_BIDIRECTIONAL_ACCESS_TO_GOOGLE", ""}, false),
+				Description:  `The private IPv6 google access type for VMs. If not specified, use INHERIT_FROM_SUBNETWORK as default. Possible values are "INHERIT_FROM_SUBNETWORK", "ENABLE_OUTBOUND_VM_ACCESS_TO_GOOGLE", and "ENABLE_BIDIRECTIONAL_ACCESS_TO_GOOGLE".`,
+			},
 
 			"workload_identity_config": {
 				Type:        schema.TypeList,
@@ -1383,7 +1438,7 @@ func resourceComputeRegionInstanceTemplateCreate(d *schema.ResourceData, meta in
 		return err
 	}
 
-	networks, err := expandNetworkInterfaces(d, config)
+	networks, err := expandNetworkInterfacesInternal(d, config, true)
 	if err != nil {
 		return err
 	}
@@ -1438,6 +1493,9 @@ func resourceComputeRegionInstanceTemplateCreate(d *schema.ResourceData, meta in
 	}
 	if v := d.Get("key_revocation_action_type").(string); v != "" {
 		instanceProperties["keyRevocationActionType"] = v
+	}
+	if v := d.Get("private_ipv6_google_access").(string); v != "" {
+		instanceProperties["privateIpv6GoogleAccess"] = v
 	}
 	instanceProperties["metadata"] = metadata
 	if networkPerformanceConfig != nil {
@@ -1732,6 +1790,10 @@ func resourceComputeRegionInstanceTemplateRead(d *schema.ResourceData, meta inte
 	if err = d.Set("key_revocation_action_type", krat); err != nil {
 		return fmt.Errorf("Error setting key_revocation_action_type: %s", err)
 	}
+	piga, _ := properties["privateIpv6GoogleAccess"].(string)
+	if err = d.Set("private_ipv6_google_access", piga); err != nil {
+		return fmt.Errorf("Error setting private_ipv6_google_access: %s", err)
+	}
 	if err = d.Set("project", project); err != nil {
 		return fmt.Errorf("Error setting project: %s", err)
 	}
@@ -1744,7 +1806,7 @@ func resourceComputeRegionInstanceTemplateRead(d *schema.ResourceData, meta inte
 	}
 	if properties["networkInterfaces"] != nil {
 		networkInterfacesRaw := properties["networkInterfaces"].([]interface{})
-		networkInterfaces, regionIf, _, _, err := flattenNetworkInterfaces(d, config, networkInterfacesRaw)
+		networkInterfaces, regionIf, _, _, err := flattenNetworkInterfacesInternal(d, config, networkInterfacesRaw, true)
 		if err != nil {
 			return err
 		}

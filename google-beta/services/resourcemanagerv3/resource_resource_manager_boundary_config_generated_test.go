@@ -63,7 +63,7 @@ func TestAccResourceManagerV3BoundaryConfig_resourceManagerBoundaryConfigBasicEx
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"org_id":             envvar.GetTestOrgFromEnv(t),
+		"org_id":             envvar.GetTestOrgTargetFromEnv(t),
 		"service_account":    envvar.GetTestServiceAccountFromEnv(t),
 		"folder_name":        "tf-test-bndcfg-fldr" + randomSuffix,
 		"tag_key_short_name": "tf-test-boundary-config-tag-key" + randomSuffix,
@@ -71,7 +71,7 @@ func TestAccResourceManagerV3BoundaryConfig_resourceManagerBoundaryConfigBasicEx
 	}
 
 	context_1 := map[string]interface{}{
-		"org_id":               envvar.GetTestOrgFromEnv(t),
+		"org_id":               envvar.GetTestOrgTargetFromEnv(t),
 		"service_account":      envvar.GetTestServiceAccountFromEnv(t),
 		"folder_name":          "tf-test-bndcfg-fldr" + randomSuffix,
 		"tag_key_short_name":   "tf-test-boundary-config-tag-key" + randomSuffix,
