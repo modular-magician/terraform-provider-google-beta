@@ -165,6 +165,9 @@ In addition to the arguments listed above, the following computed attributes are
      existing tokens to access resources. If the pool is undeleted, existing
      tokens grant access again.
 
+* `expire_time` -
+  Time after which the workforce pool will be permanently purged and cannot be recovered.
+
 
 ## Timeouts
 

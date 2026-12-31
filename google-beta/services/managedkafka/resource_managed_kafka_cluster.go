@@ -320,6 +320,21 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 					},
 				},
 			},
+			"update_options": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `UpdateOptions represents options that control how updates to the cluster are applied. These options control the behavior of the update process, rather than defining the desired end-state of a cluster.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"allow_broker_downscale_on_cluster_upscale": {
+							Type:        schema.TypeBool,
+							Optional:    true,
+							Description: `If true, allows an update operation that increases the total vCPU and/or memory allocation of the cluster to significantly decrease the per-broker vCPU and/or memory allocation. This can result in reduced performance and availability. By default, the update operation will fail if an upscale request results in a vCPU or memory allocation for the brokers that is smaller than 90% of the current broker size.`,
+						},
+					},
+				},
+			},
 			"bootstrap_address": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -449,6 +464,12 @@ func resourceManagedKafkaClusterCreate(d *schema.ResourceData, meta interface{})
 		return err
 	} else if v, ok := d.GetOkExists("tls_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(tlsConfigProp)) && (ok || !reflect.DeepEqual(v, tlsConfigProp)) {
 		obj["tlsConfig"] = tlsConfigProp
+	}
+	updateOptionsProp, err := expandManagedKafkaClusterUpdateOptions(d.Get("update_options"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("update_options"); !tpgresource.IsEmptyValue(reflect.ValueOf(updateOptionsProp)) && (ok || !reflect.DeepEqual(v, updateOptionsProp)) {
+		obj["updateOptions"] = updateOptionsProp
 	}
 	effectiveLabelsProp, err := expandManagedKafkaClusterEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
@@ -708,6 +729,12 @@ func resourceManagedKafkaClusterUpdate(d *schema.ResourceData, meta interface{})
 	} else if v, ok := d.GetOkExists("tls_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, tlsConfigProp)) {
 		obj["tlsConfig"] = tlsConfigProp
 	}
+	updateOptionsProp, err := expandManagedKafkaClusterUpdateOptions(d.Get("update_options"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("update_options"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, updateOptionsProp)) {
+		obj["updateOptions"] = updateOptionsProp
+	}
 	effectiveLabelsProp, err := expandManagedKafkaClusterEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
 		return err
@@ -746,6 +773,10 @@ func resourceManagedKafkaClusterUpdate(d *schema.ResourceData, meta interface{})
 
 	if d.HasChange("tls_config") {
 		updateMask = append(updateMask, "tlsConfig")
+	}
+
+	if d.HasChange("update_options") {
+		updateMask = append(updateMask, "updateOptions")
 	}
 
 	if d.HasChange("effective_labels") {
@@ -1121,6 +1152,35 @@ func flattenManagedKafkaClusterTlsConfigSslPrincipalMappingRules(v interface{}, 
 	return v
 }
 
+func flattenManagedKafkaClusterUpdateOptions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		// The API returns an empty updateOptions object when allowBrokerDownscaleOnClusterUpscale
+		// is false (proto3 default). Only populate update_options in state if the user configured it,
+		// so omitting the block does not cause a diff and setting it to false does not permadiff.
+		if d == nil {
+			return nil
+		}
+		if existing, ok := d.Get("update_options").([]interface{}); !ok || len(existing) == 0 {
+			return nil
+		}
+	}
+	transformed := make(map[string]interface{})
+	transformed["allow_broker_downscale_on_cluster_upscale"] =
+		flattenManagedKafkaClusterUpdateOptionsAllowBrokerDownscaleOnClusterUpscale(original["allowBrokerDownscaleOnClusterUpscale"], d, config)
+	return []interface{}{transformed}
+}
+
+func flattenManagedKafkaClusterUpdateOptionsAllowBrokerDownscaleOnClusterUpscale(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return false
+	}
+	return v
+}
+
 func flattenManagedKafkaClusterTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -1439,6 +1499,32 @@ func expandManagedKafkaClusterTlsConfigSslPrincipalMappingRules(v interface{}, d
 	return v, nil
 }
 
+func expandManagedKafkaClusterUpdateOptions(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedAllowBrokerDownscaleOnClusterUpscale, err := expandManagedKafkaClusterUpdateOptionsAllowBrokerDownscaleOnClusterUpscale(original["allow_broker_downscale_on_cluster_upscale"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["allowBrokerDownscaleOnClusterUpscale"] = transformedAllowBrokerDownscaleOnClusterUpscale
+	}
+
+	return transformed, nil
+}
+
+func expandManagedKafkaClusterUpdateOptionsAllowBrokerDownscaleOnClusterUpscale(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandManagedKafkaClusterEffectiveLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
 	if v == nil {
 		return map[string]string{}, nil
@@ -1490,6 +1576,9 @@ func ResourceManagedKafkaClusterFlatten(d *schema.ResourceData, meta interface{}
 		return fmt.Errorf("Error reading Cluster: %s", err)
 	}
 	if err = d.Set("tls_config", flattenManagedKafkaClusterTlsConfig(res["tlsConfig"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Cluster: %s", err)
+	}
+	if err = d.Set("update_options", flattenManagedKafkaClusterUpdateOptions(res["updateOptions"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Cluster: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenManagedKafkaClusterTerraformLabels(res["labels"], d, config)); err != nil {

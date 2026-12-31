@@ -124,9 +124,6 @@ In addition to the arguments listed above, the following computed attributes are
 * `creation_timestamp` -
   Creation timestamp in RFC3339 text format.
 
-* `id` -
-  The unique identifier for the resource.
-
 * `kind` -
   Type of the resource.
 

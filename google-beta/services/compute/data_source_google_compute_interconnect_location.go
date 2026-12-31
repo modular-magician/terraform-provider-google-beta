@@ -27,6 +27,8 @@ import (
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 )
 
+const ComputeInterconnectLocationApiVersion = "2026-11-01"
+
 var (
 	computeInterconnectLocationIdTemplate = "projects/%s/global/interconnectlocations/%s"
 	computeInterconnectLocationLinkRegex  = regexp.MustCompile(`projects/(.+)/global/interconnectlocations/(.+)$`)
@@ -142,13 +144,14 @@ func dataSourceGoogleComputeInterconnectLocationRead(d *schema.ResourceData, met
 	id := fmt.Sprintf("projects/%s/global/interconnectlocations/%s", project, name)
 	// The REST URL uses camelCase interconnectLocations; the Terraform ID keeps
 	// the historical lowercase interconnectlocations form.
-	url := fmt.Sprintf("%sprojects/%s/global/interconnectLocations/%s", transport_tpg.BaseUrl(Product, config), project, name)
+	url := fmt.Sprintf("%sprojects/%s/global/interconnectLocations/%s", transport_tpg.VersionedUrl(Product, config), project, name)
 	location, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   project,
-		RawURL:    url,
-		UserAgent: userAgent,
+		Config:     config,
+		Method:     "GET",
+		Project:    project,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		ApiVersion: ComputeInterconnectLocationApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleDataSourceNotFoundError(err, d, fmt.Sprintf("InterconnectLocation Not Found : %s", name), id)

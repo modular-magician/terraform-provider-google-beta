@@ -209,6 +209,13 @@ for information on how to write a filter.`,
 				Description: `Location ID of the parent organization. If not provided, 'global' will be used as the default location.`,
 				Default:     "global",
 			},
+			"crypto_key_name": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The resource name of the Cloud KMS 'CryptoKey' used to protect this
+configuration's data, if configured during Security Command Center
+activation.`,
+			},
 			"name": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -220,6 +227,11 @@ for information on how to write a filter.`,
 				Computed: true,
 				Description: `The service account that needs "pubsub.topics.publish" permission to
 publish to the Pub/Sub topic.`,
+			},
+			"update_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The timestamp of when the notification config was last updated.`,
 			},
 
 			"deletion_policy": {
@@ -659,6 +671,14 @@ func flattenSecurityCenterV2FolderNotificationConfigDeletionNotificationsEnabled
 	return v
 }
 
+func flattenSecurityCenterV2FolderNotificationConfigUpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenSecurityCenterV2FolderNotificationConfigCryptoKeyName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandSecurityCenterV2FolderNotificationConfigDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -716,6 +736,12 @@ func ResourceSecurityCenterV2FolderNotificationConfigFlatten(d *schema.ResourceD
 		return fmt.Errorf("Error reading FolderNotificationConfig: %s", err)
 	}
 	if err = d.Set("deletion_notifications_enabled", flattenSecurityCenterV2FolderNotificationConfigDeletionNotificationsEnabled(res["deletionNotificationsEnabled"], d, config)); err != nil {
+		return fmt.Errorf("Error reading FolderNotificationConfig: %s", err)
+	}
+	if err = d.Set("update_time", flattenSecurityCenterV2FolderNotificationConfigUpdateTime(res["updateTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading FolderNotificationConfig: %s", err)
+	}
+	if err = d.Set("crypto_key_name", flattenSecurityCenterV2FolderNotificationConfigCryptoKeyName(res["cryptoKeyName"], d, config)); err != nil {
 		return fmt.Errorf("Error reading FolderNotificationConfig: %s", err)
 	}
 

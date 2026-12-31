@@ -232,6 +232,11 @@ If 'sessionDuration' is not configured, minted credentials have a default durati
 A duration in seconds with up to nine fractional digits, ending with ''s''. Example: "'3.5s'".`,
 				Default: "3600s",
 			},
+			"expire_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Time after which the workforce pool will be permanently purged and cannot be recovered.`,
+			},
 			"name": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -701,6 +706,10 @@ func flattenIAMWorkforcePoolWorkforcePoolSessionDuration(v interface{}, d *schem
 	return v
 }
 
+func flattenIAMWorkforcePoolWorkforcePoolExpireTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenIAMWorkforcePoolWorkforcePoolAccessRestrictions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -855,6 +864,9 @@ func ResourceIAMWorkforcePoolWorkforcePoolFlatten(d *schema.ResourceData, meta i
 		return fmt.Errorf("Error reading WorkforcePool: %s", err)
 	}
 	if err = d.Set("session_duration", flattenIAMWorkforcePoolWorkforcePoolSessionDuration(res["sessionDuration"], d, config)); err != nil {
+		return fmt.Errorf("Error reading WorkforcePool: %s", err)
+	}
+	if err = d.Set("expire_time", flattenIAMWorkforcePoolWorkforcePoolExpireTime(res["expireTime"], d, config)); err != nil {
 		return fmt.Errorf("Error reading WorkforcePool: %s", err)
 	}
 	if err = d.Set("access_restrictions", flattenIAMWorkforcePoolWorkforcePoolAccessRestrictions(res["accessRestrictions"], d, config)); err != nil {
