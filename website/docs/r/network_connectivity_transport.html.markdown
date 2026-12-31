@@ -152,6 +152,12 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `id` - an identifier for the resource with format `projects/{{project}}/locations/{{region}}/transports/{{name}}`
 
+* `create_time` -
+  Time when the Transport was created.
+
+* `update_time` -
+  Time when the Transport was updated.
+
 * `generated_activation_key` -
   [Output only] Google-generated activation key. This is only output if the selected profile supports an OUTPUT key flow. Inputting this to the provider is only valid while the resource is in a PENDING_KEY state. Once the provider has accepted the key, the resource will move to the CONFIGURING state.
 

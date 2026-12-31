@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -72,6 +73,11 @@ func TestAccComputeNetworkFirewallPolicyIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccComputeNetworkFirewallPolicyIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_network_firewall_policy_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_compute_network_firewall_policy_iam_binding.foo",
@@ -154,6 +160,11 @@ func TestAccComputeNetworkFirewallPolicyIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccComputeNetworkFirewallPolicyIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_network_firewall_policy_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_compute_network_firewall_policy_iam_policy.foo",
@@ -221,13 +232,13 @@ resource "google_compute_network_firewall_policy" "policy" {
   policy_source = "%{policy_source}"
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_compute_network_firewall_policy_iam_policy" "foo" {
   project = google_compute_network_firewall_policy.policy.project
   name = google_compute_network_firewall_policy.policy.name
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }

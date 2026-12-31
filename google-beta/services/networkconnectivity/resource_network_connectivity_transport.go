@@ -242,6 +242,11 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 				ValidateFunc: verify.ValidateEnum([]string{"IPV4_IPV6", "IPV4_ONLY", ""}),
 				Description:  `IP version stack for the established connectivity. Possible values: ["IPV4_IPV6", "IPV4_ONLY"]`,
 			},
+			"create_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Time when the Transport was created.`,
+			},
 			"effective_labels": {
 				Type:        schema.TypeMap,
 				Computed:    true,
@@ -269,6 +274,11 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 				Description: `The combination of labels configured directly on the resource
  and default labels configured on the provider.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
+			},
+			"update_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Time when the Transport was updated.`,
 			},
 			"project": {
 				Type:     schema.TypeString,
@@ -692,6 +702,14 @@ func resourceNetworkConnectivityTransportUpdate(d *schema.ResourceData, meta int
 		log.Printf("[DEBUG] Finished updating Transport %q: %#v", d.Id(), res)
 	}
 
+	err = NetworkConnectivityOperationWaitTime(
+		config, res, project, "Updating Transport", userAgent,
+		d.Timeout(schema.TimeoutUpdate))
+
+	if err != nil {
+		return err
+	}
+
 	return resourceNetworkConnectivityTransportRead(d, meta)
 }
 
@@ -787,6 +805,14 @@ func flattenNetworkConnectivityTransportName(v interface{}, d *schema.ResourceDa
 		return v
 	}
 	return tpgresource.GetResourceNameFromSelfLink(v.(string))
+}
+
+func flattenNetworkConnectivityTransportCreateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivityTransportUpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
 }
 
 func flattenNetworkConnectivityTransportRemoteProfile(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -976,6 +1002,12 @@ func ResourceNetworkConnectivityTransportFlatten(d *schema.ResourceData, meta in
 		return fmt.Errorf("Error reading Transport: %s", err)
 	}
 	if err = d.Set("name", flattenNetworkConnectivityTransportName(res["name"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Transport: %s", err)
+	}
+	if err = d.Set("create_time", flattenNetworkConnectivityTransportCreateTime(res["createTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Transport: %s", err)
+	}
+	if err = d.Set("update_time", flattenNetworkConnectivityTransportUpdateTime(res["updateTime"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Transport: %s", err)
 	}
 	if err = d.Set("remote_profile", flattenNetworkConnectivityTransportRemoteProfile(res["remoteProfile"], d, config)); err != nil {
