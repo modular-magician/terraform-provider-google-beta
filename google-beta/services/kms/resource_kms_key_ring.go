@@ -149,6 +149,12 @@ A full list of valid locations can be found by running 'gcloud kms locations lis
 				ForceNew:    true,
 				Description: `The resource name for the KeyRing.`,
 			},
+			"create_time": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The time at which this KeyRing was created.
+A timestamp in RFC3339 UTC "Zulu" format, with nanosecond resolution and up to nine fractional digits. Examples: "2014-10-02T15:01:23Z" and "2014-10-02T15:01:23.045123456Z".`,
+			},
 			"project": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -374,6 +380,10 @@ func flattenKMSKeyRingName(v interface{}, d *schema.ResourceData, config *transp
 	return v
 }
 
+func flattenKMSKeyRingCreateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandKMSKeyRingName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -402,6 +412,9 @@ func ResourceKMSKeyRingFlatten(d *schema.ResourceData, meta interface{}, res map
 	var err error
 
 	if err = d.Set("name", flattenKMSKeyRingName(res["name"], d, config)); err != nil {
+		return fmt.Errorf("Error reading KeyRing: %s", err)
+	}
+	if err = d.Set("create_time", flattenKMSKeyRingCreateTime(res["createTime"], d, config)); err != nil {
 		return fmt.Errorf("Error reading KeyRing: %s", err)
 	}
 

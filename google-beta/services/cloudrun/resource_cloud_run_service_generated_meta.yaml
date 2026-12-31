@@ -14,6 +14,8 @@ fields:
     - field: location
       provider_only: true
     - api_field: metadata.annotations
+    - api_field: metadata.creationTimestamp
+    - api_field: metadata.deletionTimestamp
     - field: metadata.effective_annotations
       provider_only: true
     - field: metadata.effective_labels
@@ -28,8 +30,11 @@ fields:
     - api_field: metadata.uid
     - field: name
       provider_only: true
+    - api_field: status.address.url
+    - api_field: status.conditions.lastTransitionTime
     - api_field: status.conditions.message
     - api_field: status.conditions.reason
+    - api_field: status.conditions.severity
     - api_field: status.conditions.status
     - api_field: status.conditions.type
     - api_field: status.latestCreatedRevisionName
@@ -165,6 +170,26 @@ fields:
       field: template.spec.containers.working_dir
     - api_field: spec.template.spec.nodeSelector
       field: template.spec.node_selector
+    - api_field: spec.template.spec.sandboxes.templates.args
+      field: template.spec.sandboxes.templates.args
+    - api_field: spec.template.spec.sandboxes.templates.command
+      field: template.spec.sandboxes.templates.command
+    - api_field: spec.template.spec.sandboxes.templates.env.name
+      field: template.spec.sandboxes.templates.env.name
+    - api_field: spec.template.spec.sandboxes.templates.env.value
+      field: template.spec.sandboxes.templates.env.value
+    - api_field: spec.template.spec.sandboxes.templates.image
+      field: template.spec.sandboxes.templates.image
+    - api_field: spec.template.spec.sandboxes.templates.name
+      field: template.spec.sandboxes.templates.name
+    - api_field: spec.template.spec.sandboxes.templates.volumeMounts.mountPath
+      field: template.spec.sandboxes.templates.volume_mounts.mount_path
+    - api_field: spec.template.spec.sandboxes.templates.volumeMounts.name
+      field: template.spec.sandboxes.templates.volume_mounts.name
+    - api_field: spec.template.spec.sandboxes.templates.volumeMounts.subPath
+      field: template.spec.sandboxes.templates.volume_mounts.sub_path
+    - api_field: spec.template.spec.sandboxes.templates.workingDir
+      field: template.spec.sandboxes.templates.working_dir
     - api_field: spec.template.spec.serviceAccountName
       field: template.spec.service_account_name
     - api_field: spec.template.spec.servingState

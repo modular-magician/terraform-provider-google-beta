@@ -210,6 +210,7 @@ start with a letter.`,
 										Optional:    true,
 										ForceNew:    true,
 										Description: `The Goldengate deployment console password in plain text.`,
+										Sensitive:   true,
 									},
 									"admin_password_secret_version": {
 										Type:        schema.TypeString,
