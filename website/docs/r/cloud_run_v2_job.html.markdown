@@ -813,6 +813,15 @@ When the field is set to false, deleting the job is allowed.
   succeeds. Container will not be added to service endpoints if the probe fails.
   Structure is [documented below](#nested_template_template_containers_startup_probe).
 
+* `base_image_uri` -
+  (Optional)
+  Base image for this container. If set, it indicates that the job is enrolled into automatic base image update.
+
+* `build_info` -
+  (Output)
+  The build info of the container image.
+  Structure is [documented below](#nested_template_template_containers_build_info).
+
 
 <a name="nested_template_template_containers_env"></a>The `env` block supports:
 
@@ -853,6 +862,10 @@ When the field is set to false, deleting the job is allowed.
 * `limits` -
   (Optional)
   Only memory, CPU, and nvidia.com/gpu are supported. Use key `cpu` for CPU limit, `memory` for memory limit, `nvidia.com/gpu` for gpu limit. Note: The only supported values for CPU are '1', '2', '4', '6', and '8'. Setting 4 CPU requires at least 2Gi of memory, setting 6 or more CPU requires at least 4Gi of memory. The values of the map is string form of the 'quantity' k8s type: https://github.com/kubernetes/kubernetes/blob/master/staging/src/k8s.io/apimachinery/pkg/api/resource/quantity.go
+
+* `startup_cpu_boost` -
+  (Optional)
+  Determines whether CPU should be boosted on startup of a new container instance above the requested CPU threshold, this can help reduce cold-start latency.
 
 <a name="nested_template_template_containers_ports"></a>The `ports` block supports:
 
@@ -964,6 +977,16 @@ When the field is set to false, deleting the job is allowed.
   The name of the service to place in the gRPC HealthCheckRequest
   (see https://github.com/grpc/grpc/blob/master/doc/health-checking.md).
   If this is not specified, the default behavior is defined by gRPC.
+
+<a name="nested_template_template_containers_build_info"></a>The `build_info` block contains:
+
+* `function_target` -
+  (Output)
+  Entry point of the function when the image is a Cloud Run function.
+
+* `source_location` -
+  (Output)
+  Source code location of the image.
 
 <a name="nested_template_template_volumes"></a>The `volumes` block supports:
 

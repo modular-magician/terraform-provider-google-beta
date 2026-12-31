@@ -576,6 +576,11 @@ The following arguments are supported:
   Required. A status for this configuration
   Possible values are: `RUNNING`, `PAUSED`.
 
+* `processing_location` -
+  (Optional)
+  Processing location configuration. Scanning managed datasets in Gemini will set `processing_location.image_fallback_location` to `multi_region_processing` by default.
+  Structure is [documented below](#nested_processing_location).
+
 * `deletion_policy` - (Optional) Whether Terraform will be prevented from destroying the resource. Defaults to DELETE.
 	When a 'terraform destroy' or 'terraform apply' would delete the resource,
 	the command will fail if this field is set to "PREVENT" in Terraform state.
@@ -644,6 +649,7 @@ The following arguments are supported:
 * `publish_to_dataplex_catalog` -
   (Optional)
   Publish a portion of each profile to Dataplex Universal Catalog with the aspect type Sensitive Data Protection Profile.
+  Structure is [documented below](#nested_actions_publish_to_dataplex_catalog).
 
 * `publish_to_chronicle` -
   (Optional)
@@ -795,6 +801,12 @@ The following arguments are supported:
   The sensitivity score applied to the resource.
   Possible values are: `SENSITIVITY_LOW`, `SENSITIVITY_MODERATE`, `SENSITIVITY_HIGH`, `SENSITIVITY_UNKNOWN`.
 
+<a name="nested_actions_publish_to_dataplex_catalog"></a>The `publish_to_dataplex_catalog` block supports:
+
+* `lower_data_risk_to_low` -
+  (Optional)
+  Whether creating a Dataplex Universal Catalog aspect for a profiled resource should lower the risk of the profile for that resource. This also lowers the data risk of resources at the lower levels of the resource hierarchy. For example, reducing the data risk of a table data profile also reduces the data risk of the constituent column data profiles.
+
 <a name="nested_targets"></a>The `targets` block supports:
 
 * `big_query_target` -
@@ -820,6 +832,11 @@ The following arguments are supported:
   (Optional)
   Other clouds target for discovery. The first target to match a resource will be the one applied.
   Structure is [documented below](#nested_targets_other_cloud_target).
+
+* `vertex_dataset_target` -
+  (Optional)
+  Discovery target for managed datasets in Gemini (also called managed datasets). The first target to match a dataset is the one applied. Discovery for managed datasets can incur Cloud Storage Class B operation charges for `storage.objects.get` operations and retrieval fees. Discovery for managed datasets can't scan images unless `processing_location.image_fallback_location` has `multi_region_processing` or `global_processing` configured.
+  Structure is [documented below](#nested_targets_vertex_dataset_target).
 
 
 <a name="nested_targets_big_query_target"></a>The `big_query_target` block supports:
@@ -1462,6 +1479,138 @@ The following arguments are supported:
   How frequently data profiles can be updated when the template is modified. Defaults to never.
   Possible values are: `UPDATE_FREQUENCY_NEVER`, `UPDATE_FREQUENCY_DAILY`, `UPDATE_FREQUENCY_MONTHLY`.
 
+<a name="nested_targets_vertex_dataset_target"></a>The `vertex_dataset_target` block supports:
+
+* `filter` -
+  (Required)
+  The datasets the discovery cadence applies to. The first target with a matching filter will be the one to apply to a dataset.
+  Structure is [documented below](#nested_targets_vertex_dataset_target_filter).
+
+* `conditions` -
+  (Optional)
+  In addition to matching the filter, these conditions must be true before a profile is generated.
+  Structure is [documented below](#nested_targets_vertex_dataset_target_conditions).
+
+* `generation_cadence` -
+  (Optional)
+  How often and when to update profiles. New datasets that match both the filter and conditions are scanned as quickly as possible depending on system capacity.
+  Structure is [documented below](#nested_targets_vertex_dataset_target_generation_cadence).
+
+* `disabled` -
+  (Optional)
+  Disable profiling for datasets that match this filter.
+
+
+<a name="nested_targets_vertex_dataset_target_filter"></a>The `filter` block supports:
+
+* `collection` -
+  (Optional)
+  A specific set of managed datasets for this filter to apply to.
+  Structure is [documented below](#nested_targets_vertex_dataset_target_filter_collection).
+
+* `vertex_dataset_resource_reference` -
+  (Optional)
+  The dataset resource to scan. Targets including this can only include one target (the target with this dataset resource reference).
+  Structure is [documented below](#nested_targets_vertex_dataset_target_filter_vertex_dataset_resource_reference).
+
+* `others` -
+  (Optional)
+  Catch-all. This should always be the last target in the list because anything above it will apply first. Should only appear once in a configuration. If none is specified, a default one will be added automatically.
+
+
+<a name="nested_targets_vertex_dataset_target_filter_collection"></a>The `collection` block supports:
+
+* `vertex_dataset_regexes` -
+  (Optional)
+  The regex used to filter dataset resources.
+  Structure is [documented below](#nested_targets_vertex_dataset_target_filter_collection_vertex_dataset_regexes).
+
+
+<a name="nested_targets_vertex_dataset_target_filter_collection_vertex_dataset_regexes"></a>The `vertex_dataset_regexes` block supports:
+
+* `patterns` -
+  (Required)
+  The group of regular expression patterns to match against one or more datasets. Maximum of 100 entries. The sum of the lengths of all regular expressions can't exceed 10 KiB.
+  Structure is [documented below](#nested_targets_vertex_dataset_target_filter_collection_vertex_dataset_regexes_patterns).
+
+
+<a name="nested_targets_vertex_dataset_target_filter_collection_vertex_dataset_regexes_patterns"></a>The `patterns` block supports:
+
+* `project_id_regex` -
+  (Optional)
+  For organizations, if unset, will match all projects. Has no effect for configurations created within a project.
+
+<a name="nested_targets_vertex_dataset_target_filter_vertex_dataset_resource_reference"></a>The `vertex_dataset_resource_reference` block supports:
+
+* `dataset_resource_name` -
+  (Required)
+  The name of the Gemini platform resource. If set within a project-level configuration, the specified resource must be within the project.
+  Examples:
+  * `projects/{project}/locations/{location}/datasets/{dataset}`
+
+<a name="nested_targets_vertex_dataset_target_conditions"></a>The `conditions` block supports:
+
+* `created_after` -
+  (Optional)
+  The managed dataset must have been created after this date. Used to avoid backfilling. A timestamp in RFC3339 UTC "Zulu" format with nanosecond resolution and up to nine fractional digits.
+
+* `min_age` -
+  (Optional)
+  Duration format. Minimum age a managed dataset must have. If set, the value must be 1 hour or greater.
+
+<a name="nested_targets_vertex_dataset_target_generation_cadence"></a>The `generation_cadence` block supports:
+
+* `refresh_frequency` -
+  (Optional)
+  If you set this field, profiles are refreshed at this frequency regardless of whether the underlying datasets have changed. Defaults to never.
+  Possible values are: `UPDATE_FREQUENCY_NEVER`, `UPDATE_FREQUENCY_DAILY`, `UPDATE_FREQUENCY_MONTHLY`.
+
+* `inspect_template_modified_cadence` -
+  (Optional)
+  Governs when to update data profiles when the inspection rules defined by the `InspectTemplate` change. If not set, changing the template will not cause a data profile to update.
+  Structure is [documented below](#nested_targets_vertex_dataset_target_generation_cadence_inspect_template_modified_cadence).
+
+
+<a name="nested_targets_vertex_dataset_target_generation_cadence_inspect_template_modified_cadence"></a>The `inspect_template_modified_cadence` block supports:
+
+* `frequency` -
+  (Optional)
+  How frequently data profiles can be updated when the template is modified. Defaults to never.
+  Possible values are: `UPDATE_FREQUENCY_NEVER`, `UPDATE_FREQUENCY_DAILY`, `UPDATE_FREQUENCY_MONTHLY`.
+
+<a name="nested_processing_location"></a>The `processing_location` block supports:
+
+* `image_fallback_location` -
+  (Optional)
+  Image processing falls back using this configuration.
+  Structure is [documented below](#nested_processing_location_image_fallback_location).
+
+* `document_fallback_location` -
+  (Optional)
+  Document processing falls back using this configuration.
+  Structure is [documented below](#nested_processing_location_document_fallback_location).
+
+
+<a name="nested_processing_location_image_fallback_location"></a>The `image_fallback_location` block supports:
+
+* `multi_region_processing` -
+  (Optional)
+  Processing occurs in a multi-region that contains the current region if available.
+
+* `global_processing` -
+  (Optional)
+  Processing occurs in the global region.
+
+<a name="nested_processing_location_document_fallback_location"></a>The `document_fallback_location` block supports:
+
+* `multi_region_processing` -
+  (Optional)
+  Processing occurs in a multi-region that contains the current region if available.
+
+* `global_processing` -
+  (Optional)
+  Processing occurs in the global region.
+
 ## Attributes Reference
 
 In addition to the arguments listed above, the following computed attributes are exported:
@@ -1495,6 +1644,14 @@ In addition to the arguments listed above, the following computed attributes are
 * `timestamp` -
   (Optional)
   The times the error occurred. List includes the oldest timestamp and the last 9 timestamps.
+
+* `timestamps` -
+  (Output)
+  The times the error occurred. List includes the oldest timestamp and the last 9 timestamps.
+
+* `extra_info` -
+  (Output)
+  Additional information about the error. Possible values include `IMAGE_SCAN_UNAVAILABLE_IN_REGION` and `FILE_STORE_CLUSTER_UNSUPPORTED`. See the [ErrorExtraInfo API documentation](https://cloud.google.com/sensitive-data-protection/docs/reference/rest/v2/Error#errorextrainfo) for more details.
 
 
 <a name="nested_errors_details"></a>The `details` block supports:

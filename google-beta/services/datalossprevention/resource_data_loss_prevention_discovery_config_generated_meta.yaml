@@ -20,7 +20,7 @@ fields:
     - api_field: actions.pubSubNotification.pubsubCondition.expressions.logicalOperator
     - api_field: actions.pubSubNotification.topic
     - api_field: actions.publishToChronicle
-    - api_field: actions.publishToDataplexCatalog
+    - api_field: actions.publishToDataplexCatalog.lowerDataRiskToLow
     - api_field: actions.publishToScc
     - api_field: actions.tagResources.lowerDataRiskToLow
     - api_field: actions.tagResources.profileGenerationsToTag
@@ -31,7 +31,9 @@ fields:
     - api_field: errors.details.code
     - api_field: errors.details.details
     - api_field: errors.details.message
+    - api_field: errors.extraInfo
     - api_field: errors.timestamp
+    - api_field: errors.timestamps
     - api_field: inspectTemplates
     - api_field: lastRunTime
     - field: location
@@ -44,6 +46,10 @@ fields:
     - api_field: otherCloudStartingLocation.awsLocation.allAssetInventoryAssets
     - field: parent
       provider_only: true
+    - api_field: processingLocation.documentFallbackLocation.globalProcessing
+    - api_field: processingLocation.documentFallbackLocation.multiRegionProcessing
+    - api_field: processingLocation.imageFallbackLocation.globalProcessing
+    - api_field: processingLocation.imageFallbackLocation.multiRegionProcessing
     - api_field: status
     - api_field: targets.bigQueryTarget.cadence.inspectTemplateModifiedCadence.frequency
     - api_field: targets.bigQueryTarget.cadence.refreshFrequency
@@ -107,6 +113,14 @@ fields:
     - api_field: targets.otherCloudTarget.generationCadence.inspectTemplateModifiedCadence.frequency
     - api_field: targets.otherCloudTarget.generationCadence.refreshFrequency
     - api_field: targets.secretsTarget
+    - api_field: targets.vertexDatasetTarget.conditions.createdAfter
+    - api_field: targets.vertexDatasetTarget.conditions.minAge
+    - api_field: targets.vertexDatasetTarget.disabled
+    - api_field: targets.vertexDatasetTarget.filter.collection.vertexDatasetRegexes.patterns.projectIdRegex
+    - api_field: targets.vertexDatasetTarget.filter.others
+    - api_field: targets.vertexDatasetTarget.filter.vertexDatasetResourceReference.datasetResourceName
+    - api_field: targets.vertexDatasetTarget.generationCadence.inspectTemplateModifiedCadence.frequency
+    - api_field: targets.vertexDatasetTarget.generationCadence.refreshFrequency
     - api_field: updateTime
     - field: deletion_policy
       provider_only: true

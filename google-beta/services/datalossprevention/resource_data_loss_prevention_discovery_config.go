@@ -302,7 +302,13 @@ and table will be named 'discovery_profiles'. This table will be placed in the s
 							Description: `Publish a portion of each profile to Dataplex Universal Catalog with the aspect type Sensitive Data Protection Profile.`,
 							MaxItems:    1,
 							Elem: &schema.Resource{
-								Schema: map[string]*schema.Schema{},
+								Schema: map[string]*schema.Schema{
+									"lower_data_risk_to_low": {
+										Type:        schema.TypeBool,
+										Optional:    true,
+										Description: `Whether creating a Dataplex Universal Catalog aspect for a profiled resource should lower the risk of the profile for that resource. This also lowers the data risk of resources at the lower levels of the resource hierarchy. For example, reducing the data risk of a table data profile also reduces the data risk of the constituent column data profiles.`,
+									},
+								},
 							},
 						},
 						"publish_to_scc": {
@@ -452,6 +458,72 @@ and table will be named 'discovery_profiles'. This table will be placed in the s
 										Type:        schema.TypeBool,
 										Optional:    true,
 										Description: `All AWS assets stored in Asset Inventory that didn't match other AWS discovery configs.`,
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+			"processing_location": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: `Processing location configuration. Scanning managed datasets in Gemini will set 'processing_location.image_fallback_location' to 'multi_region_processing' by default.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"document_fallback_location": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `Document processing falls back using this configuration.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"global_processing": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `Processing occurs in the global region.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{},
+										},
+									},
+									"multi_region_processing": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `Processing occurs in a multi-region that contains the current region if available.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{},
+										},
+									},
+								},
+							},
+						},
+						"image_fallback_location": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `Image processing falls back using this configuration.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"global_processing": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `Processing occurs in the global region.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{},
+										},
+									},
+									"multi_region_processing": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `Processing occurs in a multi-region that contains the current region if available.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{},
+										},
 									},
 								},
 							},
@@ -1383,6 +1455,149 @@ an organization parent, or "my-project/sensitive" for a project parent.`,
 								Schema: map[string]*schema.Schema{},
 							},
 						},
+						"vertex_dataset_target": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `Discovery target for managed datasets in Gemini (also called managed datasets). The first target to match a dataset is the one applied. Discovery for managed datasets can incur Cloud Storage Class B operation charges for 'storage.objects.get' operations and retrieval fees. Discovery for managed datasets can't scan images unless 'processing_location.image_fallback_location' has 'multi_region_processing' or 'global_processing' configured.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"filter": {
+										Type:        schema.TypeList,
+										Required:    true,
+										Description: `The datasets the discovery cadence applies to. The first target with a matching filter will be the one to apply to a dataset.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"collection": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													Description: `A specific set of managed datasets for this filter to apply to.`,
+													MaxItems:    1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"vertex_dataset_regexes": {
+																Type:        schema.TypeList,
+																Optional:    true,
+																Description: `The regex used to filter dataset resources.`,
+																MaxItems:    1,
+																Elem: &schema.Resource{
+																	Schema: map[string]*schema.Schema{
+																		"patterns": {
+																			Type:        schema.TypeList,
+																			Required:    true,
+																			Description: `The group of regular expression patterns to match against one or more datasets. Maximum of 100 entries. The sum of the lengths of all regular expressions can't exceed 10 KiB.`,
+																			Elem: &schema.Resource{
+																				Schema: map[string]*schema.Schema{
+																					"project_id_regex": {
+																						Type:        schema.TypeString,
+																						Optional:    true,
+																						Description: `For organizations, if unset, will match all projects. Has no effect for configurations created within a project.`,
+																					},
+																				},
+																			},
+																		},
+																	},
+																},
+															},
+														},
+													},
+												},
+												"others": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													Description: `Catch-all. This should always be the last target in the list because anything above it will apply first. Should only appear once in a configuration. If none is specified, a default one will be added automatically.`,
+													MaxItems:    1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{},
+													},
+												},
+												"vertex_dataset_resource_reference": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													Description: `The dataset resource to scan. Targets including this can only include one target (the target with this dataset resource reference).`,
+													MaxItems:    1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"dataset_resource_name": {
+																Type:     schema.TypeString,
+																Required: true,
+																Description: `The name of the Gemini platform resource. If set within a project-level configuration, the specified resource must be within the project.
+Examples:
+
+* 'projects/{project}/locations/{location}/datasets/{dataset}'`,
+															},
+														},
+													},
+												},
+											},
+										},
+									},
+									"conditions": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `In addition to matching the filter, these conditions must be true before a profile is generated.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"created_after": {
+													Type:        schema.TypeString,
+													Optional:    true,
+													Description: `The managed dataset must have been created after this date. Used to avoid backfilling. A timestamp in RFC3339 UTC "Zulu" format with nanosecond resolution and up to nine fractional digits.`,
+												},
+												"min_age": {
+													Type:             schema.TypeString,
+													Optional:         true,
+													DiffSuppressFunc: tpgresource.DurationDiffSuppress,
+													Description:      `Duration format. Minimum age a managed dataset must have. If set, the value must be 1 hour or greater.`,
+												},
+											},
+										},
+									},
+									"disabled": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `Disable profiling for datasets that match this filter.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{},
+										},
+									},
+									"generation_cadence": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `How often and when to update profiles. New datasets that match both the filter and conditions are scanned as quickly as possible depending on system capacity.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"inspect_template_modified_cadence": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													Description: `Governs when to update data profiles when the inspection rules defined by the 'InspectTemplate' change. If not set, changing the template will not cause a data profile to update.`,
+													MaxItems:    1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"frequency": {
+																Type:         schema.TypeString,
+																Optional:     true,
+																ValidateFunc: verify.ValidateEnum([]string{"UPDATE_FREQUENCY_NEVER", "UPDATE_FREQUENCY_DAILY", "UPDATE_FREQUENCY_MONTHLY", ""}),
+																Description:  `How frequently data profiles can be updated when the template is modified. Defaults to never. Possible values: ["UPDATE_FREQUENCY_NEVER", "UPDATE_FREQUENCY_DAILY", "UPDATE_FREQUENCY_MONTHLY"]`,
+															},
+														},
+													},
+												},
+												"refresh_frequency": {
+													Type:         schema.TypeString,
+													Optional:     true,
+													ValidateFunc: verify.ValidateEnum([]string{"UPDATE_FREQUENCY_NEVER", "UPDATE_FREQUENCY_DAILY", "UPDATE_FREQUENCY_MONTHLY", ""}),
+													Description:  `If you set this field, profiles are refreshed at this frequency regardless of whether the underlying datasets have changed. Defaults to never. Possible values: ["UPDATE_FREQUENCY_NEVER", "UPDATE_FREQUENCY_DAILY", "UPDATE_FREQUENCY_MONTHLY"]`,
+												},
+											},
+										},
+									},
+								},
+							},
+						},
 					},
 				},
 			},
@@ -1429,6 +1644,19 @@ an organization parent, or "my-project/sensitive" for a project parent.`,
 							Type:        schema.TypeString,
 							Optional:    true,
 							Description: `The times the error occurred. List includes the oldest timestamp and the last 9 timestamps.`,
+						},
+						"extra_info": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Additional information about the error. Possible values include 'IMAGE_SCAN_UNAVAILABLE_IN_REGION' and 'FILE_STORE_CLUSTER_UNSUPPORTED'. See the [ErrorExtraInfo API documentation](https://cloud.google.com/sensitive-data-protection/docs/reference/rest/v2/Error#errorextrainfo) for more details.`,
+						},
+						"timestamps": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `The times the error occurred. List includes the oldest timestamp and the last 9 timestamps.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
 						},
 					},
 				},
@@ -1515,6 +1743,12 @@ func resourceDataLossPreventionDiscoveryConfigCreate(d *schema.ResourceData, met
 		return err
 	} else if v, ok := d.GetOkExists("status"); !tpgresource.IsEmptyValue(reflect.ValueOf(statusProp)) && (ok || !reflect.DeepEqual(v, statusProp)) {
 		obj["status"] = statusProp
+	}
+	processingLocationProp, err := expandDataLossPreventionDiscoveryConfigProcessingLocation(d.Get("processing_location"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("processing_location"); !tpgresource.IsEmptyValue(reflect.ValueOf(processingLocationProp)) && (ok || !reflect.DeepEqual(v, processingLocationProp)) {
+		obj["processingLocation"] = processingLocationProp
 	}
 
 	obj, err = resourceDataLossPreventionDiscoveryConfigEncoder(d, meta, obj)
@@ -1750,6 +1984,12 @@ func resourceDataLossPreventionDiscoveryConfigUpdate(d *schema.ResourceData, met
 	} else if v, ok := d.GetOkExists("status"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, statusProp)) {
 		obj["status"] = statusProp
 	}
+	processingLocationProp, err := expandDataLossPreventionDiscoveryConfigProcessingLocation(d.Get("processing_location"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("processing_location"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, processingLocationProp)) {
+		obj["processingLocation"] = processingLocationProp
+	}
 
 	obj, err = resourceDataLossPreventionDiscoveryConfigUpdateEncoder(d, meta, obj)
 	if err != nil {
@@ -1791,6 +2031,10 @@ func resourceDataLossPreventionDiscoveryConfigUpdate(d *schema.ResourceData, met
 
 	if d.HasChange("status") {
 		updateMask = append(updateMask, "status")
+	}
+
+	if d.HasChange("processing_location") {
+		updateMask = append(updateMask, "processingLocation")
 	}
 	// updateMask is a URL parameter but not present in the schema, so ReplaceVars
 	// won't set it
@@ -2281,8 +2525,14 @@ func flattenDataLossPreventionDiscoveryConfigActionsPublishToDataplexCatalog(v i
 	if v == nil {
 		return nil
 	}
+	original := v.(map[string]interface{})
 	transformed := make(map[string]interface{})
+	transformed["lower_data_risk_to_low"] =
+		flattenDataLossPreventionDiscoveryConfigActionsPublishToDataplexCatalogLowerDataRiskToLow(original["lowerDataRiskToLow"], d, config)
 	return []interface{}{transformed}
+}
+func flattenDataLossPreventionDiscoveryConfigActionsPublishToDataplexCatalogLowerDataRiskToLow(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
 }
 
 func flattenDataLossPreventionDiscoveryConfigActionsPublishToChronicle(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2315,11 +2565,12 @@ func flattenDataLossPreventionDiscoveryConfigTargets(v interface{}, d *schema.Re
 			continue
 		}
 		transformed = append(transformed, map[string]interface{}{
-			"big_query_target":     flattenDataLossPreventionDiscoveryConfigTargetsBigQueryTarget(original["bigQueryTarget"], d, config),
-			"cloud_sql_target":     flattenDataLossPreventionDiscoveryConfigTargetsCloudSqlTarget(original["cloudSqlTarget"], d, config),
-			"secrets_target":       flattenDataLossPreventionDiscoveryConfigTargetsSecretsTarget(original["secretsTarget"], d, config),
-			"cloud_storage_target": flattenDataLossPreventionDiscoveryConfigTargetsCloudStorageTarget(original["cloudStorageTarget"], d, config),
-			"other_cloud_target":   flattenDataLossPreventionDiscoveryConfigTargetsOtherCloudTarget(original["otherCloudTarget"], d, config),
+			"big_query_target":      flattenDataLossPreventionDiscoveryConfigTargetsBigQueryTarget(original["bigQueryTarget"], d, config),
+			"cloud_sql_target":      flattenDataLossPreventionDiscoveryConfigTargetsCloudSqlTarget(original["cloudSqlTarget"], d, config),
+			"secrets_target":        flattenDataLossPreventionDiscoveryConfigTargetsSecretsTarget(original["secretsTarget"], d, config),
+			"cloud_storage_target":  flattenDataLossPreventionDiscoveryConfigTargetsCloudStorageTarget(original["cloudStorageTarget"], d, config),
+			"other_cloud_target":    flattenDataLossPreventionDiscoveryConfigTargetsOtherCloudTarget(original["otherCloudTarget"], d, config),
+			"vertex_dataset_target": flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTarget(original["vertexDatasetTarget"], d, config),
 		})
 	}
 	return transformed
@@ -3422,6 +3673,183 @@ func flattenDataLossPreventionDiscoveryConfigTargetsOtherCloudTargetDisabled(v i
 	return []interface{}{transformed}
 }
 
+func flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTarget(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["filter"] =
+		flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilter(original["filter"], d, config)
+	transformed["conditions"] =
+		flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetConditions(original["conditions"], d, config)
+	transformed["generation_cadence"] =
+		flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetGenerationCadence(original["generationCadence"], d, config)
+	transformed["disabled"] =
+		flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetDisabled(original["disabled"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilter(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["collection"] =
+		flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterCollection(original["collection"], d, config)
+	transformed["vertex_dataset_resource_reference"] =
+		flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterVertexDatasetResourceReference(original["vertexDatasetResourceReference"], d, config)
+	transformed["others"] =
+		flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterOthers(original["others"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterCollection(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["vertex_dataset_regexes"] =
+		flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterCollectionVertexDatasetRegexes(original["vertexDatasetRegexes"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterCollectionVertexDatasetRegexes(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["patterns"] =
+		flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterCollectionVertexDatasetRegexesPatterns(original["patterns"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterCollectionVertexDatasetRegexesPatterns(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"project_id_regex": flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterCollectionVertexDatasetRegexesPatternsProjectIdRegex(original["projectIdRegex"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterCollectionVertexDatasetRegexesPatternsProjectIdRegex(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterVertexDatasetResourceReference(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["dataset_resource_name"] =
+		flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterVertexDatasetResourceReferenceDatasetResourceName(original["datasetResourceName"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterVertexDatasetResourceReferenceDatasetResourceName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterOthers(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	return []interface{}{transformed}
+}
+
+func flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetConditions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["created_after"] =
+		flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetConditionsCreatedAfter(original["createdAfter"], d, config)
+	transformed["min_age"] =
+		flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetConditionsMinAge(original["minAge"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetConditionsCreatedAfter(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetConditionsMinAge(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetGenerationCadence(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["refresh_frequency"] =
+		flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetGenerationCadenceRefreshFrequency(original["refreshFrequency"], d, config)
+	transformed["inspect_template_modified_cadence"] =
+		flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetGenerationCadenceInspectTemplateModifiedCadence(original["inspectTemplateModifiedCadence"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetGenerationCadenceRefreshFrequency(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetGenerationCadenceInspectTemplateModifiedCadence(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["frequency"] =
+		flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetGenerationCadenceInspectTemplateModifiedCadenceFrequency(original["frequency"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetGenerationCadenceInspectTemplateModifiedCadenceFrequency(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetDisabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	return []interface{}{transformed}
+}
+
 func flattenDataLossPreventionDiscoveryConfigErrors(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -3436,8 +3864,10 @@ func flattenDataLossPreventionDiscoveryConfigErrors(v interface{}, d *schema.Res
 			continue
 		}
 		transformed = append(transformed, map[string]interface{}{
-			"details":   flattenDataLossPreventionDiscoveryConfigErrorsDetails(original["details"], d, config),
-			"timestamp": flattenDataLossPreventionDiscoveryConfigErrorsTimestamp(original["timestamp"], d, config),
+			"details":    flattenDataLossPreventionDiscoveryConfigErrorsDetails(original["details"], d, config),
+			"timestamp":  flattenDataLossPreventionDiscoveryConfigErrorsTimestamp(original["timestamp"], d, config),
+			"timestamps": flattenDataLossPreventionDiscoveryConfigErrorsTimestamps(original["timestamps"], d, config),
+			"extra_info": flattenDataLossPreventionDiscoveryConfigErrorsExtraInfo(original["extraInfo"], d, config),
 		})
 	}
 	return transformed
@@ -3509,6 +3939,14 @@ func flattenDataLossPreventionDiscoveryConfigErrorsTimestamp(v interface{}, d *s
 	return v
 }
 
+func flattenDataLossPreventionDiscoveryConfigErrorsTimestamps(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataLossPreventionDiscoveryConfigErrorsExtraInfo(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenDataLossPreventionDiscoveryConfigCreateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -3523,6 +3961,83 @@ func flattenDataLossPreventionDiscoveryConfigLastRunTime(v interface{}, d *schem
 
 func flattenDataLossPreventionDiscoveryConfigStatus(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
+}
+
+func flattenDataLossPreventionDiscoveryConfigProcessingLocation(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["image_fallback_location"] =
+		flattenDataLossPreventionDiscoveryConfigProcessingLocationImageFallbackLocation(original["imageFallbackLocation"], d, config)
+	transformed["document_fallback_location"] =
+		flattenDataLossPreventionDiscoveryConfigProcessingLocationDocumentFallbackLocation(original["documentFallbackLocation"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDataLossPreventionDiscoveryConfigProcessingLocationImageFallbackLocation(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["multi_region_processing"] =
+		flattenDataLossPreventionDiscoveryConfigProcessingLocationImageFallbackLocationMultiRegionProcessing(original["multiRegionProcessing"], d, config)
+	transformed["global_processing"] =
+		flattenDataLossPreventionDiscoveryConfigProcessingLocationImageFallbackLocationGlobalProcessing(original["globalProcessing"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDataLossPreventionDiscoveryConfigProcessingLocationImageFallbackLocationMultiRegionProcessing(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	return []interface{}{transformed}
+}
+
+func flattenDataLossPreventionDiscoveryConfigProcessingLocationImageFallbackLocationGlobalProcessing(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	return []interface{}{transformed}
+}
+
+func flattenDataLossPreventionDiscoveryConfigProcessingLocationDocumentFallbackLocation(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["multi_region_processing"] =
+		flattenDataLossPreventionDiscoveryConfigProcessingLocationDocumentFallbackLocationMultiRegionProcessing(original["multiRegionProcessing"], d, config)
+	transformed["global_processing"] =
+		flattenDataLossPreventionDiscoveryConfigProcessingLocationDocumentFallbackLocationGlobalProcessing(original["globalProcessing"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDataLossPreventionDiscoveryConfigProcessingLocationDocumentFallbackLocationMultiRegionProcessing(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	return []interface{}{transformed}
+}
+
+func flattenDataLossPreventionDiscoveryConfigProcessingLocationDocumentFallbackLocationGlobalProcessing(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	return []interface{}{transformed}
 }
 
 func expandDataLossPreventionDiscoveryConfigDisplayName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -4138,9 +4653,22 @@ func expandDataLossPreventionDiscoveryConfigActionsPublishToDataplexCatalog(v in
 		transformed := make(map[string]interface{})
 		return transformed, nil
 	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
 	transformed := make(map[string]interface{})
 
+	transformedLowerDataRiskToLow, err := expandDataLossPreventionDiscoveryConfigActionsPublishToDataplexCatalogLowerDataRiskToLow(original["lower_data_risk_to_low"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedLowerDataRiskToLow); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["lowerDataRiskToLow"] = transformedLowerDataRiskToLow
+	}
+
 	return transformed, nil
+}
+
+func expandDataLossPreventionDiscoveryConfigActionsPublishToDataplexCatalogLowerDataRiskToLow(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
 }
 
 func expandDataLossPreventionDiscoveryConfigActionsPublishToChronicle(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -4225,6 +4753,13 @@ func expandDataLossPreventionDiscoveryConfigTargets(v interface{}, d tpgresource
 			return nil, err
 		} else if val := reflect.ValueOf(transformedOtherCloudTarget); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 			transformed["otherCloudTarget"] = transformedOtherCloudTarget
+		}
+
+		transformedVertexDatasetTarget, err := expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTarget(original["vertex_dataset_target"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedVertexDatasetTarget); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["vertexDatasetTarget"] = transformedVertexDatasetTarget
 		}
 
 		req = append(req, transformed)
@@ -6142,8 +6677,477 @@ func expandDataLossPreventionDiscoveryConfigTargetsOtherCloudTargetDisabled(v in
 	return transformed, nil
 }
 
+func expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTarget(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedFilter, err := expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilter(original["filter"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedFilter); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["filter"] = transformedFilter
+	}
+
+	transformedConditions, err := expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetConditions(original["conditions"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedConditions); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["conditions"] = transformedConditions
+	}
+
+	transformedGenerationCadence, err := expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetGenerationCadence(original["generation_cadence"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGenerationCadence); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["generationCadence"] = transformedGenerationCadence
+	}
+
+	transformedDisabled, err := expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetDisabled(original["disabled"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["disabled"] = transformedDisabled
+	}
+
+	return transformed, nil
+}
+
+func expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilter(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedCollection, err := expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterCollection(original["collection"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCollection); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["collection"] = transformedCollection
+	}
+
+	transformedVertexDatasetResourceReference, err := expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterVertexDatasetResourceReference(original["vertex_dataset_resource_reference"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedVertexDatasetResourceReference); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["vertexDatasetResourceReference"] = transformedVertexDatasetResourceReference
+	}
+
+	transformedOthers, err := expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterOthers(original["others"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["others"] = transformedOthers
+	}
+
+	return transformed, nil
+}
+
+func expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterCollection(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedVertexDatasetRegexes, err := expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterCollectionVertexDatasetRegexes(original["vertex_dataset_regexes"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedVertexDatasetRegexes); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["vertexDatasetRegexes"] = transformedVertexDatasetRegexes
+	}
+
+	return transformed, nil
+}
+
+func expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterCollectionVertexDatasetRegexes(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedPatterns, err := expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterCollectionVertexDatasetRegexesPatterns(original["patterns"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPatterns); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["patterns"] = transformedPatterns
+	}
+
+	return transformed, nil
+}
+
+func expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterCollectionVertexDatasetRegexesPatterns(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedProjectIdRegex, err := expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterCollectionVertexDatasetRegexesPatternsProjectIdRegex(original["project_id_regex"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedProjectIdRegex); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["projectIdRegex"] = transformedProjectIdRegex
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterCollectionVertexDatasetRegexesPatternsProjectIdRegex(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterVertexDatasetResourceReference(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedDatasetResourceName, err := expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterVertexDatasetResourceReferenceDatasetResourceName(original["dataset_resource_name"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDatasetResourceName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["datasetResourceName"] = transformedDatasetResourceName
+	}
+
+	return transformed, nil
+}
+
+func expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterVertexDatasetResourceReferenceDatasetResourceName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetFilterOthers(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	transformed := make(map[string]interface{})
+
+	return transformed, nil
+}
+
+func expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetConditions(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedCreatedAfter, err := expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetConditionsCreatedAfter(original["created_after"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCreatedAfter); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["createdAfter"] = transformedCreatedAfter
+	}
+
+	transformedMinAge, err := expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetConditionsMinAge(original["min_age"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMinAge); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["minAge"] = transformedMinAge
+	}
+
+	return transformed, nil
+}
+
+func expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetConditionsCreatedAfter(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetConditionsMinAge(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetGenerationCadence(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedRefreshFrequency, err := expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetGenerationCadenceRefreshFrequency(original["refresh_frequency"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRefreshFrequency); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["refreshFrequency"] = transformedRefreshFrequency
+	}
+
+	transformedInspectTemplateModifiedCadence, err := expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetGenerationCadenceInspectTemplateModifiedCadence(original["inspect_template_modified_cadence"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedInspectTemplateModifiedCadence); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["inspectTemplateModifiedCadence"] = transformedInspectTemplateModifiedCadence
+	}
+
+	return transformed, nil
+}
+
+func expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetGenerationCadenceRefreshFrequency(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetGenerationCadenceInspectTemplateModifiedCadence(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedFrequency, err := expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetGenerationCadenceInspectTemplateModifiedCadenceFrequency(original["frequency"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedFrequency); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["frequency"] = transformedFrequency
+	}
+
+	return transformed, nil
+}
+
+func expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetGenerationCadenceInspectTemplateModifiedCadenceFrequency(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDataLossPreventionDiscoveryConfigTargetsVertexDatasetTargetDisabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	transformed := make(map[string]interface{})
+
+	return transformed, nil
+}
+
 func expandDataLossPreventionDiscoveryConfigStatus(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
+}
+
+func expandDataLossPreventionDiscoveryConfigProcessingLocation(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedImageFallbackLocation, err := expandDataLossPreventionDiscoveryConfigProcessingLocationImageFallbackLocation(original["image_fallback_location"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedImageFallbackLocation); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["imageFallbackLocation"] = transformedImageFallbackLocation
+	}
+
+	transformedDocumentFallbackLocation, err := expandDataLossPreventionDiscoveryConfigProcessingLocationDocumentFallbackLocation(original["document_fallback_location"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDocumentFallbackLocation); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["documentFallbackLocation"] = transformedDocumentFallbackLocation
+	}
+
+	return transformed, nil
+}
+
+func expandDataLossPreventionDiscoveryConfigProcessingLocationImageFallbackLocation(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedMultiRegionProcessing, err := expandDataLossPreventionDiscoveryConfigProcessingLocationImageFallbackLocationMultiRegionProcessing(original["multi_region_processing"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["multiRegionProcessing"] = transformedMultiRegionProcessing
+	}
+
+	transformedGlobalProcessing, err := expandDataLossPreventionDiscoveryConfigProcessingLocationImageFallbackLocationGlobalProcessing(original["global_processing"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["globalProcessing"] = transformedGlobalProcessing
+	}
+
+	return transformed, nil
+}
+
+func expandDataLossPreventionDiscoveryConfigProcessingLocationImageFallbackLocationMultiRegionProcessing(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	transformed := make(map[string]interface{})
+
+	return transformed, nil
+}
+
+func expandDataLossPreventionDiscoveryConfigProcessingLocationImageFallbackLocationGlobalProcessing(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	transformed := make(map[string]interface{})
+
+	return transformed, nil
+}
+
+func expandDataLossPreventionDiscoveryConfigProcessingLocationDocumentFallbackLocation(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedMultiRegionProcessing, err := expandDataLossPreventionDiscoveryConfigProcessingLocationDocumentFallbackLocationMultiRegionProcessing(original["multi_region_processing"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["multiRegionProcessing"] = transformedMultiRegionProcessing
+	}
+
+	transformedGlobalProcessing, err := expandDataLossPreventionDiscoveryConfigProcessingLocationDocumentFallbackLocationGlobalProcessing(original["global_processing"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["globalProcessing"] = transformedGlobalProcessing
+	}
+
+	return transformed, nil
+}
+
+func expandDataLossPreventionDiscoveryConfigProcessingLocationDocumentFallbackLocationMultiRegionProcessing(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	transformed := make(map[string]interface{})
+
+	return transformed, nil
+}
+
+func expandDataLossPreventionDiscoveryConfigProcessingLocationDocumentFallbackLocationGlobalProcessing(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	transformed := make(map[string]interface{})
+
+	return transformed, nil
 }
 
 func resourceDataLossPreventionDiscoveryConfigEncoder(d *schema.ResourceData, meta interface{}, obj map[string]interface{}) (map[string]interface{}, error) {
@@ -6218,6 +7222,9 @@ func ResourceDataLossPreventionDiscoveryConfigFlatten(d *schema.ResourceData, me
 		return fmt.Errorf("Error reading DiscoveryConfig: %s", err)
 	}
 	if err = d.Set("status", flattenDataLossPreventionDiscoveryConfigStatus(res["status"], d, config)); err != nil {
+		return fmt.Errorf("Error reading DiscoveryConfig: %s", err)
+	}
+	if err = d.Set("processing_location", flattenDataLossPreventionDiscoveryConfigProcessingLocation(res["processingLocation"], d, config)); err != nil {
 		return fmt.Errorf("Error reading DiscoveryConfig: %s", err)
 	}
 
