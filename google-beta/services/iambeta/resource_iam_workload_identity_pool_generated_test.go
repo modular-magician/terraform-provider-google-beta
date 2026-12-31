@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -292,6 +293,371 @@ resource "google_iam_workload_identity_pool" "example" {
         pem_certificate = file("test-fixtures/trust_anchor_4.pem")
       }
     }
+  }
+}
+`, context)
+}
+
+func TestAccIAMBetaWorkloadIdentityPool_iamWorkloadIdentityPoolFullUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project":                   envvar.GetTestProjectNumberFromEnv(),
+		"workload_identity_pool_id": "tf-test-my-pool-" + randomSuffix,
+		"random_suffix":             randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project":                   envvar.GetTestProjectNumberFromEnv(),
+		"workload_identity_pool_id": "tf-test-my-pool-" + randomSuffix,
+		"random_suffix":             randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckIAMBetaWorkloadIdentityPoolDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccIAMBetaWorkloadIdentityPool_iamWorkloadIdentityPoolUpdateFullExample(context),
+			},
+			{
+				ResourceName:            "google_iam_workload_identity_pool.my_pool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"workload_identity_pool_id"},
+			},
+			{
+				ResourceName:       "google_iam_workload_identity_pool.my_pool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIAMBetaWorkloadIdentityPool_iamWorkloadIdentityPoolUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iam_workload_identity_pool.my_pool", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_iam_workload_identity_pool.my_pool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"workload_identity_pool_id"},
+			},
+			{
+				ResourceName:       "google_iam_workload_identity_pool.my_pool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccIAMBetaWorkloadIdentityPool_iamWorkloadIdentityPoolUpdateFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_iam_workload_identity_pool" "my_pool" {
+  workload_identity_pool_id = "%{workload_identity_pool_id}"
+  display_name              = "Name of the pool"
+  description               = "Identity pool operates in TRUST_DOMAIN mode"
+  disabled                  = true
+  mode                      = "TRUST_DOMAIN"
+  inline_certificate_issuance_config {
+    ca_pools = {      
+      "us-central1" : "projects/project-bar/locations/us-central1/caPools/ca-pool-bar"
+      "asia-east2" : "projects/project-foo/locations/asia-east2/caPools/ca-pool-foo"
+    }
+    lifetime                   = "86400s"
+    rotation_window_percentage = 50
+    key_algorithm              = "ECDSA_P256"
+  }
+  inline_trust_config {
+    additional_trust_bundles {
+      trust_domain            = "ca-pool-foo.global.project-foo.workload.id.goog"
+      trust_default_shared_ca = false
+      trust_anchors {
+        pem_certificate = file("test-fixtures/trust_anchor_1.pem")
+      }
+      trust_anchors {
+        pem_certificate = file("test-fixtures/trust_anchor_2.pem")
+      }
+    }
+    additional_trust_bundles {
+      trust_domain            = "ca-pool-bar.global.project-bar.workload.id.goog"
+      trust_default_shared_ca = false
+      trust_anchors {
+        pem_certificate = file("test-fixtures/trust_anchor_3.pem")
+      }
+      trust_anchors {
+        pem_certificate = file("test-fixtures/trust_anchor_4.pem")
+      }
+    }
+  }
+  attestation_rules {
+    google_cloud_resource = "//run.googleapis.com/projects/%{project}/type/Service/*"
+  }
+}
+`, context)
+}
+
+func testAccIAMBetaWorkloadIdentityPool_iamWorkloadIdentityPoolUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_iam_workload_identity_pool" "my_pool" {
+  workload_identity_pool_id = "%{workload_identity_pool_id}"
+  display_name              = "Updated name of the pool"
+  description               = "Updated identity pool operates in TRUST_DOMAIN mode"
+  disabled                  = false
+  mode                      = "TRUST_DOMAIN"
+  inline_certificate_issuance_config {
+    ca_pools = {      
+      "us-central2" : "projects/project-bar/locations/us-central2/caPools/ca-pool-bar"
+      "asia-east1" : "projects/project-foo/locations/asia-east1/caPools/ca-pool-foo"
+    }
+    lifetime                   = "172800s"
+    rotation_window_percentage = 75
+    key_algorithm              = "RSA_4096"
+  }
+  inline_trust_config {
+    additional_trust_bundles {
+      trust_domain            = "ca-pool-baz.global.project-baz.workload.id.goog"
+	  trust_default_shared_ca = false
+      trust_anchors {
+        pem_certificate = file("test-fixtures/trust_anchor_updated.pem")
+      }
+    }
+  }
+  attestation_rules {
+    google_cloud_resource = "//run.googleapis.com/projects/%{project}/type/Service/*"
+  }
+  attestation_rules {
+    google_cloud_resource = "//run.googleapis.com/projects/%{project}/type/Service/*"
+  }
+  attestation_rules {
+    google_cloud_resource = "//run.googleapis.com/projects/%{project}/type/Service/*"
+  }
+}
+`, context)
+}
+
+func TestAccIAMBetaWorkloadIdentityPool_iamWorkloadIdentityPoolMinimalUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project":                   envvar.GetTestProjectNumberFromEnv(),
+		"workload_identity_pool_id": "tf-test-my-pool-" + randomSuffix,
+		"random_suffix":             randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project":                   envvar.GetTestProjectNumberFromEnv(),
+		"workload_identity_pool_id": "tf-test-my-pool-" + randomSuffix,
+		"random_suffix":             randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckIAMBetaWorkloadIdentityPoolDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccIAMBetaWorkloadIdentityPool_iamWorkloadIdentityPoolUpdateMinimalExample(context),
+			},
+			{
+				ResourceName:            "google_iam_workload_identity_pool.my_pool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"workload_identity_pool_id"},
+			},
+			{
+				ResourceName:       "google_iam_workload_identity_pool.my_pool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIAMBetaWorkloadIdentityPool_iamWorkloadIdentityPoolUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iam_workload_identity_pool.my_pool", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_iam_workload_identity_pool.my_pool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"workload_identity_pool_id"},
+			},
+			{
+				ResourceName:       "google_iam_workload_identity_pool.my_pool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccIAMBetaWorkloadIdentityPool_iamWorkloadIdentityPoolUpdateMinimalExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_iam_workload_identity_pool" "my_pool" {
+  workload_identity_pool_id = "%{workload_identity_pool_id}"
+  mode                      = "TRUST_DOMAIN"
+}
+`, context)
+}
+
+func TestAccIAMBetaWorkloadIdentityPool_iamWorkloadIdentityPoolUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project":                   envvar.GetTestProjectNumberFromEnv(),
+		"workload_identity_pool_id": "tf-test-my-pool-" + randomSuffix,
+		"random_suffix":             randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project":                   envvar.GetTestProjectNumberFromEnv(),
+		"workload_identity_pool_id": "tf-test-my-pool-" + randomSuffix,
+		"random_suffix":             randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"project":                   envvar.GetTestProjectNumberFromEnv(),
+		"workload_identity_pool_id": "tf-test-my-pool-" + randomSuffix,
+		"random_suffix":             randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"project":                   envvar.GetTestProjectNumberFromEnv(),
+		"workload_identity_pool_id": "tf-test-my-pool-" + randomSuffix,
+		"random_suffix":             randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckIAMBetaWorkloadIdentityPoolDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccIAMBetaWorkloadIdentityPool_iamWorkloadIdentityPoolUpdateFullExample(context),
+			},
+			{
+				ResourceName:            "google_iam_workload_identity_pool.my_pool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"workload_identity_pool_id"},
+			},
+			{
+				ResourceName:       "google_iam_workload_identity_pool.my_pool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIAMBetaWorkloadIdentityPool_iamWorkloadIdentityPoolUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iam_workload_identity_pool.my_pool", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_iam_workload_identity_pool.my_pool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"workload_identity_pool_id"},
+			},
+			{
+				ResourceName:       "google_iam_workload_identity_pool.my_pool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIAMBetaWorkloadIdentityPool_iamWorkloadIdentityPoolUpdateUseDefaultCaExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iam_workload_identity_pool.my_pool", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_iam_workload_identity_pool.my_pool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"workload_identity_pool_id"},
+			},
+			{
+				ResourceName:       "google_iam_workload_identity_pool.my_pool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIAMBetaWorkloadIdentityPool_iamWorkloadIdentityPoolUpdateMinimalExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iam_workload_identity_pool.my_pool", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_iam_workload_identity_pool.my_pool",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"workload_identity_pool_id"},
+			},
+			{
+				ResourceName:       "google_iam_workload_identity_pool.my_pool",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccIAMBetaWorkloadIdentityPool_iamWorkloadIdentityPoolUpdateUseDefaultCaExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_iam_workload_identity_pool" "my_pool" {
+  workload_identity_pool_id = "%{workload_identity_pool_id}"
+  display_name              = "Updated name of the pool"
+  description               = "Updated identity pool operates in TRUST_DOMAIN mode"
+  disabled                  = false
+  mode                      = "TRUST_DOMAIN"
+  inline_certificate_issuance_config {
+    use_default_shared_ca      = true
+    lifetime                   = "172800s"
+    rotation_window_percentage = 75
+    key_algorithm              = "RSA_4096"
+  }
+  inline_trust_config {
+    additional_trust_bundles {
+      trust_domain            = "ca-pool-baz.global.project-baz.workload.id.goog"
+	  trust_default_shared_ca = true
+      trust_anchors {
+        pem_certificate = file("test-fixtures/trust_anchor_updated.pem")
+      }
+    }
+  }
+  attestation_rules {
+    google_cloud_resource = "//run.googleapis.com/projects/%{project}/type/Service/*"
+  }
+  attestation_rules {
+    google_cloud_resource = "//run.googleapis.com/projects/%{project}/type/Service/*"
+  }
+  attestation_rules {
+    google_cloud_resource = "//run.googleapis.com/projects/%{project}/type/Service/*"
   }
 }
 `, context)

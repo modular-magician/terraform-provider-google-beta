@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -158,6 +159,278 @@ resource "google_bigquery_reservation" "reservation" {
   autoscale {
     max_slots = 100
   }
+}
+`, context)
+}
+
+func TestAccBigqueryReservationReservation_bigqueryReservationGroupUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"group_name":        "tf-test-res-group-" + randomSuffix,
+		"name":              "tf-test-reservation-" + randomSuffix,
+		"reservation_group": "google_bigquery_reservation_group.reservation_group.name",
+		"random_suffix":     randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"group_name":        "tf-test-res-group-" + randomSuffix,
+		"name":              "tf-test-reservation-" + randomSuffix,
+		"reservation_group": nil,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigqueryReservationReservationDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigqueryReservationReservation_bigqueryReservationGroupUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_reservation.reservation",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "reservation_group", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_bigquery_reservation.reservation",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBigqueryReservationReservation_bigqueryReservationGroupUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_reservation.reservation", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_bigquery_reservation.reservation",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "reservation_group", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_bigquery_reservation.reservation",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBigqueryReservationReservation_bigqueryReservationGroupUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_reservation_group" "reservation_group" {
+  name     = "%{group_name}"
+  location = "us-west2"
+}
+
+resource "google_bigquery_reservation" "reservation" {
+  name              = "%{name}"
+  location          = "us-west2"
+  slot_capacity     = 0
+  edition           = "ENTERPRISE"
+  ignore_idle_slots = true
+  reservation_group = %{reservation_group}
+
+  autoscale {
+    max_slots = 100
+  }
+}
+`, context)
+}
+
+func TestAccBigqueryReservationReservation_bigqueryReservationDisasterRecoveryUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"name":               "tf-test-reservation-" + randomSuffix,
+		"secondary_location": "us-west1",
+		"random_suffix":      randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"name":               "tf-test-reservation-" + randomSuffix,
+		"secondary_location": nil,
+		"random_suffix":      randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigqueryReservationReservationDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigqueryReservationReservation_bigqueryReservationDisasterRecoveryUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_reservation.reservation",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "reservation_group", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_bigquery_reservation.reservation",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBigqueryReservationReservation_bigqueryReservationDisasterRecoveryUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_reservation.reservation", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_bigquery_reservation.reservation",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "reservation_group", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_bigquery_reservation.reservation",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBigqueryReservationReservation_bigqueryReservationDisasterRecoveryUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_reservation" "reservation" {
+  name               = "%{name}"
+  location           = "us-west2"
+  secondary_location = "%{secondary_location}"
+
+  slot_capacity     = 0
+  edition           = "ENTERPRISE_PLUS"
+  ignore_idle_slots = true
+  concurrency       = 0
+  autoscale {
+    max_slots = 100
+  }
+}
+`, context)
+}
+
+func TestAccBigqueryReservationReservation_bigqueryReservationScalingModeUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"ignore_idle_slots": true,
+		"max_slots":         100,
+		"name":              "tf-test-reservation-" + randomSuffix,
+		"scaling_mode":      "AUTOSCALE_ONLY",
+		"random_suffix":     randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"ignore_idle_slots": false,
+		"max_slots":         50,
+		"name":              "tf-test-reservation-" + randomSuffix,
+		"scaling_mode":      "ALL_SLOTS",
+		"random_suffix":     randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"ignore_idle_slots": false,
+		"max_slots":         nil,
+		"name":              "tf-test-reservation-" + randomSuffix,
+		"scaling_mode":      nil,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigqueryReservationReservationDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigqueryReservationReservation_bigqueryReservationScalingModeUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_reservation.reservation",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "reservation_group", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_bigquery_reservation.reservation",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBigqueryReservationReservation_bigqueryReservationScalingModeUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_reservation.reservation", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_bigquery_reservation.reservation",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "reservation_group", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_bigquery_reservation.reservation",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBigqueryReservationReservation_bigqueryReservationScalingModeUpdateExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_reservation.reservation", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_bigquery_reservation.reservation",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "reservation_group", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_bigquery_reservation.reservation",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBigqueryReservationReservation_bigqueryReservationScalingModeUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_reservation" "reservation" {
+  name              = "%{name}"
+  location          = "us-west2"
+  slot_capacity     = 0
+  edition           = "ENTERPRISE_PLUS"
+  ignore_idle_slots = %{ignore_idle_slots}
+  concurrency       = 0
+  max_slots         = %{max_slots}
+  scaling_mode      = "%{scaling_mode}"
 }
 `, context)
 }

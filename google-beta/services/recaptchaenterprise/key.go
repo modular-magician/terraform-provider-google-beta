@@ -362,9 +362,10 @@ func (r *KeyWebSettingsChallengeSettingsActionSettings) HashCode() string {
 }
 
 type KeyAndroidSettings struct {
-	empty                bool     `json:"-"`
-	AllowAllPackageNames *bool    `json:"allowAllPackageNames"`
-	AllowedPackageNames  []string `json:"allowedPackageNames"`
+	empty                                bool     `json:"-"`
+	AllowAllPackageNames                 *bool    `json:"allowAllPackageNames"`
+	AllowedPackageNames                  []string `json:"allowedPackageNames"`
+	SupportNonGoogleAppStoreDistribution *bool    `json:"supportNonGoogleAppStoreDistribution"`
 }
 
 type jsonKeyAndroidSettings KeyAndroidSettings
@@ -385,6 +386,8 @@ func (r *KeyAndroidSettings) UnmarshalJSON(data []byte) error {
 		r.AllowAllPackageNames = res.AllowAllPackageNames
 
 		r.AllowedPackageNames = res.AllowedPackageNames
+
+		r.SupportNonGoogleAppStoreDistribution = res.SupportNonGoogleAppStoreDistribution
 
 	}
 	return nil
@@ -411,9 +414,10 @@ func (r *KeyAndroidSettings) HashCode() string {
 }
 
 type KeyIosSettings struct {
-	empty             bool     `json:"-"`
-	AllowAllBundleIds *bool    `json:"allowAllBundleIds"`
-	AllowedBundleIds  []string `json:"allowedBundleIds"`
+	empty             bool                            `json:"-"`
+	AllowAllBundleIds *bool                           `json:"allowAllBundleIds"`
+	AllowedBundleIds  []string                        `json:"allowedBundleIds"`
+	AppleDeveloperId  *KeyIosSettingsAppleDeveloperId `json:"appleDeveloperId"`
 }
 
 type jsonKeyIosSettings KeyIosSettings
@@ -435,6 +439,8 @@ func (r *KeyIosSettings) UnmarshalJSON(data []byte) error {
 
 		r.AllowedBundleIds = res.AllowedBundleIds
 
+		r.AppleDeveloperId = res.AppleDeveloperId
+
 	}
 	return nil
 }
@@ -455,6 +461,54 @@ func (r *KeyIosSettings) String() string {
 func (r *KeyIosSettings) HashCode() string {
 	// Placeholder for a more complex hash method that handles ordering, etc
 	// Hash resource body for easy comparison later
+	hash := sha256.Sum256([]byte(r.String()))
+	return fmt.Sprintf("%x", hash)
+}
+
+type KeyIosSettingsAppleDeveloperId struct {
+	empty      bool    `json:"-"`
+	PrivateKey *string `json:"privateKey"`
+	KeyId      *string `json:"keyId"`
+	TeamId     *string `json:"teamId"`
+}
+
+type jsonKeyIosSettingsAppleDeveloperId KeyIosSettingsAppleDeveloperId
+
+func (r *KeyIosSettingsAppleDeveloperId) UnmarshalJSON(data []byte) error {
+	var res jsonKeyIosSettingsAppleDeveloperId
+	if err := json.Unmarshal(data, &res); err != nil {
+		return err
+	}
+
+	var m map[string]interface{}
+	if err := json.Unmarshal(data, &m); err != nil {
+		return err
+	}
+
+	if len(m) == 0 {
+		*r = *EmptyKeyIosSettingsAppleDeveloperId
+	} else {
+		r.PrivateKey = res.PrivateKey
+		r.KeyId = res.KeyId
+		r.TeamId = res.TeamId
+	}
+	return nil
+}
+
+// This object is used to assert a desired state where this KeyIosSettingsAppleDeveloperId is
+// empty. Go lacks global const objects, but this object should be treated
+// as one. Modifying this object will have undesirable results.
+var EmptyKeyIosSettingsAppleDeveloperId = &KeyIosSettingsAppleDeveloperId{empty: true}
+
+func (r *KeyIosSettingsAppleDeveloperId) Empty() bool {
+	return r.empty
+}
+
+func (r *KeyIosSettingsAppleDeveloperId) String() string {
+	return dcl.SprintResource(r)
+}
+
+func (r *KeyIosSettingsAppleDeveloperId) HashCode() string {
 	hash := sha256.Sum256([]byte(r.String()))
 	return fmt.Sprintf("%x", hash)
 }
