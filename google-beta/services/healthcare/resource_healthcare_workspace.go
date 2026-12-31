@@ -115,6 +115,8 @@ func ResourceHealthcareWorkspace() *schema.Resource {
 			tpgresource.DefaultProviderDeletionPolicy("DELETE"),
 		),
 
+		DeprecationMessage: "`google_healthcare_workspace` is deprecated and will be removed in a future major release. Healthcare Data Engine (including Data Mapper workspaces) has been deprecated and discontinued.",
+
 		Identity: &schema.ResourceIdentity{
 			Version: 1,
 			SchemaFunc: func() map[string]*schema.Schema {
