@@ -8,12 +8,49 @@ api_version: v2
 api_resource_type_kind: Tenant
 fields:
     - api_field: allowPasswordSignup
+    - api_field: autodeleteAnonymousUsers
     - api_field: client.permissions.disabledUserDeletion
     - api_field: client.permissions.disabledUserSignup
     - api_field: disableAuth
     - api_field: displayName
+    - api_field: emailPrivacyConfig.enableImprovedEmailPrivacy
     - api_field: enableAnonymousUser
     - api_field: enableEmailLinkSignin
+    - api_field: hashConfig.algorithm
+    - api_field: hashConfig.memoryCost
+    - api_field: hashConfig.rounds
+    - api_field: hashConfig.saltSeparator
+    - api_field: hashConfig.signerKey
+    - api_field: inheritance.emailSendingConfig
+    - api_field: mfaConfig.enabledProviders
+    - api_field: mfaConfig.providerConfigs.state
+    - api_field: mfaConfig.providerConfigs.totpProviderConfig.adjacentIntervals
+    - api_field: mfaConfig.state
+    - api_field: monitoring.requestLogging.enabled
     - api_field: name
+    - api_field: passwordPolicyConfig.forceUpgradeOnSignin
+    - api_field: passwordPolicyConfig.lastUpdateTime
+    - api_field: passwordPolicyConfig.passwordPolicyEnforcementState
+    - api_field: passwordPolicyConfig.passwordPolicyVersions.customStrengthOptions.containsLowercaseCharacter
+    - api_field: passwordPolicyConfig.passwordPolicyVersions.customStrengthOptions.containsNonAlphanumericCharacter
+    - api_field: passwordPolicyConfig.passwordPolicyVersions.customStrengthOptions.containsNumericCharacter
+    - api_field: passwordPolicyConfig.passwordPolicyVersions.customStrengthOptions.containsUppercaseCharacter
+    - api_field: passwordPolicyConfig.passwordPolicyVersions.customStrengthOptions.maxPasswordLength
+    - api_field: passwordPolicyConfig.passwordPolicyVersions.customStrengthOptions.minPasswordLength
+    - api_field: passwordPolicyConfig.passwordPolicyVersions.schemaVersion
+    - api_field: recaptchaConfig.emailPasswordEnforcementState
+    - api_field: recaptchaConfig.managedRules.action
+    - api_field: recaptchaConfig.managedRules.endScore
+    - api_field: recaptchaConfig.phoneEnforcementState
+    - api_field: recaptchaConfig.recaptchaKeys.key
+    - api_field: recaptchaConfig.recaptchaKeys.type
+    - api_field: recaptchaConfig.tollFraudManagedRules.action
+    - api_field: recaptchaConfig.tollFraudManagedRules.startScore
+    - api_field: recaptchaConfig.useAccountDefender
+    - api_field: recaptchaConfig.useSmsBotScore
+    - api_field: recaptchaConfig.useSmsTollFraudProtection
+    - api_field: smsRegionConfig.allowByDefault.disallowedRegions
+    - api_field: smsRegionConfig.allowlistOnly.allowedRegions
+    - api_field: testPhoneNumbers
     - field: deletion_policy
       provider_only: true

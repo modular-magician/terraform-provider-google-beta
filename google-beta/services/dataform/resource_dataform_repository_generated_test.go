@@ -27,13 +27,14 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/dataform"
-	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/kms"
-	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/kms"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/secretmanager"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/sourcerepo"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
@@ -185,7 +186,7 @@ func TestAccDataformRepository_dataformRepositoryWithCloudsourceRepoAndSshExampl
 				ResourceName:            "google_dataform_repository.dataform_repository",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"labels", "region", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"labels", "region", "set_authenticated_user_admin", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_dataform_repository.dataform_repository",
@@ -239,6 +240,265 @@ resource "google_dataform_repository" "dataform_repository" {
 }
 
 data "google_project" "project" {
+}
+`, context)
+}
+
+func TestAccDataformRepository_dataformRepositoryContainingFolderExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"dataform_repository_name": "tf_test_dataform_repository" + randomSuffix,
+		"team_folder_name":         "tf-test-my-team-folder" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataformRepositoryDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataformRepository_dataformRepositoryContainingFolderExample(context),
+			},
+			{
+				ResourceName:            "google_dataform_repository.dataform_repository",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "set_authenticated_user_admin", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataform_repository.dataform_repository",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataformRepository_dataformRepositoryContainingFolderExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataform_team_folder" "team_folder" {
+  region       = "us-central1"
+  display_name = "%{team_folder_name}"
+}
+
+resource "google_dataform_repository" "dataform_repository" {
+  name                         = "%{dataform_repository_name}"
+  region                       = "us-central1"
+  display_name                 = "%{dataform_repository_name}"
+  containing_folder            = google_dataform_team_folder.team_folder.id
+  set_authenticated_user_admin = false
+
+  labels = {
+    "single-file-asset-type" = "sql"
+  }
+}
+`, context)
+}
+
+func TestAccDataformRepository_dataformRepositoryEndUserAuthConfigExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"dataform_repository_name": "tf_test_dataform_repository" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"dataform_repository_name": "tf_test_dataform_repository" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"dataform_repository_name": "tf_test_dataform_repository" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataformRepositoryDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataformRepository_dataformRepositoryEndUserAuthConfigExample(context),
+			},
+			{
+				ResourceName:            "google_dataform_repository.dataform_repository",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "set_authenticated_user_admin", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataform_repository.dataform_repository",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataformRepository_dataformRepositoryEndUserAuthConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataform_repository.dataform_repository", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataform_repository.dataform_repository",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "set_authenticated_user_admin", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataform_repository.dataform_repository",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataformRepository_dataformRepositoryEndUserAuthConfigUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataform_repository.dataform_repository", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataform_repository.dataform_repository",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "set_authenticated_user_admin", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataform_repository.dataform_repository",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataformRepository_dataformRepositoryEndUserAuthConfigExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataform_repository" "dataform_repository" {
+  name                         = "%{dataform_repository_name}"
+  region                       = "us-central1"
+  set_authenticated_user_admin = true
+
+  end_user_auth_config {
+    oauth_config {
+      additional_oauth_scopes = [
+        "https://www.googleapis.com/auth/drive.readonly",
+      ]
+    }
+  }
+}
+`, context)
+}
+
+func testAccDataformRepository_dataformRepositoryEndUserAuthConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataform_repository" "dataform_repository" {
+  name                         = "%{dataform_repository_name}"
+  region                       = "us-central1"
+  set_authenticated_user_admin = true
+
+  end_user_auth_config {
+    oauth_config {
+      additional_oauth_scopes = [
+        "https://www.googleapis.com/auth/drive.readonly",
+        "https://www.googleapis.com/auth/bigtable.data.readonly",
+      ]
+    }
+  }
+}
+`, context)
+}
+
+func testAccDataformRepository_dataformRepositoryEndUserAuthConfigUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataform_repository" "dataform_repository" {
+  name                         = "%{dataform_repository_name}"
+  region                       = "us-central1"
+  set_authenticated_user_admin = true
+}
+`, context)
+}
+
+func TestAccDataformRepository_dataformRepositoryKmsAndGitRemoteExample(t *testing.T) {
+	t.Parallel()
+	resourcemanager.BootstrapIamMembers(t, []resourcemanager.IamMember{
+		{
+			Member: "serviceAccount:service-{project_number}@gcp-sa-dataform.iam.gserviceaccount.com",
+			Role:   "roles/cloudkms.cryptoKeyEncrypterDecrypter",
+		},
+	})
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"data":                     "tf-test-secret-data" + randomSuffix,
+		"dataform_repository_name": "tf_test_dataform_repository" + randomSuffix,
+		"kms_key_name":             kms.BootstrapKMSKeyInLocation(t, "us-central1").CryptoKey.Name,
+		"secret_name":              "tf-test-my-secret" + randomSuffix,
+		"random_suffix":            randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataformRepositoryDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataformRepository_dataformRepositoryKmsAndGitRemoteExample(context),
+			},
+			{
+				ResourceName:            "google_dataform_repository.dataform_repository",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "region", "set_authenticated_user_admin", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_dataform_repository.dataform_repository",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataformRepository_dataformRepositoryKmsAndGitRemoteExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_secret" "secret" {
+  secret_id = "%{secret_name}"
+
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version" {
+  secret      = google_secret_manager_secret.secret.id
+  secret_data = "%{data}"
+}
+
+resource "google_dataform_repository" "dataform_repository" {
+  name         = "%{dataform_repository_name}"
+  region       = "us-central1"
+  kms_key_name = "%{kms_key_name}"
+
+  git_remote_settings {
+    url                                 = "https://github.com/OWNER/REPOSITORY.git"
+    default_branch                      = "main"
+    authentication_token_secret_version = google_secret_manager_secret_version.secret_version.id
+  }
 }
 `, context)
 }

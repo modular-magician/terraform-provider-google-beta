@@ -32,6 +32,11 @@ import (
 	cloudresourcemanagerv3 "google.golang.org/api/cloudresourcemanager/v3"
 )
 
+func init() {
+	// delete_time is only populated after a folder is soft-deleted.
+	acctest.ExcludeOutputFields("google_folder", "delete_time")
+}
+
 func TestAccFolder_rename(t *testing.T) {
 	t.Parallel()
 
@@ -124,6 +129,7 @@ func TestAccFolder_tags(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckGoogleFolderDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccFolder_tags(context),
