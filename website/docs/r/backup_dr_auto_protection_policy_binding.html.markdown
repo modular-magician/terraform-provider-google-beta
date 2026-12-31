@@ -110,6 +110,75 @@ resource "google_backup_dr_auto_protection_policy_binding" "my-binding" {
   wait_for_delete                   = false
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=backup_dr_auto_protection_policy_binding_full&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Backup Dr Auto Protection Policy Binding Full
+
+
+```hcl
+data "google_project" "project" {}
+
+resource "google_backup_dr_backup_vault" "my_backup_vault" {
+  location                                   = "us-central1"
+  backup_vault_id                            = "bv-app-binding-full"
+  backup_minimum_enforced_retention_duration = "100000s"
+}
+
+resource "google_backup_dr_backup_plan" "my_backup_plan" {
+  location       = "us-central1"
+  backup_plan_id = "bp-app-binding-full"
+  resource_type  = "compute.googleapis.com/Instance"
+  backup_vault   = google_backup_dr_backup_vault.my_backup_vault.id
+
+  backup_rules {
+    rule_id               = "rule-1"
+    backup_retention_days = 5
+
+    standard_schedule {
+      recurrence_type  = "HOURLY"
+      hourly_frequency = 6
+      time_zone        = "UTC"
+
+      backup_window {
+        start_hour_of_day = 0
+        end_hour_of_day   = 24
+      }
+    }
+  }
+}
+
+resource "google_backup_dr_auto_protection_policy" "my_policy" {
+  location                  = "us-central1"
+  auto_protection_policy_id = "app-binding-full"
+
+  criteria {
+    matching_conditions {
+      label_condition {
+        key    = "backup-policy"
+        values = ["silver"]
+      }
+    }
+  }
+
+  backup_plan_details {
+    resource_type = "compute.googleapis.com/Instance"
+    backup_plan   = google_backup_dr_backup_plan.my_backup_plan.name
+  }
+}
+
+resource "google_backup_dr_auto_protection_policy_binding" "my-binding" {
+  location                          = "us-central1"
+  auto_protection_policy_id         = google_backup_dr_auto_protection_policy.my_policy.auto_protection_policy_id
+  auto_protection_policy_binding_id = "project-binding-full"
+  description                       = "Applies the VM backup policy to this project."
+  scope                             = "projects/${data.google_project.project.project_id}"
+  wait_for_delete                   = true
+}
+```
 
 ## Argument Reference
 
@@ -132,6 +201,10 @@ The following arguments are supported:
   (Required)
   The ID of the binding. This becomes the final component of the binding's resource name.
 
+
+* `description` -
+  (Optional)
+  A description of the binding. The description must be at most 2048 characters.
 
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.

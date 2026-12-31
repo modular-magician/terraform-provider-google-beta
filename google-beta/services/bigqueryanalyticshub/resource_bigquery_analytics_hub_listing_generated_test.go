@@ -692,12 +692,21 @@ func TestAccBigqueryAnalyticsHubListing_bigqueryAnalyticshubListingRestrictedExp
 		"data_exchange_id":             "tf_test_my_data_exchange" + randomSuffix,
 		"enabled":                      true,
 		"listing_id":                   "tf_test_my_listing" + randomSuffix,
+		"restrict_direct_table_access": true,
+		"restrict_query_result":        true,
+		"random_suffix":                randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"data_exchange_id":             "tf_test_my_data_exchange" + randomSuffix,
+		"enabled":                      true,
+		"listing_id":                   "tf_test_my_listing" + randomSuffix,
 		"restrict_direct_table_access": nil,
 		"restrict_query_result":        nil,
 		"random_suffix":                randomSuffix,
 	}
 
-	context_3 := map[string]interface{}{
+	context_4 := map[string]interface{}{
 		"data_exchange_id":             "tf_test_my_data_exchange" + randomSuffix,
 		"enabled":                      nil,
 		"listing_id":                   "tf_test_my_listing" + randomSuffix,
@@ -768,6 +777,26 @@ func TestAccBigqueryAnalyticsHubListing_bigqueryAnalyticshubListingRestrictedExp
 			},
 			{
 				Config: testAccBigqueryAnalyticsHubListing_bigqueryAnalyticshubListingRestrictedExportPolicyExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_analytics_hub_listing.listing", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_bigquery_analytics_hub_listing.listing",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"data_exchange_id", "listing_id", "location"},
+			},
+			{
+				ResourceName:       "google_bigquery_analytics_hub_listing.listing",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBigqueryAnalyticsHubListing_bigqueryAnalyticshubListingRestrictedExportPolicyExample(context_4),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction("google_bigquery_analytics_hub_listing.listing", plancheck.ResourceActionUpdate),
