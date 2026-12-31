@@ -868,6 +868,9 @@ In addition to the arguments listed above, the following computed attributes are
   to nine fractional digits. Examples: "2014-10-02T15:01:23Z" and
   "2014-10-02T15:01:23.045123456Z".
 
+* `satisfies_pzs` -
+  Whether the pipeline meets the requirements for physical zone separation.
+
 * `effective_annotations` -
   All of annotations (key/value pairs) present on the resource in GCP, including the annotations configured through Terraform, other clients and services.
 

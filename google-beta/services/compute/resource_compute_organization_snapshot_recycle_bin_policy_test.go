@@ -32,7 +32,7 @@ import (
 )
 
 func TestAccComputeOrganizationSnapshotRecycleBinPolicy_basic(t *testing.T) {
-	org := envvar.GetTestOrgFromEnv(t)
+	org := envvar.GetTestOrgTargetFromEnv(t)
 	context := map[string]interface{}{
 		"org_id":        org,
 		"random_suffix": acctest.RandString(t, 10),

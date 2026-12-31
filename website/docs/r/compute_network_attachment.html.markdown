@@ -195,9 +195,6 @@ In addition to the arguments listed above, the following computed attributes are
 * `kind` -
   Type of the resource.
 
-* `id` -
-  The unique identifier for the resource type. The server generates this identifier.
-
 * `creation_timestamp` -
   Creation timestamp in RFC3339 text format.
 

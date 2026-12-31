@@ -27,11 +27,13 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/compute"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/tags"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -122,6 +124,338 @@ resource "google_compute_region_network_policy_traffic_classification_rule" "pri
       ip_protocol = "all"
     }
   }
+}
+`, context)
+}
+
+func TestAccComputeRegionNetworkPolicyTrafficClassificationRule_regionNetworkPolicyTrafficClassificationRuleBasicUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_name":        envvar.GetTestProjectFromEnv(),
+		"region":              envvar.GetTestRegionFromEnv(),
+		"network_policy_name": "tf-test-nw-policy" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_name":        envvar.GetTestProjectFromEnv(),
+		"region":              envvar.GetTestRegionFromEnv(),
+		"network_policy_name": "tf-test-nw-policy" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionNetworkPolicyTrafficClassificationRuleDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionNetworkPolicyTrafficClassificationRule_regionNetworkPolicyTrafficClassificationRuleBasicCreateExample(context),
+			},
+			{
+				ResourceName:            "google_compute_region_network_policy_traffic_classification_rule.primary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"network_policy", "region"},
+			},
+			{
+				ResourceName:       "google_compute_region_network_policy_traffic_classification_rule.primary",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeRegionNetworkPolicyTrafficClassificationRule_regionNetworkPolicyTrafficClassificationRuleBasicUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_network_policy_traffic_classification_rule.primary", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_network_policy_traffic_classification_rule.primary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"network_policy", "region"},
+			},
+			{
+				ResourceName:       "google_compute_region_network_policy_traffic_classification_rule.primary",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeRegionNetworkPolicyTrafficClassificationRule_regionNetworkPolicyTrafficClassificationRuleBasicCreateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_network_policy" "basic_regional_network_policy" {
+  provider = google-beta
+
+  name        = "%{network_policy_name}"
+  description = "Sample regional network firewall policy"
+  project     = "%{project_name}"
+  region      = "%{region}"
+}
+
+resource "google_compute_region_network_policy_traffic_classification_rule" "primary" {
+  provider = google-beta
+
+  rule_name      = "test-rule"
+  description    = "This is a simple rule description"
+  disabled       = false
+  network_policy = google_compute_region_network_policy.basic_regional_network_policy.name
+  priority       = 1000
+  region         = "%{region}"
+
+  action {
+    type          = "apply_traffic_classification"
+    traffic_class = "TC1"
+    dscp_mode     = "AUTO"
+  }
+  match {
+    src_ip_ranges  = ["10.100.0.1/32"]
+    dest_ip_ranges = ["11.100.0.1/32"]
+    layer4_configs {
+      ip_protocol = "all"
+    }
+  }
+}
+`, context)
+}
+
+func testAccComputeRegionNetworkPolicyTrafficClassificationRule_regionNetworkPolicyTrafficClassificationRuleBasicUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_network_policy" "basic_regional_network_policy" {
+  provider = google-beta
+
+  name        = "%{network_policy_name}"
+  description = "Sample regional network firewall policy"
+  project     = "%{project_name}"
+  region      = "%{region}"
+}
+
+resource "google_compute_region_network_policy_traffic_classification_rule" "primary" {
+  provider = google-beta
+
+  rule_name      = "test-rule"
+  description    = "This is a updated rule description"
+  disabled       = false
+  network_policy = google_compute_region_network_policy.basic_regional_network_policy.name
+  priority       = 1000
+  region         = "%{region}"
+
+  action {
+    type          = "apply_traffic_classification"
+    dscp_mode     = "CUSTOM"
+    dscp_value    = 47
+    traffic_class = "TC5"
+  }
+  match {
+    src_ip_ranges  = ["10.101.0.1/32"]
+    dest_ip_ranges = ["11.102.0.1/32"]
+    layer4_configs {
+      ip_protocol = "tcp"
+      ports       = ["80", "443"]
+    }
+  }
+}
+`, context)
+}
+
+func TestAccComputeRegionNetworkPolicyTrafficClassificationRule_regionNetworkPolicyTrafficClassificationRuleTargetFieldsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":              envvar.GetTestOrgFromEnv(t),
+		"project_name":        envvar.GetTestProjectFromEnv(),
+		"region":              envvar.GetTestRegionFromEnv(),
+		"network_policy_name": "tf-test-nw-policy" + randomSuffix,
+		"tag_key_name":        "tf-test-tagkey-" + randomSuffix,
+		"tag_value_name":      "tf-test-tagvalue-" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":              envvar.GetTestOrgFromEnv(t),
+		"project_name":        envvar.GetTestProjectFromEnv(),
+		"region":              envvar.GetTestRegionFromEnv(),
+		"network_policy_name": "tf-test-nw-policy" + randomSuffix,
+		"tag_key_name":        "tf-test-tagkey-" + randomSuffix,
+		"tag_value_name":      "tf-test-tagvalue-" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionNetworkPolicyTrafficClassificationRuleDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionNetworkPolicyTrafficClassificationRule_regionNetworkPolicyTrafficClassificationRuleTargetSecureTagsExample(context),
+			},
+			{
+				ResourceName:            "google_compute_region_network_policy_traffic_classification_rule.primary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"network_policy", "region"},
+			},
+			{
+				ResourceName:       "google_compute_region_network_policy_traffic_classification_rule.primary",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeRegionNetworkPolicyTrafficClassificationRule_regionNetworkPolicyTrafficClassificationRuleTargetServiceAccountsExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_network_policy_traffic_classification_rule.primary", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_network_policy_traffic_classification_rule.primary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"network_policy", "region"},
+			},
+			{
+				ResourceName:       "google_compute_region_network_policy_traffic_classification_rule.primary",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeRegionNetworkPolicyTrafficClassificationRule_regionNetworkPolicyTrafficClassificationRuleTargetSecureTagsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_network_policy" "basic_regional_network_policy" {
+  provider = google-beta
+
+  name        = "%{network_policy_name}"
+  description = "Sample regional network firewall policy"
+  project     = "%{project_name}"
+  region      = "%{region}"
+}
+
+resource "google_compute_region_network_policy_traffic_classification_rule" "primary" {
+  provider = google-beta
+
+  rule_name      = "test-rule"
+  description    = "This is a simple rule description"
+  disabled       = false
+  network_policy = google_compute_region_network_policy.basic_regional_network_policy.name
+  priority       = 1000
+  region         = "%{region}"
+
+  action {
+    traffic_class = "TC1"
+    dscp_mode     = "AUTO"
+  }
+
+  target_secure_tags {
+    name = google_tags_tag_value.basic_value.id
+  }
+
+  match {
+    src_ip_ranges  = ["10.100.0.1/32"]
+    dest_ip_ranges = ["11.100.0.1/32"]
+    layer4_configs {
+      ip_protocol = "all"
+    }
+  }
+}
+
+resource "google_tags_tag_key" "basic_key" {
+  provider = google-beta
+
+  description = "For keyname resources."
+  parent      = "organizations/%{org_id}"
+  purpose     = "GCE_FIREWALL"
+  short_name  = "%{tag_key_name}"
+
+  purpose_data = {
+    organization = "auto"
+  }
+}
+
+resource "google_tags_tag_value" "basic_value" {
+  provider = google-beta
+
+  description = "For valuename resources."
+  parent      = google_tags_tag_key.basic_key.id
+  short_name  = "%{tag_value_name}"
+}
+`, context)
+}
+
+func testAccComputeRegionNetworkPolicyTrafficClassificationRule_regionNetworkPolicyTrafficClassificationRuleTargetServiceAccountsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_network_policy" "basic_regional_network_policy" {
+  provider = google-beta
+
+  name        = "%{network_policy_name}"
+  description = "Sample regional network firewall policy"
+  project     = "%{project_name}"
+  region      = "%{region}"
+}
+
+resource "google_compute_region_network_policy_traffic_classification_rule" "primary" {
+  provider = google-beta
+
+  rule_name      = "test-rule"
+  description    = "This is a updated rule description"
+  disabled       = false
+  network_policy = google_compute_region_network_policy.basic_regional_network_policy.name
+  priority       = 1000
+  region         = "%{region}"
+
+  action {
+    dscp_mode     = "CUSTOM"
+    dscp_value    = 47
+    traffic_class = "TC5"
+  }
+
+  target_service_accounts = ["test@google.com"]
+
+  match {
+    src_ip_ranges  = ["10.101.0.1/32"]
+    dest_ip_ranges = ["11.102.0.1/32"]
+    layer4_configs {
+      ip_protocol = "tcp"
+      ports       = ["80", "443"]
+    }
+  }
+}
+
+resource "google_tags_tag_key" "basic_key" {
+  provider = google-beta
+
+  description = "For keyname resources."
+  parent      = "organizations/%{org_id}"
+  purpose     = "GCE_FIREWALL"
+  short_name  = "%{tag_key_name}"
+
+  purpose_data = {
+    organization = "auto"
+  }
+}
+
+resource "google_tags_tag_value" "basic_value" {
+  provider = google-beta
+
+  description = "For valuename resources."
+  parent      = google_tags_tag_key.basic_key.id
+  short_name  = "%{tag_value_name}"
 }
 `, context)
 }

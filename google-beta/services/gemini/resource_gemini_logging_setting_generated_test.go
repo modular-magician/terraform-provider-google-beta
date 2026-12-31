@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -96,6 +97,88 @@ resource "google_gemini_logging_setting" "example" {
     labels = {"my_key": "my_value"}
     log_prompts_and_responses = true
     log_metadata = true
+}
+`, context)
+}
+
+func TestAccGeminiLoggingSetting_geminiLoggingSettingUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"setting_id":    "tf-test-ls-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"setting_id":    "tf-test-ls-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckGeminiLoggingSettingDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccGeminiLoggingSetting_geminiLoggingSettingUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_gemini_logging_setting.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "logging_setting_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gemini_logging_setting.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccGeminiLoggingSetting_geminiLoggingSettingUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_gemini_logging_setting.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_gemini_logging_setting.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "logging_setting_id", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_gemini_logging_setting.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccGeminiLoggingSetting_geminiLoggingSettingUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gemini_logging_setting" "example" {
+  logging_setting_id        = "%{setting_id}"
+  location                  = "global"
+  log_prompts_and_responses = true
+  log_metadata              = true
+}
+`, context)
+}
+
+func testAccGeminiLoggingSetting_geminiLoggingSettingUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_gemini_logging_setting" "example" {
+  logging_setting_id        = "%{setting_id}"
+  location                  = "global"
+  labels                    = { "my_key" = "my_value" }
+  log_prompts_and_responses = false
+  log_metadata              = false
 }
 `, context)
 }

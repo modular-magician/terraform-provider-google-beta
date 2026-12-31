@@ -647,7 +647,13 @@ resource "google_cloud_security_compliance_framework_deployment" "example" {
 
 
 ```hcl
-data "google_project" "project" {}
+resource "google_project" "project" {
+  project_id      = "cm-proj-"
+  name            = "cm-proj-"
+  org_id          = "123456789"
+  billing_account = "000000-0000000-0000000-000000"
+  deletion_policy = "DELETE"
+}
 
 resource "google_cloud_security_compliance_framework" "example" {
   parent       = "organizations/123456789"
@@ -683,7 +689,7 @@ resource "google_cloud_security_compliance_framework_deployment" "example" {
   
   target_resource_config {
     # Using project_id ensures the API's response matches Terraform's state
-    existing_target_resource = "projects/${data.google_project.project.project_id}"
+    existing_target_resource = "projects/${google_project.project.project_id}"
   }
   
   cloud_control_metadata {
