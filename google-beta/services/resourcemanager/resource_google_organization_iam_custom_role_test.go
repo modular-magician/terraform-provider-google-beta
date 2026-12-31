@@ -34,7 +34,7 @@ import (
 func TestAccOrganizationIamCustomRole_basic(t *testing.T) {
 	t.Parallel()
 
-	org := envvar.GetTestOrgFromEnv(t)
+	org := envvar.GetTestOrgTargetFromEnv(t)
 	roleId := "tf_test_IamCustomRole" + acctest.RandString(t, 10)
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -74,7 +74,7 @@ func TestAccOrganizationIamCustomRole_basic(t *testing.T) {
 func TestAccOrganizationIamCustomRole_undelete(t *testing.T) {
 	t.Parallel()
 
-	org := envvar.GetTestOrgFromEnv(t)
+	org := envvar.GetTestOrgTargetFromEnv(t)
 	roleId := "tf_test_IamCustomRole" + acctest.RandString(t, 10)
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -104,7 +104,7 @@ func TestAccOrganizationIamCustomRole_undelete(t *testing.T) {
 func TestAccOrganizationIamCustomRole_createAfterDestroy(t *testing.T) {
 	t.Parallel()
 
-	org := envvar.GetTestOrgFromEnv(t)
+	org := envvar.GetTestOrgTargetFromEnv(t)
 	roleId := "tf_test_IamCustomRole" + acctest.RandString(t, 10)
 
 	acctest.VcrTest(t, resource.TestCase{

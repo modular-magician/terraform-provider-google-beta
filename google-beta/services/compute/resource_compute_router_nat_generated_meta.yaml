@@ -11,6 +11,8 @@ fields:
       field: auto_network_tier
     - api_field: nats.drainNatIps
       field: drain_nat_ips
+    - api_field: nats.effectiveTcpTimeWaitTimeoutSec
+      field: effective_tcp_time_wait_timeout_sec
     - api_field: nats.enableDynamicPortAllocation
       field: enable_dynamic_port_allocation
     - api_field: nats.enableEndpointIndependentMapping

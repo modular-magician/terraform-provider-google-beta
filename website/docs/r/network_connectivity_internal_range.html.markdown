@@ -402,10 +402,21 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `id` - an identifier for the resource with format `projects/{{project}}/locations/global/internalRanges/{{name}}`
 
+* `create_time` -
+  Time when the internal range was created.
+
+* `update_time` -
+  Time when the internal range was updated.
+
 * `users` -
   Output only. The list of resources that refer to this internal range.
   Resources that use the internal range for their range allocation are referred to as users of the range.
   Other resources mark themselves as users while doing so by creating a reference to this internal range. Having a user, based on this reference, prevents deletion of the internal range referred to. Can be empty.
+
+* `range_status` -
+  Status of the internal range.
+  Possible values include `ACTIVE`, `OBSOLETE`, `CREATING`, `DELETING`.
+  See the [REST API documentation](https://cloud.google.com/network-connectivity/docs/reference/networkconnectivity/rest/v1/projects.locations.internalRanges#rangestatus) for details.
 
 * `terraform_labels` -
   The combination of labels configured directly on the resource

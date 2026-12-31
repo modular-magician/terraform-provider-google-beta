@@ -291,11 +291,23 @@ If not set, defaults to the "10.0.0.0/8" address space. This can be used to sear
 					Type: schema.TypeString,
 				},
 			},
+			"create_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Time when the internal range was created.`,
+			},
 			"effective_labels": {
 				Type:        schema.TypeMap,
 				Computed:    true,
 				Description: `All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.`,
 				Elem:        &schema.Schema{Type: schema.TypeString},
+			},
+			"range_status": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `Status of the internal range.
+Possible values include 'ACTIVE', 'OBSOLETE', 'CREATING', 'DELETING'.
+See the [REST API documentation](https://cloud.google.com/network-connectivity/docs/reference/networkconnectivity/rest/v1/projects.locations.internalRanges#rangestatus) for details.`,
 			},
 			"terraform_labels": {
 				Type:     schema.TypeMap,
@@ -303,6 +315,11 @@ If not set, defaults to the "10.0.0.0/8" address space. This can be used to sear
 				Description: `The combination of labels configured directly on the resource
  and default labels configured on the provider.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
+			},
+			"update_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Time when the internal range was updated.`,
 			},
 			"users": {
 				Type:     schema.TypeList,
@@ -880,6 +897,14 @@ func resourceNetworkConnectivityv1InternalRangeImport(d *schema.ResourceData, me
 	return []*schema.ResourceData{d}, nil
 }
 
+func flattenNetworkConnectivityv1InternalRangeCreateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivityv1InternalRangeUpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenNetworkConnectivityv1InternalRangeLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -1011,6 +1036,10 @@ func flattenNetworkConnectivityv1InternalRangeMigrationTarget(v interface{}, d *
 }
 
 func flattenNetworkConnectivityv1InternalRangeImmutable(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivityv1InternalRangeRangeStatus(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1169,6 +1198,12 @@ func expandNetworkConnectivityv1InternalRangeEffectiveLabels(v interface{}, d tp
 func ResourceNetworkConnectivityv1InternalRangeFlatten(d *schema.ResourceData, meta interface{}, res map[string]interface{}, config *transport_tpg.Config, project string, userAgent string, billingProject string, url string, headers http.Header) error {
 	var err error
 
+	if err = d.Set("create_time", flattenNetworkConnectivityv1InternalRangeCreateTime(res["createTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading InternalRange: %s", err)
+	}
+	if err = d.Set("update_time", flattenNetworkConnectivityv1InternalRangeUpdateTime(res["updateTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading InternalRange: %s", err)
+	}
 	if err = d.Set("labels", flattenNetworkConnectivityv1InternalRangeLabels(res["labels"], d, config)); err != nil {
 		return fmt.Errorf("Error reading InternalRange: %s", err)
 	}
@@ -1209,6 +1244,9 @@ func ResourceNetworkConnectivityv1InternalRangeFlatten(d *schema.ResourceData, m
 		return fmt.Errorf("Error reading InternalRange: %s", err)
 	}
 	if err = d.Set("immutable", flattenNetworkConnectivityv1InternalRangeImmutable(res["immutable"], d, config)); err != nil {
+		return fmt.Errorf("Error reading InternalRange: %s", err)
+	}
+	if err = d.Set("range_status", flattenNetworkConnectivityv1InternalRangeRangeStatus(res["rangeStatus"], d, config)); err != nil {
 		return fmt.Errorf("Error reading InternalRange: %s", err)
 	}
 	if err = d.Set("purpose", flattenNetworkConnectivityv1InternalRangePurpose(res["purpose"], d, config)); err != nil {
