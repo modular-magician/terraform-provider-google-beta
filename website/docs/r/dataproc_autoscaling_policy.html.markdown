@@ -110,6 +110,23 @@ The following arguments are supported:
   Basic algorithm for autoscaling.
   Structure is [documented below](#nested_basic_algorithm).
 
+* `labels` -
+  (Optional)
+  The labels to associate with this autoscaling policy.
+  Label **keys** must contain 1 to 63 characters, and must conform to
+  [RFC 1035](https://www.ietf.org/rfc/rfc1035.txt).
+  Label **values** may be empty, but, if present, must contain 1 to 63
+  characters, and must conform to [RFC 1035](https://www.ietf.org/rfc/rfc1035.txt).
+  No more than 32 labels can be associated with an autoscaling policy.
+
+  **Note**: This field is non-authoritative, and will only manage the labels present in your configuration.
+  Please refer to the field `effective_labels` for all of the labels present on the resource.
+
+* `cluster_type` -
+  (Optional)
+  The type of the clusters for which this autoscaling policy is to be configured.
+  Possible values are: `STANDARD`, `ZERO_SCALE`.
+
 * `location` -
   (Optional)
   The  location where the autoscaling policy should reside.
@@ -187,9 +204,14 @@ The following arguments are supported:
   Bounds: [2m, 1d]. Default: 2m.
 
 * `yarn_config` -
-  (Required)
+  (Optional)
   YARN autoscaling configuration.
   Structure is [documented below](#nested_basic_algorithm_yarn_config).
+
+* `spark_standalone_config` -
+  (Optional)
+  Spark Standalone autoscaling configuration.
+  Structure is [documented below](#nested_basic_algorithm_spark_standalone_config).
 
 
 <a name="nested_basic_algorithm_yarn_config"></a>The `yarn_config` block supports:
@@ -235,6 +257,53 @@ The following arguments are supported:
   means the autoscaler will scale down on any recommended change.
   Bounds: [0.0, 1.0]. Default: 0.0.
 
+<a name="nested_basic_algorithm_spark_standalone_config"></a>The `spark_standalone_config` block supports:
+
+* `graceful_decommission_timeout` -
+  (Required)
+  Timeout for Spark graceful decommissioning of spark workers. Specifies the
+  duration to wait for spark worker to complete spark decommissioning tasks
+  before forcefully removing workers. Only applicable to downscaling operations.
+  Bounds: [0s, 1d].
+
+* `scale_up_factor` -
+  (Required)
+  Fraction of required workers to add to Spark Standalone clusters.
+  A scale-up factor of 1.0 will result in scaling up so that there are no
+  more required workers for the Spark Job (more aggressive scaling).
+  A scale-up factor closer to 0 will result in a smaller magnitude of scaling up
+  (less aggressive scaling).
+  Bounds: [0.0, 1.0].
+
+* `scale_down_factor` -
+  (Required)
+  Fraction of required executors to remove from Spark Standalone clusters.
+  A scale-down factor of 1.0 will result in scaling down so that there are no
+  more executors for the Spark Job (more aggressive scaling).
+  A scale-down factor closer to 0 will result in a smaller magnitude of scaling down
+  (less aggressive scaling).
+  Bounds: [0.0, 1.0].
+
+* `scale_up_min_worker_fraction` -
+  (Optional)
+  Minimum scale-up threshold as a fraction of total cluster size before scaling
+  occurs. For example, in a 20-worker cluster, a threshold of 0.1 means the autoscaler
+  must recommend at least a 2-worker scale-up for the cluster to scale. A threshold of
+  0 means the autoscaler will scale up on any recommended change.
+  Bounds: [0.0, 1.0]. Default: 0.0.
+
+* `scale_down_min_worker_fraction` -
+  (Optional)
+  Minimum scale-down threshold as a fraction of total cluster size before scaling occurs.
+  For example, in a 20-worker cluster, a threshold of 0.1 means the autoscaler must
+  recommend at least a 2 worker scale-down for the cluster to scale. A threshold of 0
+  means the autoscaler will scale down on any recommended change.
+  Bounds: [0.0, 1.0]. Default: 0.0.
+
+* `remove_only_idle_workers` -
+  (Optional)
+  Remove only idle workers when scaling down cluster.
+
 ## Attributes Reference
 
 In addition to the arguments listed above, the following computed attributes are exported:
@@ -243,6 +312,13 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `name` -
   The "resource name" of the autoscaling policy.
+
+* `terraform_labels` -
+  The combination of labels configured directly on the resource
+   and default labels configured on the provider.
+
+* `effective_labels` -
+  All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.
 
 
 ## Timeouts
