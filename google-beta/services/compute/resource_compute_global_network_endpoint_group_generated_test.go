@@ -64,6 +64,8 @@ func TestAccComputeGlobalNetworkEndpointGroup_globalNetworkEndpointGroupExample(
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/networkEndpointGroups", compute.ComputeGlobalNetworkEndpointGroupApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -73,9 +75,10 @@ func TestAccComputeGlobalNetworkEndpointGroup_globalNetworkEndpointGroupExample(
 				Config: testAccComputeGlobalNetworkEndpointGroup_globalNetworkEndpointGroupExample(context),
 			},
 			{
-				ResourceName:      "google_compute_global_network_endpoint_group.neg",
-				ImportState:       true,
-				ImportStateVerify: true,
+				ResourceName:            "google_compute_global_network_endpoint_group.neg",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations"},
 			},
 			{
 				ResourceName:       "google_compute_global_network_endpoint_group.neg",
@@ -107,6 +110,8 @@ func TestAccComputeGlobalNetworkEndpointGroup_globalNetworkEndpointGroupIpAddres
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/networkEndpointGroups", compute.ComputeGlobalNetworkEndpointGroupApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -116,9 +121,10 @@ func TestAccComputeGlobalNetworkEndpointGroup_globalNetworkEndpointGroupIpAddres
 				Config: testAccComputeGlobalNetworkEndpointGroup_globalNetworkEndpointGroupIpAddressExample(context),
 			},
 			{
-				ResourceName:      "google_compute_global_network_endpoint_group.neg",
-				ImportState:       true,
-				ImportStateVerify: true,
+				ResourceName:            "google_compute_global_network_endpoint_group.neg",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations"},
 			},
 			{
 				ResourceName:       "google_compute_global_network_endpoint_group.neg",
@@ -136,6 +142,9 @@ resource "google_compute_global_network_endpoint_group" "neg" {
   name                  = "%{neg_name}"
   network_endpoint_type = "INTERNET_IP_PORT"
   default_port          = 90
+  annotations = {
+    environment = "production"
+  }
 }
 `, context)
 }
@@ -151,7 +160,7 @@ func testAccCheckComputeGlobalNetworkEndpointGroupDestroyProducer(t *testing.T) 
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/global/networkEndpointGroups/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/global/networkEndpointGroups/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -163,11 +172,12 @@ func testAccCheckComputeGlobalNetworkEndpointGroupDestroyProducer(t *testing.T) 
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeGlobalNetworkEndpointGroupApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeGlobalNetworkEndpointGroup still exists at %s", url)
