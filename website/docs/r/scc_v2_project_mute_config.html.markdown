@@ -138,6 +138,11 @@ In addition to the arguments listed above, the following computed attributes are
   field is set by the server and will be ignored if provided on
   config creation or update.
 
+* `crypto_key_name` -
+  The resource name of the Cloud KMS CryptoKey used to encrypt this
+  configuration data, if CMEK was enabled during Security Command Center
+  activation.
+
 
 ## Timeouts
 

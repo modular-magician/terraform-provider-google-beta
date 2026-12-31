@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -97,6 +98,80 @@ resource "google_migration_center_group" "default" {
   display_name = "Terraform integration test display"
   labels       = {
     key = "value"
+  }
+}
+`, context)
+}
+
+func TestAccMigrationCenterGroup_migrationGroupUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"group_name":    "tf-test-group-test" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"group_name":    "tf-test-group-test" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckMigrationCenterGroupDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccMigrationCenterGroup_migrationGroupBasicExample(context),
+			},
+			{
+				ResourceName:            "google_migration_center_group.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"group_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_migration_center_group.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccMigrationCenterGroup_migrationGroupUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_migration_center_group.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_migration_center_group.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"group_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_migration_center_group.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccMigrationCenterGroup_migrationGroupUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_migration_center_group" "default" {
+  location     = "us-central1"
+  group_id     = "%{group_name}"
+  description  = "Updated Terraform integration test description"
+  display_name = "Updated  integration test display"
+  labels = {
+    key2 = "value2"
+    key  = "value"
   }
 }
 `, context)
