@@ -53,6 +53,8 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+const ComputeNetworkAttachmentApiVersion = "2026-11-01"
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -212,11 +214,6 @@ func ResourceComputeNetworkAttachment() *schema.Resource {
 				Description: `Fingerprint of this resource. A hash of the contents stored in this object. This
 field is used in optimistic locking. An up-to-date fingerprint must be provided in order to patch.`,
 			},
-			"id": {
-				Type:        schema.TypeString,
-				Computed:    true,
-				Description: `The unique identifier for the resource type. The server generates this identifier.`,
-			},
 			"kind": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -318,7 +315,7 @@ func resourceComputeNetworkAttachmentCreate(d *schema.ResourceData, meta interfa
 		obj["region"] = regionProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/networkAttachments")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/networkAttachments")
 	if err != nil {
 		return err
 	}
@@ -348,6 +345,7 @@ func resourceComputeNetworkAttachmentCreate(d *schema.ResourceData, meta interfa
 		Timeout:              d.Timeout(schema.TimeoutCreate),
 		Headers:              headers,
 		ErrorRetryPredicates: []transport_tpg.RetryErrorPredicateFunc{transport_tpg.IsNetworkAttachmentConnectedEndpointsError},
+		ApiVersion:           ComputeNetworkAttachmentApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating NetworkAttachment: %s", err)
@@ -382,7 +380,7 @@ func resourceComputeNetworkAttachmentRead(d *schema.ResourceData, meta interface
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/networkAttachments/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/networkAttachments/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -409,6 +407,7 @@ func resourceComputeNetworkAttachmentRead(d *schema.ResourceData, meta interface
 		UserAgent:            userAgent,
 		Headers:              headers,
 		ErrorRetryPredicates: []transport_tpg.RetryErrorPredicateFunc{transport_tpg.IsNetworkAttachmentConnectedEndpointsError},
+		ApiVersion:           ComputeNetworkAttachmentApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputeNetworkAttachment %q", d.Id()))
@@ -501,7 +500,7 @@ func resourceComputeNetworkAttachmentUpdate(d *schema.ResourceData, meta interfa
 		obj["fingerprint"] = fingerprintProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/networkAttachments/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/networkAttachments/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -524,6 +523,7 @@ func resourceComputeNetworkAttachmentUpdate(d *schema.ResourceData, meta interfa
 		Timeout:              d.Timeout(schema.TimeoutUpdate),
 		Headers:              headers,
 		ErrorRetryPredicates: []transport_tpg.RetryErrorPredicateFunc{transport_tpg.IsNetworkAttachmentConnectedEndpointsError},
+		ApiVersion:           ComputeNetworkAttachmentApiVersion,
 	})
 
 	if err != nil {
@@ -564,7 +564,7 @@ func resourceComputeNetworkAttachmentDelete(d *schema.ResourceData, meta interfa
 		return fmt.Errorf("Error fetching project for NetworkAttachment: %s", err)
 	}
 	billingProject = project
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/networkAttachments/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/networkAttachments/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -589,6 +589,7 @@ func resourceComputeNetworkAttachmentDelete(d *schema.ResourceData, meta interfa
 		Timeout:              d.Timeout(schema.TimeoutDelete),
 		Headers:              headers,
 		ErrorRetryPredicates: []transport_tpg.RetryErrorPredicateFunc{transport_tpg.IsNetworkAttachmentConnectedEndpointsError},
+		ApiVersion:           ComputeNetworkAttachmentApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "NetworkAttachment")
@@ -628,10 +629,6 @@ func resourceComputeNetworkAttachmentImport(d *schema.ResourceData, meta interfa
 }
 
 func flattenComputeNetworkAttachmentKind(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return v
-}
-
-func flattenComputeNetworkAttachmentId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -784,9 +781,6 @@ func ResourceComputeNetworkAttachmentFlatten(d *schema.ResourceData, meta interf
 	var err error
 
 	if err = d.Set("kind", flattenComputeNetworkAttachmentKind(res["kind"], d, config)); err != nil {
-		return fmt.Errorf("Error reading NetworkAttachment: %s", err)
-	}
-	if err = d.Set("id", flattenComputeNetworkAttachmentId(res["id"], d, config)); err != nil {
 		return fmt.Errorf("Error reading NetworkAttachment: %s", err)
 	}
 	if err = d.Set("creation_timestamp", flattenComputeNetworkAttachmentCreationTimestamp(res["creationTimestamp"], d, config)); err != nil {

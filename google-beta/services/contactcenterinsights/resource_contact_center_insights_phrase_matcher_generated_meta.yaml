@@ -1,0 +1,28 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_contact_center_insights_phrase_matcher
+generation_type: mmv1
+source_file: products/contactcenterinsights/PhraseMatcher.yaml
+api_service_name: contactcenterinsights.googleapis.com
+api_version: v1
+api_resource_type_kind: PhraseMatcher
+fields:
+    - api_field: activationUpdateTime
+    - api_field: active
+    - api_field: displayName
+    - field: location
+      provider_only: true
+    - api_field: name
+    - api_field: phraseMatchRuleGroups.phraseMatchRules.config.exactMatchConfig.caseSensitive
+    - api_field: phraseMatchRuleGroups.phraseMatchRules.config.regexMatchConfig
+    - api_field: phraseMatchRuleGroups.phraseMatchRules.negated
+    - api_field: phraseMatchRuleGroups.phraseMatchRules.query
+    - api_field: phraseMatchRuleGroups.type
+    - api_field: revisionCreateTime
+    - api_field: revisionId
+    - api_field: roleMatch
+    - api_field: type
+    - api_field: updateTime
+    - api_field: versionTag
+    - field: deletion_policy
+      provider_only: true
