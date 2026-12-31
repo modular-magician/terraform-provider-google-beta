@@ -96,6 +96,14 @@ In addition to the arguments listed above, the following computed attributes are
 * `name` -
   The identifier for the contact. Format: {resourceType}/{resource_id}/contacts/{contact_id}
 
+* `validation_state` -
+  The validity of the contact. A contact is considered valid if it is the correct recipient for notifications for a particular resource.
+  Possible values are `VALIDATION_STATE_UNSPECIFIED`, `VALID`, and `INVALID`.
+  See the [API documentation](https://docs.cloud.google.com/resource-manager/docs/reference/essentialcontacts/rest/v1/projects.contacts#validationstate) for details.
+
+* `validate_time` -
+  The last time the validation_state was updated, either manually or automatically. A contact is considered stale if its validation state was updated more than 1 year ago.
+
 
 ## Timeouts
 

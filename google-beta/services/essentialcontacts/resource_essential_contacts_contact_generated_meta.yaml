@@ -17,5 +17,7 @@ fields:
     - api_field: notificationCategorySubscriptions
     - field: parent
       provider_only: true
+    - api_field: validateTime
+    - api_field: validationState
     - field: deletion_policy
       provider_only: true

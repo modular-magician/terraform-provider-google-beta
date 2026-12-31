@@ -156,6 +156,18 @@ func ResourceEssentialContactsContact() *schema.Resource {
 				Computed:    true,
 				Description: `The identifier for the contact. Format: {resourceType}/{resource_id}/contacts/{contact_id}`,
 			},
+			"validate_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The last time the validation_state was updated, either manually or automatically. A contact is considered stale if its validation state was updated more than 1 year ago.`,
+			},
+			"validation_state": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The validity of the contact. A contact is considered valid if it is the correct recipient for notifications for a particular resource.
+Possible values are 'VALIDATION_STATE_UNSPECIFIED', 'VALID', and 'INVALID'.
+See the [API documentation](https://docs.cloud.google.com/resource-manager/docs/reference/essentialcontacts/rest/v1/projects.contacts#validationstate) for details.`,
+			},
 
 			"deletion_policy": {
 				Type:     schema.TypeString,
@@ -514,6 +526,14 @@ func flattenEssentialContactsContactLanguageTag(v interface{}, d *schema.Resourc
 	return v
 }
 
+func flattenEssentialContactsContactValidationState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenEssentialContactsContactValidateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandEssentialContactsContactEmail(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -547,6 +567,12 @@ func ResourceEssentialContactsContactFlatten(d *schema.ResourceData, meta interf
 		return fmt.Errorf("Error reading Contact: %s", err)
 	}
 	if err = d.Set("language_tag", flattenEssentialContactsContactLanguageTag(res["languageTag"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Contact: %s", err)
+	}
+	if err = d.Set("validation_state", flattenEssentialContactsContactValidationState(res["validationState"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Contact: %s", err)
+	}
+	if err = d.Set("validate_time", flattenEssentialContactsContactValidateTime(res["validateTime"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Contact: %s", err)
 	}
 

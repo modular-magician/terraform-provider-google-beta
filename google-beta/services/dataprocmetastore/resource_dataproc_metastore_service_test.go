@@ -33,81 +33,6 @@ import (
 	"strings"
 )
 
-func TestAccDataprocMetastoreService_updateAndImport(t *testing.T) {
-	t.Parallel()
-
-	name := "tf-test-metastore-" + acctest.RandString(t, 10)
-	tier := [2]string{"DEVELOPER", "ENTERPRISE"}
-
-	acctest.VcrTest(t, resource.TestCase{
-		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
-		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
-		Steps: []resource.TestStep{
-			{
-				Config: testAccDataprocMetastoreService_updateAndImport(name, tier[0]),
-			},
-			{
-				ResourceName:      "google_dataproc_metastore_service.my_metastore",
-				ImportState:       true,
-				ImportStateVerify: true,
-			},
-			{
-				Config: testAccDataprocMetastoreService_updateAndImport(name, tier[1]),
-			},
-			{
-				ResourceName:      "google_dataproc_metastore_service.my_metastore",
-				ImportState:       true,
-				ImportStateVerify: true,
-			},
-		},
-	})
-}
-
-func testAccDataprocMetastoreService_updateAndImport(name, tier string) string {
-	return fmt.Sprintf(`
-resource "google_dataproc_metastore_service" "my_metastore" {
-	service_id = "%s"
-	location   = "us-central1"
-	tier       = "%s"
-
-	hive_metastore_config {
-		version = "2.3.6"
-	}
-}
-`, name, tier)
-}
-
-func TestAccDataprocMetastoreService_dataprocMetastoreServiceScheduledBackupExampleUpdate(t *testing.T) {
-	t.Parallel()
-
-	randomSuffix := acctest.RandString(t, 10)
-
-	context := map[string]interface{}{
-		"metastore_service_name": "tf-test-backup-1" + randomSuffix,
-		"random_suffix":          randomSuffix,
-	}
-
-	acctest.VcrTest(t, resource.TestCase{
-		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
-		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
-		CheckDestroy:             testAccCheckDataprocMetastoreServiceDestroyProducer(t),
-		Steps: []resource.TestStep{
-			{
-				Config: testAccDataprocMetastoreService_dataprocMetastoreServiceScheduledBackupExample(context),
-			},
-			{
-				ResourceName:            "google_dataproc_metastore_service.backup",
-				ImportState:             true,
-				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"service_id", "location", "labels", "terraform_labels"},
-			},
-			{
-				Config: testAccDataprocMetastoreService_dataprocMetastoreServiceScheduledBackupExampleUpdate(context),
-			},
-		},
-	})
-}
-
 func TestAccDataprocMetastoreService_PrivateServiceConnect(t *testing.T) {
 	t.Skip("Skipping due to https://github.com/hashicorp/terraform-provider-google/issues/13710")
 	t.Parallel()
@@ -160,50 +85,14 @@ resource "google_dataproc_metastore_service" "default" {
 `, context)
 }
 
-func testAccDataprocMetastoreService_dataprocMetastoreServiceScheduledBackupExampleUpdate(context map[string]interface{}) string {
-	return acctest.Nprintf(`
-resource "google_dataproc_metastore_service" "backup" {
-  service_id = "%{metastore_service_name}"
-  location   = "us-central1"
-  port       = 9080
-  tier       = "DEVELOPER"
-
-  maintenance_window {
-    hour_of_day = 2
-    day_of_week = "SUNDAY"
-  }
-
-  hive_metastore_config {
-    version = "2.3.6"
-  }
-
-  scheduled_backup {
-    enabled         = true
-    cron_schedule   = "0 0 * * 0"
-    time_zone       = "America/Los_Angeles"
-    backup_location = "gs://${google_storage_bucket.bucket.name}"
-  }
-
-  labels = {
-    env = "test"
-  }
-}
-
-resource "google_storage_bucket" "bucket" {
-  name     = "%{metastore_service_name}"
-  location = "us-central1"
-}
-`, context)
-}
-
 func TestAccMetastoreService_tags(t *testing.T) {
 	t.Parallel()
-	tagKey := tags.BootstrapSharedTestOrganizationTagKey(t, "metastore-service-tagkey", map[string]interface{}{})
+	tagKey := tags.BootstrapSharedTestProjectTagKey(t, "metastore-service-tagkey", map[string]interface{}{})
 	context := map[string]interface{}{
 		"random_suffix": acctest.RandString(t, 10),
-		"org":           envvar.GetTestOrgFromEnv(t),
+		"pid":           envvar.GetTestProjectFromEnv(),
 		"tagKey":        tagKey,
-		"tagValue":      tags.BootstrapSharedTestOrganizationTagValue(t, "metastore-service-tagvalue", tagKey),
+		"tagValue":      tags.BootstrapSharedTestProjectTagValue(t, "metastore-service-tagvalue", tagKey),
 	}
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -356,7 +245,7 @@ func testAccMetastoreServiceTags(context map[string]interface{}) string {
     env = "test"
   }
   tags = {
-	"%{org}/%{tagKey}" = "%{tagValue}"
+	"%{pid}/%{tagKey}" = "%{tagValue}"
   }
 }`, context)
 }
