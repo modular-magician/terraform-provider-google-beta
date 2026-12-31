@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -115,6 +116,128 @@ resource "google_chronicle_native_dashboard" "my_basic_dashboard" {
 `, context)
 }
 
+func TestAccChronicleNativeDashboard_chronicleNativedashboardUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"chronicle_id":  envvar.GetTestChronicleInstanceIdFromEnv(t),
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"chronicle_id":  envvar.GetTestChronicleInstanceIdFromEnv(t),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckChronicleNativeDashboardDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccChronicleNativeDashboard_chronicleNativedashboardUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_chronicle_native_dashboard.my_dashboard",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"instance", "last_viewed_time", "location"},
+			},
+			{
+				ResourceName:       "google_chronicle_native_dashboard.my_dashboard",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccChronicleNativeDashboard_chronicleNativedashboardUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_chronicle_native_dashboard.my_dashboard", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_chronicle_native_dashboard.my_dashboard",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"instance", "last_viewed_time", "location"},
+			},
+			{
+				ResourceName:       "google_chronicle_native_dashboard.my_dashboard",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccChronicleNativeDashboard_chronicleNativedashboardUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_chronicle_native_dashboard" "my_dashboard" {
+  location     = "us"
+  instance     = "%{chronicle_id}"
+  display_name = "Initial Dashboard Name-%{random_suffix}"
+  description  = "Description for update test - initial."
+  access       = "DASHBOARD_PRIVATE"
+  type         = "CUSTOM"
+
+  filters {
+    id                                    = "GlobalTimeFilter"
+    display_name                          = "Global Time Filter"
+    data_source                           = "GLOBAL"
+    is_standard_time_range_filter         = true
+    is_standard_time_range_filter_enabled = true
+    filter_operator_and_field_values {
+      filter_operator = "PAST"
+      field_values    = ["1", "DAY"]
+    }
+  }
+}
+`, context)
+}
+
+func testAccChronicleNativeDashboard_chronicleNativedashboardUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_chronicle_native_dashboard" "my_dashboard" {
+  location     = "us"
+  instance     = "%{chronicle_id}"
+  display_name = "Updated Dashboard Name-%{random_suffix}"
+  description  = "Updated Description for update test."
+  access       = "DASHBOARD_PUBLIC"
+  type         = "CUSTOM"
+
+  is_pinned = true
+
+  filters {
+    id                                    = "GlobalTimeFilter"
+    display_name                          = "Updated Global Time Filter"
+    data_source                           = "GLOBAL"
+    is_standard_time_range_filter         = true
+    is_standard_time_range_filter_enabled = true
+    filter_operator_and_field_values {
+      filter_operator = "PAST"
+      field_values    = ["7", "DAY"]
+    }
+  }
+
+  filters {
+    id           = "HostnameFilter"
+    display_name = "Hostname Filter"
+    data_source  = "UDM"
+    field_path   = "principal.hostname"
+    filter_operator_and_field_values {
+      filter_operator = "EQUAL"
+      field_values    = ["test-host-1"]
+    }
+  }
+}
+`, context)
+}
+
 func testAccCheckChronicleNativeDashboardDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -126,12 +249,19 @@ func testAccCheckChronicleNativeDashboardDestroyProducer(t *testing.T) func(s *t
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(chronicle.Product, config)+"projects/{{project}}/locations/{{location}}/instances/{{instance}}/nativeDashboards/{{dashboard_id}}")
+			baseUrl := transport_tpg.BaseUrl(chronicle.Product, config)
+			if strings.Contains(baseUrl, "{{location}}") {
+				regionalVal, err := tpgresource.ReplaceVarsForTest(config, rs, "{{location}}")
+				if err != nil {
+					return err
+				}
+				if regionalVal == "" {
+					return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", baseUrl)
+				}
+			}
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, baseUrl+"projects/{{project}}/locations/{{location}}/instances/{{instance}}/nativeDashboards/{{dashboard_id}}")
 			if err != nil {
 				return err
-			}
-			if strings.Contains(url, "{{location}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 			}
 
 			billingProject := ""

@@ -53,6 +53,8 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+const ComputeStoragePoolApiVersion = "2026-11-01"
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -255,11 +257,6 @@ Only relevant if the storage pool type is 'hyperdisk-balanced'.`,
 				Description: `All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.`,
 				Elem:        &schema.Schema{Type: schema.TypeString},
 			},
-			"id": {
-				Type:        schema.TypeString,
-				Computed:    true,
-				Description: `The unique identifier for the resource. This identifier is defined by the server.`,
-			},
 			"kind": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -281,6 +278,26 @@ Used internally during updates.`,
 							Type:        schema.TypeString,
 							Computed:    true,
 							Description: `Number of disks used.`,
+						},
+						"exapool_max_read_iops": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Maximum allowed read IOPS for this Exapool.`,
+						},
+						"exapool_max_read_throughput": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Maximum allowed read throughput in MiB/s for this Exapool.`,
+						},
+						"exapool_max_write_iops": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Maximum allowed write IOPS for this Exapool.`,
+						},
+						"exapool_max_write_throughput": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Maximum allowed write throughput in MiB/s for this Exapool.`,
 						},
 						"last_resize_timestamp": {
 							Type:        schema.TypeString,
@@ -336,6 +353,21 @@ minus some amount that is allowed per disk that is not counted towards pool's th
 					},
 				},
 			},
+			"self_link_with_id": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Server-defined URL for this resource's resource id.`,
+			},
+			"state": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The status of storage pool creation.
+
+* 'CREATING': Storage pool is provisioning.
+* 'FAILED': Storage pool creation failed.
+* 'READY': Storage pool is ready for use.
+* 'DELETING': Storage pool is deleting.`,
+			},
 			"status": {
 				Type:        schema.TypeList,
 				Computed:    true,
@@ -346,6 +378,26 @@ minus some amount that is allowed per disk that is not counted towards pool's th
 							Type:        schema.TypeString,
 							Computed:    true,
 							Description: `Number of disks used.`,
+						},
+						"exapool_max_read_iops": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Maximum allowed read IOPS for this Exapool.`,
+						},
+						"exapool_max_read_throughput": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Maximum allowed read throughput in MiB/s for this Exapool.`,
+						},
+						"exapool_max_write_iops": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Maximum allowed write IOPS for this Exapool.`,
+						},
+						"exapool_max_write_throughput": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `Maximum allowed write throughput in MiB/s for this Exapool.`,
 						},
 						"last_resize_timestamp": {
 							Type:        schema.TypeString,
@@ -518,7 +570,7 @@ func resourceComputeStoragePoolCreate(d *schema.ResourceData, meta interface{}) 
 		obj["zone"] = zoneProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/storagePools")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/storagePools")
 	if err != nil {
 		return err
 	}
@@ -539,14 +591,15 @@ func resourceComputeStoragePoolCreate(d *schema.ResourceData, meta interface{}) 
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutCreate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutCreate),
+		Headers:    headers,
+		ApiVersion: ComputeStoragePoolApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating StoragePool: %s", err)
@@ -602,7 +655,7 @@ func resourceComputeStoragePoolRead(d *schema.ResourceData, meta interface{}) er
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/storagePools/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/storagePools/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -622,12 +675,13 @@ func resourceComputeStoragePoolRead(d *schema.ResourceData, meta interface{}) er
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Headers:   headers,
+		Config:     config,
+		Method:     "GET",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Headers:    headers,
+		ApiVersion: ComputeStoragePoolApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputeStoragePool %q", d.Id()))
@@ -775,7 +829,7 @@ func resourceComputeStoragePoolUpdate(d *schema.ResourceData, meta interface{}) 
 		obj["zone"] = zoneProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/storagePools/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/storagePools/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -789,14 +843,15 @@ func resourceComputeStoragePoolUpdate(d *schema.ResourceData, meta interface{}) 
 	}
 
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "PATCH",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutUpdate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "PATCH",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutUpdate),
+		Headers:    headers,
+		ApiVersion: ComputeStoragePoolApiVersion,
 	})
 
 	if err != nil {
@@ -837,7 +892,7 @@ func resourceComputeStoragePoolDelete(d *schema.ResourceData, meta interface{}) 
 		return fmt.Errorf("Error fetching project for StoragePool: %s", err)
 	}
 	billingProject = project
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/storagePools/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/zones/{{zone}}/storagePools/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -856,14 +911,15 @@ func resourceComputeStoragePoolDelete(d *schema.ResourceData, meta interface{}) 
 
 	log.Printf("[DEBUG] Deleting StoragePool %q", d.Id())
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "DELETE",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutDelete),
-		Headers:   headers,
+		Config:     config,
+		Method:     "DELETE",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutDelete),
+		Headers:    headers,
+		ApiVersion: ComputeStoragePoolApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "StoragePool")
@@ -911,11 +967,15 @@ func flattenComputeStoragePoolKind(v interface{}, d *schema.ResourceData, config
 	return v
 }
 
-func flattenComputeStoragePoolId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+func flattenComputeStoragePoolCreationTimestamp(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
-func flattenComputeStoragePoolCreationTimestamp(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+func flattenComputeStoragePoolState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeStoragePoolSelfLinkWithId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -972,6 +1032,14 @@ func flattenComputeStoragePoolResourceStatus(v interface{}, d *schema.ResourceDa
 		flattenComputeStoragePoolResourceStatusPoolUsedThroughput(original["poolUsedThroughput"], d, config)
 	transformed["total_provisioned_disk_throughput"] =
 		flattenComputeStoragePoolResourceStatusTotalProvisionedDiskThroughput(original["totalProvisionedDiskThroughput"], d, config)
+	transformed["exapool_max_read_iops"] =
+		flattenComputeStoragePoolResourceStatusExapoolMaxReadIops(original["exapoolMaxReadIops"], d, config)
+	transformed["exapool_max_write_iops"] =
+		flattenComputeStoragePoolResourceStatusExapoolMaxWriteIops(original["exapoolMaxWriteIops"], d, config)
+	transformed["exapool_max_read_throughput"] =
+		flattenComputeStoragePoolResourceStatusExapoolMaxReadThroughput(original["exapoolMaxReadThroughput"], d, config)
+	transformed["exapool_max_write_throughput"] =
+		flattenComputeStoragePoolResourceStatusExapoolMaxWriteThroughput(original["exapoolMaxWriteThroughput"], d, config)
 	return []interface{}{transformed}
 }
 func flattenComputeStoragePoolResourceStatusLastResizeTimestamp(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1014,6 +1082,22 @@ func flattenComputeStoragePoolResourceStatusTotalProvisionedDiskThroughput(v int
 	return v
 }
 
+func flattenComputeStoragePoolResourceStatusExapoolMaxReadIops(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeStoragePoolResourceStatusExapoolMaxWriteIops(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeStoragePoolResourceStatusExapoolMaxReadThroughput(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeStoragePoolResourceStatusExapoolMaxWriteThroughput(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenComputeStoragePoolStoragePoolType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -1050,6 +1134,14 @@ func flattenComputeStoragePoolStatus(v interface{}, d *schema.ResourceData, conf
 		flattenComputeStoragePoolStatusPoolUsedThroughput(original["poolUsedThroughput"], d, config)
 	transformed["total_provisioned_disk_throughput"] =
 		flattenComputeStoragePoolStatusTotalProvisionedDiskThroughput(original["totalProvisionedDiskThroughput"], d, config)
+	transformed["exapool_max_read_iops"] =
+		flattenComputeStoragePoolStatusExapoolMaxReadIops(original["exapoolMaxReadIops"], d, config)
+	transformed["exapool_max_write_iops"] =
+		flattenComputeStoragePoolStatusExapoolMaxWriteIops(original["exapoolMaxWriteIops"], d, config)
+	transformed["exapool_max_read_throughput"] =
+		flattenComputeStoragePoolStatusExapoolMaxReadThroughput(original["exapoolMaxReadThroughput"], d, config)
+	transformed["exapool_max_write_throughput"] =
+		flattenComputeStoragePoolStatusExapoolMaxWriteThroughput(original["exapoolMaxWriteThroughput"], d, config)
 	return []interface{}{transformed}
 }
 func flattenComputeStoragePoolStatusLastResizeTimestamp(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1089,6 +1181,22 @@ func flattenComputeStoragePoolStatusPoolUsedThroughput(v interface{}, d *schema.
 }
 
 func flattenComputeStoragePoolStatusTotalProvisionedDiskThroughput(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeStoragePoolStatusExapoolMaxReadIops(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeStoragePoolStatusExapoolMaxWriteIops(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeStoragePoolStatusExapoolMaxReadThroughput(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeStoragePoolStatusExapoolMaxWriteThroughput(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1239,10 +1347,13 @@ func ResourceComputeStoragePoolFlatten(d *schema.ResourceData, meta interface{},
 	if err = d.Set("kind", flattenComputeStoragePoolKind(res["kind"], d, config)); err != nil {
 		return fmt.Errorf("Error reading StoragePool: %s", err)
 	}
-	if err = d.Set("id", flattenComputeStoragePoolId(res["id"], d, config)); err != nil {
+	if err = d.Set("creation_timestamp", flattenComputeStoragePoolCreationTimestamp(res["creationTimestamp"], d, config)); err != nil {
 		return fmt.Errorf("Error reading StoragePool: %s", err)
 	}
-	if err = d.Set("creation_timestamp", flattenComputeStoragePoolCreationTimestamp(res["creationTimestamp"], d, config)); err != nil {
+	if err = d.Set("state", flattenComputeStoragePoolState(res["state"], d, config)); err != nil {
+		return fmt.Errorf("Error reading StoragePool: %s", err)
+	}
+	if err = d.Set("self_link_with_id", flattenComputeStoragePoolSelfLinkWithId(res["selfLinkWithId"], d, config)); err != nil {
 		return fmt.Errorf("Error reading StoragePool: %s", err)
 	}
 	if err = d.Set("name", flattenComputeStoragePoolName(res["name"], d, config)); err != nil {
