@@ -18,7 +18,15 @@ fields:
     - api_field: name
     - api_field: policyMode
     - api_field: presetTopology
+    - api_field: routeTables
+    - api_field: routingVpcs.requiredForNewSiteToSiteDataTransferSpokes
     - api_field: routingVpcs.uri
+    - api_field: spokeSummary.spokeStateCounts.count
+    - api_field: spokeSummary.spokeStateCounts.state
+    - api_field: spokeSummary.spokeStateReasonCounts.count
+    - api_field: spokeSummary.spokeStateReasonCounts.stateReasonCode
+    - api_field: spokeSummary.spokeTypeCounts.count
+    - api_field: spokeSummary.spokeTypeCounts.spokeType
     - api_field: state
     - field: terraform_labels
       provider_only: true

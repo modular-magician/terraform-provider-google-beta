@@ -227,6 +227,15 @@ In addition to the arguments listed above, the following computed attributes are
   The VPC network associated with this hub's spokes. All of the VPN tunnels, VLAN attachments, and router appliance instances referenced by this hub's spokes must belong to this VPC network. This field is read-only. Network Connectivity Center automatically populates it based on the set of spokes attached to the hub.
   Structure is [documented below](#nested_routing_vpcs).
 
+* `route_tables` -
+  The route tables that belong to this hub. They use the following form:
+  `projects/{project_number}/locations/global/hubs/{hub_id}/routeTables/{route_table_id}`
+  This field is read-only. Network Connectivity Center automatically populates it based on the route tables nested under the hub.
+
+* `spoke_summary` -
+  A summary of the spokes associated with a hub. The summary includes a count of spokes according to type and according to state. If any spokes are inactive, the summary also lists the reasons they are inactive, including a count for each reason.
+  Structure is [documented below](#nested_spoke_summary).
+
 * `terraform_labels` -
   The combination of labels configured directly on the resource
    and default labels configured on the provider.
@@ -240,6 +249,61 @@ In addition to the arguments listed above, the following computed attributes are
 * `uri` -
   (Optional)
   The URI of the VPC network.
+
+* `required_for_new_site_to_site_data_transfer_spokes` -
+  (Output)
+  If true, indicates that this VPC network is currently associated with spokes that use the data transfer feature (spokes where the site_to_site_data_transfer field is set to true). If you create new spokes that use data transfer, they must be associated with this VPC network. At most, one VPC network will have this field set to true.
+
+<a name="nested_spoke_summary"></a>The `spoke_summary` block contains:
+
+* `spoke_type_counts` -
+  (Output)
+  Counts the number of spokes of each type that are associated with a specific hub.
+  Structure is [documented below](#nested_spoke_summary_spoke_type_counts).
+
+* `spoke_state_counts` -
+  (Output)
+  Counts the number of spokes that are in each state and associated with a given hub.
+  Structure is [documented below](#nested_spoke_summary_spoke_state_counts).
+
+* `spoke_state_reason_counts` -
+  (Output)
+  Counts the number of spokes that are inactive for each possible reason and associated with a given hub.
+  Structure is [documented below](#nested_spoke_summary_spoke_state_reason_counts).
+
+
+<a name="nested_spoke_summary_spoke_type_counts"></a>The `spoke_type_counts` block contains:
+
+* `spoke_type` -
+  (Output)
+  The type of the spokes.
+  See the [API reference](https://docs.cloud.google.com/network-connectivity/docs/reference/networkconnectivity/rest/v1/projects.locations.global.hubs#spoketype) for possible values.
+
+* `count` -
+  (Output)
+  The total number of spokes of this type that are associated with the hub.
+
+<a name="nested_spoke_summary_spoke_state_counts"></a>The `spoke_state_counts` block contains:
+
+* `state` -
+  (Output)
+  The state of the spokes.
+  See the [API reference](https://docs.cloud.google.com/network-connectivity/docs/reference/networkconnectivity/rest/v1/projects.locations.global.hubs#state) for possible values.
+
+* `count` -
+  (Output)
+  The total number of spokes that are in this state and associated with a given hub.
+
+<a name="nested_spoke_summary_spoke_state_reason_counts"></a>The `spoke_state_reason_counts` block contains:
+
+* `state_reason_code` -
+  (Output)
+  The reason that a spoke is inactive.
+  See the [API reference](https://docs.cloud.google.com/network-connectivity/docs/reference/networkconnectivity/rest/v1/projects.locations.global.hubs#code) for possible values.
+
+* `count` -
+  (Output)
+  The total number of spokes that are inactive for a particular reason and associated with a given hub.
 
 ## Timeouts
 

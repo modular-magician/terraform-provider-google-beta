@@ -78,7 +78,7 @@ func TestAccBigQueryJob_bigqueryJobQueryExample(t *testing.T) {
 				ResourceName:            "google_bigquery_job.job",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"etag", "labels", "status.0.state", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"labels", "status.0.error_result", "status.0.errors", "status.0.state", "terraform_labels"},
 			},
 		},
 	})
@@ -147,7 +147,7 @@ func TestAccBigQueryJob_bigqueryJobQueryContinuousExample(t *testing.T) {
 				ResourceName:            "google_bigquery_job.job",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"etag", "labels", "status.0.state", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"labels", "status.0.error_result", "status.0.errors", "status.0.state", "terraform_labels"},
 			},
 		},
 	})
@@ -194,7 +194,7 @@ func TestAccBigQueryJob_bigqueryJobQueryTableReferenceExample(t *testing.T) {
 				ResourceName:            "google_bigquery_job.job",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"etag", "labels", "query.0.default_dataset.0.dataset_id", "query.0.destination_table.0.table_id", "status.0.state", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"labels", "query.0.default_dataset.0.dataset_id", "query.0.destination_table.0.table_id", "status.0.error_result", "status.0.errors", "status.0.state", "terraform_labels"},
 			},
 		},
 	})
@@ -265,7 +265,7 @@ func TestAccBigQueryJob_bigqueryJobLoadExample(t *testing.T) {
 				ResourceName:            "google_bigquery_job.job",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"etag", "labels", "status.0.state", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"labels", "status.0.error_result", "status.0.errors", "status.0.state", "terraform_labels"},
 			},
 		},
 	})
@@ -337,7 +337,7 @@ func TestAccBigQueryJob_bigqueryJobLoadGeojsonExample(t *testing.T) {
 				ResourceName:            "google_bigquery_job.job",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"etag", "labels", "status.0.state", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"labels", "status.0.error_result", "status.0.errors", "status.0.state", "terraform_labels"},
 			},
 		},
 	})
@@ -427,7 +427,7 @@ func TestAccBigQueryJob_bigqueryJobLoadParquetExample(t *testing.T) {
 				ResourceName:            "google_bigquery_job.job",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"etag", "labels", "status.0.state", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"labels", "status.0.error_result", "status.0.errors", "status.0.state", "terraform_labels"},
 			},
 		},
 	})
@@ -513,7 +513,7 @@ func TestAccBigQueryJob_bigqueryJobLoadTableReferenceExample(t *testing.T) {
 				ResourceName:            "google_bigquery_job.job",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"etag", "labels", "load.0.destination_table.0.table_id", "status.0.state", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"labels", "load.0.destination_table.0.table_id", "status.0.error_result", "status.0.errors", "status.0.state", "terraform_labels"},
 			},
 		},
 	})
@@ -583,7 +583,7 @@ func TestAccBigQueryJob_bigqueryJobCopyExample(t *testing.T) {
 				ResourceName:            "google_bigquery_job.job",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"etag", "labels", "status.0.state", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"labels", "status.0.error_result", "status.0.errors", "status.0.state", "terraform_labels"},
 			},
 		},
 	})
@@ -737,7 +737,7 @@ func TestAccBigQueryJob_bigqueryJobCopyTableReferenceExample(t *testing.T) {
 				ResourceName:            "google_bigquery_job.job",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"copy.0.destination_table.0.table_id", "copy.0.source_tables.0.table_id", "copy.0.source_tables.1.table_id", "etag", "labels", "status.0.state", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"copy.0.destination_table.0.table_id", "copy.0.source_tables.0.table_id", "copy.0.source_tables.1.table_id", "labels", "status.0.error_result", "status.0.errors", "status.0.state", "terraform_labels"},
 			},
 		},
 	})
@@ -884,7 +884,7 @@ func TestAccBigQueryJob_bigqueryJobExtractExample(t *testing.T) {
 				ResourceName:            "google_bigquery_job.job",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"etag", "labels", "status.0.state", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"labels", "status.0.error_result", "status.0.errors", "status.0.state", "terraform_labels"},
 			},
 		},
 	})
@@ -971,7 +971,7 @@ func TestAccBigQueryJob_bigqueryJobExtractTableReferenceExample(t *testing.T) {
 				ResourceName:            "google_bigquery_job.job",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"etag", "extract.0.source_table.0.table_id", "labels", "status.0.state", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"extract.0.source_table.0.table_id", "labels", "status.0.error_result", "status.0.errors", "status.0.state", "terraform_labels"},
 			},
 		},
 	})
@@ -1058,7 +1058,7 @@ func TestAccBigQueryJob_bigqueryJobQueryReservationExample(t *testing.T) {
 				ResourceName:            "google_bigquery_job.job",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"etag", "labels", "status.0.state", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"labels", "status.0.error_result", "status.0.errors", "status.0.state", "terraform_labels"},
 			},
 		},
 	})

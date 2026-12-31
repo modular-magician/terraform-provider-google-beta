@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -73,6 +74,11 @@ func TestAccIapWebCloudRunServiceIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccIapWebCloudRunServiceIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iap_web_cloud_run_service_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_iap_web_cloud_run_service_iam_binding.foo",
@@ -157,6 +163,11 @@ func TestAccIapWebCloudRunServiceIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccIapWebCloudRunServiceIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iap_web_cloud_run_service_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_iap_web_cloud_run_service_iam_policy.foo",
@@ -463,14 +474,14 @@ resource "google_cloud_run_v2_service" "default" {
   }
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_iap_web_cloud_run_service_iam_policy" "foo" {
   project = google_cloud_run_v2_service.default.project
   location = google_cloud_run_v2_service.default.location
   cloud_run_service_name = google_cloud_run_v2_service.default.name
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }

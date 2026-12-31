@@ -194,6 +194,16 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 				Description: `All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.`,
 				Elem:        &schema.Schema{Type: schema.TypeString},
 			},
+			"route_tables": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Description: `The route tables that belong to this hub. They use the following form:
+'projects/{project_number}/locations/global/hubs/{hub_id}/routeTables/{route_table_id}'
+This field is read-only. Network Connectivity Center automatically populates it based on the route tables nested under the hub.`,
+				Elem: &schema.Schema{
+					Type: schema.TypeString,
+				},
+			},
 			"routing_vpcs": {
 				Type:        schema.TypeList,
 				Computed:    true,
@@ -204,6 +214,80 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 							Type:        schema.TypeString,
 							Optional:    true,
 							Description: `The URI of the VPC network.`,
+						},
+						"required_for_new_site_to_site_data_transfer_spokes": {
+							Type:        schema.TypeBool,
+							Computed:    true,
+							Description: `If true, indicates that this VPC network is currently associated with spokes that use the data transfer feature (spokes where the site_to_site_data_transfer field is set to true). If you create new spokes that use data transfer, they must be associated with this VPC network. At most, one VPC network will have this field set to true.`,
+						},
+					},
+				},
+			},
+			"spoke_summary": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `A summary of the spokes associated with a hub. The summary includes a count of spokes according to type and according to state. If any spokes are inactive, the summary also lists the reasons they are inactive, including a count for each reason.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"spoke_state_counts": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `Counts the number of spokes that are in each state and associated with a given hub.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"count": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `The total number of spokes that are in this state and associated with a given hub.`,
+									},
+									"state": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `The state of the spokes.
+See the [API reference](https://docs.cloud.google.com/network-connectivity/docs/reference/networkconnectivity/rest/v1/projects.locations.global.hubs#state) for possible values.`,
+									},
+								},
+							},
+						},
+						"spoke_state_reason_counts": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `Counts the number of spokes that are inactive for each possible reason and associated with a given hub.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"count": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `The total number of spokes that are inactive for a particular reason and associated with a given hub.`,
+									},
+									"state_reason_code": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `The reason that a spoke is inactive.
+See the [API reference](https://docs.cloud.google.com/network-connectivity/docs/reference/networkconnectivity/rest/v1/projects.locations.global.hubs#code) for possible values.`,
+									},
+								},
+							},
+						},
+						"spoke_type_counts": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `Counts the number of spokes of each type that are associated with a specific hub.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"count": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `The total number of spokes of this type that are associated with the hub.`,
+									},
+									"spoke_type": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `The type of the spokes.
+See the [API reference](https://docs.cloud.google.com/network-connectivity/docs/reference/networkconnectivity/rest/v1/projects.locations.global.hubs#spoketype) for possible values.`,
+									},
+								},
+							},
 						},
 					},
 				},
@@ -685,11 +769,121 @@ func flattenNetworkConnectivityHubRoutingVpcs(v interface{}, d *schema.ResourceD
 		}
 		transformed = append(transformed, map[string]interface{}{
 			"uri": flattenNetworkConnectivityHubRoutingVpcsUri(original["uri"], d, config),
+			"required_for_new_site_to_site_data_transfer_spokes": flattenNetworkConnectivityHubRoutingVpcsRequiredForNewSiteToSiteDataTransferSpokes(original["requiredForNewSiteToSiteDataTransferSpokes"], d, config),
 		})
 	}
 	return transformed
 }
 func flattenNetworkConnectivityHubRoutingVpcsUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivityHubRoutingVpcsRequiredForNewSiteToSiteDataTransferSpokes(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivityHubRouteTables(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivityHubSpokeSummary(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["spoke_type_counts"] =
+		flattenNetworkConnectivityHubSpokeSummarySpokeTypeCounts(original["spokeTypeCounts"], d, config)
+	transformed["spoke_state_counts"] =
+		flattenNetworkConnectivityHubSpokeSummarySpokeStateCounts(original["spokeStateCounts"], d, config)
+	transformed["spoke_state_reason_counts"] =
+		flattenNetworkConnectivityHubSpokeSummarySpokeStateReasonCounts(original["spokeStateReasonCounts"], d, config)
+	return []interface{}{transformed}
+}
+func flattenNetworkConnectivityHubSpokeSummarySpokeTypeCounts(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"spoke_type": flattenNetworkConnectivityHubSpokeSummarySpokeTypeCountsSpokeType(original["spokeType"], d, config),
+			"count":      flattenNetworkConnectivityHubSpokeSummarySpokeTypeCountsCount(original["count"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenNetworkConnectivityHubSpokeSummarySpokeTypeCountsSpokeType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivityHubSpokeSummarySpokeTypeCountsCount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivityHubSpokeSummarySpokeStateCounts(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"state": flattenNetworkConnectivityHubSpokeSummarySpokeStateCountsState(original["state"], d, config),
+			"count": flattenNetworkConnectivityHubSpokeSummarySpokeStateCountsCount(original["count"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenNetworkConnectivityHubSpokeSummarySpokeStateCountsState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivityHubSpokeSummarySpokeStateCountsCount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivityHubSpokeSummarySpokeStateReasonCounts(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"state_reason_code": flattenNetworkConnectivityHubSpokeSummarySpokeStateReasonCountsStateReasonCode(original["stateReasonCode"], d, config),
+			"count":             flattenNetworkConnectivityHubSpokeSummarySpokeStateReasonCountsCount(original["count"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenNetworkConnectivityHubSpokeSummarySpokeStateReasonCountsStateReasonCode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivityHubSpokeSummarySpokeStateReasonCountsCount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -840,6 +1034,12 @@ func ResourceNetworkConnectivityHubFlatten(d *schema.ResourceData, meta interfac
 		return fmt.Errorf("Error reading Hub: %s", err)
 	}
 	if err = d.Set("routing_vpcs", flattenNetworkConnectivityHubRoutingVpcs(res["routingVpcs"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Hub: %s", err)
+	}
+	if err = d.Set("route_tables", flattenNetworkConnectivityHubRouteTables(res["routeTables"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Hub: %s", err)
+	}
+	if err = d.Set("spoke_summary", flattenNetworkConnectivityHubSpokeSummary(res["spokeSummary"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Hub: %s", err)
 	}
 	if err = d.Set("preset_topology", flattenNetworkConnectivityHubPresetTopology(res["presetTopology"], d, config)); err != nil {
