@@ -341,11 +341,6 @@ func ResourceComputeGlobalVmExtensionPolicy() *schema.Resource {
 				Computed:    true,
 				Description: `Creation timestamp in RFC3339 text format.`,
 			},
-			"id": {
-				Type:        schema.TypeString,
-				Computed:    true,
-				Description: `The unique identifier for the resource.`,
-			},
 			"kind": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -1133,10 +1128,6 @@ func flattenComputeGlobalVmExtensionPolicyCreationTimestamp(v interface{}, d *sc
 	return v
 }
 
-func flattenComputeGlobalVmExtensionPolicyId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return v
-}
-
 func flattenComputeGlobalVmExtensionPolicyKind(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -1572,9 +1563,6 @@ func ResourceComputeGlobalVmExtensionPolicyFlatten(d *schema.ResourceData, meta 
 		return fmt.Errorf("Error reading GlobalVmExtensionPolicy: %s", err)
 	}
 	if err = d.Set("creation_timestamp", flattenComputeGlobalVmExtensionPolicyCreationTimestamp(res["creationTimestamp"], d, config)); err != nil {
-		return fmt.Errorf("Error reading GlobalVmExtensionPolicy: %s", err)
-	}
-	if err = d.Set("id", flattenComputeGlobalVmExtensionPolicyId(res["id"], d, config)); err != nil {
 		return fmt.Errorf("Error reading GlobalVmExtensionPolicy: %s", err)
 	}
 	if err = d.Set("kind", flattenComputeGlobalVmExtensionPolicyKind(res["kind"], d, config)); err != nil {

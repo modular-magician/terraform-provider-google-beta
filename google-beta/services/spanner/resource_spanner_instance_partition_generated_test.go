@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -167,6 +168,473 @@ resource "google_spanner_instance_partition" "partition" {
     autoscaling_targets {
       high_priority_cpu_utilization_percent = 65
       storage_utilization_percent           = 95
+    }
+  }
+}
+`, context)
+}
+
+func TestAccSpannerInstancePartition_spannerInstancePartitionUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"display_name":   "test-spanner-partition",
+		"instance_name":  "tf-test-spanner-main-" + randomSuffix,
+		"node_count":     1,
+		"partition_name": "tf-test-partition-" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"display_name":   "updated-spanner-partition",
+		"instance_name":  "tf-test-spanner-main-" + randomSuffix,
+		"node_count":     2,
+		"partition_name": "tf-test-partition-" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSpannerInstancePartitionDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSpannerInstancePartition_spannerInstancePartitionUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_spanner_instance_partition.partition",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"config", "instance"},
+			},
+			{
+				ResourceName:       "google_spanner_instance_partition.partition",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSpannerInstancePartition_spannerInstancePartitionUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_spanner_instance_partition.partition", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_spanner_instance_partition.partition",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"config", "instance"},
+			},
+			{
+				ResourceName:       "google_spanner_instance_partition.partition",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSpannerInstancePartition_spannerInstancePartitionUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_spanner_instance" "main" {
+  name         = "%{instance_name}"
+  config       = "nam6"
+  display_name = "main-instance"
+  num_nodes    = 1
+}
+
+resource "google_spanner_instance_partition" "partition" {
+  name         = "%{partition_name}"
+  instance     = google_spanner_instance.main.name
+  config       = "regional-us-central1"
+  display_name = "%{display_name}"
+  node_count   = %{node_count}
+}
+`, context)
+}
+
+func TestAccSpannerInstancePartition_spannerInstancePartitionProcessingUnitsUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"display_name":     "test-spanner-partition",
+		"instance_name":    "tf-test-spanner-main-" + randomSuffix,
+		"partition_name":   "tf-test-partition-" + randomSuffix,
+		"processing_units": 1000,
+		"random_suffix":    randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"display_name":     "updated-spanner-partition",
+		"instance_name":    "tf-test-spanner-main-" + randomSuffix,
+		"partition_name":   "tf-test-partition-" + randomSuffix,
+		"processing_units": 2000,
+		"random_suffix":    randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSpannerInstancePartitionDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSpannerInstancePartition_spannerInstancePartitionProcessingUnitsUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_spanner_instance_partition.partition",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"config", "instance"},
+			},
+			{
+				ResourceName:       "google_spanner_instance_partition.partition",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSpannerInstancePartition_spannerInstancePartitionProcessingUnitsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_spanner_instance_partition.partition", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_spanner_instance_partition.partition",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"config", "instance"},
+			},
+			{
+				ResourceName:       "google_spanner_instance_partition.partition",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSpannerInstancePartition_spannerInstancePartitionProcessingUnitsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_spanner_instance" "main" {
+  name             = "%{instance_name}"
+  config           = "nam6"
+  display_name     = "main-instance"
+  processing_units = 1000
+}
+
+resource "google_spanner_instance_partition" "partition" {
+  name             = "%{partition_name}"
+  instance         = google_spanner_instance.main.name
+  config           = "regional-us-central1"
+  display_name     = "%{display_name}"
+  processing_units = %{processing_units}
+}
+`, context)
+}
+
+func TestAccSpannerInstancePartition_spannerInstancePartitionAutoscalingUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cpu_pct":              65,
+		"display_name":         "test-spanner-partition",
+		"instance_name":        "tf-test-spanner-main-" + randomSuffix,
+		"max_processing_units": 2000,
+		"partition_name":       "tf-test-partition-" + randomSuffix,
+		"storage_pct":          95,
+		"random_suffix":        randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"cpu_pct":              70,
+		"display_name":         "updated-spanner-partition",
+		"instance_name":        "tf-test-spanner-main-" + randomSuffix,
+		"max_processing_units": 3000,
+		"partition_name":       "tf-test-partition-" + randomSuffix,
+		"storage_pct":          90,
+		"random_suffix":        randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSpannerInstancePartitionDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSpannerInstancePartition_spannerInstancePartitionAutoscalingUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_spanner_instance_partition.partition",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"config", "instance"},
+			},
+			{
+				ResourceName:       "google_spanner_instance_partition.partition",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSpannerInstancePartition_spannerInstancePartitionAutoscalingUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_spanner_instance_partition.partition", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_spanner_instance_partition.partition",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"config", "instance"},
+			},
+			{
+				ResourceName:       "google_spanner_instance_partition.partition",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSpannerInstancePartition_spannerInstancePartitionAutoscalingUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_spanner_instance" "main" {
+  name         = "%{instance_name}"
+  config       = "nam6"
+  display_name = "main-instance"
+  num_nodes    = 1
+  edition      = "ENTERPRISE_PLUS"
+}
+
+resource "google_spanner_instance_partition" "partition" {
+  name         = "%{partition_name}"
+  instance     = google_spanner_instance.main.name
+  config       = "nam8"
+  display_name = "%{display_name}"
+  autoscaling_config {
+    autoscaling_limits {
+      min_processing_units = 1000
+      max_processing_units = %{max_processing_units}
+    }
+    autoscaling_targets {
+      high_priority_cpu_utilization_percent = %{cpu_pct}
+      storage_utilization_percent           = %{storage_pct}
+    }
+  }
+}
+`, context)
+}
+
+func TestAccSpannerInstancePartition_spannerInstancePartitionAutoscalingNodesUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cpu_pct":        65,
+		"display_name":   "test-spanner-partition",
+		"instance_name":  "tf-test-spanner-main-" + randomSuffix,
+		"max_nodes":      2,
+		"partition_name": "tf-test-partition-" + randomSuffix,
+		"storage_pct":    95,
+		"random_suffix":  randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"cpu_pct":        70,
+		"display_name":   "updated-spanner-partition",
+		"instance_name":  "tf-test-spanner-main-" + randomSuffix,
+		"max_nodes":      3,
+		"partition_name": "tf-test-partition-" + randomSuffix,
+		"storage_pct":    90,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSpannerInstancePartitionDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSpannerInstancePartition_spannerInstancePartitionAutoscalingNodesUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_spanner_instance_partition.partition",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"config", "instance"},
+			},
+			{
+				ResourceName:       "google_spanner_instance_partition.partition",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSpannerInstancePartition_spannerInstancePartitionAutoscalingNodesUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_spanner_instance_partition.partition", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_spanner_instance_partition.partition",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"config", "instance"},
+			},
+			{
+				ResourceName:       "google_spanner_instance_partition.partition",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSpannerInstancePartition_spannerInstancePartitionAutoscalingNodesUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_spanner_instance" "main" {
+  name         = "%{instance_name}"
+  config       = "nam6"
+  display_name = "main-instance"
+  num_nodes    = 1
+  edition      = "ENTERPRISE_PLUS"
+}
+
+resource "google_spanner_instance_partition" "partition" {
+  name         = "%{partition_name}"
+  instance     = google_spanner_instance.main.name
+  config       = "nam8"
+  display_name = "%{display_name}"
+  autoscaling_config {
+    autoscaling_limits {
+      min_nodes = 1
+      max_nodes = %{max_nodes}
+    }
+    autoscaling_targets {
+      high_priority_cpu_utilization_percent = %{cpu_pct}
+      storage_utilization_percent           = %{storage_pct}
+    }
+  }
+}
+`, context)
+}
+
+func TestAccSpannerInstancePartition_spannerInstancePartitionAsymmetricAutoscalingUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cpu_pct":              65,
+		"display_name":         "test-spanner-partition",
+		"instance_name":        "tf-test-spanner-main-" + randomSuffix,
+		"max_processing_units": 3000,
+		"min_processing_units": 1000,
+		"partition_name":       "tf-test-partition-" + randomSuffix,
+		"storage_pct":          90,
+		"total_cpu_pct":        80,
+		"random_suffix":        randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"cpu_pct":              70,
+		"display_name":         "updated-spanner-partition",
+		"instance_name":        "tf-test-spanner-main-" + randomSuffix,
+		"max_processing_units": 4000,
+		"min_processing_units": 2000,
+		"partition_name":       "tf-test-partition-" + randomSuffix,
+		"storage_pct":          95,
+		"total_cpu_pct":        85,
+		"random_suffix":        randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSpannerInstancePartitionDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSpannerInstancePartition_spannerInstancePartitionAsymmetricAutoscalingUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_spanner_instance_partition.partition",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"config", "instance"},
+			},
+			{
+				ResourceName:       "google_spanner_instance_partition.partition",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSpannerInstancePartition_spannerInstancePartitionAsymmetricAutoscalingUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_spanner_instance_partition.partition", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_spanner_instance_partition.partition",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"config", "instance"},
+			},
+			{
+				ResourceName:       "google_spanner_instance_partition.partition",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSpannerInstancePartition_spannerInstancePartitionAsymmetricAutoscalingUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_spanner_instance" "main" {
+  name         = "%{instance_name}"
+  config       = "nam6"
+  display_name = "main-instance"
+  num_nodes    = 1
+  edition      = "ENTERPRISE_PLUS"
+}
+
+resource "google_spanner_instance_partition" "partition" {
+  name         = "%{partition_name}"
+  instance     = google_spanner_instance.main.name
+  config       = "nam8"
+  display_name = "%{display_name}"
+  autoscaling_config {
+    autoscaling_limits {
+      min_processing_units = %{min_processing_units}
+      max_processing_units = %{max_processing_units}
+    }
+    autoscaling_targets {
+      high_priority_cpu_utilization_percent = %{cpu_pct}
+      total_cpu_utilization_percent         = %{total_cpu_pct}
+      storage_utilization_percent           = %{storage_pct}
     }
   }
 }

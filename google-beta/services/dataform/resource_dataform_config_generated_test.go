@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -162,6 +163,239 @@ func testAccDataformConfig_dataformConfigWithoutKmsKeyExample(context map[string
 # Config without KMS key provided
 resource "google_dataform_config" "config" {
   region = "us-west1"
+}
+`, context)
+}
+
+func TestAccDataformConfig_dataformConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"crypto_key_1_name": "tf-test-example-crypto-key-name-1-" + randomSuffix,
+		"crypto_key_2_name": "tf-test-example-crypto-key-name-2-" + randomSuffix,
+		"key_ring_name":     "tf-test-example-key-ring" + randomSuffix,
+		"kms_key_name":      "google_kms_crypto_key.example_key_1.id",
+		"random_suffix":     randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"crypto_key_1_name": "tf-test-example-crypto-key-name-1-" + randomSuffix,
+		"crypto_key_2_name": "tf-test-example-crypto-key-name-2-" + randomSuffix,
+		"key_ring_name":     "tf-test-example-key-ring" + randomSuffix,
+		"kms_key_name":      "google_kms_crypto_key.example_key_2.id",
+		"random_suffix":     randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"crypto_key_1_name": "tf-test-example-crypto-key-name-1-" + randomSuffix,
+		"crypto_key_2_name": "tf-test-example-crypto-key-name-2-" + randomSuffix,
+		"key_ring_name":     "tf-test-example-key-ring" + randomSuffix,
+		"kms_key_name":      nil,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataformConfig_dataformConfigUpdateKey1Example(context),
+			},
+			{
+				ResourceName:            "google_dataform_config.config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region"},
+			},
+			{
+				ResourceName:       "google_dataform_config.config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataformConfig_dataformConfigUpdateKey2Example(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataform_config.config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataform_config.config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region"},
+			},
+			{
+				ResourceName:       "google_dataform_config.config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDataformConfig_dataformConfigUpdateNoKeyExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataform_config.config", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataform_config.config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region"},
+			},
+			{
+				ResourceName:       "google_dataform_config.config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDataformConfig_dataformConfigUpdateKey1Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+}
+
+resource "google_kms_key_ring" "keyring" {
+  name     = "%{key_ring_name}"
+  location = "europe-west1"
+}
+
+resource "google_kms_crypto_key" "example_key_1" {
+  name     = "%{crypto_key_1_name}"
+  key_ring = google_kms_key_ring.keyring.id
+}
+
+resource "google_kms_crypto_key" "example_key_2" {
+  name     = "%{crypto_key_2_name}"
+  key_ring = google_kms_key_ring.keyring.id
+}
+
+# Grant the Encrypter/Decrypter role to the Dataform service agent on the KMS key
+resource "google_kms_crypto_key_iam_member" "crypto_key_1_binding" {
+  crypto_key_id = google_kms_crypto_key.example_key_1.id
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-dataform.iam.gserviceaccount.com"
+}
+
+# Grant the Encrypter/Decrypter role to the Dataform service agent on the KMS key
+resource "google_kms_crypto_key_iam_member" "crypto_key_2_binding" {
+  crypto_key_id = google_kms_crypto_key.example_key_2.id
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-dataform.iam.gserviceaccount.com"
+}
+
+resource "google_dataform_config" "config" {
+  region               = "europe-west1"
+  default_kms_key_name = %{kms_key_name}
+
+  # Ensure IAM binding is created before the Dataform Config
+  depends_on = [
+    google_kms_crypto_key_iam_member.crypto_key_1_binding,
+    google_kms_crypto_key_iam_member.crypto_key_2_binding,
+  ]
+}
+`, context)
+}
+
+func testAccDataformConfig_dataformConfigUpdateKey2Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+}
+
+resource "google_kms_key_ring" "keyring" {
+  name     = "%{key_ring_name}"
+  location = "europe-west1"
+}
+
+resource "google_kms_crypto_key" "example_key_1" {
+  name     = "%{crypto_key_1_name}"
+  key_ring = google_kms_key_ring.keyring.id
+}
+
+resource "google_kms_crypto_key" "example_key_2" {
+  name     = "%{crypto_key_2_name}"
+  key_ring = google_kms_key_ring.keyring.id
+}
+
+# Grant the Encrypter/Decrypter role to the Dataform service agent on the KMS key
+resource "google_kms_crypto_key_iam_member" "crypto_key_1_binding" {
+  crypto_key_id = google_kms_crypto_key.example_key_1.id
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-dataform.iam.gserviceaccount.com"
+}
+
+# Grant the Encrypter/Decrypter role to the Dataform service agent on the KMS key
+resource "google_kms_crypto_key_iam_member" "crypto_key_2_binding" {
+  crypto_key_id = google_kms_crypto_key.example_key_2.id
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-dataform.iam.gserviceaccount.com"
+}
+
+resource "google_dataform_config" "config" {
+  region               = "europe-west1"
+  default_kms_key_name = %{kms_key_name}
+
+  # Ensure IAM binding is created before the Dataform Config
+  depends_on = [
+    google_kms_crypto_key_iam_member.crypto_key_1_binding,
+    google_kms_crypto_key_iam_member.crypto_key_2_binding,
+  ]
+}
+`, context)
+}
+
+func testAccDataformConfig_dataformConfigUpdateNoKeyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+}
+
+resource "google_kms_key_ring" "keyring" {
+  name     = "%{key_ring_name}"
+  location = "europe-west1"
+}
+
+resource "google_kms_crypto_key" "example_key_1" {
+  name     = "%{crypto_key_1_name}"
+  key_ring = google_kms_key_ring.keyring.id
+}
+
+resource "google_kms_crypto_key" "example_key_2" {
+  name     = "%{crypto_key_2_name}"
+  key_ring = google_kms_key_ring.keyring.id
+}
+
+# Grant the Encrypter/Decrypter role to the Dataform service agent on the KMS key
+resource "google_kms_crypto_key_iam_member" "crypto_key_1_binding" {
+  crypto_key_id = google_kms_crypto_key.example_key_1.id
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-dataform.iam.gserviceaccount.com"
+}
+
+# Grant the Encrypter/Decrypter role to the Dataform service agent on the KMS key
+resource "google_kms_crypto_key_iam_member" "crypto_key_2_binding" {
+  crypto_key_id = google_kms_crypto_key.example_key_2.id
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-dataform.iam.gserviceaccount.com"
+}
+
+resource "google_dataform_config" "config" {
+  region               = "europe-west1"
+  default_kms_key_name = %{kms_key_name}
+
+  # Ensure IAM binding is created before the Dataform Config
+  depends_on = [
+    google_kms_crypto_key_iam_member.crypto_key_1_binding,
+    google_kms_crypto_key_iam_member.crypto_key_2_binding,
+  ]
 }
 `, context)
 }
