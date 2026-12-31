@@ -11,6 +11,9 @@ fields:
     - api_field: domain
     - api_field: email
     - api_field: entity
+    - api_field: entityId
+    - api_field: projectTeam.projectNumber
+    - api_field: projectTeam.team
     - api_field: role
     - field: deletion_policy
       provider_only: true

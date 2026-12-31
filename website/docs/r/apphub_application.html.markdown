@@ -251,6 +251,51 @@ In addition to the arguments listed above, the following computed attributes are
   ACTIVE
   DELETING
 
+* `application_properties` -
+  Properties of an underlying cloud resource that can comprise an Application.
+  Structure is [documented below](#nested_application_properties).
+
+* `application_type` -
+  Application type.
+  Structure is [documented below](#nested_application_type).
+
+
+<a name="nested_application_properties"></a>The `application_properties` block contains:
+
+* `extended_metadata` -
+  (Output)
+  Additional metadata specific to the App Hub application.
+  The key is a string that identifies the type of metadata and the value is
+  the metadata contents specific to that type.
+  Key format: `apphub.googleapis.com/{metadataType}`
+  Structure is [documented below](#nested_application_properties_extended_metadata).
+
+
+<a name="nested_application_properties_extended_metadata"></a>The `extended_metadata` block contains:
+
+* `key` -
+  (Output)
+  The key of the extended metadata.
+
+* `value` -
+  (Output)
+  The value of the extended metadata.
+  Structure is [documented below](#nested_application_properties_extended_metadata_value).
+
+
+<a name="nested_application_properties_extended_metadata_value"></a>The `value` block contains:
+
+* `metadata_struct` -
+  (Output)
+  The metadata contents as a JSON string.
+
+<a name="nested_application_type"></a>The `application_type` block contains:
+
+* `type` -
+  (Output)
+  The type of the application.
+  Possible values:
+  * `AI_APPLICATION`
 
 ## Timeouts
 

@@ -85,7 +85,7 @@ func TestAccOSConfigV2PolicyOrchestratorForFolder_osconfigv2PolicyOrchestratorFo
 				ResourceName:            "google_os_config_v2_policy_orchestrator_for_folder.policy_orchestrator_for_folder",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"folder_id", "labels", "policy_orchestrator_id", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"folder_id", "labels", "orchestration_state", "policy_orchestrator_id", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_os_config_v2_policy_orchestrator_for_folder.policy_orchestrator_for_folder",

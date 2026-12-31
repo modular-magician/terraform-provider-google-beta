@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -37,6 +38,7 @@ import (
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/servicenetworking"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/sql"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/storage"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -652,6 +654,932 @@ resource "google_database_migration_service_migration_job" "psqltoalloydb" {
 }
 
 
+`, context)
+}
+
+func TestAccDatabaseMigrationServiceMigrationJob_databaseMigrationServiceMigrationJobSqlserverHomogeneousExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"backups_bucket":    "tf-test-sqlserver-backups" + randomSuffix,
+		"destination_cp":    "tf-test-destination-cp" + randomSuffix,
+		"destination_csql":  "tf-test-destination-csql" + randomSuffix,
+		"migration_id":      "tf-test-my-migrationid" + randomSuffix,
+		"source_cp":         "tf-test-source-cp" + randomSuffix,
+		"source_csql":       "tf-test-source-csql" + randomSuffix,
+		"source_sqldb_cert": "tf-test-cert" + randomSuffix,
+		"source_sqldb_pass": "tf-test-password" + randomSuffix,
+		"source_sqldb_user": "tf-test-username" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"backups_bucket":    "tf-test-sqlserver-backups" + randomSuffix,
+		"destination_cp":    "tf-test-destination-cp" + randomSuffix,
+		"destination_csql":  "tf-test-destination-csql" + randomSuffix,
+		"migration_id":      "tf-test-my-migrationid" + randomSuffix,
+		"source_cp":         "tf-test-source-cp" + randomSuffix,
+		"source_csql":       "tf-test-source-csql" + randomSuffix,
+		"source_sqldb_cert": "tf-test-cert" + randomSuffix,
+		"source_sqldb_pass": "tf-test-password" + randomSuffix,
+		"source_sqldb_user": "tf-test-username" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"backups_bucket":    "tf-test-sqlserver-backups" + randomSuffix,
+		"destination_cp":    "tf-test-destination-cp" + randomSuffix,
+		"destination_csql":  "tf-test-destination-csql" + randomSuffix,
+		"migration_id":      "tf-test-my-migrationid" + randomSuffix,
+		"source_cp":         "tf-test-source-cp" + randomSuffix,
+		"source_csql":       "tf-test-source-csql" + randomSuffix,
+		"source_sqldb_cert": "tf-test-cert" + randomSuffix,
+		"source_sqldb_pass": "tf-test-password" + randomSuffix,
+		"source_sqldb_user": "tf-test-username" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"backups_bucket":    "tf-test-sqlserver-backups" + randomSuffix,
+		"destination_cp":    "tf-test-destination-cp" + randomSuffix,
+		"destination_csql":  "tf-test-destination-csql" + randomSuffix,
+		"migration_id":      "tf-test-my-migrationid" + randomSuffix,
+		"source_cp":         "tf-test-source-cp" + randomSuffix,
+		"source_csql":       "tf-test-source-csql" + randomSuffix,
+		"source_sqldb_cert": "tf-test-cert" + randomSuffix,
+		"source_sqldb_pass": "tf-test-password" + randomSuffix,
+		"source_sqldb_user": "tf-test-username" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"backups_bucket":    "tf-test-sqlserver-backups" + randomSuffix,
+		"destination_cp":    "tf-test-destination-cp" + randomSuffix,
+		"destination_csql":  "tf-test-destination-csql" + randomSuffix,
+		"migration_id":      "tf-test-my-migrationid" + randomSuffix,
+		"source_cp":         "tf-test-source-cp" + randomSuffix,
+		"source_csql":       "tf-test-source-csql" + randomSuffix,
+		"source_sqldb_cert": "tf-test-cert" + randomSuffix,
+		"source_sqldb_pass": "tf-test-password" + randomSuffix,
+		"source_sqldb_user": "tf-test-username" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDatabaseMigrationServiceMigrationJobDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDatabaseMigrationServiceMigrationJob_databaseMigrationServiceMigrationJobSqlserverHomogeneousExample(context),
+			},
+			{
+				ResourceName:            "google_database_migration_service_migration_job.sqlserver",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"desired_state", "labels", "location", "migration_job_id", "sqlserver_homogeneous_migration_job_config.0.database_backups.0.encryption_options.0.pvk_password", "sqlserver_homogeneous_migration_job_config.0.database_backups.1.encryption_options.0.pvk_password", "stop_on_warnings", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_database_migration_service_migration_job.sqlserver",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatabaseMigrationServiceMigrationJob_databaseMigrationServiceMigrationJobSqlserverHomogeneousUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_database_migration_service_migration_job.sqlserver", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_database_migration_service_migration_job.sqlserver",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"desired_state", "labels", "location", "migration_job_id", "sqlserver_homogeneous_migration_job_config.0.database_backups.0.encryption_options.0.pvk_password", "sqlserver_homogeneous_migration_job_config.0.database_backups.1.encryption_options.0.pvk_password", "stop_on_warnings", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_database_migration_service_migration_job.sqlserver",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatabaseMigrationServiceMigrationJob_databaseMigrationServiceMigrationJobSqlserverHomogeneousUnsetEncExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_database_migration_service_migration_job.sqlserver", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_database_migration_service_migration_job.sqlserver",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"desired_state", "labels", "location", "migration_job_id", "sqlserver_homogeneous_migration_job_config.0.database_backups.0.encryption_options.0.pvk_password", "sqlserver_homogeneous_migration_job_config.0.database_backups.1.encryption_options.0.pvk_password", "stop_on_warnings", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_database_migration_service_migration_job.sqlserver",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatabaseMigrationServiceMigrationJob_databaseMigrationServiceMigrationJobSqlserverHomogeneousUnsetBackupsExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_database_migration_service_migration_job.sqlserver", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_database_migration_service_migration_job.sqlserver",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"desired_state", "labels", "location", "migration_job_id", "sqlserver_homogeneous_migration_job_config.0.database_backups.0.encryption_options.0.pvk_password", "sqlserver_homogeneous_migration_job_config.0.database_backups.1.encryption_options.0.pvk_password", "stop_on_warnings", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_database_migration_service_migration_job.sqlserver",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccDatabaseMigrationServiceMigrationJob_databaseMigrationServiceMigrationJobSqlserverHomogeneousUnsetConfigExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_database_migration_service_migration_job.sqlserver", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_database_migration_service_migration_job.sqlserver",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"desired_state", "labels", "location", "migration_job_id", "sqlserver_homogeneous_migration_job_config.0.database_backups.0.encryption_options.0.pvk_password", "sqlserver_homogeneous_migration_job_config.0.database_backups.1.encryption_options.0.pvk_password", "stop_on_warnings", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_database_migration_service_migration_job.sqlserver",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDatabaseMigrationServiceMigrationJob_databaseMigrationServiceMigrationJobSqlserverHomogeneousExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "backups" {
+  name          = "%{backups_bucket}"
+  location      = "US"
+  force_destroy = true
+}
+
+resource "google_sql_database_instance" "source_csql" {
+  name             = "%{source_csql}"
+  database_version = "MYSQL_8_0"
+  settings {
+    tier                        = "db-f1-micro"
+    deletion_protection_enabled = false
+  }
+  deletion_protection = false
+}
+
+resource "google_sql_ssl_cert" "source_sql_client_cert" {
+  common_name = "%{source_sqldb_cert}"
+  instance    = google_sql_database_instance.source_csql.name
+
+  depends_on = [google_sql_database_instance.source_csql]
+}
+
+resource "google_sql_user" "source_sqldb_user" {
+  name     = "%{source_sqldb_user}"
+  instance = google_sql_database_instance.source_csql.name
+  password = "%{source_sqldb_pass}"
+
+  depends_on = [google_sql_ssl_cert.source_sql_client_cert]
+}
+
+resource "google_database_migration_service_connection_profile" "source_cp" {
+  location              = "us-central1"
+  connection_profile_id = "%{source_cp}"
+  display_name          = "%{source_cp}-display"
+  mysql {
+    host     = google_sql_database_instance.source_csql.ip_address.0.ip_address
+    port     = 3306
+    username = google_sql_user.source_sqldb_user.name
+    password = google_sql_user.source_sqldb_user.password
+    ssl {
+      client_key         = google_sql_ssl_cert.source_sql_client_cert.private_key
+      client_certificate = google_sql_ssl_cert.source_sql_client_cert.cert
+      ca_certificate     = google_sql_ssl_cert.source_sql_client_cert.server_ca_cert
+      type               = "SERVER_CLIENT"
+    }
+    cloud_sql_id = "%{source_csql}"
+  }
+
+  depends_on = [google_sql_user.source_sqldb_user]
+}
+
+resource "google_sql_database_instance" "destination_csql" {
+  name             = "%{destination_csql}"
+  database_version = "MYSQL_8_0"
+  settings {
+    tier                        = "db-f1-micro"
+    deletion_protection_enabled = false
+  }
+  deletion_protection = false
+}
+
+resource "google_database_migration_service_connection_profile" "destination_cp" {
+  location              = "us-central1"
+  connection_profile_id = "%{destination_cp}"
+  display_name          = "%{destination_cp}-display"
+  mysql {
+    cloud_sql_id = "%{destination_csql}"
+  }
+
+  depends_on = [google_sql_database_instance.destination_csql]
+}
+
+resource "google_database_migration_service_migration_job" "sqlserver" {
+  location         = "us-central1"
+  migration_job_id = "%{migration_id}"
+  display_name     = "%{migration_id}-display"
+  static_ip_connectivity {
+  }
+  source      = google_database_migration_service_connection_profile.source_cp.name
+  destination = google_database_migration_service_connection_profile.destination_cp.name
+  type        = "CONTINUOUS"
+
+  sqlserver_homogeneous_migration_job_config {
+    backup_file_pattern = "(?<database>.*)_backup_(?<yyyy>\\d{4})(?<mm>\\d{2})(?<dd>\\d{2})_(?<hh>\\d{2})(?<mi>\\d{2})(?<ss>\\d{2})\\.trn"
+    use_diff_backup     = false
+    promote_when_ready  = true
+    database_backups {
+      database = "my_database"
+      encryption_options {
+        cert_path    = "gs://${google_storage_bucket.backups.name}/cert.cer"
+        pvk_path     = "gs://${google_storage_bucket.backups.name}/key.pvk"
+        pvk_password = "initial-password"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDatabaseMigrationServiceMigrationJob_databaseMigrationServiceMigrationJobSqlserverHomogeneousUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "backups" {
+  name          = "%{backups_bucket}"
+  location      = "US"
+  force_destroy = true
+}
+
+resource "google_sql_database_instance" "source_csql" {
+  name             = "%{source_csql}"
+  database_version = "MYSQL_8_0"
+  settings {
+    tier                        = "db-f1-micro"
+    deletion_protection_enabled = false
+  }
+  deletion_protection = false
+}
+
+resource "google_sql_ssl_cert" "source_sql_client_cert" {
+  common_name = "%{source_sqldb_cert}"
+  instance    = google_sql_database_instance.source_csql.name
+
+  depends_on = [google_sql_database_instance.source_csql]
+}
+
+resource "google_sql_user" "source_sqldb_user" {
+  name     = "%{source_sqldb_user}"
+  instance = google_sql_database_instance.source_csql.name
+  password = "%{source_sqldb_pass}"
+
+  depends_on = [google_sql_ssl_cert.source_sql_client_cert]
+}
+
+resource "google_database_migration_service_connection_profile" "source_cp" {
+  location              = "us-central1"
+  connection_profile_id = "%{source_cp}"
+  display_name          = "%{source_cp}-display"
+  mysql {
+    host     = google_sql_database_instance.source_csql.ip_address.0.ip_address
+    port     = 3306
+    username = google_sql_user.source_sqldb_user.name
+    password = google_sql_user.source_sqldb_user.password
+    ssl {
+      client_key         = google_sql_ssl_cert.source_sql_client_cert.private_key
+      client_certificate = google_sql_ssl_cert.source_sql_client_cert.cert
+      ca_certificate     = google_sql_ssl_cert.source_sql_client_cert.server_ca_cert
+      type               = "SERVER_CLIENT"
+    }
+    cloud_sql_id = "%{source_csql}"
+  }
+
+  depends_on = [google_sql_user.source_sqldb_user]
+}
+
+resource "google_sql_database_instance" "destination_csql" {
+  name             = "%{destination_csql}"
+  database_version = "MYSQL_8_0"
+  settings {
+    tier                        = "db-f1-micro"
+    deletion_protection_enabled = false
+  }
+  deletion_protection = false
+}
+
+resource "google_database_migration_service_connection_profile" "destination_cp" {
+  location              = "us-central1"
+  connection_profile_id = "%{destination_cp}"
+  display_name          = "%{destination_cp}-display"
+  mysql {
+    cloud_sql_id = "%{destination_csql}"
+  }
+
+  depends_on = [google_sql_database_instance.destination_csql]
+}
+
+resource "google_database_migration_service_migration_job" "sqlserver" {
+  location         = "us-central1"
+  migration_job_id = "%{migration_id}"
+  display_name     = "%{migration_id}-display"
+  static_ip_connectivity {
+  }
+  source      = google_database_migration_service_connection_profile.source_cp.name
+  destination = google_database_migration_service_connection_profile.destination_cp.name
+  type        = "CONTINUOUS"
+
+  sqlserver_homogeneous_migration_job_config {
+    backup_file_pattern = "(?<database>.*)\\.(?<epoch>\\d*)\\.trn"
+    use_diff_backup     = false
+    promote_when_ready  = false
+    database_backups {
+      database = "updated_database"
+      encryption_options {
+        cert_path    = "gs://${google_storage_bucket.backups.name}/cert_updated.cer"
+        pvk_path     = "gs://${google_storage_bucket.backups.name}/key_updated.pvk"
+        pvk_password = "updated-password"
+      }
+    }
+    database_backups {
+      database = "second_database"
+      encryption_options {
+        cert_path    = "gs://${google_storage_bucket.backups.name}/cert_second.cer"
+        pvk_path     = "gs://${google_storage_bucket.backups.name}/key_second.pvk"
+        pvk_password = "second-password"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccDatabaseMigrationServiceMigrationJob_databaseMigrationServiceMigrationJobSqlserverHomogeneousUnsetEncExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "backups" {
+  name          = "%{backups_bucket}"
+  location      = "US"
+  force_destroy = true
+}
+
+resource "google_sql_database_instance" "source_csql" {
+  name             = "%{source_csql}"
+  database_version = "MYSQL_8_0"
+  settings {
+    tier                        = "db-f1-micro"
+    deletion_protection_enabled = false
+  }
+  deletion_protection = false
+}
+
+resource "google_sql_ssl_cert" "source_sql_client_cert" {
+  common_name = "%{source_sqldb_cert}"
+  instance    = google_sql_database_instance.source_csql.name
+
+  depends_on = [google_sql_database_instance.source_csql]
+}
+
+resource "google_sql_user" "source_sqldb_user" {
+  name     = "%{source_sqldb_user}"
+  instance = google_sql_database_instance.source_csql.name
+  password = "%{source_sqldb_pass}"
+
+  depends_on = [google_sql_ssl_cert.source_sql_client_cert]
+}
+
+resource "google_database_migration_service_connection_profile" "source_cp" {
+  location              = "us-central1"
+  connection_profile_id = "%{source_cp}"
+  display_name          = "%{source_cp}-display"
+  mysql {
+    host     = google_sql_database_instance.source_csql.ip_address.0.ip_address
+    port     = 3306
+    username = google_sql_user.source_sqldb_user.name
+    password = google_sql_user.source_sqldb_user.password
+    ssl {
+      client_key         = google_sql_ssl_cert.source_sql_client_cert.private_key
+      client_certificate = google_sql_ssl_cert.source_sql_client_cert.cert
+      ca_certificate     = google_sql_ssl_cert.source_sql_client_cert.server_ca_cert
+      type               = "SERVER_CLIENT"
+    }
+    cloud_sql_id = "%{source_csql}"
+  }
+
+  depends_on = [google_sql_user.source_sqldb_user]
+}
+
+resource "google_sql_database_instance" "destination_csql" {
+  name             = "%{destination_csql}"
+  database_version = "MYSQL_8_0"
+  settings {
+    tier                        = "db-f1-micro"
+    deletion_protection_enabled = false
+  }
+  deletion_protection = false
+}
+
+resource "google_database_migration_service_connection_profile" "destination_cp" {
+  location              = "us-central1"
+  connection_profile_id = "%{destination_cp}"
+  display_name          = "%{destination_cp}-display"
+  mysql {
+    cloud_sql_id = "%{destination_csql}"
+  }
+
+  depends_on = [google_sql_database_instance.destination_csql]
+}
+
+resource "google_database_migration_service_migration_job" "sqlserver" {
+  location         = "us-central1"
+  migration_job_id = "%{migration_id}"
+  display_name     = "%{migration_id}-display"
+  static_ip_connectivity {
+  }
+  source      = google_database_migration_service_connection_profile.source_cp.name
+  destination = google_database_migration_service_connection_profile.destination_cp.name
+  type        = "CONTINUOUS"
+
+  sqlserver_homogeneous_migration_job_config {
+    use_diff_backup    = false
+    promote_when_ready = true
+    database_backups {
+      database = "updated_database"
+    }
+  }
+}
+`, context)
+}
+
+func testAccDatabaseMigrationServiceMigrationJob_databaseMigrationServiceMigrationJobSqlserverHomogeneousUnsetBackupsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "backups" {
+  name          = "%{backups_bucket}"
+  location      = "US"
+  force_destroy = true
+}
+
+resource "google_sql_database_instance" "source_csql" {
+  name             = "%{source_csql}"
+  database_version = "MYSQL_8_0"
+  settings {
+    tier                        = "db-f1-micro"
+    deletion_protection_enabled = false
+  }
+  deletion_protection = false
+}
+
+resource "google_sql_ssl_cert" "source_sql_client_cert" {
+  common_name = "%{source_sqldb_cert}"
+  instance    = google_sql_database_instance.source_csql.name
+
+  depends_on = [google_sql_database_instance.source_csql]
+}
+
+resource "google_sql_user" "source_sqldb_user" {
+  name     = "%{source_sqldb_user}"
+  instance = google_sql_database_instance.source_csql.name
+  password = "%{source_sqldb_pass}"
+
+  depends_on = [google_sql_ssl_cert.source_sql_client_cert]
+}
+
+resource "google_database_migration_service_connection_profile" "source_cp" {
+  location              = "us-central1"
+  connection_profile_id = "%{source_cp}"
+  display_name          = "%{source_cp}-display"
+  mysql {
+    host     = google_sql_database_instance.source_csql.ip_address.0.ip_address
+    port     = 3306
+    username = google_sql_user.source_sqldb_user.name
+    password = google_sql_user.source_sqldb_user.password
+    ssl {
+      client_key         = google_sql_ssl_cert.source_sql_client_cert.private_key
+      client_certificate = google_sql_ssl_cert.source_sql_client_cert.cert
+      ca_certificate     = google_sql_ssl_cert.source_sql_client_cert.server_ca_cert
+      type               = "SERVER_CLIENT"
+    }
+    cloud_sql_id = "%{source_csql}"
+  }
+
+  depends_on = [google_sql_user.source_sqldb_user]
+}
+
+resource "google_sql_database_instance" "destination_csql" {
+  name             = "%{destination_csql}"
+  database_version = "MYSQL_8_0"
+  settings {
+    tier                        = "db-f1-micro"
+    deletion_protection_enabled = false
+  }
+  deletion_protection = false
+}
+
+resource "google_database_migration_service_connection_profile" "destination_cp" {
+  location              = "us-central1"
+  connection_profile_id = "%{destination_cp}"
+  display_name          = "%{destination_cp}-display"
+  mysql {
+    cloud_sql_id = "%{destination_csql}"
+  }
+
+  depends_on = [google_sql_database_instance.destination_csql]
+}
+
+resource "google_database_migration_service_migration_job" "sqlserver" {
+  location         = "us-central1"
+  migration_job_id = "%{migration_id}"
+  display_name     = "%{migration_id}-display"
+  static_ip_connectivity {
+  }
+  source      = google_database_migration_service_connection_profile.source_cp.name
+  destination = google_database_migration_service_connection_profile.destination_cp.name
+  type        = "CONTINUOUS"
+
+  sqlserver_homogeneous_migration_job_config {
+    backup_file_pattern = "(?<database>.*)\\.(?<epoch>\\d*)\\.trn"
+    use_diff_backup     = false
+  }
+}
+`, context)
+}
+
+func testAccDatabaseMigrationServiceMigrationJob_databaseMigrationServiceMigrationJobSqlserverHomogeneousUnsetConfigExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_storage_bucket" "backups" {
+  name          = "%{backups_bucket}"
+  location      = "US"
+  force_destroy = true
+}
+
+resource "google_sql_database_instance" "source_csql" {
+  name             = "%{source_csql}"
+  database_version = "MYSQL_8_0"
+  settings {
+    tier                        = "db-f1-micro"
+    deletion_protection_enabled = false
+  }
+  deletion_protection = false
+}
+
+resource "google_sql_ssl_cert" "source_sql_client_cert" {
+  common_name = "%{source_sqldb_cert}"
+  instance    = google_sql_database_instance.source_csql.name
+
+  depends_on = [google_sql_database_instance.source_csql]
+}
+
+resource "google_sql_user" "source_sqldb_user" {
+  name     = "%{source_sqldb_user}"
+  instance = google_sql_database_instance.source_csql.name
+  password = "%{source_sqldb_pass}"
+
+  depends_on = [google_sql_ssl_cert.source_sql_client_cert]
+}
+
+resource "google_database_migration_service_connection_profile" "source_cp" {
+  location              = "us-central1"
+  connection_profile_id = "%{source_cp}"
+  display_name          = "%{source_cp}-display"
+  mysql {
+    host     = google_sql_database_instance.source_csql.ip_address.0.ip_address
+    port     = 3306
+    username = google_sql_user.source_sqldb_user.name
+    password = google_sql_user.source_sqldb_user.password
+    ssl {
+      client_key         = google_sql_ssl_cert.source_sql_client_cert.private_key
+      client_certificate = google_sql_ssl_cert.source_sql_client_cert.cert
+      ca_certificate     = google_sql_ssl_cert.source_sql_client_cert.server_ca_cert
+      type               = "SERVER_CLIENT"
+    }
+    cloud_sql_id = "%{source_csql}"
+  }
+
+  depends_on = [google_sql_user.source_sqldb_user]
+}
+
+resource "google_sql_database_instance" "destination_csql" {
+  name             = "%{destination_csql}"
+  database_version = "MYSQL_8_0"
+  settings {
+    tier                        = "db-f1-micro"
+    deletion_protection_enabled = false
+  }
+  deletion_protection = false
+}
+
+resource "google_database_migration_service_connection_profile" "destination_cp" {
+  location              = "us-central1"
+  connection_profile_id = "%{destination_cp}"
+  display_name          = "%{destination_cp}-display"
+  mysql {
+    cloud_sql_id = "%{destination_csql}"
+  }
+
+  depends_on = [google_sql_database_instance.destination_csql]
+}
+
+resource "google_database_migration_service_migration_job" "sqlserver" {
+  location         = "us-central1"
+  migration_job_id = "%{migration_id}"
+  display_name     = "%{migration_id}-display"
+  static_ip_connectivity {
+  }
+  source      = google_database_migration_service_connection_profile.source_cp.name
+  destination = google_database_migration_service_connection_profile.destination_cp.name
+  type        = "CONTINUOUS"
+}
+`, context)
+}
+
+func TestAccDatabaseMigrationServiceMigrationJob_databaseMigrationServiceMigrationJobSqlserverDiffBackupExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"destination_cp":    "tf-test-destination-cp" + randomSuffix,
+		"destination_csql":  "tf-test-destination-csql" + randomSuffix,
+		"migration_id":      "tf-test-my-migrationid" + randomSuffix,
+		"source_cp":         "tf-test-source-cp" + randomSuffix,
+		"source_csql":       "tf-test-source-csql" + randomSuffix,
+		"source_sqldb_cert": "tf-test-cert" + randomSuffix,
+		"source_sqldb_pass": "tf-test-password" + randomSuffix,
+		"source_sqldb_user": "tf-test-username" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDatabaseMigrationServiceMigrationJobDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDatabaseMigrationServiceMigrationJob_databaseMigrationServiceMigrationJobSqlserverDiffBackupExample(context),
+			},
+			{
+				ResourceName:            "google_database_migration_service_migration_job.sqlserver_diff",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"desired_state", "labels", "location", "migration_job_id", "stop_on_warnings", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_database_migration_service_migration_job.sqlserver_diff",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDatabaseMigrationServiceMigrationJob_databaseMigrationServiceMigrationJobSqlserverDiffBackupExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_sql_database_instance" "source_csql" {
+  name             = "%{source_csql}"
+  database_version = "MYSQL_8_0"
+  settings {
+    tier                        = "db-f1-micro"
+    deletion_protection_enabled = false
+  }
+  deletion_protection = false
+}
+
+resource "google_sql_ssl_cert" "source_sql_client_cert" {
+  common_name = "%{source_sqldb_cert}"
+  instance    = google_sql_database_instance.source_csql.name
+
+  depends_on = [google_sql_database_instance.source_csql]
+}
+
+resource "google_sql_user" "source_sqldb_user" {
+  name     = "%{source_sqldb_user}"
+  instance = google_sql_database_instance.source_csql.name
+  password = "%{source_sqldb_pass}"
+
+  depends_on = [google_sql_ssl_cert.source_sql_client_cert]
+}
+
+resource "google_database_migration_service_connection_profile" "source_cp" {
+  location              = "us-central1"
+  connection_profile_id = "%{source_cp}"
+  display_name          = "%{source_cp}-display"
+  mysql {
+    host     = google_sql_database_instance.source_csql.ip_address.0.ip_address
+    port     = 3306
+    username = google_sql_user.source_sqldb_user.name
+    password = google_sql_user.source_sqldb_user.password
+    ssl {
+      client_key         = google_sql_ssl_cert.source_sql_client_cert.private_key
+      client_certificate = google_sql_ssl_cert.source_sql_client_cert.cert
+      ca_certificate     = google_sql_ssl_cert.source_sql_client_cert.server_ca_cert
+      type               = "SERVER_CLIENT"
+    }
+    cloud_sql_id = "%{source_csql}"
+  }
+
+  depends_on = [google_sql_user.source_sqldb_user]
+}
+
+resource "google_sql_database_instance" "destination_csql" {
+  name             = "%{destination_csql}"
+  database_version = "MYSQL_8_0"
+  settings {
+    tier                        = "db-f1-micro"
+    deletion_protection_enabled = false
+  }
+  deletion_protection = false
+}
+
+resource "google_database_migration_service_connection_profile" "destination_cp" {
+  location              = "us-central1"
+  connection_profile_id = "%{destination_cp}"
+  display_name          = "%{destination_cp}-display"
+  mysql {
+    cloud_sql_id = "%{destination_csql}"
+  }
+
+  depends_on = [google_sql_database_instance.destination_csql]
+}
+
+resource "google_database_migration_service_migration_job" "sqlserver_diff" {
+  location         = "us-central1"
+  migration_job_id = "%{migration_id}"
+  display_name     = "%{migration_id}-display"
+  static_ip_connectivity {
+  }
+  source      = google_database_migration_service_connection_profile.source_cp.name
+  destination = google_database_migration_service_connection_profile.destination_cp.name
+  type        = "CONTINUOUS"
+
+  sqlserver_homogeneous_migration_job_config {
+    backup_file_pattern = "(?<database>.*)_backup_(?<yyyy>\\d{4})(?<mm>\\d{2})(?<dd>\\d{2})_(?<hh>\\d{2})(?<mi>\\d{2})(?<ss>\\d{2})\\.trn"
+    use_diff_backup     = true
+    database_backups {
+      database = "my_database"
+    }
+  }
+}
+`, context)
+}
+
+func TestAccDatabaseMigrationServiceMigrationJob_databaseMigrationServiceMigrationJobSqlserverDagExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"destination_cp":    "tf-test-destination-cp" + randomSuffix,
+		"destination_csql":  "tf-test-destination-csql" + randomSuffix,
+		"migration_id":      "tf-test-my-migrationid" + randomSuffix,
+		"source_cp":         "tf-test-source-cp" + randomSuffix,
+		"source_csql":       "tf-test-source-csql" + randomSuffix,
+		"source_sqldb_cert": "tf-test-cert" + randomSuffix,
+		"source_sqldb_pass": "tf-test-password" + randomSuffix,
+		"source_sqldb_user": "tf-test-username" + randomSuffix,
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDatabaseMigrationServiceMigrationJobDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDatabaseMigrationServiceMigrationJob_databaseMigrationServiceMigrationJobSqlserverDagExample(context),
+			},
+			{
+				ResourceName:            "google_database_migration_service_migration_job.sqlserver_dag",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"desired_state", "labels", "location", "migration_job_id", "stop_on_warnings", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_database_migration_service_migration_job.sqlserver_dag",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccDatabaseMigrationServiceMigrationJob_databaseMigrationServiceMigrationJobSqlserverDagExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_sql_database_instance" "source_csql" {
+  name             = "%{source_csql}"
+  database_version = "MYSQL_8_0"
+  settings {
+    tier                        = "db-f1-micro"
+    deletion_protection_enabled = false
+  }
+  deletion_protection = false
+}
+
+resource "google_sql_ssl_cert" "source_sql_client_cert" {
+  common_name = "%{source_sqldb_cert}"
+  instance    = google_sql_database_instance.source_csql.name
+
+  depends_on = [google_sql_database_instance.source_csql]
+}
+
+resource "google_sql_user" "source_sqldb_user" {
+  name     = "%{source_sqldb_user}"
+  instance = google_sql_database_instance.source_csql.name
+  password = "%{source_sqldb_pass}"
+
+  depends_on = [google_sql_ssl_cert.source_sql_client_cert]
+}
+
+resource "google_database_migration_service_connection_profile" "source_cp" {
+  location              = "us-central1"
+  connection_profile_id = "%{source_cp}"
+  display_name          = "%{source_cp}-display"
+  role                  = "SOURCE"
+  mysql {
+    host     = google_sql_database_instance.source_csql.ip_address.0.ip_address
+    port     = 3306
+    username = google_sql_user.source_sqldb_user.name
+    password = google_sql_user.source_sqldb_user.password
+    ssl {
+      client_key         = google_sql_ssl_cert.source_sql_client_cert.private_key
+      client_certificate = google_sql_ssl_cert.source_sql_client_cert.cert
+      ca_certificate     = google_sql_ssl_cert.source_sql_client_cert.server_ca_cert
+      type               = "SERVER_CLIENT"
+    }
+    cloud_sql_id = "%{source_csql}"
+  }
+
+  depends_on = [google_sql_user.source_sqldb_user]
+}
+
+resource "google_sql_database_instance" "destination_csql" {
+  name             = "%{destination_csql}"
+  database_version = "MYSQL_8_0"
+  settings {
+    tier                        = "db-f1-micro"
+    deletion_protection_enabled = false
+  }
+  deletion_protection = false
+}
+
+resource "google_database_migration_service_connection_profile" "destination_cp" {
+  location              = "us-central1"
+  connection_profile_id = "%{destination_cp}"
+  display_name          = "%{destination_cp}-display"
+  role                  = "DESTINATION"
+  mysql {
+    cloud_sql_id = "%{destination_csql}"
+  }
+
+  depends_on = [google_sql_database_instance.destination_csql]
+}
+
+resource "google_database_migration_service_migration_job" "sqlserver_dag" {
+  location         = "us-central1"
+  migration_job_id = "%{migration_id}"
+  display_name     = "%{migration_id}-display"
+  static_ip_connectivity {
+  }
+  source      = google_database_migration_service_connection_profile.source_cp.name
+  destination = google_database_migration_service_connection_profile.destination_cp.name
+  type        = "CONTINUOUS"
+
+  sqlserver_homogeneous_migration_job_config {
+    dag_config {
+      source_ag     = "my_source_ag"
+      linked_server = "my_linked_server"
+    }
+  }
+}
 `, context)
 }
 

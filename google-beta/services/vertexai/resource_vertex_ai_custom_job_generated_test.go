@@ -85,7 +85,7 @@ func TestAccVertexAICustomJob_vertexAiCustomJobBasicExample(t *testing.T) {
 				ResourceName:            "google_vertex_ai_custom_job.custom_job",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"end_time", "error", "labels", "region", "start_time", "state", "terraform_labels", "update_time"},
+				ImportStateVerifyIgnore: []string{"end_time", "error", "labels", "region", "start_time", "state", "terraform_labels", "update_time", "web_access_uris"},
 			},
 			{
 				ResourceName:       "google_vertex_ai_custom_job.custom_job",
@@ -180,7 +180,7 @@ func TestAccVertexAICustomJob_vertexAiCustomJobModelsExample(t *testing.T) {
 				ResourceName:            "google_vertex_ai_custom_job.custom_job",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"end_time", "error", "labels", "region", "start_time", "state", "terraform_labels", "update_time"},
+				ImportStateVerifyIgnore: []string{"end_time", "error", "labels", "region", "start_time", "state", "terraform_labels", "update_time", "web_access_uris"},
 			},
 			{
 				ResourceName:       "google_vertex_ai_custom_job.custom_job",
@@ -410,7 +410,7 @@ func TestAccVertexAICustomJob_vertexAiCustomJobTpuNetworkExample(t *testing.T) {
 				ResourceName:            "google_vertex_ai_custom_job.custom_job",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"effective_labels", "end_time", "error", "labels", "region", "start_time", "state", "terraform_labels", "update_time"},
+				ImportStateVerifyIgnore: []string{"effective_labels", "end_time", "error", "labels", "region", "start_time", "state", "terraform_labels", "update_time", "web_access_uris"},
 			},
 			{
 				ResourceName:       "google_vertex_ai_custom_job.custom_job",
@@ -497,12 +497,19 @@ func testAccCheckVertexAICustomJobDestroyProducer(t *testing.T) func(s *terrafor
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(vertexai.Product, config)+"projects/{{project}}/locations/{{region}}/customJobs/{{name}}")
+			baseUrl := transport_tpg.BaseUrl(vertexai.Product, config)
+			if strings.Contains(baseUrl, "{{region}}") {
+				regionalVal, err := tpgresource.ReplaceVarsForTest(config, rs, "{{region}}")
+				if err != nil {
+					return err
+				}
+				if regionalVal == "" {
+					return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", baseUrl)
+				}
+			}
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, baseUrl+"projects/{{project}}/locations/{{region}}/customJobs/{{name}}")
 			if err != nil {
 				return err
-			}
-			if strings.Contains(url, "{{region}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 			}
 
 			billingProject := ""

@@ -253,7 +253,7 @@ func TestAccResourceManagerV3CapabilityConfig_resourceManagerCapabilityConfigFol
 				ResourceName:            "google_resource_manager_capability_config.capability_config",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"capability_config_id", "parent"},
+				ImportStateVerifyIgnore: []string{"capability_config_id", "etag", "parent", "update_time"},
 			},
 			{
 				ResourceName:       "google_resource_manager_capability_config.capability_config",
@@ -328,7 +328,7 @@ func TestAccResourceManagerV3CapabilityConfig_resourceManagerCapabilityConfigPro
 				ResourceName:            "google_resource_manager_capability_config.capability_config",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"capability_config_id", "parent"},
+				ImportStateVerifyIgnore: []string{"capability_config_id", "etag", "parent", "update_time"},
 			},
 			{
 				ResourceName:       "google_resource_manager_capability_config.capability_config",

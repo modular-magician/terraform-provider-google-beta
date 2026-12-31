@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -96,6 +97,131 @@ func TestAccFirebaseAppCheckDebugToken_firebaseAppCheckDebugTokenBasicExample(t 
 }
 
 func testAccFirebaseAppCheckDebugToken_firebaseAppCheckDebugTokenBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_firebase_web_app" "default" {
+  provider = google-beta
+
+  project      = "%{project_id}"
+  display_name = "Web App for debug token"
+}
+
+# It takes a while for App Check to recognize the new app
+# If your app already exists, you don't have to wait 30 seconds.
+resource "time_sleep" "wait_30s" {
+  depends_on      = [google_firebase_web_app.default]
+  create_duration = "30s"
+}
+
+resource "google_firebase_app_check_debug_token" "default" {
+  provider = google-beta
+
+  project      = "%{project_id}"
+  app_id       = google_firebase_web_app.default.app_id
+  display_name = "%{display_name}"
+  token        = "%{token}"
+
+  depends_on = [time_sleep.wait_30s]
+}
+`, context)
+}
+
+func TestAccFirebaseAppCheckDebugToken_firebaseAppCheckDebugTokenUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_id":    envvar.GetTestProjectFromEnv(),
+		"display_name":  "Debug Token 1",
+		"token":         "5E728315-E121-467F-BCA1-1FE71130BB98",
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project_id":    envvar.GetTestProjectFromEnv(),
+		"display_name":  "Debug Token 2",
+		"token":         "5E728315-E121-467F-BCA1-1FE71130BB98",
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"random": {},
+			"time":   {},
+		},
+		CheckDestroy: testAccCheckFirebaseAppCheckDebugTokenDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccFirebaseAppCheckDebugToken_firebaseAppCheckDebugTokenUpdate1Example(context),
+			},
+			{
+				ResourceName:            "google_firebase_app_check_debug_token.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id", "token"},
+			},
+			{
+				ResourceName:       "google_firebase_app_check_debug_token.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccFirebaseAppCheckDebugToken_firebaseAppCheckDebugTokenUpdate2Example(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_firebase_app_check_debug_token.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_firebase_app_check_debug_token.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id", "token"},
+			},
+			{
+				ResourceName:       "google_firebase_app_check_debug_token.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccFirebaseAppCheckDebugToken_firebaseAppCheckDebugTokenUpdate1Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_firebase_web_app" "default" {
+  provider = google-beta
+
+  project      = "%{project_id}"
+  display_name = "Web App for debug token"
+}
+
+# It takes a while for App Check to recognize the new app
+# If your app already exists, you don't have to wait 30 seconds.
+resource "time_sleep" "wait_30s" {
+  depends_on      = [google_firebase_web_app.default]
+  create_duration = "30s"
+}
+
+resource "google_firebase_app_check_debug_token" "default" {
+  provider = google-beta
+
+  project      = "%{project_id}"
+  app_id       = google_firebase_web_app.default.app_id
+  display_name = "%{display_name}"
+  token        = "%{token}"
+
+  depends_on = [time_sleep.wait_30s]
+}
+`, context)
+}
+
+func testAccFirebaseAppCheckDebugToken_firebaseAppCheckDebugTokenUpdate2Example(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_firebase_web_app" "default" {
   provider = google-beta

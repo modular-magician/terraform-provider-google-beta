@@ -79,7 +79,7 @@ func TestAccTpuV2Vm_tpuV2VmBasicExample(t *testing.T) {
 				ResourceName:            "google_tpu_v2_vm.tpu",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"labels", "terraform_labels", "zone"},
+				ImportStateVerifyIgnore: []string{"health", "health_description", "labels", "terraform_labels", "zone"},
 			},
 			{
 				ResourceName:       "google_tpu_v2_vm.tpu",
@@ -139,7 +139,7 @@ func TestAccTpuV2Vm_tpuV2VmFullExample(t *testing.T) {
 				ResourceName:            "google_tpu_v2_vm.tpu",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"labels", "terraform_labels", "zone"},
+				ImportStateVerifyIgnore: []string{"health", "health_description", "labels", "terraform_labels", "zone"},
 			},
 			{
 				ResourceName:       "google_tpu_v2_vm.tpu",

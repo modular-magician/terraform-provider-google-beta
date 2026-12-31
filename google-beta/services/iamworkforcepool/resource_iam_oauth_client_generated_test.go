@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -100,6 +101,120 @@ resource "google_iam_oauth_client" "example" {
   allowed_redirect_uris     = ["https://www.example.com"]
   allowed_scopes            = ["https://www.googleapis.com/auth/cloud-platform"]
   client_type               = "CONFIDENTIAL_CLIENT"
+}
+`, context)
+}
+
+func TestAccIAMWorkforcePoolOauthClient_iamOauthClientFullUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"oauth_client_id": "tf-test-example-client-id" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"oauth_client_id": "tf-test-example-client-id" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"oauth_client_id": "tf-test-example-client-id" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckIAMWorkforcePoolOauthClientDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccIAMWorkforcePoolOauthClient_iamOauthClientFullExample(context),
+			},
+			{
+				ResourceName:            "google_iam_oauth_client.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "oauth_client_id"},
+			},
+			{
+				ResourceName:       "google_iam_oauth_client.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIAMWorkforcePoolOauthClient_iamOauthClientFullUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iam_oauth_client.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_iam_oauth_client.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "oauth_client_id"},
+			},
+			{
+				ResourceName:       "google_iam_oauth_client.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIAMWorkforcePoolOauthClient_iamOauthClientCleanOptionalFieldsExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iam_oauth_client.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_iam_oauth_client.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "oauth_client_id"},
+			},
+			{
+				ResourceName:       "google_iam_oauth_client.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccIAMWorkforcePoolOauthClient_iamOauthClientFullUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_iam_oauth_client" "example" {
+  oauth_client_id       = "%{oauth_client_id}"
+  display_name          = "Updated displayName"
+  description           = "Updated description"
+  location              = "global"
+  disabled              = true
+  allowed_grant_types   = ["AUTHORIZATION_CODE_GRANT"]
+  allowed_redirect_uris = ["https://www.update.com"]
+  allowed_scopes        = ["https://www.googleapis.com/auth/cloud-platform", "openid"]
+  client_type           = "CONFIDENTIAL_CLIENT"
+}
+`, context)
+}
+
+func testAccIAMWorkforcePoolOauthClient_iamOauthClientCleanOptionalFieldsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_iam_oauth_client" "example" {
+  oauth_client_id       = "%{oauth_client_id}"
+  location              = "global"
+  disabled              = true
+  allowed_grant_types   = ["AUTHORIZATION_CODE_GRANT"]
+  allowed_redirect_uris = ["https://www.update.com"]
+  allowed_scopes        = ["https://www.googleapis.com/auth/cloud-platform", "openid"]
+  client_type           = "CONFIDENTIAL_CLIENT"
 }
 `, context)
 }
