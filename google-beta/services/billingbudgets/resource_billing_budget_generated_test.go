@@ -186,10 +186,12 @@ func TestAccBillingBudgetsBudget_billingBudgetFilterExample(t *testing.T) {
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"billing_acct":  envvar.GetTestMasterBillingAccountFromEnv(t),
-		"org_id":        envvar.GetTestOrgFromEnv(t),
-		"display_name":  "Example Billing Budget" + randomSuffix,
-		"random_suffix": randomSuffix,
+		"billing_acct":         envvar.GetTestMasterBillingAccountFromEnv(t),
+		"org_id":               envvar.GetTestOrgTargetFromEnv(t),
+		"project_billing_acct": envvar.GetTestBillingAccountFromEnv(t),
+		"display_name":         "Example Billing Budget" + randomSuffix,
+		"project_id":           "tf-test-budget" + randomSuffix,
+		"random_suffix":        randomSuffix,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -222,7 +224,12 @@ data "google_billing_account" "account" {
   billing_account = "%{billing_acct}"
 }
 
-data "google_project" "project" {
+resource "google_project" "project" {
+  project_id      = "%{project_id}"
+  name            = "%{project_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{project_billing_acct}"
+  deletion_policy = "DELETE"
 }
 
 resource "google_billing_budget" "budget" {
@@ -230,7 +237,7 @@ resource "google_billing_budget" "budget" {
   display_name = "%{display_name}"
 
   budget_filter {
-    projects               = ["projects/${data.google_project.project.number}"]
+    projects               = ["projects/${google_project.project.number}"]
     credit_types_treatment = "INCLUDE_SPECIFIED_CREDITS"
     services               = ["services/24E6-581D-38E5"] # Bigquery
     credit_types           = ["PROMOTION", "FREE_TIER"]
@@ -488,6 +495,94 @@ resource "google_billing_budget" "budget" {
   }
   threshold_rules {
     threshold_percent = 0.9
+  }
+}
+`, context)
+}
+
+func TestAccBillingBudgetsBudget_billingBudgetSpendCapExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"billing_acct":  envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
+		"display_name":  "tf-test-Example Spend Cap Budget" + randomSuffix,
+		"project_id":    "tf-test-spend-cap" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBillingBudgetsBudgetDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBillingBudgetsBudget_billingBudgetSpendCapExample(context),
+			},
+			{
+				ResourceName:            "google_billing_budget.budget",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"billing_account"},
+			},
+			{
+				ResourceName:       "google_billing_budget.budget",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBillingBudgetsBudget_billingBudgetSpendCapExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "%{project_id}"
+  name            = "%{project_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_acct}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_billing_budget" "budget" {
+  billing_account = google_project.project.billing_account
+  display_name    = "%{display_name}"
+
+  budget_filter {
+    projects               = ["projects/${google_project.project.number}"]
+    services               = ["services/C7E2-9256-1C43"] # Gemini Enterprise Agent Platform
+    credit_types_treatment = "EXCLUDE_ALL_CREDITS"
+    calendar_period        = "MONTH"
+  }
+
+  amount {
+    specified_amount {
+      units = "100"
+    }
+  }
+
+  threshold_rules {
+    threshold_percent = 0.5
+    spend_basis       = "CURRENT_SPEND"
+  }
+  threshold_rules {
+    threshold_percent = 0.8
+    spend_basis       = "CURRENT_SPEND"
+  }
+  threshold_rules {
+    threshold_percent = 1.0
+    spend_basis       = "CURRENT_SPEND"
+  }
+
+  all_updates_rule {
+    enable_project_level_recipients = true
+  }
+
+  spend_cap {
+    input_state = "CONFIGURED"
   }
 }
 `, context)

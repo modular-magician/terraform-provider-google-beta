@@ -230,7 +230,7 @@ resource "google_apigee_api_product" "full_api_product" {
 
   # Set them in reverse order to test set
   scopes = [
-    "write:reports"
+    "write:reports",
     "read:weather",
   ]
 
@@ -376,6 +376,104 @@ resource "google_apigee_api_product" "full_api_product" {
 }
 ```
 
+## Example Usage - Apigee Api Product Llm And Payload Operations
+
+
+```hcl
+data "google_client_config" "current" {}
+
+resource "google_compute_network" "apigee_network" {
+  name = "apigee-network"
+}
+
+resource "google_compute_global_address" "apigee_range" {
+  name          = "apigee-range"
+  purpose       = "VPC_PEERING"
+  address_type  = "INTERNAL"
+  prefix_length = 16
+  network       = google_compute_network.apigee_network.id
+}
+
+resource "google_service_networking_connection" "apigee_vpc_connection" {
+  network                 = google_compute_network.apigee_network.id
+  service                 = "servicenetworking.googleapis.com"
+  reserved_peering_ranges = [google_compute_global_address.apigee_range.name]
+}
+
+resource "google_apigee_organization" "apigee_org" {
+  analytics_region   = "us-central1"
+  project_id         = data.google_client_config.current.project
+  authorized_network = google_compute_network.apigee_network.id
+  depends_on         = [google_service_networking_connection.apigee_vpc_connection]
+}
+
+resource "google_apigee_instance" "apigee_instance" {
+  name               = "my-instance"
+  location           = "us-central1"
+  org_id             = google_apigee_organization.apigee_org.id
+  peering_cidr_range = "SLASH_22"
+}
+
+resource "google_apigee_api_product" "apigee_api_product" {
+  org_id        = google_apigee_organization.apigee_org.id
+  name          = "llm-payload-api-product"
+  display_name  = "My LLM and Payload API Product"
+  approval_type = "auto"
+
+  llm_quota           = "50000"
+  llm_quota_interval  = "12"
+  llm_quota_time_unit = "hour"
+
+  llm_operation_group {
+    operation_configs {
+      api_source = "hello-world"
+
+      llm_operations {
+        resource = "/chat"
+        methods  = ["POST", "GET"]
+        model    = "gemini-2.0-flash"
+      }
+
+      llm_token_quota {
+        limit     = "1000"
+        interval  = "5"
+        time_unit = "minute"
+      }
+
+      attributes {
+        name  = "custom"
+        value = "value"
+      }
+    }
+  }
+
+  payload_operation_group {
+    operation_configs {
+      api_source = "hello-world"
+
+      operations {
+        operation = "tools/list"
+      }
+
+      quota {
+        limit     = "100"
+        interval  = "1"
+        time_unit = "minute"
+      }
+
+      attributes {
+        name  = "custom"
+        value = "value"
+      }
+    }
+  }
+
+  depends_on = [
+    google_apigee_instance.apigee_instance
+  ]
+}
+```
+
 ## Argument Reference
 
 The following arguments are supported:
@@ -467,6 +565,31 @@ The following arguments are supported:
 * `space` -
   (Optional)
   Optional. The resource ID of the parent Space. If not set, the parent resource will be the Organization.
+
+* `llm_quota` -
+  (Optional)
+  Number of LLM tokens permitted per app by this API product for the specified `llm_quota_interval` and `llm_quota_time_unit`.
+  For example, an `llm_quota` of 50,000, for an `llm_quota_interval` of 12 and an `llm_quota_time_unit` of `hour` means 50,000 LLM tokens are allowed to be used every 12 hours.
+
+* `llm_quota_interval` -
+  (Optional)
+  Time interval over which the number of tokens from LLM responses is calculated.
+
+* `llm_quota_time_unit` -
+  (Optional)
+  Time unit defined for the `llm_quota_interval`. Valid values include `minute`, `hour`, `day`, or `month`.
+
+* `llm_operation_group` -
+  (Optional)
+  Configuration used to group Apigee proxies with resources, method types, LLM model, and quotas. The resource refers to the resource URI (excluding the base path). With this grouping, the API product creator is able to fine-tune and give precise control over which REST methods have access to specific resources, specific LLM model, and how many calls can be made (using the quota setting).
+  Note: The `api_resources` setting cannot be specified for both the API product and LLM operation group; otherwise the call will fail.
+  Structure is [documented below](#nested_llm_operation_group).
+
+* `payload_operation_group` -
+  (Optional)
+  Configuration used to group Apigee proxies with payload-based operations and quotas. Unlike `operation_group`, which matches on the URL path, this grouping matches on operation identifiers extracted from the request payload (for example, JSON-RPC method and tool names). This enables fine-grained authorization and quota enforcement for protocols such as MCP where multiple operations share a single endpoint.
+  Note: The `proxies` and `api_resources` settings cannot be specified for both the API product and payload operation group; otherwise the call will fail.
+  Structure is [documented below](#nested_payload_operation_group).
 
 * `deletion_policy` - (Optional) Whether Terraform will be prevented from destroying the resource. Defaults to DELETE.
 	When a 'terraform destroy' or 'terraform apply' would delete the resource,
@@ -684,6 +807,136 @@ The following arguments are supported:
 
 * `value` -
   (Optional)
+  Value of the attribute.
+
+<a name="nested_llm_operation_group"></a>The `llm_operation_group` block supports:
+
+* `operation_configs` -
+  (Required)
+  List of LLM operation configurations for Apigee API proxies that are associated with this API product.
+  Structure is [documented below](#nested_llm_operation_group_operation_configs).
+
+
+<a name="nested_llm_operation_group_operation_configs"></a>The `operation_configs` block supports:
+
+* `api_source` -
+  (Required)
+  Name of the API proxy or remote service with which the resources, methods, and quota are associated.
+
+* `llm_operations` -
+  (Required)
+  List of resource/method/model for the API proxy to which quota will be applied.
+  Note: Currently, you can specify only a single resource/method/model mapping. The call will fail if more than one resource/method/model mapping is provided.
+  Structure is [documented below](#nested_llm_operation_group_operation_configs_llm_operations).
+
+* `llm_token_quota` -
+  (Optional)
+  LLM token quota parameters to be enforced for the resources, methods, and API source & LLM model combination. If none are specified, quota enforcement will not be done.
+  Structure is [documented below](#nested_llm_operation_group_operation_configs_llm_token_quota).
+
+* `attributes` -
+  (Optional)
+  Custom attributes associated with the operation.
+  Structure is [documented below](#nested_llm_operation_group_operation_configs_attributes).
+
+
+<a name="nested_llm_operation_group_operation_configs_llm_operations"></a>The `llm_operations` block supports:
+
+* `resource` -
+  (Required)
+  REST resource path associated with the API proxy or remote service.
+
+* `methods` -
+  (Optional)
+  Methods refers to the REST verbs as in https://httpwg.org/specs/rfc9110.html. For example: GET, POST, PUT, DELETE, etc. They need to be in uppercase. When none specified, all verb types are allowed.
+
+* `model` -
+  (Required)
+  LLM model name associated with the API proxy.
+
+<a name="nested_llm_operation_group_operation_configs_llm_token_quota"></a>The `llm_token_quota` block supports:
+
+* `limit` -
+  (Required)
+  Upper limit of LLM tokens allowed for the time interval and time unit specified. Requests exceeding this limit will be rejected.
+
+* `interval` -
+  (Required)
+  Time interval over which the number of request messages is calculated.
+
+* `time_unit` -
+  (Optional)
+  Time unit defined for the `interval`. Valid values include `minute`, `hour`, `day`, or `month`. If `limit` and `interval` are valid, the default value is `hour`.
+
+<a name="nested_llm_operation_group_operation_configs_attributes"></a>The `attributes` block supports:
+
+* `name` -
+  (Required)
+  Key of the attribute.
+
+* `value` -
+  (Required)
+  Value of the attribute.
+
+<a name="nested_payload_operation_group"></a>The `payload_operation_group` block supports:
+
+* `operation_configs` -
+  (Required)
+  List of payload operation configurations for Apigee API proxies that are associated with this API product.
+  Structure is [documented below](#nested_payload_operation_group_operation_configs).
+
+
+<a name="nested_payload_operation_group_operation_configs"></a>The `operation_configs` block supports:
+
+* `api_source` -
+  (Required)
+  Name of the API proxy with which the payload operations and quota are associated.
+
+* `operations` -
+  (Required)
+  List of payload operations for the API proxy to which quota will be applied.
+  Note: Currently, you can specify only a single payload operation. The call will fail if more than one payload operation is provided.
+  Structure is [documented below](#nested_payload_operation_group_operation_configs_operations).
+
+* `quota` -
+  (Optional)
+  Quota parameters to be enforced for the operations and API source combination. If none are specified, quota enforcement will not be done unless a quota is defined at the API product level.
+  Structure is [documented below](#nested_payload_operation_group_operation_configs_quota).
+
+* `attributes` -
+  (Optional)
+  Custom attributes associated with the operation.
+  Structure is [documented below](#nested_payload_operation_group_operation_configs_attributes).
+
+
+<a name="nested_payload_operation_group_operation_configs_operations"></a>The `operations` block supports:
+
+* `operation` -
+  (Required)
+  The operation name extracted from the request payload at runtime by the ParsePayload policy. For example, for MCP protocol requests, this could be `"tools/list"` or `"tools/call/get_weather"`. Wildcards are not supported.
+
+<a name="nested_payload_operation_group_operation_configs_quota"></a>The `quota` block supports:
+
+* `limit` -
+  (Required)
+  Upper limit allowed for the time interval and time unit specified. Requests exceeding this limit will be rejected.
+
+* `interval` -
+  (Required)
+  Time interval over which the number of request messages is calculated.
+
+* `time_unit` -
+  (Optional)
+  Time unit defined for the `interval`. Valid values include `minute`, `hour`, `day`, or `month`. If `limit` and `interval` are valid, the default value is `hour`.
+
+<a name="nested_payload_operation_group_operation_configs_attributes"></a>The `attributes` block supports:
+
+* `name` -
+  (Required)
+  Key of the attribute.
+
+* `value` -
+  (Required)
   Value of the attribute.
 
 ## Attributes Reference
