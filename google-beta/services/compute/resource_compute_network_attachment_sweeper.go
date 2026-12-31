@@ -38,6 +38,14 @@ func init() {
 		ListAndAction:  listAndActionComputeNetworkAttachment,
 		DeleteFunction: testSweepComputeNetworkAttachment,
 	}
+	// Add dependencies
+	s.Dependencies = []string{
+		"google_database_migration_service_private_connection",
+		"google_network_services_agent_gateway",
+		"google_network_services_agent_connectivity_template",
+		"google_datastream_private_connection",
+		"ComputeInstance",
+	}
 
 	// Register the sweeper
 	sweeper.AddTestSweepers(s)
@@ -57,11 +65,15 @@ func listAndActionComputeNetworkAttachment(action sweeper.ResourceAction) error 
 	t := &testing.T{}
 	billingId := envvar.GetTestBillingAccountFromEnv(t)
 	// Build URL substitution maps individually to ensure proper formatting
-	intermediateValues := make([]map[string]string, 2)
+	intermediateValues := make([]map[string]string, 4)
 	intermediateValues[0] = map[string]string{}
 	intermediateValues[0]["region"] = "us-east1"
 	intermediateValues[1] = map[string]string{}
 	intermediateValues[1]["region"] = "us-central1"
+	intermediateValues[2] = map[string]string{}
+	intermediateValues[2]["region"] = "us-west1"
+	intermediateValues[3] = map[string]string{}
+	intermediateValues[3]["region"] = "us-west2"
 
 	// Create configs from intermediate values
 	for _, values := range intermediateValues {
@@ -116,7 +128,7 @@ func listAndActionComputeNetworkAttachment(action sweeper.ResourceAction) error 
 		}
 
 		// Prepare list URL
-		listTemplate := "https://compute.googleapis.com/compute/beta/projects/{{project}}/regions/{{region}}/networkAttachments"
+		listTemplate := "https://compute.googleapis.com/compute/v1/projects/{{project}}/regions/{{region}}/networkAttachments"
 		listUrl, err := tpgresource.ReplaceVars(mockConfig, config, listTemplate)
 		if err != nil {
 			log.Printf("[INFO][SWEEPER_LOG] error preparing sweeper list url: %s", err)
@@ -131,11 +143,12 @@ func listAndActionComputeNetworkAttachment(action sweeper.ResourceAction) error 
 		pageUrl := listUrl
 		for {
 			res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   config.Project,
-				RawURL:    pageUrl,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    config.Project,
+				RawURL:     pageUrl,
+				UserAgent:  config.UserAgent,
+				ApiVersion: ComputeNetworkAttachmentApiVersion,
 			})
 			if err != nil {
 				log.Printf("[INFO][SWEEPER_LOG] Error in response from request %s: %s", pageUrl, err)
@@ -211,7 +224,7 @@ func deleteResourceComputeNetworkAttachment(config *transport_tpg.Config, d *tpg
 		return nil
 	}
 
-	deleteTemplate := "https://compute.googleapis.com/compute/beta/projects/{{project}}/regions/{{region}}/networkAttachments/{{name}}"
+	deleteTemplate := "https://compute.googleapis.com/compute/v1/projects/{{project}}/regions/{{region}}/networkAttachments/{{name}}"
 
 	url, err := tpgresource.ReplaceVars(d, config, deleteTemplate)
 	if err != nil {
@@ -222,11 +235,12 @@ func deleteResourceComputeNetworkAttachment(config *transport_tpg.Config, d *tpg
 
 	// Don't wait on operations as we may have a lot to delete
 	_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "DELETE",
-		Project:   config.Project,
-		RawURL:    url,
-		UserAgent: config.UserAgent,
+		Config:     config,
+		Method:     "DELETE",
+		Project:    config.Project,
+		RawURL:     url,
+		UserAgent:  config.UserAgent,
+		ApiVersion: ComputeNetworkAttachmentApiVersion,
 	})
 	if err != nil {
 		log.Printf("[INFO][SWEEPER_LOG] Error deleting for url %s : %s", url, err)

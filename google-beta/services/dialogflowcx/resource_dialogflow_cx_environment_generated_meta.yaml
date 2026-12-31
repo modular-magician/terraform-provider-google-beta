@@ -14,5 +14,26 @@ fields:
       provider_only: true
     - api_field: updateTime
     - api_field: versionConfigs.version
+    - api_field: webhookConfig.webhookOverrides.disabled
+    - api_field: webhookConfig.webhookOverrides.displayName
+    - api_field: webhookConfig.webhookOverrides.genericWebService.allowedCaCerts
+    - api_field: webhookConfig.webhookOverrides.genericWebService.httpMethod
+    - api_field: webhookConfig.webhookOverrides.genericWebService.oauthConfig.clientId
+    - api_field: webhookConfig.webhookOverrides.genericWebService.oauthConfig.clientSecret
+    - api_field: webhookConfig.webhookOverrides.genericWebService.oauthConfig.scopes
+    - api_field: webhookConfig.webhookOverrides.genericWebService.oauthConfig.secretVersionForClientSecret
+    - api_field: webhookConfig.webhookOverrides.genericWebService.oauthConfig.tokenEndpoint
+    - api_field: webhookConfig.webhookOverrides.genericWebService.parameterMapping
+    - api_field: webhookConfig.webhookOverrides.genericWebService.requestBody
+    - api_field: webhookConfig.webhookOverrides.genericWebService.requestHeaders
+    - api_field: webhookConfig.webhookOverrides.genericWebService.secretVersionForUsernamePassword
+    - api_field: webhookConfig.webhookOverrides.genericWebService.secretVersionsForRequestHeaders.key
+    - api_field: webhookConfig.webhookOverrides.genericWebService.secretVersionsForRequestHeaders.value.secretVersion
+      field: webhook_config.webhook_overrides.generic_web_service.secret_versions_for_request_headers.secret_version
+    - api_field: webhookConfig.webhookOverrides.genericWebService.serviceAgentAuth
+    - api_field: webhookConfig.webhookOverrides.genericWebService.uri
+    - api_field: webhookConfig.webhookOverrides.genericWebService.webhookType
+    - api_field: webhookConfig.webhookOverrides.name
+    - api_field: webhookConfig.webhookOverrides.timeout
     - field: deletion_policy
       provider_only: true
