@@ -65,6 +65,8 @@ func TestAccComputeRoute_routeBasicExample(t *testing.T) {
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/routes", compute.ComputeRouteApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -119,6 +121,8 @@ func TestAccComputeRoute_routeIlbExample(t *testing.T) {
 		"subnet_name":          "tf-test-compute-subnet" + randomSuffix,
 		"random_suffix":        randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/routes", compute.ComputeRouteApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -209,6 +213,8 @@ func TestAccComputeRoute_routeIlbVipExample(t *testing.T) {
 		"route_name":           "tf-test-route-ilb" + randomSuffix,
 		"random_suffix":        randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/routes", compute.ComputeRouteApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -336,7 +342,7 @@ func testAccCheckComputeRouteDestroyProducer(t *testing.T) func(s *terraform.Sta
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/global/routes/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/global/routes/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -354,6 +360,7 @@ func testAccCheckComputeRouteDestroyProducer(t *testing.T) func(s *terraform.Sta
 				RawURL:               url,
 				UserAgent:            config.UserAgent,
 				ErrorRetryPredicates: []transport_tpg.RetryErrorPredicateFunc{transport_tpg.IsPeeringOperationInProgress},
+				ApiVersion:           compute.ComputeRouteApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeRoute still exists at %s", url)

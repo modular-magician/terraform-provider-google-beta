@@ -65,6 +65,8 @@ func TestAccComputeTargetInstance_targetInstanceBasicExample(t *testing.T) {
 		"random_suffix": randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/zones/{{zone}}/targetInstances", compute.ComputeTargetInstanceApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -123,6 +125,8 @@ func TestAccComputeTargetInstance_targetInstanceCustomNetworkExample(t *testing.
 		"target_name":   "tf-test-custom-network" + randomSuffix,
 		"random_suffix": randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/zones/{{zone}}/targetInstances", compute.ComputeTargetInstanceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -190,6 +194,8 @@ func TestAccComputeTargetInstance_targetInstanceWithSecurityPolicyExample(t *tes
 		"target_name":       "tf-test-target-instance" + randomSuffix,
 		"random_suffix":     randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/zones/{{zone}}/targetInstances", compute.ComputeTargetInstanceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -295,7 +301,7 @@ func testAccCheckComputeTargetInstanceDestroyProducer(t *testing.T) func(s *terr
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/zones/{{zone}}/targetInstances/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/zones/{{zone}}/targetInstances/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -307,11 +313,12 @@ func testAccCheckComputeTargetInstanceDestroyProducer(t *testing.T) func(s *terr
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeTargetInstanceApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeTargetInstance still exists at %s", url)

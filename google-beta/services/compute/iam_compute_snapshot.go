@@ -189,12 +189,13 @@ func (u *ComputeSnapshotIamUpdater) GetResourceIamPolicy() (*cloudresourcemanage
 	}
 
 	policy, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    u.Config,
-		Method:    "GET",
-		Project:   project,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
+		Config:     u.Config,
+		Method:     "GET",
+		Project:    project,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		ApiVersion: ComputeSnapshotApiVersion,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("Error retrieving IAM policy for %s: %w", u.DescribeResource(), err)
@@ -233,13 +234,14 @@ func (u *ComputeSnapshotIamUpdater) SetResourceIamPolicy(policy *cloudresourcema
 	}
 
 	_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    u.Config,
-		Method:    "POST",
-		Project:   project,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   u.d.Timeout(schema.TimeoutCreate),
+		Config:     u.Config,
+		Method:     "POST",
+		Project:    project,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    u.d.Timeout(schema.TimeoutCreate),
+		ApiVersion: ComputeSnapshotApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error setting IAM policy for %s: %w", u.DescribeResource(), err)
@@ -249,7 +251,7 @@ func (u *ComputeSnapshotIamUpdater) SetResourceIamPolicy(policy *cloudresourcema
 }
 
 func (u *ComputeSnapshotIamUpdater) qualifySnapshotUrl(methodIdentifier string) (string, error) {
-	urlTemplate := fmt.Sprintf(transport_tpg.BaseUrl(Product, u.Config)+"%s/%s", fmt.Sprintf("projects/%s/global/snapshots/%s", u.project, u.name), methodIdentifier)
+	urlTemplate := fmt.Sprintf(transport_tpg.VersionedUrl(Product, u.Config)+"%s/%s", fmt.Sprintf("projects/%s/global/snapshots/%s", u.project, u.name), methodIdentifier)
 	url, err := tpgresource.ReplaceVars(u.d, u.Config, urlTemplate)
 	if err != nil {
 		return "", err

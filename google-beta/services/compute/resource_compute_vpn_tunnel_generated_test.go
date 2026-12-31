@@ -71,6 +71,8 @@ func TestAccComputeVpnTunnel_vpnTunnelBasicExample(t *testing.T) {
 		"random_suffix":                randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/vpnTunnels", compute.ComputeVpnTunnelApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -178,6 +180,8 @@ func TestAccComputeVpnTunnel_vpnTunnelCipherSuiteExample(t *testing.T) {
 		"vpn_tunnel_name":              "tf-test-tunnel-cipher" + randomSuffix,
 		"random_suffix":                randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/vpnTunnels", compute.ComputeVpnTunnelApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -295,7 +299,7 @@ func testAccCheckComputeVpnTunnelDestroyProducer(t *testing.T) func(s *terraform
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/vpnTunnels/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/vpnTunnels/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -307,11 +311,12 @@ func testAccCheckComputeVpnTunnelDestroyProducer(t *testing.T) func(s *terraform
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeVpnTunnelApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeVpnTunnel still exists at %s", url)

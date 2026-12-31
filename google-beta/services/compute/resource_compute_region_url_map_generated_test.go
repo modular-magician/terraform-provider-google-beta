@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -67,6 +68,8 @@ func TestAccComputeRegionUrlMap_regionUrlMapBasicExample(t *testing.T) {
 		"region_url_map_name":               "tf-test-regionurlmap" + randomSuffix,
 		"random_suffix":                     randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/urlMaps", compute.ComputeRegionUrlMapApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -177,6 +180,8 @@ func TestAccComputeRegionUrlMap_regionUrlMapDefaultRouteActionExample(t *testing
 		"region_url_map_name":               "tf-test-regionurlmap" + randomSuffix,
 		"random_suffix":                     randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/urlMaps", compute.ComputeRegionUrlMapApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -388,6 +393,8 @@ func TestAccComputeRegionUrlMap_regionUrlMapL7IlbPathExample(t *testing.T) {
 		"random_suffix":                    randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/urlMaps", compute.ComputeRegionUrlMapApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -530,6 +537,8 @@ func TestAccComputeRegionUrlMap_regionUrlMapL7IlbPathPartialExample(t *testing.T
 		"random_suffix":                    randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/urlMaps", compute.ComputeRegionUrlMapApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -639,6 +648,8 @@ func TestAccComputeRegionUrlMap_regionUrlMapL7IlbRouteExample(t *testing.T) {
 		"region_url_map_name":              "tf-test-regionurlmap" + randomSuffix,
 		"random_suffix":                    randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/urlMaps", compute.ComputeRegionUrlMapApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -763,6 +774,8 @@ func TestAccComputeRegionUrlMap_regionUrlMapL7IlbRoutePartialExample(t *testing.
 		"random_suffix":                    randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/urlMaps", compute.ComputeRegionUrlMapApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -862,6 +875,8 @@ func TestAccComputeRegionUrlMap_regionUrlMapPathTemplateMatchExample(t *testing.
 		"user_backend_service_name": "tf-test-user-service" + randomSuffix,
 		"random_suffix":             randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/urlMaps", compute.ComputeRegionUrlMapApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -991,6 +1006,8 @@ func TestAccComputeRegionUrlMap_regionUrlMapPathMatcherDefaultRouteActionExample
 		"region_url_map_name":               "tf-test-regionurlmap" + randomSuffix,
 		"random_suffix":                     randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/urlMaps", compute.ComputeRegionUrlMapApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -1212,6 +1229,8 @@ func TestAccComputeRegionUrlMap_regionUrlMapDefaultMirrorPercentExample(t *testi
 		"random_suffix":               randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/urlMaps", compute.ComputeRegionUrlMapApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -1307,6 +1326,8 @@ func TestAccComputeRegionUrlMap_regionUrlMapPathMatcherDefaultMirrorPercentExamp
 		"region_url_map_name":         "tf-test-regionurlmap" + randomSuffix,
 		"random_suffix":               randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/urlMaps", compute.ComputeRegionUrlMapApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -1404,6 +1425,8 @@ func TestAccComputeRegionUrlMap_regionUrlMapPathRuleMirrorPercentExample(t *test
 		"random_suffix":               randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/urlMaps", compute.ComputeRegionUrlMapApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -1499,6 +1522,8 @@ func TestAccComputeRegionUrlMap_regionUrlMapRouteRuleMirrorPercentExample(t *tes
 		"region_url_map_name":         "tf-test-regionurlmap" + randomSuffix,
 		"random_suffix":               randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/urlMaps", compute.ComputeRegionUrlMapApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -1599,6 +1624,8 @@ func TestAccComputeRegionUrlMap_regionUrlMapBackendBucketExample(t *testing.T) {
 		"random_suffix":       randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/urlMaps", compute.ComputeRegionUrlMapApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
@@ -1673,6 +1700,320 @@ resource "google_storage_bucket" "static" {
 `, context)
 }
 
+func TestAccComputeRegionUrlMap_regionUrlMapTestRedirectExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"home_region_backend_service_name": "tf-test-home" + randomSuffix,
+		"region_health_check_name":         "tf-test-health-check" + randomSuffix,
+		"region_url_map_name":              "tf-test-regionurlmap" + randomSuffix,
+		"random_suffix":                    randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"home_region_backend_service_name": "tf-test-home" + randomSuffix,
+		"region_health_check_name":         "tf-test-health-check" + randomSuffix,
+		"region_url_map_name":              "tf-test-regionurlmap" + randomSuffix,
+		"random_suffix":                    randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"home_region_backend_service_name": "tf-test-home" + randomSuffix,
+		"region_health_check_name":         "tf-test-health-check" + randomSuffix,
+		"region_url_map_name":              "tf-test-regionurlmap" + randomSuffix,
+		"random_suffix":                    randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/urlMaps", compute.ComputeRegionUrlMapApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionUrlMapDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionUrlMap_regionUrlMapTestRedirectExample(context),
+			},
+			{
+				ResourceName:            "google_compute_region_url_map.regionurlmap",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"default_service", "region"},
+			},
+			{
+				ResourceName:       "google_compute_region_url_map.regionurlmap",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeRegionUrlMap_regionUrlMapTestRedirectUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_url_map.regionurlmap", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_url_map.regionurlmap",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"default_service", "region"},
+			},
+			{
+				ResourceName:       "google_compute_region_url_map.regionurlmap",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeRegionUrlMap_regionUrlMapTestRedirectUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_region_url_map.regionurlmap", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_region_url_map.regionurlmap",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"default_service", "region"},
+			},
+			{
+				ResourceName:       "google_compute_region_url_map.regionurlmap",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeRegionUrlMap_regionUrlMapTestRedirectExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_url_map" "regionurlmap" {
+  region = "us-central1"
+
+  name        = "%{region_url_map_name}"
+  description = "Regional URL map with test headers, expected output URL, and redirect response code"
+
+  default_service = google_compute_region_backend_service.home.id
+
+  host_rule {
+    hosts        = ["example.com"]
+    path_matcher = "allpaths"
+  }
+
+  path_matcher {
+    name            = "allpaths"
+    default_service = google_compute_region_backend_service.home.id
+
+    path_rule {
+      paths = ["/redirect/*"]
+      url_redirect {
+        host_redirect          = "newsite.com"
+        path_redirect          = "/new-path/"
+        https_redirect         = true
+        redirect_response_code = "MOVED_PERMANENTLY_DEFAULT"
+        strip_query            = false
+      }
+    }
+  }
+
+  test {
+    description                     = "Test redirect with headers and expected response code"
+    host                            = "example.com"
+    path                            = "/redirect/old-page"
+    expected_output_url             = "https://newsite.com/new-path/"
+    expected_redirect_response_code = 301
+
+    headers {
+      name  = "User-Agent"
+      value = "TestBot/1.0"
+    }
+
+    headers {
+      name  = "X-Custom-Header"
+      value = "initial-value"
+    }
+  }
+
+  test {
+    description         = "Test backend routing with headers and expected output URL"
+    host                = "example.com"
+    path                = "/home"
+    service             = google_compute_region_backend_service.home.id
+    expected_output_url = "http://example.com/home"
+
+    headers {
+      name  = "X-Request-Id"
+      value = "req-1"
+    }
+  }
+}
+
+resource "google_compute_region_backend_service" "home" {
+  region = "us-central1"
+
+  name                  = "%{home_region_backend_service_name}"
+  protocol              = "HTTP"
+  load_balancing_scheme = "INTERNAL_MANAGED"
+  timeout_sec           = 10
+
+  health_checks = [google_compute_region_health_check.default.id]
+}
+
+resource "google_compute_region_health_check" "default" {
+  region = "us-central1"
+
+  name               = "%{region_health_check_name}"
+  check_interval_sec = 1
+  timeout_sec        = 1
+  http_health_check {
+    port         = 80
+    request_path = "/"
+  }
+}
+`, context)
+}
+
+func testAccComputeRegionUrlMap_regionUrlMapTestRedirectUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_url_map" "regionurlmap" {
+  region = "us-central1"
+
+  name        = "%{region_url_map_name}"
+  description = "Regional URL map with updated test headers, expected output URL, and redirect response code"
+
+  default_service = google_compute_region_backend_service.home.id
+
+  host_rule {
+    hosts        = ["example.com"]
+    path_matcher = "allpaths"
+  }
+
+  path_matcher {
+    name            = "allpaths"
+    default_service = google_compute_region_backend_service.home.id
+
+    path_rule {
+      paths = ["/redirect/*"]
+      url_redirect {
+        host_redirect          = "newsite.com"
+        path_redirect          = "/updated-path/"
+        https_redirect         = true
+        redirect_response_code = "FOUND"
+        strip_query            = false
+      }
+    }
+  }
+
+  test {
+    description                     = "Updated redirect test"
+    host                            = "example.com"
+    path                            = "/redirect/new-page"
+    expected_output_url             = "https://newsite.com/updated-path/"
+    expected_redirect_response_code = 302
+
+    headers {
+      name  = "X-Updated-Header"
+      value = "updated-value"
+    }
+  }
+}
+
+resource "google_compute_region_backend_service" "home" {
+  region = "us-central1"
+
+  name                  = "%{home_region_backend_service_name}"
+  protocol              = "HTTP"
+  load_balancing_scheme = "INTERNAL_MANAGED"
+  timeout_sec           = 10
+
+  health_checks = [google_compute_region_health_check.default.id]
+}
+
+resource "google_compute_region_health_check" "default" {
+  region = "us-central1"
+
+  name               = "%{region_health_check_name}"
+  check_interval_sec = 1
+  timeout_sec        = 1
+  http_health_check {
+    port         = 80
+    request_path = "/"
+  }
+}
+`, context)
+}
+
+func testAccComputeRegionUrlMap_regionUrlMapTestRedirectUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_url_map" "regionurlmap" {
+  region = "us-central1"
+
+  name        = "%{region_url_map_name}"
+  description = "Regional URL map with optional test fields unset"
+
+  default_service = google_compute_region_backend_service.home.id
+
+  host_rule {
+    hosts        = ["example.com"]
+    path_matcher = "allpaths"
+  }
+
+  path_matcher {
+    name            = "allpaths"
+    default_service = google_compute_region_backend_service.home.id
+
+    path_rule {
+      paths = ["/redirect/*"]
+      url_redirect {
+        host_redirect          = "newsite.com"
+        path_redirect          = "/updated-path/"
+        https_redirect         = true
+        redirect_response_code = "FOUND"
+        strip_query            = false
+      }
+    }
+  }
+
+  test {
+    description = "Basic backend routing test with optional fields unset"
+    host        = "example.com"
+    path        = "/home"
+    service     = google_compute_region_backend_service.home.id
+  }
+}
+
+resource "google_compute_region_backend_service" "home" {
+  region = "us-central1"
+
+  name                  = "%{home_region_backend_service_name}"
+  protocol              = "HTTP"
+  load_balancing_scheme = "INTERNAL_MANAGED"
+  timeout_sec           = 10
+
+  health_checks = [google_compute_region_health_check.default.id]
+}
+
+resource "google_compute_region_health_check" "default" {
+  region = "us-central1"
+
+  name               = "%{region_health_check_name}"
+  check_interval_sec = 1
+  timeout_sec        = 1
+  http_health_check {
+    port         = 80
+    request_path = "/"
+  }
+}
+`, context)
+}
+
 func testAccCheckComputeRegionUrlMapDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -1684,7 +2025,7 @@ func testAccCheckComputeRegionUrlMapDestroyProducer(t *testing.T) func(s *terraf
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/urlMaps/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/urlMaps/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -1696,11 +2037,12 @@ func testAccCheckComputeRegionUrlMapDestroyProducer(t *testing.T) func(s *terraf
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeRegionUrlMapApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeRegionUrlMap still exists at %s", url)

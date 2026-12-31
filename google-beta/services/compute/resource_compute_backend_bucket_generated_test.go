@@ -67,6 +67,8 @@ func TestAccComputeBackendBucket_backendBucketBasicExample(t *testing.T) {
 		"random_suffix":       randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendBuckets", compute.ComputeBackendBucketApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -117,6 +119,8 @@ func TestAccComputeBackendBucket_backendBucketFullExample(t *testing.T) {
 		"bucket_name":         "tf-test-image-store-bucket-full" + randomSuffix,
 		"random_suffix":       randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendBuckets", compute.ComputeBackendBucketApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -180,6 +184,8 @@ func TestAccComputeBackendBucket_backendBucketSecurityPolicyExample(t *testing.T
 		"random_suffix":       randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendBuckets", compute.ComputeBackendBucketApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -237,6 +243,8 @@ func TestAccComputeBackendBucket_backendBucketQueryStringWhitelistExample(t *tes
 		"random_suffix":       randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendBuckets", compute.ComputeBackendBucketApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -291,6 +299,8 @@ func TestAccComputeBackendBucket_backendBucketIncludeHttpHeadersExample(t *testi
 		"backend_bucket_name": "tf-test-image-backend-bucket" + randomSuffix,
 		"random_suffix":       randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendBuckets", compute.ComputeBackendBucketApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -354,6 +364,8 @@ func TestAccComputeBackendBucket_externalCdnLbWithBackendBucketExample(t *testin
 		"test_object":             "tf-test-test-object" + randomSuffix,
 		"random_suffix":           randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendBuckets", compute.ComputeBackendBucketApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -496,6 +508,8 @@ func TestAccComputeBackendBucket_backendBucketBypassCacheExample(t *testing.T) {
 		"random_suffix":       randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendBuckets", compute.ComputeBackendBucketApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -551,6 +565,8 @@ func TestAccComputeBackendBucket_backendBucketCoalescingExample(t *testing.T) {
 		"bucket_name":         "tf-test-image-store-bucket" + randomSuffix,
 		"random_suffix":       randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendBuckets", compute.ComputeBackendBucketApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -608,6 +624,8 @@ func TestAccComputeBackendBucket_backendBucketGlobalIlbExample(t *testing.T) {
 		"bucket_name":         "tf-test-global-ilb-bucket" + randomSuffix,
 		"random_suffix":       randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendBuckets", compute.ComputeBackendBucketApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -693,7 +711,7 @@ func testAccCheckComputeBackendBucketDestroyProducer(t *testing.T) func(s *terra
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/global/backendBuckets/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/global/backendBuckets/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -705,11 +723,12 @@ func testAccCheckComputeBackendBucketDestroyProducer(t *testing.T) func(s *terra
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeBackendBucketApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeBackendBucket still exists at %s", url)

@@ -76,7 +76,7 @@ func TestAccStorageFolder_storageFolderBasicExample(t *testing.T) {
 				ResourceName:            "google_storage_folder.folder",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"bucket", "force_destroy"},
+				ImportStateVerifyIgnore: []string{"force_destroy"},
 			},
 			{
 				ResourceName:       "google_storage_folder.folder",

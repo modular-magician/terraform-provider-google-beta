@@ -53,6 +53,8 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+const ComputeSecurityPolicyRuleApiVersion = "2026-11-01"
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -722,7 +724,7 @@ func resourceComputeSecurityPolicyRuleCreate(d *schema.ResourceData, meta interf
 		obj["preview"] = previewProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/securityPolicies/{{security_policy}}/addRule?priority={{priority}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/securityPolicies/{{security_policy}}/addRule?priority={{priority}}")
 	if err != nil {
 		return err
 	}
@@ -747,21 +749,22 @@ func resourceComputeSecurityPolicyRuleCreate(d *schema.ResourceData, meta interf
 
 	if ok && rulePriority.(int) == 2147483647 {
 		log.Printf("[WARN] SecurityPolicyRule represents a default rule, will attempt an Update instead")
-		newUrl, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/securityPolicies/{{security_policy}}/patchRule?priority={{priority}}")
+		newUrl, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/securityPolicies/{{security_policy}}/patchRule?priority={{priority}}")
 		if err != nil {
 			return err
 		}
 		url = newUrl
 	}
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutCreate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutCreate),
+		Headers:    headers,
+		ApiVersion: ComputeSecurityPolicyRuleApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating SecurityPolicyRule: %s", err)
@@ -818,7 +821,7 @@ func resourceComputeSecurityPolicyRuleRead(d *schema.ResourceData, meta interfac
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/securityPolicies/{{security_policy}}/getRule?priority={{priority}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/securityPolicies/{{security_policy}}/getRule?priority={{priority}}")
 	if err != nil {
 		return err
 	}
@@ -838,12 +841,13 @@ func resourceComputeSecurityPolicyRuleRead(d *schema.ResourceData, meta interfac
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Headers:   headers,
+		Config:     config,
+		Method:     "GET",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Headers:    headers,
+		ApiVersion: ComputeSecurityPolicyRuleApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputeSecurityPolicyRule %q", d.Id()))
@@ -1005,7 +1009,7 @@ func resourceComputeSecurityPolicyRuleUpdate(d *schema.ResourceData, meta interf
 		obj["preview"] = previewProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/securityPolicies/{{security_policy}}/patchRule?priority={{priority}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/securityPolicies/{{security_policy}}/patchRule?priority={{priority}}")
 	if err != nil {
 		return err
 	}
@@ -1073,14 +1077,15 @@ func resourceComputeSecurityPolicyRuleUpdate(d *schema.ResourceData, meta interf
 	// if updateMask is empty we are not updating anything so skip the post
 	if len(updateMask) > 0 {
 		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-			Config:    config,
-			Method:    "POST",
-			Project:   billingProject,
-			RawURL:    url,
-			UserAgent: userAgent,
-			Body:      obj,
-			Timeout:   d.Timeout(schema.TimeoutUpdate),
-			Headers:   headers,
+			Config:     config,
+			Method:     "POST",
+			Project:    billingProject,
+			RawURL:     url,
+			UserAgent:  userAgent,
+			Body:       obj,
+			Timeout:    d.Timeout(schema.TimeoutUpdate),
+			Headers:    headers,
+			ApiVersion: ComputeSecurityPolicyRuleApiVersion,
 		})
 
 		if err != nil {
@@ -1122,7 +1127,7 @@ func resourceComputeSecurityPolicyRuleDelete(d *schema.ResourceData, meta interf
 		return fmt.Errorf("Error fetching project for SecurityPolicyRule: %s", err)
 	}
 	billingProject = project
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/securityPolicies/{{security_policy}}/removeRule?priority={{priority}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/securityPolicies/{{security_policy}}/removeRule?priority={{priority}}")
 	if err != nil {
 		return err
 	}
@@ -1145,14 +1150,15 @@ func resourceComputeSecurityPolicyRuleDelete(d *schema.ResourceData, meta interf
 
 	log.Printf("[DEBUG] Deleting SecurityPolicyRule %q", d.Id())
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutDelete),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutDelete),
+		Headers:    headers,
+		ApiVersion: ComputeSecurityPolicyRuleApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "SecurityPolicyRule")

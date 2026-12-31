@@ -1895,12 +1895,7 @@ func expandComputeAutoscalerTarget(v interface{}, d tpgresource.TerraformResourc
 		return nil, fmt.Errorf("Invalid value for target: %s", err)
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+f.RelativeLink())
-	if err != nil {
-		return nil, err
-	}
-
-	return url, nil
+	return transport_tpg.BaseUrl(Product, config) + f.RelativeLink(), nil
 }
 
 func expandComputeAutoscalerZone(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {

@@ -132,7 +132,7 @@ func ListComputeRegionUrlMaps(config *transport_tpg.Config,
 		}
 	}
 
-	url, err := tpgresource.ReplaceVars(resourceData, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/regions/{{region}}/urlMaps")
+	url, err := tpgresource.ReplaceVars(resourceData, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/regions/{{region}}/urlMaps")
 	if err != nil {
 		return err
 	}
@@ -152,6 +152,7 @@ func ListComputeRegionUrlMaps(config *transport_tpg.Config,
 		ListURL:        url,
 		BillingProject: billingProject,
 		UserAgent:      userAgent,
+		ApiVersion:     ComputeRegionUrlMapApiVersion,
 		ItemName:       "items",
 		Flattener: func(res map[string]interface{}, d *schema.ResourceData, config *transport_tpg.Config) error {
 			headers := make(http.Header)
