@@ -173,16 +173,17 @@ func TestAccFirebaseAppHostingBackend_firebaseAppHostingBackendFullExample(t *te
 func testAccFirebaseAppHostingBackend_firebaseAppHostingBackendFullExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_firebase_app_hosting_backend" "example" {
-  project          = "%{project_id}"
+  project               = "%{project_id}"
 
   # Choose the region closest to your users
-  location         = "us-central1"
-  backend_id       = "%{backend_id}"
-  app_id           = "1:0000000000:web:674cde32020e16fbce9dbd"
-  display_name     = "My Backend"
-  serving_locality = "GLOBAL_ACCESS"
-  service_account  = google_service_account.service_account.email
-  environment      = "prod"
+  location              = "us-central1"
+  backend_id            = "%{backend_id}"
+  app_id                = "1:0000000000:web:674cde32020e16fbce9dbd"
+  display_name          = "My Backend"
+  serving_locality      = "GLOBAL_ACCESS"
+  service_account       = google_service_account.service_account.email
+  environment           = "prod"
+  request_logs_disabled = true
 
   annotations = {
     "key" = "value"

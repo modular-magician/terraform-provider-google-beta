@@ -69,6 +69,15 @@ resource "google_firebase_app_hosting_domain" "example" {
   location         = google_firebase_app_hosting_backend.example.location
   backend          = google_firebase_app_hosting_backend.example.backend_id
   domain_id        = "example.com"
+  display_name     = "My Domain"
+
+  labels = {
+    "key" = "value"
+  }
+
+  annotations = {
+    "key" = "value"
+  }
 
   serve {
     redirect {
@@ -119,6 +128,23 @@ The following arguments are supported:
   Id of the domain to create.
   Must be a valid domain name, such as "foo.com"
 
+
+* `display_name` -
+  (Optional)
+  Mutable human-readable name for the domain. 63 character limit. e.g.
+  `prod domain`.
+
+* `labels` -
+  (Optional)
+  Labels as key value pairs.
+  **Note**: This field is non-authoritative, and will only manage the labels present in your configuration.
+  Please refer to the field `effective_labels` for all of the labels present on the resource.
+
+* `annotations` -
+  (Optional)
+  Annotations as key value pairs.
+  **Note**: This field is non-authoritative, and will only manage the annotations present in your configuration.
+  Please refer to the field `effective_annotations` for all of the annotations present on the resource.
 
 * `serve` -
   (Optional)
@@ -191,6 +217,16 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `create_time` -
   Time at which the domain was created.
+
+* `terraform_labels` -
+  The combination of labels configured directly on the resource
+   and default labels configured on the provider.
+
+* `effective_labels` -
+  All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.
+
+* `effective_annotations` -
+  All of annotations (key/value pairs) present on the resource in GCP, including the annotations configured through Terraform, other clients and services.
 
 
 <a name="nested_custom_domain_status"></a>The `custom_domain_status` block contains:

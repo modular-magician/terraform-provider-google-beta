@@ -410,6 +410,40 @@ if unset or NONE, no default backup schedule will be created for new databases w
 				ValidateFunc: verify.ValidateEnum([]string{"EDITION_UNSPECIFIED", "STANDARD", "ENTERPRISE", "ENTERPRISE_PLUS", ""}),
 				Description:  `The edition selected for this instance. Different editions provide different capabilities at different price points. Possible values: ["EDITION_UNSPECIFIED", "STANDARD", "ENTERPRISE", "ENTERPRISE_PLUS"]`,
 			},
+			"free_instance_metadata": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Optional:    true,
+				Description: `Free instance metadata. Only populated for free instances.`,
+				MaxItems:    1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"expire_behavior": {
+							Type:         schema.TypeString,
+							Computed:     true,
+							Optional:     true,
+							ValidateFunc: verify.ValidateEnum([]string{"FREE_TO_PROVISIONED", "REMOVE_AFTER_GRACE_PERIOD", ""}),
+							Description: `Specifies the expiration behavior of a free instance. The default of
+ExpireBehavior is 'REMOVE_AFTER_GRACE_PERIOD'. This can be modified during
+or after creation, and before expiration. Possible values: ["FREE_TO_PROVISIONED", "REMOVE_AFTER_GRACE_PERIOD"]`,
+						},
+						"expire_time": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `Timestamp after which the instance will either be upgraded or scheduled for
+deletion after a grace period. ExpireBehavior is used to choose between
+upgrading or scheduling the free instance for deletion. This timestamp is
+set during the creation of a free instance.`,
+						},
+						"upgrade_time": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `If present, the timestamp at which the free instance was upgraded to a
+provisioned instance.`,
+						},
+					},
+				},
+			},
 			"instance_type": {
 				Type:         schema.TypeString,
 				Computed:     true,
@@ -460,11 +494,69 @@ processing_units or autoscaling_config must be present in terraform except when 
 				ConflictsWith: []string{"autoscaling_config", "num_nodes"},
 				AtLeastOneOf:  []string{"autoscaling_config", "instance_type", "num_nodes", "processing_units"},
 			},
+			"tags": {
+				Type:     schema.TypeMap,
+				Optional: true,
+				ForceNew: true,
+				Description: `Input only. Resource manager tags bound to this resource.
+For example:
+'"123/environment" = "production"',
+'"123/costCenter" = "marketing"'.
+This field is only set at create time and modifying this field after creation
+will trigger recreation. To apply tags to an existing resource, see the
+'google_tags_tag_binding' resource.`,
+				Elem: &schema.Schema{Type: schema.TypeString},
+			},
+			"create_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The time at which the instance was created.`,
+			},
 			"effective_labels": {
 				Type:        schema.TypeMap,
 				Computed:    true,
 				Description: `All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.`,
 				Elem:        &schema.Schema{Type: schema.TypeString},
+			},
+			"replica_compute_capacity": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Description: `Lists the compute capacity per ReplicaSelection. A replica selection
+identifies a set of replicas with common properties. Replicas identified by
+a ReplicaSelection are scaled with the same compute capacity.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"node_count": {
+							Type:     schema.TypeInt,
+							Computed: true,
+							Description: `The number of nodes allocated to each replica.
+This may be zero in API responses for instances that are not yet in
+state 'READY'.`,
+						},
+						"processing_units": {
+							Type:     schema.TypeInt,
+							Computed: true,
+							Description: `The number of processing units allocated to each replica.
+This may be zero in API responses for instances that are not yet in
+state 'READY'.`,
+						},
+						"replica_selection": {
+							Type:     schema.TypeList,
+							Computed: true,
+							Description: `Identifies replicas by specified properties.
+All replicas in the selection have the same amount of compute capacity.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"location": {
+										Type:        schema.TypeString,
+										Computed:    true,
+										Description: `Name of the location of the replicas (for example, "us-central1").`,
+									},
+								},
+							},
+						},
+					},
+				},
 			},
 			"state": {
 				Type:        schema.TypeString,
@@ -477,6 +569,11 @@ processing_units or autoscaling_config must be present in terraform except when 
 				Description: `The combination of labels configured directly on the resource
  and default labels configured on the provider.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
+			},
+			"update_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The time at which the instance was most recently updated.`,
 			},
 			"force_destroy": {
 				Type:     schema.TypeBool,
@@ -569,6 +666,18 @@ func resourceSpannerInstanceCreate(d *schema.ResourceData, meta interface{}) err
 		return err
 	} else if v, ok := d.GetOkExists("default_backup_schedule_type"); !tpgresource.IsEmptyValue(reflect.ValueOf(defaultBackupScheduleTypeProp)) && (ok || !reflect.DeepEqual(v, defaultBackupScheduleTypeProp)) {
 		obj["defaultBackupScheduleType"] = defaultBackupScheduleTypeProp
+	}
+	freeInstanceMetadataProp, err := expandSpannerInstanceFreeInstanceMetadata(d.Get("free_instance_metadata"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("free_instance_metadata"); !tpgresource.IsEmptyValue(reflect.ValueOf(freeInstanceMetadataProp)) && (ok || !reflect.DeepEqual(v, freeInstanceMetadataProp)) {
+		obj["freeInstanceMetadata"] = freeInstanceMetadataProp
+	}
+	tagsProp, err := expandSpannerInstanceTags(d.Get("tags"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("tags"); !tpgresource.IsEmptyValue(reflect.ValueOf(tagsProp)) && (ok || !reflect.DeepEqual(v, tagsProp)) {
+		obj["tags"] = tagsProp
 	}
 	effectiveLabelsProp, err := expandSpannerInstanceEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
@@ -869,6 +978,12 @@ func resourceSpannerInstanceUpdate(d *schema.ResourceData, meta interface{}) err
 		return err
 	} else if v, ok := d.GetOkExists("default_backup_schedule_type"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, defaultBackupScheduleTypeProp)) {
 		obj["defaultBackupScheduleType"] = defaultBackupScheduleTypeProp
+	}
+	freeInstanceMetadataProp, err := expandSpannerInstanceFreeInstanceMetadata(d.Get("free_instance_metadata"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("free_instance_metadata"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, freeInstanceMetadataProp)) {
+		obj["freeInstanceMetadata"] = freeInstanceMetadataProp
 	}
 	effectiveLabelsProp, err := expandSpannerInstanceEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
@@ -1477,6 +1592,115 @@ func flattenSpannerInstanceDefaultBackupScheduleType(v interface{}, d *schema.Re
 	return v
 }
 
+func flattenSpannerInstanceCreateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenSpannerInstanceUpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenSpannerInstanceFreeInstanceMetadata(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["expire_time"] =
+		flattenSpannerInstanceFreeInstanceMetadataExpireTime(original["expireTime"], d, config)
+	transformed["upgrade_time"] =
+		flattenSpannerInstanceFreeInstanceMetadataUpgradeTime(original["upgradeTime"], d, config)
+	transformed["expire_behavior"] =
+		flattenSpannerInstanceFreeInstanceMetadataExpireBehavior(original["expireBehavior"], d, config)
+	return []interface{}{transformed}
+}
+func flattenSpannerInstanceFreeInstanceMetadataExpireTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenSpannerInstanceFreeInstanceMetadataUpgradeTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenSpannerInstanceFreeInstanceMetadataExpireBehavior(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenSpannerInstanceReplicaComputeCapacity(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"replica_selection": flattenSpannerInstanceReplicaComputeCapacityReplicaSelection(original["replicaSelection"], d, config),
+			"node_count":        flattenSpannerInstanceReplicaComputeCapacityNodeCount(original["nodeCount"], d, config),
+			"processing_units":  flattenSpannerInstanceReplicaComputeCapacityProcessingUnits(original["processingUnits"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenSpannerInstanceReplicaComputeCapacityReplicaSelection(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["location"] =
+		flattenSpannerInstanceReplicaComputeCapacityReplicaSelectionLocation(original["location"], d, config)
+	return []interface{}{transformed}
+}
+func flattenSpannerInstanceReplicaComputeCapacityReplicaSelectionLocation(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenSpannerInstanceReplicaComputeCapacityNodeCount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenSpannerInstanceReplicaComputeCapacityProcessingUnits(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
 func flattenSpannerInstanceTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -1864,6 +2088,65 @@ func expandSpannerInstanceDefaultBackupScheduleType(v interface{}, d tpgresource
 	return v, nil
 }
 
+func expandSpannerInstanceFreeInstanceMetadata(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedExpireTime, err := expandSpannerInstanceFreeInstanceMetadataExpireTime(original["expire_time"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedExpireTime); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["expireTime"] = transformedExpireTime
+	}
+
+	transformedUpgradeTime, err := expandSpannerInstanceFreeInstanceMetadataUpgradeTime(original["upgrade_time"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedUpgradeTime); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["upgradeTime"] = transformedUpgradeTime
+	}
+
+	transformedExpireBehavior, err := expandSpannerInstanceFreeInstanceMetadataExpireBehavior(original["expire_behavior"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedExpireBehavior); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["expireBehavior"] = transformedExpireBehavior
+	}
+
+	return transformed, nil
+}
+
+func expandSpannerInstanceFreeInstanceMetadataExpireTime(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandSpannerInstanceFreeInstanceMetadataUpgradeTime(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandSpannerInstanceFreeInstanceMetadataExpireBehavior(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandSpannerInstanceTags(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
 func expandSpannerInstanceEffectiveLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
 	if v == nil {
 		return map[string]string{}, nil
@@ -1916,6 +2199,9 @@ func resourceSpannerInstanceUpdateEncoder(d *schema.ResourceData, meta interface
 	}
 	if d.HasChange("default_backup_schedule_type") {
 		updateMask = append(updateMask, "defaultBackupScheduleType")
+	}
+	if d.HasChange("free_instance_metadata.0.expire_behavior") {
+		updateMask = append(updateMask, "freeInstanceMetadata.expireBehavior")
 	}
 	if d.HasChange("num_nodes") {
 		updateMask = append(updateMask, "nodeCount")
@@ -2019,6 +2305,18 @@ func ResourceSpannerInstanceFlatten(d *schema.ResourceData, meta interface{}, re
 		return fmt.Errorf("Error reading Instance: %s", err)
 	}
 	if err = d.Set("default_backup_schedule_type", flattenSpannerInstanceDefaultBackupScheduleType(res["defaultBackupScheduleType"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
+	if err = d.Set("create_time", flattenSpannerInstanceCreateTime(res["createTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
+	if err = d.Set("update_time", flattenSpannerInstanceUpdateTime(res["updateTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
+	if err = d.Set("free_instance_metadata", flattenSpannerInstanceFreeInstanceMetadata(res["freeInstanceMetadata"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Instance: %s", err)
+	}
+	if err = d.Set("replica_compute_capacity", flattenSpannerInstanceReplicaComputeCapacity(res["replicaComputeCapacity"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Instance: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenSpannerInstanceTerraformLabels(res["labels"], d, config)); err != nil {
