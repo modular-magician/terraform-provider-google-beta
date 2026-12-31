@@ -424,6 +424,87 @@ The listed Namespaces and all resources contained in them will be restored.`,
 							},
 							ExactlyOneOf: []string{"restore_config.0.all_namespaces", "restore_config.0.excluded_namespaces", "restore_config.0.no_namespaces", "restore_config.0.selected_applications", "restore_config.0.selected_namespaces"},
 						},
+						"substitution_rules": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Description: `A list of transformation rules to be applied against Kubernetes
+resources as they are selected for restoration from a Backup.
+Rules are executed in order defined - this order matters,
+as changes made by a rule may impact the filtering logic of subsequent
+rules. An empty list means no substitution will occur.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"target_json_path": {
+										Type:     schema.TypeString,
+										Required: true,
+										Description: `This is a JSONPath expression that matches specific fields of candidate
+resources and it operates as both a filtering parameter (resources that
+are not matched with this expression will not be candidates for
+substitution) as well as a field identifier (identifies exactly which
+fields out of the candidate resources will be modified).`,
+									},
+									"new_value": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Description: `This is the new value to set for any fields that pass the filtering and
+selection criteria. To remove a value from a Kubernetes resource, either
+leave this field unspecified, or set it to the empty string ("").`,
+									},
+									"original_value_pattern": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Description: `(Filtering parameter) This is a regular expression that is compared
+against the fields matched by the target_json_path
+expression (and must also have passed the previous filters).
+Substitution will not be performed against fields whose
+value does not match this expression. If this field is NOT specified,
+then ALL fields matched by the target_json_path expression will undergo
+substitution. Note that an empty (e.g., "", rather than unspecified)
+value for this field will only match empty fields.`,
+									},
+									"target_group_kinds": {
+										Type:     schema.TypeList,
+										Optional: true,
+										Description: `(Filtering parameter) Any resource subject to substitution must belong to
+one of the listed "types".
+If this field is not provided, no type filtering will be performed (all
+resources of all types matching previous filtering parameters will be
+candidates for substitution).`,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"resource_group": {
+													Type:     schema.TypeString,
+													Optional: true,
+													Description: `API Group string of a Kubernetes resource, e.g.
+"apiextensions.k8s.io", "storage.k8s.io", etc.
+Use empty string for core group.`,
+												},
+												"resource_kind": {
+													Type:     schema.TypeString,
+													Optional: true,
+													Description: `Kind of a Kubernetes resource, e.g.
+"CustomResourceDefinition", "StorageClass", etc.`,
+												},
+											},
+										},
+									},
+									"target_namespaces": {
+										Type:     schema.TypeList,
+										Optional: true,
+										Description: `(Filtering parameter) Any resource subject to substitution must be
+contained within one of the listed Kubernetes Namespace in the Backup.
+If this field is not provided, no namespace filtering will be performed
+(all resources in all Namespaces, including all cluster-scoped resources,
+will be candidates for substitution).
+To mix cluster-scoped and namespaced resources in the same rule, use an
+empty string ("") as one of the target namespaces.`,
+										Elem: &schema.Schema{
+											Type: schema.TypeString,
+										},
+									},
+								},
+							},
+						},
 						"transformation_rules": {
 							Type:     schema.TypeList,
 							Optional: true,
@@ -489,7 +570,7 @@ specific resources are affected by transformation rule actions.`,
 												"group_kinds": {
 													Type:     schema.TypeList,
 													Optional: true,
-													Description: `(Filtering parameter) Any resource subject to transformation must
+													Description: `Any resource subject to transformation must
 belong to one of the listed "types". If this field is not provided,
 no type filtering will be performed
 (all resources of all types matching previous filtering parameters
@@ -523,7 +604,7 @@ be candidates for transformation).`,
 												"namespaces": {
 													Type:     schema.TypeList,
 													Optional: true,
-													Description: `(Filtering parameter) Any resource subject to transformation must
+													Description: `Any resource subject to transformation must
 be contained within one of the listed Kubernetes Namespace in the
 Backup. If this field is not provided, no namespace filtering will
 be performed (all resources in all Namespaces, including all
@@ -588,7 +669,7 @@ bound PV, to apply the policy to. Possible values: ["GCE_PERSISTENT_DISK"]`,
 			"labels": {
 				Type:     schema.TypeMap,
 				Optional: true,
-				Description: `Description: A set of custom labels supplied by the user.
+				Description: `A set of custom labels supplied by the user.
 A list of key->value pairs.
 Example: { "name": "wrench", "mass": "1.3kg", "count": "3" }.
 
@@ -1139,6 +1220,8 @@ func flattenGKEBackupRestorePlanRestoreConfig(v interface{}, d *schema.ResourceD
 		flattenGKEBackupRestorePlanRestoreConfigClusterResourceConflictPolicy(original["clusterResourceConflictPolicy"], d, config)
 	transformed["transformation_rules"] =
 		flattenGKEBackupRestorePlanRestoreConfigTransformationRules(original["transformationRules"], d, config)
+	transformed["substitution_rules"] =
+		flattenGKEBackupRestorePlanRestoreConfigSubstitutionRules(original["substitutionRules"], d, config)
 	transformed["volume_data_restore_policy_bindings"] =
 		flattenGKEBackupRestorePlanRestoreConfigVolumeDataRestorePolicyBindings(original["volumeDataRestorePolicyBindings"], d, config)
 	transformed["restore_order"] =
@@ -1439,6 +1522,73 @@ func flattenGKEBackupRestorePlanRestoreConfigTransformationRulesFieldActionsValu
 	return v
 }
 
+func flattenGKEBackupRestorePlanRestoreConfigSubstitutionRules(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"target_namespaces":      flattenGKEBackupRestorePlanRestoreConfigSubstitutionRulesTargetNamespaces(original["targetNamespaces"], d, config),
+			"target_group_kinds":     flattenGKEBackupRestorePlanRestoreConfigSubstitutionRulesTargetGroupKinds(original["targetGroupKinds"], d, config),
+			"target_json_path":       flattenGKEBackupRestorePlanRestoreConfigSubstitutionRulesTargetJsonPath(original["targetJsonPath"], d, config),
+			"original_value_pattern": flattenGKEBackupRestorePlanRestoreConfigSubstitutionRulesOriginalValuePattern(original["originalValuePattern"], d, config),
+			"new_value":              flattenGKEBackupRestorePlanRestoreConfigSubstitutionRulesNewValue(original["newValue"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenGKEBackupRestorePlanRestoreConfigSubstitutionRulesTargetNamespaces(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGKEBackupRestorePlanRestoreConfigSubstitutionRulesTargetGroupKinds(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"resource_group": flattenGKEBackupRestorePlanRestoreConfigSubstitutionRulesTargetGroupKindsResourceGroup(original["resourceGroup"], d, config),
+			"resource_kind":  flattenGKEBackupRestorePlanRestoreConfigSubstitutionRulesTargetGroupKindsResourceKind(original["resourceKind"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenGKEBackupRestorePlanRestoreConfigSubstitutionRulesTargetGroupKindsResourceGroup(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGKEBackupRestorePlanRestoreConfigSubstitutionRulesTargetGroupKindsResourceKind(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGKEBackupRestorePlanRestoreConfigSubstitutionRulesTargetJsonPath(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGKEBackupRestorePlanRestoreConfigSubstitutionRulesOriginalValuePattern(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGKEBackupRestorePlanRestoreConfigSubstitutionRulesNewValue(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenGKEBackupRestorePlanRestoreConfigVolumeDataRestorePolicyBindings(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -1669,6 +1819,13 @@ func expandGKEBackupRestorePlanRestoreConfig(v interface{}, d tpgresource.Terraf
 		return nil, err
 	} else if val := reflect.ValueOf(transformedTransformationRules); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 		transformed["transformationRules"] = transformedTransformationRules
+	}
+
+	transformedSubstitutionRules, err := expandGKEBackupRestorePlanRestoreConfigSubstitutionRules(original["substitution_rules"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSubstitutionRules); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["substitutionRules"] = transformedSubstitutionRules
 	}
 
 	transformedVolumeDataRestorePolicyBindings, err := expandGKEBackupRestorePlanRestoreConfigVolumeDataRestorePolicyBindings(original["volume_data_restore_policy_bindings"], d, config)
@@ -2139,6 +2296,115 @@ func expandGKEBackupRestorePlanRestoreConfigTransformationRulesFieldActionsPath(
 }
 
 func expandGKEBackupRestorePlanRestoreConfigTransformationRulesFieldActionsValue(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGKEBackupRestorePlanRestoreConfigSubstitutionRules(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedTargetNamespaces, err := expandGKEBackupRestorePlanRestoreConfigSubstitutionRulesTargetNamespaces(original["target_namespaces"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedTargetNamespaces); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["targetNamespaces"] = transformedTargetNamespaces
+		}
+
+		transformedTargetGroupKinds, err := expandGKEBackupRestorePlanRestoreConfigSubstitutionRulesTargetGroupKinds(original["target_group_kinds"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedTargetGroupKinds); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["targetGroupKinds"] = transformedTargetGroupKinds
+		}
+
+		transformedTargetJsonPath, err := expandGKEBackupRestorePlanRestoreConfigSubstitutionRulesTargetJsonPath(original["target_json_path"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedTargetJsonPath); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["targetJsonPath"] = transformedTargetJsonPath
+		}
+
+		transformedOriginalValuePattern, err := expandGKEBackupRestorePlanRestoreConfigSubstitutionRulesOriginalValuePattern(original["original_value_pattern"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedOriginalValuePattern); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["originalValuePattern"] = transformedOriginalValuePattern
+		}
+
+		transformedNewValue, err := expandGKEBackupRestorePlanRestoreConfigSubstitutionRulesNewValue(original["new_value"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedNewValue); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["newValue"] = transformedNewValue
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandGKEBackupRestorePlanRestoreConfigSubstitutionRulesTargetNamespaces(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGKEBackupRestorePlanRestoreConfigSubstitutionRulesTargetGroupKinds(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedResourceGroup, err := expandGKEBackupRestorePlanRestoreConfigSubstitutionRulesTargetGroupKindsResourceGroup(original["resource_group"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedResourceGroup); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["resourceGroup"] = transformedResourceGroup
+		}
+
+		transformedResourceKind, err := expandGKEBackupRestorePlanRestoreConfigSubstitutionRulesTargetGroupKindsResourceKind(original["resource_kind"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedResourceKind); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["resourceKind"] = transformedResourceKind
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandGKEBackupRestorePlanRestoreConfigSubstitutionRulesTargetGroupKindsResourceGroup(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGKEBackupRestorePlanRestoreConfigSubstitutionRulesTargetGroupKindsResourceKind(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGKEBackupRestorePlanRestoreConfigSubstitutionRulesTargetJsonPath(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGKEBackupRestorePlanRestoreConfigSubstitutionRulesOriginalValuePattern(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGKEBackupRestorePlanRestoreConfigSubstitutionRulesNewValue(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 

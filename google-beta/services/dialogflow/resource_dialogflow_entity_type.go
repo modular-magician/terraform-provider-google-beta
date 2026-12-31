@@ -146,6 +146,15 @@ func ResourceDialogflowEntityType() *schema.Resource {
 types can contain references to other entity types (with or without aliases).
 * KIND_REGEXP: Regexp entity types allow to specify regular expressions in entries values. Possible values: ["KIND_MAP", "KIND_LIST", "KIND_REGEXP"]`,
 			},
+			"auto_expansion_mode": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ValidateFunc: verify.ValidateEnum([]string{"AUTO_EXPANSION_MODE_DEFAULT", ""}),
+				Description: `Represents different entity type expansion modes. Automated expansion allows an agent to recognize values
+that have not been explicitly listed in the entity (for example, new kinds of shopping list items).
+If not specified, auto expansion is disabled.
+* AUTO_EXPANSION_MODE_DEFAULT: Allows an agent to recognize values that have not been explicitly listed in the entity. Possible values: ["AUTO_EXPANSION_MODE_DEFAULT"]`,
+			},
 			"enable_fuzzy_extraction": {
 				Type:        schema.TypeBool,
 				Optional:    true,
@@ -235,6 +244,12 @@ func resourceDialogflowEntityTypeCreate(d *schema.ResourceData, meta interface{}
 		return err
 	} else if v, ok := d.GetOkExists("enable_fuzzy_extraction"); !tpgresource.IsEmptyValue(reflect.ValueOf(enableFuzzyExtractionProp)) && (ok || !reflect.DeepEqual(v, enableFuzzyExtractionProp)) {
 		obj["enableFuzzyExtraction"] = enableFuzzyExtractionProp
+	}
+	autoExpansionModeProp, err := expandDialogflowEntityTypeAutoExpansionMode(d.Get("auto_expansion_mode"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("auto_expansion_mode"); !tpgresource.IsEmptyValue(reflect.ValueOf(autoExpansionModeProp)) && (ok || !reflect.DeepEqual(v, autoExpansionModeProp)) {
+		obj["autoExpansionMode"] = autoExpansionModeProp
 	}
 	entitiesProp, err := expandDialogflowEntityTypeEntities(d.Get("entities"), d, config)
 	if err != nil {
@@ -440,6 +455,12 @@ func resourceDialogflowEntityTypeUpdate(d *schema.ResourceData, meta interface{}
 	} else if v, ok := d.GetOkExists("enable_fuzzy_extraction"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, enableFuzzyExtractionProp)) {
 		obj["enableFuzzyExtraction"] = enableFuzzyExtractionProp
 	}
+	autoExpansionModeProp, err := expandDialogflowEntityTypeAutoExpansionMode(d.Get("auto_expansion_mode"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("auto_expansion_mode"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, autoExpansionModeProp)) {
+		obj["autoExpansionMode"] = autoExpansionModeProp
+	}
 	entitiesProp, err := expandDialogflowEntityTypeEntities(d.Get("entities"), d, config)
 	if err != nil {
 		return err
@@ -573,6 +594,10 @@ func flattenDialogflowEntityTypeEnableFuzzyExtraction(v interface{}, d *schema.R
 	return v
 }
 
+func flattenDialogflowEntityTypeAutoExpansionMode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenDialogflowEntityTypeEntities(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -610,6 +635,10 @@ func expandDialogflowEntityTypeKind(v interface{}, d tpgresource.TerraformResour
 }
 
 func expandDialogflowEntityTypeEnableFuzzyExtraction(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowEntityTypeAutoExpansionMode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -674,6 +703,9 @@ func ResourceDialogflowEntityTypeFlatten(d *schema.ResourceData, meta interface{
 		return fmt.Errorf("Error reading EntityType: %s", err)
 	}
 	if err = d.Set("enable_fuzzy_extraction", flattenDialogflowEntityTypeEnableFuzzyExtraction(res["enableFuzzyExtraction"], d, config)); err != nil {
+		return fmt.Errorf("Error reading EntityType: %s", err)
+	}
+	if err = d.Set("auto_expansion_mode", flattenDialogflowEntityTypeAutoExpansionMode(res["autoExpansionMode"], d, config)); err != nil {
 		return fmt.Errorf("Error reading EntityType: %s", err)
 	}
 	if err = d.Set("entities", flattenDialogflowEntityTypeEntities(res["entities"], d, config)); err != nil {

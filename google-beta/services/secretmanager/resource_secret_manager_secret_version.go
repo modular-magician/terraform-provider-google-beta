@@ -223,6 +223,12 @@ func ResourceSecretManagerSecretVersion() *schema.Resource {
 				Description: `The ID of the project in which the resource belongs. If it is not provided,
 the provider project is used`,
 			},
+			"client_specified_payload_checksum": {
+				Type:     schema.TypeBool,
+				Computed: true,
+				Description: `True if payload checksum specified in SecretPayload object has been
+received by SecretManagerService on SecretManagerService.AddSecretVersion.`,
+			},
 			"create_time": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -238,6 +244,93 @@ the provider project is used`,
 				Computed: true,
 				Description: `The resource name of the SecretVersion. Format:
 'projects/{{project}}/secrets/{{secret_id}}/versions/{{version}}'`,
+			},
+			"replication_status": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `The replication status of the SecretVersion.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"automatic": {
+							Type:     schema.TypeList,
+							Computed: true,
+							Description: `Describes the replication status of a SecretVersion with automatic replication.
+Only populated if the parent Secret has an automatic replication policy.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"customer_managed_encryption": {
+										Type:     schema.TypeList,
+										Computed: true,
+										Description: `The customer-managed encryption status of the SecretVersion. Only
+populated if customer-managed encryption is used.`,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"kms_key_version_name": {
+													Type:     schema.TypeString,
+													Computed: true,
+													Description: `The resource name of the Cloud KMS CryptoKeyVersion used to encrypt the
+secret payload, in the following format:
+'projects/*/locations/*/keyRings/*/cryptoKeys/*/versions/*'.`,
+												},
+											},
+										},
+									},
+								},
+							},
+						},
+						"user_managed": {
+							Type:     schema.TypeList,
+							Computed: true,
+							Description: `Describes the replication status of a SecretVersion with user-managed replication.
+Only populated if the parent Secret has a user-managed replication policy.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"replicas": {
+										Type:        schema.TypeList,
+										Computed:    true,
+										Description: `The list of replica statuses for the SecretVersion.`,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"customer_managed_encryption": {
+													Type:     schema.TypeList,
+													Computed: true,
+													Description: `The customer-managed encryption status of the SecretVersion. Only
+populated if customer-managed encryption is used.`,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"kms_key_version_name": {
+																Type:     schema.TypeString,
+																Computed: true,
+																Description: `The resource name of the Cloud KMS CryptoKeyVersion used to encrypt the
+secret payload, in the following format:
+'projects/*/locations/*/keyRings/*/cryptoKeys/*/versions/*'.`,
+															},
+														},
+													},
+												},
+												"location": {
+													Type:     schema.TypeString,
+													Computed: true,
+													Description: `The canonical ID of the replica location.
+For example: '"us-east1"'.`,
+												},
+											},
+										},
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+			"scheduled_destroy_time": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `Scheduled destroy time for secret version.
+This is a part of the Delayed secret version destroy feature. For a
+Secret with a valid version destroy TTL, when a secret version is
+destroyed, version is moved to disabled state and it is scheduled for
+destruction. Version is destroyed only after the scheduled_destroy_time.`,
 			},
 			"version": {
 				Type:        schema.TypeString,
@@ -686,6 +779,110 @@ func flattenSecretManagerSecretVersionDestroyTime(v interface{}, d *schema.Resou
 	return v
 }
 
+func flattenSecretManagerSecretVersionScheduledDestroyTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenSecretManagerSecretVersionClientSpecifiedPayloadChecksum(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenSecretManagerSecretVersionReplicationStatus(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["automatic"] =
+		flattenSecretManagerSecretVersionReplicationStatusAutomatic(original["automatic"], d, config)
+	transformed["user_managed"] =
+		flattenSecretManagerSecretVersionReplicationStatusUserManaged(original["userManaged"], d, config)
+	return []interface{}{transformed}
+}
+func flattenSecretManagerSecretVersionReplicationStatusAutomatic(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	transformed := make(map[string]interface{})
+	transformed["customer_managed_encryption"] =
+		flattenSecretManagerSecretVersionReplicationStatusAutomaticCustomerManagedEncryption(original["customerManagedEncryption"], d, config)
+	return []interface{}{transformed}
+}
+func flattenSecretManagerSecretVersionReplicationStatusAutomaticCustomerManagedEncryption(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["kms_key_version_name"] =
+		flattenSecretManagerSecretVersionReplicationStatusAutomaticCustomerManagedEncryptionKmsKeyVersionName(original["kmsKeyVersionName"], d, config)
+	return []interface{}{transformed}
+}
+func flattenSecretManagerSecretVersionReplicationStatusAutomaticCustomerManagedEncryptionKmsKeyVersionName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenSecretManagerSecretVersionReplicationStatusUserManaged(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["replicas"] =
+		flattenSecretManagerSecretVersionReplicationStatusUserManagedReplicas(original["replicas"], d, config)
+	return []interface{}{transformed}
+}
+func flattenSecretManagerSecretVersionReplicationStatusUserManagedReplicas(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"location":                    flattenSecretManagerSecretVersionReplicationStatusUserManagedReplicasLocation(original["location"], d, config),
+			"customer_managed_encryption": flattenSecretManagerSecretVersionReplicationStatusUserManagedReplicasCustomerManagedEncryption(original["customerManagedEncryption"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenSecretManagerSecretVersionReplicationStatusUserManagedReplicasLocation(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenSecretManagerSecretVersionReplicationStatusUserManagedReplicasCustomerManagedEncryption(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["kms_key_version_name"] =
+		flattenSecretManagerSecretVersionReplicationStatusUserManagedReplicasCustomerManagedEncryptionKmsKeyVersionName(original["kmsKeyVersionName"], d, config)
+	return []interface{}{transformed}
+}
+func flattenSecretManagerSecretVersionReplicationStatusUserManagedReplicasCustomerManagedEncryptionKmsKeyVersionName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenSecretManagerSecretVersionPayload(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	// helper: always return []interface{}{map} with the safest value
 	safeTransformed := func(val interface{}) []interface{} {
@@ -944,6 +1141,15 @@ func ResourceSecretManagerSecretVersionFlatten(d *schema.ResourceData, meta inte
 		return fmt.Errorf("Error reading SecretVersion: %s", err)
 	}
 	if err = d.Set("destroy_time", flattenSecretManagerSecretVersionDestroyTime(res["destroyTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading SecretVersion: %s", err)
+	}
+	if err = d.Set("scheduled_destroy_time", flattenSecretManagerSecretVersionScheduledDestroyTime(res["scheduledDestroyTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading SecretVersion: %s", err)
+	}
+	if err = d.Set("client_specified_payload_checksum", flattenSecretManagerSecretVersionClientSpecifiedPayloadChecksum(res["clientSpecifiedPayloadChecksum"], d, config)); err != nil {
+		return fmt.Errorf("Error reading SecretVersion: %s", err)
+	}
+	if err = d.Set("replication_status", flattenSecretManagerSecretVersionReplicationStatus(res["replicationStatus"], d, config)); err != nil {
 		return fmt.Errorf("Error reading SecretVersion: %s", err)
 	}
 	// Terraform must set the top level schema field, but since this object contains collapsed properties

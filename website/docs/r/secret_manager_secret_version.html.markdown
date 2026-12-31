@@ -185,7 +185,7 @@ resource "google_secret_manager_secret_version" "secret-version-base64" {
   secret = google_secret_manager_secret.secret-basic.id
 
   is_secret_data_base64 = true
-  secret_data = filebase64("secret-data.pfx")
+  secret_data = filebase64("/path/to/binary-file.pfx")
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
@@ -215,7 +215,86 @@ resource "google_secret_manager_secret_version" "secret-version-base64-write-onl
 
   is_secret_data_base64 = true
   secret_data_wo_version = 1
-  secret_data_wo = filebase64("secret-data-base64-write-only.pfx")
+  secret_data_wo = filebase64("/path/to/binary-file.pfx")
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=secret_version_with_automatic_cmek&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Secret Version With Automatic Cmek
+
+
+```hcl
+data "google_project" "project" {}
+
+resource "google_kms_crypto_key_iam_member" "kms-secret-binding" {
+  crypto_key_id = "kms-key"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-secretmanager.iam.gserviceaccount.com"
+}
+
+resource "google_secret_manager_secret" "secret-automatic-cmek" {
+  secret_id = "secret-version-auto-cmek"
+
+  replication {
+    auto {
+      customer_managed_encryption {
+        kms_key_name = "kms-key"
+      }
+    }
+  }
+
+  depends_on = [google_kms_crypto_key_iam_member.kms-secret-binding]
+}
+
+resource "google_secret_manager_secret_version" "secret-version-automatic-cmek" {
+  secret = google_secret_manager_secret.secret-automatic-cmek.id
+
+  secret_data = "secret-data"
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=secret_version_with_user_managed_cmek&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Secret Version With User Managed Cmek
+
+
+```hcl
+data "google_project" "project" {}
+
+resource "google_kms_crypto_key_iam_member" "kms-secret-binding" {
+  crypto_key_id = "kms-key"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-secretmanager.iam.gserviceaccount.com"
+}
+
+resource "google_secret_manager_secret" "secret-user-managed-cmek" {
+  secret_id = "secret-version-user-managed-cmek"
+
+  replication {
+    user_managed {
+      replicas {
+        location = "us-central1"
+        customer_managed_encryption {
+          kms_key_name = "kms-key"
+        }
+      }
+    }
+  }
+
+  depends_on = [google_kms_crypto_key_iam_member.kms-secret-binding]
+}
+
+resource "google_secret_manager_secret_version" "secret-version-user-managed-cmek" {
+  secret = google_secret_manager_secret.secret-user-managed-cmek.id
+
+  secret_data = "secret-data"
 }
 ```
 
@@ -289,6 +368,83 @@ In addition to the arguments listed above, the following computed attributes are
 * `destroy_time` -
   The time at which the Secret was destroyed. Only present if state is DESTROYED.
 
+* `scheduled_destroy_time` -
+  Scheduled destroy time for secret version.
+  This is a part of the Delayed secret version destroy feature. For a
+  Secret with a valid version destroy TTL, when a secret version is
+  destroyed, version is moved to disabled state and it is scheduled for
+  destruction. Version is destroyed only after the scheduled_destroy_time.
+
+* `client_specified_payload_checksum` -
+  True if payload checksum specified in SecretPayload object has been
+  received by SecretManagerService on SecretManagerService.AddSecretVersion.
+
+* `replication_status` -
+  The replication status of the SecretVersion.
+  Structure is [documented below](#nested_replication_status).
+
+
+<a name="nested_replication_status"></a>The `replication_status` block contains:
+
+* `automatic` -
+  (Output)
+  Describes the replication status of a SecretVersion with automatic replication.
+  Only populated if the parent Secret has an automatic replication policy.
+  Structure is [documented below](#nested_replication_status_automatic).
+
+* `user_managed` -
+  (Output)
+  Describes the replication status of a SecretVersion with user-managed replication.
+  Only populated if the parent Secret has a user-managed replication policy.
+  Structure is [documented below](#nested_replication_status_user_managed).
+
+
+<a name="nested_replication_status_automatic"></a>The `automatic` block contains:
+
+* `customer_managed_encryption` -
+  (Output)
+  The customer-managed encryption status of the SecretVersion. Only
+  populated if customer-managed encryption is used.
+  Structure is [documented below](#nested_replication_status_automatic_customer_managed_encryption).
+
+
+<a name="nested_replication_status_automatic_customer_managed_encryption"></a>The `customer_managed_encryption` block contains:
+
+* `kms_key_version_name` -
+  (Output)
+  The resource name of the Cloud KMS CryptoKeyVersion used to encrypt the
+  secret payload, in the following format:
+  `projects/*/locations/*/keyRings/*/cryptoKeys/*/versions/*`.
+
+<a name="nested_replication_status_user_managed"></a>The `user_managed` block contains:
+
+* `replicas` -
+  (Output)
+  The list of replica statuses for the SecretVersion.
+  Structure is [documented below](#nested_replication_status_user_managed_replicas).
+
+
+<a name="nested_replication_status_user_managed_replicas"></a>The `replicas` block contains:
+
+* `location` -
+  (Output)
+  The canonical ID of the replica location.
+  For example: `"us-east1"`.
+
+* `customer_managed_encryption` -
+  (Output)
+  The customer-managed encryption status of the SecretVersion. Only
+  populated if customer-managed encryption is used.
+  Structure is [documented below](#nested_replication_status_user_managed_replicas_customer_managed_encryption).
+
+
+<a name="nested_replication_status_user_managed_replicas_customer_managed_encryption"></a>The `customer_managed_encryption` block contains:
+
+* `kms_key_version_name` -
+  (Output)
+  The resource name of the Cloud KMS CryptoKeyVersion used to encrypt the
+  secret payload, in the following format:
+  `projects/*/locations/*/keyRings/*/cryptoKeys/*/versions/*`.
 
 ## Timeouts
 

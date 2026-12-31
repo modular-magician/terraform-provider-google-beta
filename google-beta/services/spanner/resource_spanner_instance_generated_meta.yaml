@@ -26,6 +26,7 @@ fields:
     - api_field: autoscalingConfig.autoscalingTargets.storageUtilizationPercent
     - api_field: autoscalingConfig.autoscalingTargets.totalCpuUtilizationPercent
     - api_field: config
+    - api_field: createTime
     - api_field: defaultBackupScheduleType
     - api_field: displayName
     - api_field: edition
@@ -33,14 +34,22 @@ fields:
       provider_only: true
     - field: force_destroy
       provider_only: true
+    - api_field: freeInstanceMetadata.expireBehavior
+    - api_field: freeInstanceMetadata.expireTime
+    - api_field: freeInstanceMetadata.upgradeTime
     - api_field: instanceType
     - api_field: labels
     - api_field: name
     - api_field: nodeCount
       field: num_nodes
     - api_field: processingUnits
+    - api_field: replicaComputeCapacity.nodeCount
+    - api_field: replicaComputeCapacity.processingUnits
+    - api_field: replicaComputeCapacity.replicaSelection.location
     - api_field: state
+    - api_field: tags
     - field: terraform_labels
       provider_only: true
+    - api_field: updateTime
     - field: deletion_policy
       provider_only: true

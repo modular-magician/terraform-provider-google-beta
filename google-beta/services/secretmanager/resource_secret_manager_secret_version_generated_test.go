@@ -27,10 +27,13 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
+	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/kms"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/secretmanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
@@ -292,7 +295,6 @@ func TestAccSecretManagerSecretVersion_secretVersionWithBase64StringSecretDataEx
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"data":          "./test-fixtures/binary-file.pfx",
 		"secret_id":     "tf-test-secret-version" + randomSuffix,
 		"random_suffix": randomSuffix,
 	}
@@ -339,7 +341,7 @@ resource "google_secret_manager_secret_version" "secret-version-base64" {
   secret = google_secret_manager_secret.secret-basic.id
 
   is_secret_data_base64 = true
-  secret_data = filebase64("%{data}")
+  secret_data = filebase64("../../test-fixtures/binary-file.pfx")
 }
 `, context)
 }
@@ -350,7 +352,6 @@ func TestAccSecretManagerSecretVersion_secretVersionWithBase64StringSecretDataWr
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"data":          "./test-fixtures/binary-file.pfx",
 		"secret_id":     "tf-test-secret-version-base64-write-only" + randomSuffix,
 		"random_suffix": randomSuffix,
 	}
@@ -398,7 +399,301 @@ resource "google_secret_manager_secret_version" "secret-version-base64-write-onl
 
   is_secret_data_base64 = true
   secret_data_wo_version = 1
-  secret_data_wo = filebase64("%{data}")
+  secret_data_wo = filebase64("../../test-fixtures/binary-file.pfx")
+}
+`, context)
+}
+
+func TestAccSecretManagerSecretVersion_secretVersionUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"secret_id":     "tf-test-secret-version-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"secret_id":     "tf-test-secret-version-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"secret_id":     "tf-test-secret-version-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSecretManagerSecretVersionDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSecretManagerSecretVersion_secretVersionUpdateBasicExample(context),
+			},
+			{
+				ResourceName:            "google_secret_manager_secret_version.secret-version-basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"project", "secret", "secret_data", "secret_data_wo", "secret_data_wo_version", "secret_data_wo_version"},
+			},
+			{
+				ResourceName:       "google_secret_manager_secret_version.secret-version-basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerSecretVersion_secretVersionUpdateDisableExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_secret_version.secret-version-basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_secret_version.secret-version-basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"project", "secret", "secret_data", "secret_data_wo", "secret_data_wo_version", "secret_data_wo_version"},
+			},
+			{
+				ResourceName:       "google_secret_manager_secret_version.secret-version-basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecretManagerSecretVersion_secretVersionByNameExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_secret_manager_secret_version.secret-version-basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_secret_manager_secret_version.secret-version-basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"project", "secret", "secret_data", "secret_data_wo", "secret_data_wo_version", "secret_data_wo_version"},
+			},
+			{
+				ResourceName:       "google_secret_manager_secret_version.secret-version-basic",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSecretManagerSecretVersion_secretVersionUpdateBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_secret" "secret-basic" {
+  secret_id = "%{secret_id}"
+  
+  labels = {
+    label = "my-label"
+  }
+
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret-version-basic" {
+  secret = google_secret_manager_secret.secret-basic.name
+
+  secret_data = "my-tf-test-secret%{random_suffix}"
+  enabled     = true
+}
+`, context)
+}
+
+func testAccSecretManagerSecretVersion_secretVersionUpdateDisableExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_secret" "secret-basic" {
+  secret_id = "%{secret_id}"
+
+  labels = {
+    label = "my-label"
+  }
+
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret-version-basic" {
+  secret = google_secret_manager_secret.secret-basic.name
+
+  secret_data = "my-tf-test-secret%{random_suffix}"
+  enabled     = false
+}
+`, context)
+}
+
+func testAccSecretManagerSecretVersion_secretVersionByNameExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_secret" "secret-basic" {
+  secret_id = "%{secret_id}"
+
+  labels = {
+    label = "my-label"
+  }
+
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret-version-basic" {
+  secret = "%{secret_id}"
+
+  secret_data = "my-tf-test-secret%{random_suffix}"
+  enabled     = true
+
+	depends_on = [google_secret_manager_secret.secret-basic]
+}
+`, context)
+}
+
+func TestAccSecretManagerSecretVersion_secretVersionWithAutomaticCmekExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"data":          "tf-test-secret-data" + randomSuffix,
+		"kms_key_name":  kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "global", "tf-bootstrap-secret-version-auto-key").CryptoKey.Name,
+		"secret_id":     "tf-test-secret-version-auto-cmek" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSecretManagerSecretVersionDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSecretManagerSecretVersion_secretVersionWithAutomaticCmekExample(context),
+			},
+			{
+				ResourceName:            "google_secret_manager_secret_version.secret-version-automatic-cmek",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"project", "secret", "secret_data_wo", "secret_data_wo_version"},
+			},
+			{
+				ResourceName:       "google_secret_manager_secret_version.secret-version-automatic-cmek",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSecretManagerSecretVersion_secretVersionWithAutomaticCmekExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_kms_crypto_key_iam_member" "kms-secret-binding" {
+  crypto_key_id = "%{kms_key_name}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-secretmanager.iam.gserviceaccount.com"
+}
+
+resource "google_secret_manager_secret" "secret-automatic-cmek" {
+  secret_id = "%{secret_id}"
+
+  replication {
+    auto {
+      customer_managed_encryption {
+        kms_key_name = "%{kms_key_name}"
+      }
+    }
+  }
+
+  depends_on = [google_kms_crypto_key_iam_member.kms-secret-binding]
+}
+
+resource "google_secret_manager_secret_version" "secret-version-automatic-cmek" {
+  secret = google_secret_manager_secret.secret-automatic-cmek.id
+
+  secret_data = "%{data}"
+}
+`, context)
+}
+
+func TestAccSecretManagerSecretVersion_secretVersionWithUserManagedCmekExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"data":          "tf-test-secret-data" + randomSuffix,
+		"kms_key_name":  kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "us-central1", "tf-bootstrap-secret-version-user-managed-key").CryptoKey.Name,
+		"secret_id":     "tf-test-secret-version-user-managed-cmek" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSecretManagerSecretVersionDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSecretManagerSecretVersion_secretVersionWithUserManagedCmekExample(context),
+			},
+			{
+				ResourceName:            "google_secret_manager_secret_version.secret-version-user-managed-cmek",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"project", "secret", "secret_data_wo", "secret_data_wo_version"},
+			},
+			{
+				ResourceName:       "google_secret_manager_secret_version.secret-version-user-managed-cmek",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSecretManagerSecretVersion_secretVersionWithUserManagedCmekExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+resource "google_kms_crypto_key_iam_member" "kms-secret-binding" {
+  crypto_key_id = "%{kms_key_name}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-secretmanager.iam.gserviceaccount.com"
+}
+
+resource "google_secret_manager_secret" "secret-user-managed-cmek" {
+  secret_id = "%{secret_id}"
+
+  replication {
+    user_managed {
+      replicas {
+        location = "us-central1"
+        customer_managed_encryption {
+          kms_key_name = "%{kms_key_name}"
+        }
+      }
+    }
+  }
+
+  depends_on = [google_kms_crypto_key_iam_member.kms-secret-binding]
+}
+
+resource "google_secret_manager_secret_version" "secret-version-user-managed-cmek" {
+  secret = google_secret_manager_secret.secret-user-managed-cmek.id
+
+  secret_data = "%{data}"
 }
 `, context)
 }
