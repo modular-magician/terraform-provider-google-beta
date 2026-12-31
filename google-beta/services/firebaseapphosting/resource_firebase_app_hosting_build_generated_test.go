@@ -33,6 +33,7 @@ import (
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/firebaseapphosting"
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/secretmanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -156,6 +157,7 @@ func TestAccFirebaseAppHostingBuild_firebaseAppHostingBuildFullExample(t *testin
 		"project_id":     envvar.GetTestProjectFromEnv(),
 		"backend_id":     "full" + randomSuffix,
 		"build_id":       "tf-test-full-build" + randomSuffix,
+		"secret_id":      "tf-test-build-secret" + randomSuffix,
 		"service_act_id": "tf-test-build-full",
 		"random_suffix":  randomSuffix,
 	}
@@ -205,6 +207,52 @@ resource "google_firebase_app_hosting_build" "example" {
       image = "us-docker.pkg.dev/cloudrun/container/hello"
     }
   }
+
+  config {
+    run_config {
+      cpu           = 2
+      memory_mib    = 1024
+      concurrency   = 100
+      max_instances = 4
+      min_instances = 1
+    }
+
+    env {
+      variable     = "MY_VAR"
+      value        = "my-value"
+      availability = ["RUNTIME"]
+    }
+
+    env {
+      variable = "MY_SECRET"
+      secret   = google_secret_manager_secret_version.secret_version.name
+    }
+  }
+
+  depends_on = [
+    google_secret_manager_secret_iam_member.secret_accessor,
+  ]
+}
+
+resource "google_secret_manager_secret" "secret" {
+  project   = "%{project_id}"
+  secret_id = "%{secret_id}"
+
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version" {
+  secret      = google_secret_manager_secret.secret.id
+  secret_data = "my-secret-value"
+}
+
+resource "google_secret_manager_secret_iam_member" "secret_accessor" {
+  project   = google_secret_manager_secret.secret.project
+  secret_id = google_secret_manager_secret.secret.secret_id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = google_service_account.service_account.member
 }
 
 resource "google_firebase_app_hosting_backend" "example" {
@@ -245,5 +293,193 @@ resource "google_project_service" "fah" {
   service = "firebaseapphosting.googleapis.com"
 }
 ###
+`, context)
+}
+
+func TestAccFirebaseAppHostingBuild_firebaseAppHostingBuildConfigOptionalExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project_id":      envvar.GetTestProjectFromEnv(),
+		"backend_id":      "tf-test-opt" + randomSuffix,
+		"build_id_cpu":    "tf-test-opt-cpu" + randomSuffix,
+		"build_id_env":    "tf-test-opt-env" + randomSuffix,
+		"build_id_mem":    "tf-test-opt-mem" + randomSuffix,
+		"build_id_secret": "tf-test-opt-sec" + randomSuffix,
+		"secret_id":       "tf-test-opt-build-secret" + randomSuffix,
+		"service_act_id":  "tf-test-build-opt",
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccFirebaseAppHostingBuild_firebaseAppHostingBuildConfigOptionalExample(context),
+			},
+			{
+				ResourceName:            "google_firebase_app_hosting_build.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "backend", "build_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_firebase_app_hosting_build.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccFirebaseAppHostingBuild_firebaseAppHostingBuildConfigOptionalExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_firebase_app_hosting_build" "example" {
+  project  = google_firebase_app_hosting_backend.example.project
+  location = google_firebase_app_hosting_backend.example.location
+  backend  = google_firebase_app_hosting_backend.example.backend_id
+  build_id = "%{build_id_cpu}"
+
+  source {
+    container {
+      image = "us-docker.pkg.dev/cloudrun/container/hello"
+    }
+  }
+
+  config {
+    run_config {
+      cpu = 1
+    }
+  }
+}
+
+resource "google_firebase_app_hosting_build" "run_config_memory" {
+  project  = google_firebase_app_hosting_backend.example.project
+  location = google_firebase_app_hosting_backend.example.location
+  backend  = google_firebase_app_hosting_backend.example.backend_id
+  build_id = "%{build_id_mem}"
+
+  source {
+    container {
+      image = "us-docker.pkg.dev/cloudrun/container/hello"
+    }
+  }
+
+  config {
+    run_config {
+      memory_mib = 512
+    }
+  }
+
+  depends_on = [
+    google_firebase_app_hosting_build.example,
+  ]
+}
+
+resource "google_firebase_app_hosting_build" "env_only" {
+  project  = google_firebase_app_hosting_backend.example.project
+  location = google_firebase_app_hosting_backend.example.location
+  backend  = google_firebase_app_hosting_backend.example.backend_id
+  build_id = "%{build_id_env}"
+
+  source {
+    container {
+      image = "us-docker.pkg.dev/cloudrun/container/hello"
+    }
+  }
+
+  config {
+    env {
+      variable = "PLAIN_VAR"
+      value    = "plain-value"
+    }
+  }
+
+  depends_on = [
+    google_firebase_app_hosting_build.run_config_memory,
+  ]
+}
+
+resource "google_firebase_app_hosting_build" "env_secret_only" {
+  project  = google_firebase_app_hosting_backend.example.project
+  location = google_firebase_app_hosting_backend.example.location
+  backend  = google_firebase_app_hosting_backend.example.backend_id
+  build_id = "%{build_id_secret}"
+
+  source {
+    container {
+      image = "us-docker.pkg.dev/cloudrun/container/hello"
+    }
+  }
+
+  config {
+    env {
+      variable = "SECRET_VAR"
+      secret   = google_secret_manager_secret_version.secret_version.name
+    }
+  }
+
+  depends_on = [
+    google_firebase_app_hosting_build.env_only,
+    google_secret_manager_secret_iam_member.secret_accessor,
+  ]
+}
+
+resource "google_secret_manager_secret" "secret" {
+  project   = "%{project_id}"
+  secret_id = "%{secret_id}"
+
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version" {
+  secret      = google_secret_manager_secret.secret.id
+  secret_data = "opt-secret-value"
+}
+
+resource "google_secret_manager_secret_iam_member" "secret_accessor" {
+  project   = google_secret_manager_secret.secret.project
+  secret_id = google_secret_manager_secret.secret.secret_id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = google_service_account.service_account.member
+}
+
+resource "google_firebase_app_hosting_backend" "example" {
+  project          = "%{project_id}"
+  location         = "us-central1"
+  backend_id       = "%{backend_id}"
+  app_id           = "1:0000000000:web:674cde32020e16fbce9dbd"
+  serving_locality = "GLOBAL_ACCESS"
+  service_account  = google_service_account.service_account.email
+
+  depends_on = [
+    google_project_service.fah,
+    google_project_iam_member.app_hosting_sa_runner,
+  ]
+}
+
+resource "google_service_account" "service_account" {
+  project                      = "%{project_id}"
+  account_id                   = "%{service_act_id}"
+  display_name                 = "Firebase App Hosting compute service account"
+  create_ignore_already_exists = true
+}
+
+resource "google_project_iam_member" "app_hosting_sa_runner" {
+  project = "%{project_id}"
+  role    = "roles/firebaseapphosting.computeRunner"
+  member  = google_service_account.service_account.member
+}
+
+resource "google_project_service" "fah" {
+  project = "%{project_id}"
+  service = "firebaseapphosting.googleapis.com"
+}
 `, context)
 }

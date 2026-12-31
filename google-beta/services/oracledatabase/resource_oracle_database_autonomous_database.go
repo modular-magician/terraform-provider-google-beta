@@ -160,6 +160,7 @@ a letter or a number.`,
 				Optional:    true,
 				ForceNew:    true,
 				Description: `The password for the default ADMIN user.`,
+				Sensitive:   true,
 			},
 			"cidr": {
 				Type:        schema.TypeString,
