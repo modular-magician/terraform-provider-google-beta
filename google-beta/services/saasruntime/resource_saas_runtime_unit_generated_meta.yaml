@@ -40,6 +40,8 @@ fields:
     - api_field: outputVariables.variable
     - api_field: pendingOperations
     - api_field: release
+    - api_field: satisfiesPzi
+    - api_field: satisfiesPzs
     - api_field: scheduledOperations
     - api_field: state
     - api_field: systemCleanupAt

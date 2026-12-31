@@ -36,7 +36,7 @@ import (
 func TestAccLoggingOrganizationSink_basic(t *testing.T) {
 	t.Parallel()
 
-	org := envvar.GetTestOrgFromEnv(t)
+	org := envvar.GetTestOrgTargetFromEnv(t)
 	sinkName := "tf-test-sink-" + acctest.RandString(t, 10)
 	bucketName := "tf-test-sink-bucket-" + acctest.RandString(t, 10)
 
@@ -65,7 +65,7 @@ func TestAccLoggingOrganizationSink_basic(t *testing.T) {
 func TestAccLoggingOrganizationSink_update(t *testing.T) {
 	t.Parallel()
 
-	org := envvar.GetTestOrgFromEnv(t)
+	org := envvar.GetTestOrgTargetFromEnv(t)
 	sinkName := "tf-test-sink-" + acctest.RandString(t, 10)
 	bucketName := "tf-test-sink-bucket-" + acctest.RandString(t, 10)
 	updatedBucketName := "tf-test-sink-bucket-" + acctest.RandString(t, 10)
@@ -119,7 +119,7 @@ func TestAccLoggingOrganizationSink_update(t *testing.T) {
 func TestAccLoggingOrganizationSink_described(t *testing.T) {
 	t.Parallel()
 
-	org := envvar.GetTestOrgFromEnv(t)
+	org := envvar.GetTestOrgTargetFromEnv(t)
 	sinkName := "tf-test-sink-" + acctest.RandString(t, 10)
 	bucketName := "tf-test-sink-bucket-" + acctest.RandString(t, 10)
 
@@ -142,7 +142,7 @@ func TestAccLoggingOrganizationSink_described(t *testing.T) {
 func TestAccLoggingOrganizationSink_disabled(t *testing.T) {
 	t.Parallel()
 
-	org := envvar.GetTestOrgFromEnv(t)
+	org := envvar.GetTestOrgTargetFromEnv(t)
 	sinkName := "tf-test-sink-" + acctest.RandString(t, 10)
 	bucketName := "tf-test-sink-bucket-" + acctest.RandString(t, 10)
 
@@ -165,7 +165,7 @@ func TestAccLoggingOrganizationSink_disabled(t *testing.T) {
 func TestAccLoggingOrganizationSink_updateBigquerySink(t *testing.T) {
 	t.Parallel()
 
-	org := envvar.GetTestOrgFromEnv(t)
+	org := envvar.GetTestOrgTargetFromEnv(t)
 	sinkName := "tf-test-sink-" + acctest.RandString(t, 10)
 	bqDatasetID := "tf_test_sink_" + acctest.RandString(t, 10)
 
@@ -197,7 +197,7 @@ func TestAccLoggingOrganizationSink_updateBigquerySink(t *testing.T) {
 func TestAccLoggingOrganizationSink_heredoc(t *testing.T) {
 	t.Parallel()
 
-	org := envvar.GetTestOrgFromEnv(t)
+	org := envvar.GetTestOrgTargetFromEnv(t)
 	sinkName := "tf-test-sink-" + acctest.RandString(t, 10)
 	bucketName := "tf-test-sink-bucket-" + acctest.RandString(t, 10)
 
@@ -310,7 +310,7 @@ func testAccCheckLoggingOrganizationSink(sink *logging.LogSink, n string) resour
 func TestAccLoggingOrganizationSink_updateInterceptChildren(t *testing.T) {
 	t.Parallel()
 
-	orgId := envvar.GetTestOrgFromEnv(t)
+	orgId := envvar.GetTestOrgTargetFromEnv(t)
 	sinkName := "tf-test-sink-" + acctest.RandString(t, 10)
 
 	acctest.VcrTest(t, resource.TestCase{

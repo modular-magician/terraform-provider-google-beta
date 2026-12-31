@@ -17,6 +17,9 @@ fields:
     - api_field: notificationConfig.sendForBulkImport
     - api_field: notificationConfigs.pubsubTopic
     - api_field: selfLink
+    - api_field: streamConfigs.bigqueryDestination.includeSourceStore
+    - api_field: streamConfigs.bigqueryDestination.schemaFlattened
+    - api_field: streamConfigs.bigqueryDestination.schemaJson
     - api_field: streamConfigs.bigqueryDestination.tableUri
     - field: terraform_labels
       provider_only: true

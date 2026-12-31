@@ -127,16 +127,10 @@ resource "google_logging_metric" "logging_metric" {
 
 
 ```hcl
-resource "google_logging_project_bucket_config" "logging_metric" {
-    location  = "global"
-    project   = "my-project-name"
-    bucket_id = "_Default"
-}
-
 resource "google_logging_metric" "logging_metric" {
   name        = "my-(custom)/metric"
   filter      = "resource.type=gae_app AND severity>=ERROR"
-  bucket_name = google_logging_project_bucket_config.logging_metric.name
+  bucket_name = "projects/my-project-name/locations/global/buckets/_Default"
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
@@ -236,6 +230,19 @@ The following arguments are supported:
 
 
 <a name="nested_metric_descriptor"></a>The `metric_descriptor` block supports:
+
+* `name` -
+  (Output)
+  The resource name of the metric descriptor, constructed using the top-level `name` field.
+
+* `type` -
+  (Output)
+  The metric type, including its DNS name prefix. For logs-based metrics, this is constructed using the top-level `name` field.
+
+* `description` -
+  (Output)
+  A detailed description of the metric, which can be used in documentation.
+  This is constructed using the top-level `description` field.
 
 * `unit` -
   (Optional)

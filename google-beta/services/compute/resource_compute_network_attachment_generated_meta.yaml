@@ -16,7 +16,6 @@ fields:
     - api_field: creationTimestamp
     - api_field: description
     - api_field: fingerprint
-    - api_field: id
     - api_field: kind
     - api_field: name
     - api_field: network

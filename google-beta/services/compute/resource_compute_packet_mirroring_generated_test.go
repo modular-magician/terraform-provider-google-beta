@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -69,6 +70,8 @@ func TestAccComputePacketMirroring_computePacketMirroringFullExample(t *testing.
 		"subnetwork_name": "tf-test-my-subnetwork" + randomSuffix,
 		"random_suffix":   randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/packetMirrorings", compute.ComputePacketMirroringApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -179,6 +182,284 @@ resource "google_compute_packet_mirroring" "foobar" {
 `, context)
 }
 
+func TestAccComputePacketMirroring_computePacketMirroringUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"hc_name":         "tf-test-my-healthcheck" + randomSuffix,
+		"ilb_rule_name":   "tf-test-my-ilb" + randomSuffix,
+		"instance_name":   "tf-test-my-instance" + randomSuffix,
+		"mirroring_name":  "tf-test-my-mirroring" + randomSuffix,
+		"network_name":    "tf-test-my-network" + randomSuffix,
+		"service_name":    "tf-test-my-service" + randomSuffix,
+		"subnetwork_name": "tf-test-my-subnetwork" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"hc_name":         "tf-test-my-healthcheck" + randomSuffix,
+		"ilb_rule_name":   "tf-test-my-ilb" + randomSuffix,
+		"instance_name":   "tf-test-my-instance" + randomSuffix,
+		"mirroring_name":  "tf-test-my-mirroring" + randomSuffix,
+		"network_name":    "tf-test-my-network" + randomSuffix,
+		"service_name":    "tf-test-my-service" + randomSuffix,
+		"subnetwork_name": "tf-test-my-subnetwork" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"hc_name":         "tf-test-my-healthcheck" + randomSuffix,
+		"ilb_rule_name":   "tf-test-my-ilb" + randomSuffix,
+		"instance_name":   "tf-test-my-instance" + randomSuffix,
+		"mirroring_name":  "tf-test-my-mirroring" + randomSuffix,
+		"network_name":    "tf-test-my-network" + randomSuffix,
+		"service_name":    "tf-test-my-service" + randomSuffix,
+		"subnetwork_name": "tf-test-my-subnetwork" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/packetMirrorings", compute.ComputePacketMirroringApiVersion)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputePacketMirroringDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputePacketMirroring_computePacketMirroringUpdateStartExample(context),
+			},
+			{
+				ResourceName:      "google_compute_packet_mirroring.foobar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_compute_packet_mirroring.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputePacketMirroring_computePacketMirroringUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_packet_mirroring.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_compute_packet_mirroring.foobar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_compute_packet_mirroring.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputePacketMirroring_computePacketMirroringUpdateStartExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_packet_mirroring.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_compute_packet_mirroring.foobar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_compute_packet_mirroring.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputePacketMirroring_computePacketMirroringUpdateStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_instance" "mirror" {
+  name = "%{instance_name}"
+  machine_type = "e2-medium"
+
+  boot_disk {
+    initialize_params {
+      image = "debian-cloud/debian-13"
+    }
+  }
+
+  network_interface {
+    network = google_compute_network.default.id
+    access_config {
+    }
+  }
+}
+
+resource "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+resource "google_compute_subnetwork" "default" {
+  name = "%{subnetwork_name}"
+  network       = google_compute_network.default.id
+  ip_cidr_range = "10.2.0.0/16"
+
+}
+
+resource "google_compute_region_backend_service" "default" {
+  name = "%{service_name}"
+  health_checks = [google_compute_health_check.default.id]
+}
+
+resource "google_compute_health_check" "default" {
+  name = "%{hc_name}"
+  check_interval_sec = 1
+  timeout_sec        = 1
+  tcp_health_check {
+    port = "80"
+  }
+}
+
+resource "google_compute_forwarding_rule" "default" {
+  depends_on = [google_compute_subnetwork.default]
+  name       = "%{ilb_rule_name}"
+
+  is_mirroring_collector = true
+  ip_protocol            = "TCP"
+  load_balancing_scheme  = "INTERNAL"
+  backend_service        = google_compute_region_backend_service.default.id
+  all_ports              = true
+  network                = google_compute_network.default.id
+  subnetwork             = google_compute_subnetwork.default.id
+  network_tier           = "PREMIUM"
+}
+
+resource "google_compute_packet_mirroring" "foobar" {
+  name = "%{mirroring_name}"
+  description = "bar"
+  enable = "TRUE"
+  network {
+    url = google_compute_network.default.id
+  }
+  collector_ilb {
+    url = google_compute_forwarding_rule.default.id
+  }
+  mirrored_resources {
+    tags = ["foo"]
+    instances {
+      url = google_compute_instance.mirror.id
+    }
+    subnetworks {
+      url = google_compute_subnetwork.default.id
+      }
+  }
+  filter {
+    ip_protocols = ["tcp"]
+    cidr_ranges = ["0.0.0.0/0"]
+    direction = "BOTH"
+  }
+}
+`, context)
+}
+
+func testAccComputePacketMirroring_computePacketMirroringUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_instance" "mirror" {
+  name         = "%{instance_name}"
+  machine_type = "e2-medium"
+
+  boot_disk {
+    initialize_params {
+      image = "debian-cloud/debian-13"
+    }
+  }
+
+  network_interface {
+    network = google_compute_network.default.id
+    access_config {
+    }
+  }
+}
+
+resource "google_compute_network" "default" {
+  name = "%{network_name}"
+}
+
+resource "google_compute_subnetwork" "default" {
+  name          = "%{subnetwork_name}"
+  network       = google_compute_network.default.id
+  ip_cidr_range = "10.2.0.0/16"
+}
+
+resource "google_compute_region_backend_service" "default" {
+  name          = "%{service_name}"
+  health_checks = [google_compute_health_check.default.id]
+}
+
+resource "google_compute_health_check" "default" {
+  name               = "%{hc_name}"
+  check_interval_sec = 1
+  timeout_sec        = 1
+  tcp_health_check {
+    port = "80"
+  }
+}
+
+resource "google_compute_forwarding_rule" "default" {
+  depends_on = [google_compute_subnetwork.default]
+  name       = "%{ilb_rule_name}"
+
+  is_mirroring_collector = true
+  ip_protocol            = "TCP"
+  load_balancing_scheme  = "INTERNAL"
+  backend_service        = google_compute_region_backend_service.default.id
+  all_ports              = true
+  network                = google_compute_network.default.id
+  subnetwork             = google_compute_subnetwork.default.id
+  network_tier           = "PREMIUM"
+}
+
+resource "google_compute_packet_mirroring" "foobar" {
+  name        = "%{mirroring_name}"
+  description = "bar"
+  enable      = "FALSE"
+
+  network {
+    url = google_compute_network.default.id
+  }
+
+  collector_ilb {
+    url = google_compute_forwarding_rule.default.id
+  }
+
+  mirrored_resources {
+    tags = ["foo"]
+
+    instances {
+      url = google_compute_instance.mirror.id
+    }
+
+    subnetworks {
+      url = google_compute_subnetwork.default.id
+    }
+  }
+
+  filter {
+    ip_protocols = ["tcp"]
+    cidr_ranges  = ["0.0.0.0/0"]
+    direction    = "BOTH"
+  }
+}
+`, context)
+}
+
 func testAccCheckComputePacketMirroringDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -190,7 +471,7 @@ func testAccCheckComputePacketMirroringDestroyProducer(t *testing.T) func(s *ter
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/packetMirrorings/{{name}}")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.VersionedUrl(compute.Product, config)+"projects/{{project}}/regions/{{region}}/packetMirrorings/{{name}}")
 			if err != nil {
 				return err
 			}
@@ -202,11 +483,12 @@ func testAccCheckComputePacketMirroringDestroyProducer(t *testing.T) func(s *ter
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputePacketMirroringApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputePacketMirroring still exists at %s", url)
