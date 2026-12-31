@@ -46,7 +46,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "function-source.zip"  # Add path to the zipped function source code
+  source = "/path/to/function-source.zip"  # Add path to the zipped function source code
 }
  
 resource "google_cloudfunctions2_function" "function" {
@@ -99,7 +99,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "function-source.zip"  # Add path to the zipped function source code
+  source = "/path/to/function-source-pubsub.zip"  # Add path to the zipped function source code
 }
  
 resource "google_cloudfunctions2_function" "function" {
@@ -168,7 +168,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "function-source.zip"  # Add path to the zipped function source code
+  source = "/path/to/function-source.zip"  # Add path to the zipped function source code
 }
 
 resource "google_cloudfunctions2_function" "function" {
@@ -242,7 +242,7 @@ resource "google_storage_bucket" "source-bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "function-source.zip"
   bucket = google_storage_bucket.source-bucket.name
-  source = "function-source.zip"  # Add path to the zipped function source code
+  source = "/path/to/function-source-eventarc-gcs.zip"  # Add path to the zipped function source code
 }
 
 resource "google_storage_bucket" "trigger-bucket" {
@@ -355,7 +355,7 @@ resource "google_storage_bucket" "source-bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "function-source.zip"
   bucket = google_storage_bucket.source-bucket.name
-  source = "function-source.zip"  # Add path to the zipped function source code
+  source = "/path/to/function-source-eventarc-gcs.zip"  # Add path to the zipped function source code
 }
 
 resource "google_service_account" "account" {
@@ -491,7 +491,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "function-source.zip"  # Add path to the zipped function source code
+  source = "/path/to/function-source.zip"  # Add path to the zipped function source code
 }
 
 # builder permissions need to stablize before it can pull the source zip
@@ -549,7 +549,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "function-source.zip"  # Add path to the zipped function source code
+  source = "/path/to/function-source.zip"  # Add path to the zipped function source code
 }
  
 resource "google_cloudfunctions2_function" "function" {
@@ -620,7 +620,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "function-source.zip"  # Add path to the zipped function source code
+  source = "/path/to/function-source.zip"  # Add path to the zipped function source code
 }
  
 resource "google_cloudfunctions2_function" "function" {
@@ -690,7 +690,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "function-source.zip"  # Add path to the zipped function source code
+  source = "/path/to/function-source.zip"  # Add path to the zipped function source code
 }
 
 resource "google_cloudbuild_worker_pool" "pool" {
@@ -753,7 +753,7 @@ resource "google_storage_bucket_object" "object" {
 
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "function-source.zip"  # Add path to the zipped function source code
+  source = "/path/to/function-source.zip"  # Add path to the zipped function source code
 }
 
 resource "google_project_service_identity" "ea_sa" {
@@ -877,7 +877,7 @@ resource "google_storage_bucket_object" "object" {
   provider = google-beta
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "function-source.zip"  # Add path to the zipped function source code
+  source = "/path/to/function-source-pubsub.zip"  # Add path to the zipped function source code
 }
  
 resource "google_cloudfunctions2_function" "function" {
@@ -955,7 +955,7 @@ resource "google_storage_bucket_object" "object" {
   provider = google-beta
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "function-source.zip"  # Add path to the zipped function source code
+  source = "/path/to/function-source-pubsub.zip"  # Add path to the zipped function source code
 }
  
 resource "google_cloudfunctions2_function" "function" {
@@ -1020,7 +1020,7 @@ resource "google_storage_bucket" "bucket" {
 resource "google_storage_bucket_object" "object" {
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "function-source.zip"  # Add path to the zipped function source code
+  source = "/path/to/function-source.zip"  # Add path to the zipped function source code
 }
 
 resource "google_cloudfunctions2_function" "function" {
@@ -1137,6 +1137,11 @@ The following arguments are supported:
   The location of the function source code.
   Structure is [documented below](#nested_build_config_source).
 
+* `source_provenance` -
+  (Output)
+  A permanent fixed identifier for source.
+  Structure is [documented below](#nested_build_config_source_provenance).
+
 * `worker_pool` -
   (Optional)
   Name of the Cloud Build Custom Worker Pool that should be used to build the function.
@@ -1223,6 +1228,73 @@ The following arguments are supported:
   (Optional)
   Only trigger a build if the revision regex does
   NOT match the revision regex.
+
+<a name="nested_build_config_source_provenance"></a>The `source_provenance` block contains:
+
+* `resolved_storage_source` -
+  (Output)
+  A copy of the build's `source.storage_source`, if exists, with any
+  generations resolved.
+  Structure is [documented below](#nested_build_config_source_provenance_resolved_storage_source).
+
+* `resolved_repo_source` -
+  (Output)
+  A copy of the build's `source.repo_source`, if exists, with any
+  revisions resolved.
+  Structure is [documented below](#nested_build_config_source_provenance_resolved_repo_source).
+
+* `git_uri` -
+  (Output)
+  A copy of the build's `source.git_uri`, if exists, with any commits
+  resolved.
+
+
+<a name="nested_build_config_source_provenance_resolved_storage_source"></a>The `resolved_storage_source` block contains:
+
+* `bucket` -
+  (Output)
+  Google Cloud Storage bucket containing the source.
+
+* `object` -
+  (Output)
+  Google Cloud Storage object containing the source.
+
+* `generation` -
+  (Output)
+  Google Cloud Storage generation for the object. If the generation
+  is omitted, the latest generation will be used.
+
+* `source_upload_url` -
+  (Output)
+  When the specified storage bucket is a 1st gen function upload url bucket,
+  this field should be set as the generated upload url for 1st gen deployment.
+
+<a name="nested_build_config_source_provenance_resolved_repo_source"></a>The `resolved_repo_source` block contains:
+
+* `project_id` -
+  (Output)
+  ID of the project that owns the Cloud Source Repository. If omitted, the
+  project ID requesting the build is assumed.
+
+* `repo_name` -
+  (Output)
+  Name of the Cloud Source Repository.
+
+* `branch_name` -
+  (Output)
+  Regex matching branches to build.
+
+* `tag_name` -
+  (Output)
+  Regex matching tags to build.
+
+* `commit_sha` -
+  (Output)
+  Explicit commit SHA to build.
+
+* `dir` -
+  (Output)
+  Directory, relative to the source root, in which to run the build.
 
 <a name="nested_build_config_on_deploy_update_policy"></a>The `on_deploy_update_policy` block supports:
 
@@ -1325,6 +1397,10 @@ The following arguments are supported:
   (Optional)
   The binary authorization policy to be checked when deploying the Cloud Run service.
 
+* `revision` -
+  (Output)
+  The name of service revision.
+
 
 <a name="nested_service_config_direct_vpc_network_interface"></a>The `direct_vpc_network_interface` block supports:
 
@@ -1426,6 +1502,12 @@ The following arguments are supported:
   Describes the retry policy in case of function's execution failure.
   Retried execution is charged as any other execution.
   Possible values are: `RETRY_POLICY_UNSPECIFIED`, `RETRY_POLICY_DO_NOT_RETRY`, `RETRY_POLICY_RETRY`.
+
+* `channel` -
+  (Optional)
+  The name of the channel associated with the trigger in
+  `projects/{project}/locations/{location}/channels/{channel}` format.
+  You must provide a channel to receive events from Eventarc SaaS partners.
 
 
 <a name="nested_event_trigger_event_filters"></a>The `event_filters` block supports:
