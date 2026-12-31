@@ -33,6 +33,18 @@ fields:
     - api_field: grpcOperationGroup.operationConfigs.quota.timeUnit
     - api_field: grpcOperationGroup.operationConfigs.service
     - api_field: lastModifiedAt
+    - api_field: llmOperationGroup.operationConfigs.apiSource
+    - api_field: llmOperationGroup.operationConfigs.attributes.name
+    - api_field: llmOperationGroup.operationConfigs.attributes.value
+    - api_field: llmOperationGroup.operationConfigs.llmOperations.methods
+    - api_field: llmOperationGroup.operationConfigs.llmOperations.model
+    - api_field: llmOperationGroup.operationConfigs.llmOperations.resource
+    - api_field: llmOperationGroup.operationConfigs.llmTokenQuota.interval
+    - api_field: llmOperationGroup.operationConfigs.llmTokenQuota.limit
+    - api_field: llmOperationGroup.operationConfigs.llmTokenQuota.timeUnit
+    - api_field: llmQuota
+    - api_field: llmQuotaInterval
+    - api_field: llmQuotaTimeUnit
     - api_field: name
     - api_field: operationGroup.operationConfigType
     - api_field: operationGroup.operationConfigs.apiSource
@@ -45,6 +57,13 @@ fields:
     - api_field: operationGroup.operationConfigs.quota.timeUnit
     - field: org_id
       provider_only: true
+    - api_field: payloadOperationGroup.operationConfigs.apiSource
+    - api_field: payloadOperationGroup.operationConfigs.attributes.name
+    - api_field: payloadOperationGroup.operationConfigs.attributes.value
+    - api_field: payloadOperationGroup.operationConfigs.operations.operation
+    - api_field: payloadOperationGroup.operationConfigs.quota.interval
+    - api_field: payloadOperationGroup.operationConfigs.quota.limit
+    - api_field: payloadOperationGroup.operationConfigs.quota.timeUnit
     - api_field: proxies
     - api_field: quota
     - api_field: quotaCounterScope

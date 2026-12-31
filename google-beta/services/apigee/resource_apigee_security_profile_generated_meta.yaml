@@ -1,0 +1,33 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_apigee_security_profile
+generation_type: mmv1
+source_file: products/apigee/SecurityProfile.yaml
+api_service_name: apigee.googleapis.com
+api_version: v1
+api_resource_type_kind: SecurityProfile
+fields:
+    - api_field: description
+    - api_field: environments.attachTime
+    - api_field: environments.environment
+    - api_field: maxScore
+    - api_field: minScore
+    - api_field: name
+    - field: org_id
+      provider_only: true
+    - api_field: profileConfig.categories.abuse
+    - api_field: profileConfig.categories.authorization
+    - api_field: profileConfig.categories.cors
+    - api_field: profileConfig.categories.mediation
+    - api_field: profileConfig.categories.mtls
+    - api_field: profileConfig.categories.threat
+    - field: profile_id
+      provider_only: true
+    - api_field: revisionCreateTime
+    - api_field: revisionId
+    - api_field: revisionUpdateTime
+    - api_field: scoringConfigs.description
+    - api_field: scoringConfigs.scorePath
+    - api_field: scoringConfigs.title
+    - field: deletion_policy
+      provider_only: true

@@ -113,6 +113,10 @@ resource "google_compute_organization_security_policy_rule" "policy" {
       target_rule_set = "sqli-stable"
     }
     exclusion {
+      request_body {
+        operator = "EQUALS"
+        value    = "body_field"
+      }
       request_query_param {
         operator = "EQUALS"
         value    = "user_input"
@@ -406,6 +410,11 @@ The following arguments are supported:
   When specifying this field, the query or fragment part should be excluded.
   Structure is [documented below](#nested_preconfigured_waf_config_exclusion_request_uri).
 
+* `request_body` -
+  (Optional)
+  A list of request body fields to be excluded from inspection during preconfigured WAF evaluation.
+  Structure is [documented below](#nested_preconfigured_waf_config_exclusion_request_body).
+
 * `request_query_param` -
   (Optional)
   Request query parameter whose value will be excluded from inspection during preconfigured WAF evaluation.
@@ -457,6 +466,23 @@ The following arguments are supported:
   The field value must be given if the field operator is not EQUALS_ANY, and cannot be given if the field operator is EQUALS_ANY.
 
 <a name="nested_preconfigured_waf_config_exclusion_request_uri"></a>The `request_uri` block supports:
+
+* `operator` -
+  (Required)
+  You can specify an exact match or a partial match by using a field operator and a field value.
+  Available options:
+  EQUALS: The operator matches if the field value equals the specified value.
+  STARTS_WITH: The operator matches if the field value starts with the specified value.
+  ENDS_WITH: The operator matches if the field value ends with the specified value.
+  CONTAINS: The operator matches if the field value contains the specified value.
+  EQUALS_ANY: The operator matches if the field value is any value.
+
+* `value` -
+  (Optional)
+  A request field matching the specified value will be excluded from inspection during preconfigured WAF evaluation.
+  The field value must be given if the field operator is not EQUALS_ANY, and cannot be given if the field operator is EQUALS_ANY.
+
+<a name="nested_preconfigured_waf_config_exclusion_request_body"></a>The `request_body` block supports:
 
 * `operator` -
   (Required)

@@ -478,7 +478,7 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `detail_message` -
   (Output)
-  A message with details about the error.
+  A JSON-encoded message with details about the error.
 
 <a name="nested_runtime_configs"></a>The `runtime_configs` block contains:
 
@@ -505,6 +505,16 @@ In addition to the arguments listed above, the following computed attributes are
   (Optional)
   AppHubWorkload represents the App Hub Workload.
   Structure is [documented below](#nested_runtime_configs_app_hub_workload).
+
+* `app_hub_service` -
+  (Output)
+  AppHubService represents the App Hub Service.
+  Structure is [documented below](#nested_runtime_configs_app_hub_service).
+
+* `google_cloud_run` -
+  (Output)
+  GoogleCloudRun represents the Cloud Run runtime.
+  Structure is [documented below](#nested_runtime_configs_google_cloud_run).
 
 
 <a name="nested_runtime_configs_gke_workload"></a>The `gke_workload` block supports:
@@ -536,6 +546,30 @@ In addition to the arguments listed above, the following computed attributes are
   Output only. The name of the App Hub Workload.
   Format:
   `projects/{project}/locations/{location}/applications/{application}/workloads/{workload}`.
+
+<a name="nested_runtime_configs_app_hub_service"></a>The `app_hub_service` block contains:
+
+* `apphub_service` -
+  (Output)
+  The name of the App Hub Service.
+  Format:
+  `projects/{project}/locations/{location}/applications/{application}/services/{service}`.
+
+* `criticality` -
+  (Output)
+  The criticality of the App Hub Service.
+
+* `environment` -
+  (Output)
+  The environment of the App Hub Service.
+
+<a name="nested_runtime_configs_google_cloud_run"></a>The `google_cloud_run` block contains:
+
+* `service_uri` -
+  (Output)
+  The name of the Cloud Run service.
+  Format:
+  `projects/{project}/locations/{location}/services/{service}`.
 
 ## Timeouts
 

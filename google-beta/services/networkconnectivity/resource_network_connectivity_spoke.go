@@ -195,6 +195,15 @@ func ResourceNetworkConnectivitySpoke() *schema.Resource {
 								},
 							},
 						},
+						"cloud_routers": {
+							Type:     schema.TypeList,
+							Computed: true,
+							Description: `The list of Cloud Routers that are connected to this gateway.
+Should be in the form: https://www.googleapis.com/compute/v1/projects/{project}/regions/{region}/routers/{router}`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
 						"routers": {
 							Type:        schema.TypeList,
 							Computed:    true,
@@ -202,6 +211,12 @@ func ResourceNetworkConnectivitySpoke() *schema.Resource {
 							Elem: &schema.Schema{
 								Type: schema.TypeString,
 							},
+						},
+						"sac_attachment": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `The URI of the connected SACAttachment.
+Should be in the form: projects/{project}/locations/{location}/sacAttachments/{sac_attachment}`,
 						},
 					},
 				},
@@ -279,6 +294,43 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 								Type: schema.TypeString,
 							},
 						},
+						"proposed_exclude_export_ranges": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `The proposed exclude export IP ranges waiting for hub administrator's approval.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
+						"proposed_exclude_import_ranges": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `The proposed exclude import IP ranges waiting for hub administrator's approval.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
+						"proposed_include_export_ranges": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `The proposed include export IP ranges waiting for hub administrator's approval.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
+						"proposed_include_import_ranges": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `The proposed include import IP ranges waiting for hub administrator's approval.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
+						"vpc_network": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The VPC network where these VLAN attachments are located.`,
+						},
 					},
 				},
 				ConflictsWith: []string{"gateway", "linked_producer_vpc_network", "linked_router_appliance_instances", "linked_vpc_network", "linked_vpn_tunnels"},
@@ -324,6 +376,27 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 							Type:        schema.TypeString,
 							Computed:    true,
 							Description: `The URI of the Producer VPC.`,
+						},
+						"proposed_exclude_export_ranges": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `The proposed exclude export IP ranges waiting for hub administrator's approval.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
+						"proposed_include_export_ranges": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `The proposed include export IP ranges waiting for hub administrator's approval.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
+						"service_consumer_vpc_spoke": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The Service Consumer Network spoke.`,
 						},
 					},
 				},
@@ -395,6 +468,43 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 								Type: schema.TypeString,
 							},
 						},
+						"proposed_exclude_export_ranges": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `The proposed exclude export IP ranges waiting for hub administrator's approval.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
+						"proposed_exclude_import_ranges": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `The proposed exclude import IP ranges waiting for hub administrator's approval.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
+						"proposed_include_export_ranges": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `The proposed include export IP ranges waiting for hub administrator's approval.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
+						"proposed_include_import_ranges": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `The proposed include import IP ranges waiting for hub administrator's approval.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
+						"vpc_network": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The VPC network where these router appliance instances are located.`,
+						},
 					},
 				},
 				ConflictsWith: []string{"gateway", "linked_interconnect_attachments", "linked_producer_vpc_network", "linked_vpc_network", "linked_vpn_tunnels"},
@@ -425,6 +535,33 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 							Type:        schema.TypeList,
 							Optional:    true,
 							Description: `IP ranges allowed to be included from peering.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
+						"producer_vpc_spokes": {
+							Type:     schema.TypeList,
+							Computed: true,
+							Description: `The list of Producer VPC spokes that this VPC spoke is a service consumer VPC spoke for.
+These producer VPCs are connected through VPC peering to this spoke's backing VPC network.
+Because they are directly connected through VPC peering, NCC export filters do not apply between the service consumer VPC spoke and any of its producer VPC spokes.
+This VPC spoke cannot be deleted as long as any of these producer VPC spokes are connected to the NCC Hub.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
+						"proposed_exclude_export_ranges": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `The proposed exclude export IP ranges waiting for hub administrator's approval.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
+						"proposed_include_export_ranges": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `The proposed include export IP ranges waiting for hub administrator's approval.`,
 							Elem: &schema.Schema{
 								Type: schema.TypeString,
 							},
@@ -488,6 +625,43 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 								Type: schema.TypeString,
 							},
 						},
+						"proposed_exclude_export_ranges": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `The proposed exclude export IP ranges waiting for hub administrator's approval.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
+						"proposed_exclude_import_ranges": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `The proposed exclude import IP ranges waiting for hub administrator's approval.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
+						"proposed_include_export_ranges": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `The proposed include export IP ranges waiting for hub administrator's approval.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
+						"proposed_include_import_ranges": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `The proposed include import IP ranges waiting for hub administrator's approval.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
+						"vpc_network": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The VPC network where these VPN tunnels are located.`,
+						},
 					},
 				},
 				ConflictsWith: []string{"gateway", "linked_interconnect_attachments", "linked_producer_vpc_network", "linked_router_appliance_instances", "linked_vpc_network"},
@@ -502,6 +676,14 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 				Computed:    true,
 				Description: `All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.`,
 				Elem:        &schema.Schema{Type: schema.TypeString},
+			},
+			"field_paths_pending_update": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `The list of fields waiting for hub administrator's approval.`,
+				Elem: &schema.Schema{
+					Type: schema.TypeString,
+				},
 			},
 			"reasons": {
 				Type:        schema.TypeList,
@@ -526,6 +708,13 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 						},
 					},
 				},
+			},
+			"spoke_type": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The type of resource associated with the spoke.
+Possible values include 'VPN_TUNNEL', 'INTERCONNECT_ATTACHMENT', 'ROUTER_APPLIANCE', 'VPC_NETWORK', 'GATEWAY', and 'PRODUCER_VPC_NETWORK'.
+See the [SpokeType API reference](https://cloud.google.com/network-connectivity/docs/reference/networkconnectivity/rest/v1/projects.locations.spokes#spoketype) for the full list of values.`,
 			},
 			"state": {
 				Type:        schema.TypeString,
@@ -1131,6 +1320,16 @@ func flattenNetworkConnectivitySpokeLinkedVpnTunnels(v interface{}, d *schema.Re
 		flattenNetworkConnectivitySpokeLinkedVpnTunnelsIncludeExportRanges(original["includeExportRanges"], d, config)
 	transformed["exclude_export_ranges"] =
 		flattenNetworkConnectivitySpokeLinkedVpnTunnelsExcludeExportRanges(original["excludeExportRanges"], d, config)
+	transformed["vpc_network"] =
+		flattenNetworkConnectivitySpokeLinkedVpnTunnelsVpcNetwork(original["vpcNetwork"], d, config)
+	transformed["proposed_include_import_ranges"] =
+		flattenNetworkConnectivitySpokeLinkedVpnTunnelsProposedIncludeImportRanges(original["proposedIncludeImportRanges"], d, config)
+	transformed["proposed_exclude_import_ranges"] =
+		flattenNetworkConnectivitySpokeLinkedVpnTunnelsProposedExcludeImportRanges(original["proposedExcludeImportRanges"], d, config)
+	transformed["proposed_include_export_ranges"] =
+		flattenNetworkConnectivitySpokeLinkedVpnTunnelsProposedIncludeExportRanges(original["proposedIncludeExportRanges"], d, config)
+	transformed["proposed_exclude_export_ranges"] =
+		flattenNetworkConnectivitySpokeLinkedVpnTunnelsProposedExcludeExportRanges(original["proposedExcludeExportRanges"], d, config)
 	return []interface{}{transformed}
 }
 func flattenNetworkConnectivitySpokeLinkedVpnTunnelsUris(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1157,6 +1356,26 @@ func flattenNetworkConnectivitySpokeLinkedVpnTunnelsExcludeExportRanges(v interf
 	return v
 }
 
+func flattenNetworkConnectivitySpokeLinkedVpnTunnelsVpcNetwork(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivitySpokeLinkedVpnTunnelsProposedIncludeImportRanges(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivitySpokeLinkedVpnTunnelsProposedExcludeImportRanges(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivitySpokeLinkedVpnTunnelsProposedIncludeExportRanges(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivitySpokeLinkedVpnTunnelsProposedExcludeExportRanges(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenNetworkConnectivitySpokeLinkedInterconnectAttachments(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -1178,6 +1397,16 @@ func flattenNetworkConnectivitySpokeLinkedInterconnectAttachments(v interface{},
 		flattenNetworkConnectivitySpokeLinkedInterconnectAttachmentsIncludeExportRanges(original["includeExportRanges"], d, config)
 	transformed["exclude_export_ranges"] =
 		flattenNetworkConnectivitySpokeLinkedInterconnectAttachmentsExcludeExportRanges(original["excludeExportRanges"], d, config)
+	transformed["vpc_network"] =
+		flattenNetworkConnectivitySpokeLinkedInterconnectAttachmentsVpcNetwork(original["vpcNetwork"], d, config)
+	transformed["proposed_include_import_ranges"] =
+		flattenNetworkConnectivitySpokeLinkedInterconnectAttachmentsProposedIncludeImportRanges(original["proposedIncludeImportRanges"], d, config)
+	transformed["proposed_exclude_import_ranges"] =
+		flattenNetworkConnectivitySpokeLinkedInterconnectAttachmentsProposedExcludeImportRanges(original["proposedExcludeImportRanges"], d, config)
+	transformed["proposed_include_export_ranges"] =
+		flattenNetworkConnectivitySpokeLinkedInterconnectAttachmentsProposedIncludeExportRanges(original["proposedIncludeExportRanges"], d, config)
+	transformed["proposed_exclude_export_ranges"] =
+		flattenNetworkConnectivitySpokeLinkedInterconnectAttachmentsProposedExcludeExportRanges(original["proposedExcludeExportRanges"], d, config)
 	return []interface{}{transformed}
 }
 func flattenNetworkConnectivitySpokeLinkedInterconnectAttachmentsUris(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1204,6 +1433,26 @@ func flattenNetworkConnectivitySpokeLinkedInterconnectAttachmentsExcludeExportRa
 	return v
 }
 
+func flattenNetworkConnectivitySpokeLinkedInterconnectAttachmentsVpcNetwork(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivitySpokeLinkedInterconnectAttachmentsProposedIncludeImportRanges(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivitySpokeLinkedInterconnectAttachmentsProposedExcludeImportRanges(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivitySpokeLinkedInterconnectAttachmentsProposedIncludeExportRanges(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivitySpokeLinkedInterconnectAttachmentsProposedExcludeExportRanges(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenNetworkConnectivitySpokeLinkedRouterApplianceInstances(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -1225,6 +1474,16 @@ func flattenNetworkConnectivitySpokeLinkedRouterApplianceInstances(v interface{}
 		flattenNetworkConnectivitySpokeLinkedRouterApplianceInstancesIncludeExportRanges(original["includeExportRanges"], d, config)
 	transformed["exclude_export_ranges"] =
 		flattenNetworkConnectivitySpokeLinkedRouterApplianceInstancesExcludeExportRanges(original["excludeExportRanges"], d, config)
+	transformed["vpc_network"] =
+		flattenNetworkConnectivitySpokeLinkedRouterApplianceInstancesVpcNetwork(original["vpcNetwork"], d, config)
+	transformed["proposed_include_import_ranges"] =
+		flattenNetworkConnectivitySpokeLinkedRouterApplianceInstancesProposedIncludeImportRanges(original["proposedIncludeImportRanges"], d, config)
+	transformed["proposed_exclude_import_ranges"] =
+		flattenNetworkConnectivitySpokeLinkedRouterApplianceInstancesProposedExcludeImportRanges(original["proposedExcludeImportRanges"], d, config)
+	transformed["proposed_include_export_ranges"] =
+		flattenNetworkConnectivitySpokeLinkedRouterApplianceInstancesProposedIncludeExportRanges(original["proposedIncludeExportRanges"], d, config)
+	transformed["proposed_exclude_export_ranges"] =
+		flattenNetworkConnectivitySpokeLinkedRouterApplianceInstancesProposedExcludeExportRanges(original["proposedExcludeExportRanges"], d, config)
 	return []interface{}{transformed}
 }
 func flattenNetworkConnectivitySpokeLinkedRouterApplianceInstancesInstances(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1275,6 +1534,26 @@ func flattenNetworkConnectivitySpokeLinkedRouterApplianceInstancesExcludeExportR
 	return v
 }
 
+func flattenNetworkConnectivitySpokeLinkedRouterApplianceInstancesVpcNetwork(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivitySpokeLinkedRouterApplianceInstancesProposedIncludeImportRanges(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivitySpokeLinkedRouterApplianceInstancesProposedExcludeImportRanges(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivitySpokeLinkedRouterApplianceInstancesProposedIncludeExportRanges(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivitySpokeLinkedRouterApplianceInstancesProposedExcludeExportRanges(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenNetworkConnectivitySpokeLinkedVpcNetwork(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -1290,6 +1569,12 @@ func flattenNetworkConnectivitySpokeLinkedVpcNetwork(v interface{}, d *schema.Re
 		flattenNetworkConnectivitySpokeLinkedVpcNetworkExcludeExportRanges(original["excludeExportRanges"], d, config)
 	transformed["include_export_ranges"] =
 		flattenNetworkConnectivitySpokeLinkedVpcNetworkIncludeExportRanges(original["includeExportRanges"], d, config)
+	transformed["proposed_include_export_ranges"] =
+		flattenNetworkConnectivitySpokeLinkedVpcNetworkProposedIncludeExportRanges(original["proposedIncludeExportRanges"], d, config)
+	transformed["proposed_exclude_export_ranges"] =
+		flattenNetworkConnectivitySpokeLinkedVpcNetworkProposedExcludeExportRanges(original["proposedExcludeExportRanges"], d, config)
+	transformed["producer_vpc_spokes"] =
+		flattenNetworkConnectivitySpokeLinkedVpcNetworkProducerVpcSpokes(original["producerVpcSpokes"], d, config)
 	return []interface{}{transformed}
 }
 func flattenNetworkConnectivitySpokeLinkedVpcNetworkUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1301,6 +1586,18 @@ func flattenNetworkConnectivitySpokeLinkedVpcNetworkExcludeExportRanges(v interf
 }
 
 func flattenNetworkConnectivitySpokeLinkedVpcNetworkIncludeExportRanges(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivitySpokeLinkedVpcNetworkProposedIncludeExportRanges(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivitySpokeLinkedVpcNetworkProposedExcludeExportRanges(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivitySpokeLinkedVpcNetworkProducerVpcSpokes(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1323,6 +1620,12 @@ func flattenNetworkConnectivitySpokeLinkedProducerVpcNetwork(v interface{}, d *s
 		flattenNetworkConnectivitySpokeLinkedProducerVpcNetworkIncludeExportRanges(original["includeExportRanges"], d, config)
 	transformed["exclude_export_ranges"] =
 		flattenNetworkConnectivitySpokeLinkedProducerVpcNetworkExcludeExportRanges(original["excludeExportRanges"], d, config)
+	transformed["service_consumer_vpc_spoke"] =
+		flattenNetworkConnectivitySpokeLinkedProducerVpcNetworkServiceConsumerVpcSpoke(original["serviceConsumerVpcSpoke"], d, config)
+	transformed["proposed_include_export_ranges"] =
+		flattenNetworkConnectivitySpokeLinkedProducerVpcNetworkProposedIncludeExportRanges(original["proposedIncludeExportRanges"], d, config)
+	transformed["proposed_exclude_export_ranges"] =
+		flattenNetworkConnectivitySpokeLinkedProducerVpcNetworkProposedExcludeExportRanges(original["proposedExcludeExportRanges"], d, config)
 	return []interface{}{transformed}
 }
 func flattenNetworkConnectivitySpokeLinkedProducerVpcNetworkNetwork(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1345,6 +1648,18 @@ func flattenNetworkConnectivitySpokeLinkedProducerVpcNetworkExcludeExportRanges(
 	return v
 }
 
+func flattenNetworkConnectivitySpokeLinkedProducerVpcNetworkServiceConsumerVpcSpoke(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivitySpokeLinkedProducerVpcNetworkProposedIncludeExportRanges(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivitySpokeLinkedProducerVpcNetworkProposedExcludeExportRanges(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenNetworkConnectivitySpokeGateway(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -1360,6 +1675,10 @@ func flattenNetworkConnectivitySpokeGateway(v interface{}, d *schema.ResourceDat
 		flattenNetworkConnectivitySpokeGatewayCapacity(original["capacity"], d, config)
 	transformed["routers"] =
 		flattenNetworkConnectivitySpokeGatewayRouters(original["routers"], d, config)
+	transformed["cloud_routers"] =
+		flattenNetworkConnectivitySpokeGatewayCloudRouters(original["cloudRouters"], d, config)
+	transformed["sac_attachment"] =
+		flattenNetworkConnectivitySpokeGatewaySacAttachment(original["sacAttachment"], d, config)
 	return []interface{}{transformed}
 }
 func flattenNetworkConnectivitySpokeGatewayIpRangeReservations(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1390,6 +1709,14 @@ func flattenNetworkConnectivitySpokeGatewayCapacity(v interface{}, d *schema.Res
 }
 
 func flattenNetworkConnectivitySpokeGatewayRouters(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivitySpokeGatewayCloudRouters(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivitySpokeGatewaySacAttachment(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1431,6 +1758,14 @@ func flattenNetworkConnectivitySpokeReasonsMessage(v interface{}, d *schema.Reso
 }
 
 func flattenNetworkConnectivitySpokeReasonsUserDetails(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivitySpokeSpokeType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivitySpokeFieldPathsPendingUpdate(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1523,6 +1858,41 @@ func expandNetworkConnectivitySpokeLinkedVpnTunnels(v interface{}, d tpgresource
 		transformed["excludeExportRanges"] = transformedExcludeExportRanges
 	}
 
+	transformedVpcNetwork, err := expandNetworkConnectivitySpokeLinkedVpnTunnelsVpcNetwork(original["vpc_network"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedVpcNetwork); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["vpcNetwork"] = transformedVpcNetwork
+	}
+
+	transformedProposedIncludeImportRanges, err := expandNetworkConnectivitySpokeLinkedVpnTunnelsProposedIncludeImportRanges(original["proposed_include_import_ranges"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProposedIncludeImportRanges); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["proposedIncludeImportRanges"] = transformedProposedIncludeImportRanges
+	}
+
+	transformedProposedExcludeImportRanges, err := expandNetworkConnectivitySpokeLinkedVpnTunnelsProposedExcludeImportRanges(original["proposed_exclude_import_ranges"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProposedExcludeImportRanges); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["proposedExcludeImportRanges"] = transformedProposedExcludeImportRanges
+	}
+
+	transformedProposedIncludeExportRanges, err := expandNetworkConnectivitySpokeLinkedVpnTunnelsProposedIncludeExportRanges(original["proposed_include_export_ranges"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProposedIncludeExportRanges); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["proposedIncludeExportRanges"] = transformedProposedIncludeExportRanges
+	}
+
+	transformedProposedExcludeExportRanges, err := expandNetworkConnectivitySpokeLinkedVpnTunnelsProposedExcludeExportRanges(original["proposed_exclude_export_ranges"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProposedExcludeExportRanges); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["proposedExcludeExportRanges"] = transformedProposedExcludeExportRanges
+	}
+
 	return transformed, nil
 }
 
@@ -1547,6 +1917,26 @@ func expandNetworkConnectivitySpokeLinkedVpnTunnelsIncludeExportRanges(v interfa
 }
 
 func expandNetworkConnectivitySpokeLinkedVpnTunnelsExcludeExportRanges(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkConnectivitySpokeLinkedVpnTunnelsVpcNetwork(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkConnectivitySpokeLinkedVpnTunnelsProposedIncludeImportRanges(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkConnectivitySpokeLinkedVpnTunnelsProposedExcludeImportRanges(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkConnectivitySpokeLinkedVpnTunnelsProposedIncludeExportRanges(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkConnectivitySpokeLinkedVpnTunnelsProposedExcludeExportRanges(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1604,6 +1994,41 @@ func expandNetworkConnectivitySpokeLinkedInterconnectAttachments(v interface{}, 
 		transformed["excludeExportRanges"] = transformedExcludeExportRanges
 	}
 
+	transformedVpcNetwork, err := expandNetworkConnectivitySpokeLinkedInterconnectAttachmentsVpcNetwork(original["vpc_network"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedVpcNetwork); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["vpcNetwork"] = transformedVpcNetwork
+	}
+
+	transformedProposedIncludeImportRanges, err := expandNetworkConnectivitySpokeLinkedInterconnectAttachmentsProposedIncludeImportRanges(original["proposed_include_import_ranges"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProposedIncludeImportRanges); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["proposedIncludeImportRanges"] = transformedProposedIncludeImportRanges
+	}
+
+	transformedProposedExcludeImportRanges, err := expandNetworkConnectivitySpokeLinkedInterconnectAttachmentsProposedExcludeImportRanges(original["proposed_exclude_import_ranges"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProposedExcludeImportRanges); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["proposedExcludeImportRanges"] = transformedProposedExcludeImportRanges
+	}
+
+	transformedProposedIncludeExportRanges, err := expandNetworkConnectivitySpokeLinkedInterconnectAttachmentsProposedIncludeExportRanges(original["proposed_include_export_ranges"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProposedIncludeExportRanges); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["proposedIncludeExportRanges"] = transformedProposedIncludeExportRanges
+	}
+
+	transformedProposedExcludeExportRanges, err := expandNetworkConnectivitySpokeLinkedInterconnectAttachmentsProposedExcludeExportRanges(original["proposed_exclude_export_ranges"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProposedExcludeExportRanges); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["proposedExcludeExportRanges"] = transformedProposedExcludeExportRanges
+	}
+
 	return transformed, nil
 }
 
@@ -1628,6 +2053,26 @@ func expandNetworkConnectivitySpokeLinkedInterconnectAttachmentsIncludeExportRan
 }
 
 func expandNetworkConnectivitySpokeLinkedInterconnectAttachmentsExcludeExportRanges(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkConnectivitySpokeLinkedInterconnectAttachmentsVpcNetwork(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkConnectivitySpokeLinkedInterconnectAttachmentsProposedIncludeImportRanges(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkConnectivitySpokeLinkedInterconnectAttachmentsProposedExcludeImportRanges(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkConnectivitySpokeLinkedInterconnectAttachmentsProposedIncludeExportRanges(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkConnectivitySpokeLinkedInterconnectAttachmentsProposedExcludeExportRanges(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1683,6 +2128,41 @@ func expandNetworkConnectivitySpokeLinkedRouterApplianceInstances(v interface{},
 		return nil, err
 	} else if val := reflect.ValueOf(transformedExcludeExportRanges); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 		transformed["excludeExportRanges"] = transformedExcludeExportRanges
+	}
+
+	transformedVpcNetwork, err := expandNetworkConnectivitySpokeLinkedRouterApplianceInstancesVpcNetwork(original["vpc_network"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedVpcNetwork); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["vpcNetwork"] = transformedVpcNetwork
+	}
+
+	transformedProposedIncludeImportRanges, err := expandNetworkConnectivitySpokeLinkedRouterApplianceInstancesProposedIncludeImportRanges(original["proposed_include_import_ranges"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProposedIncludeImportRanges); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["proposedIncludeImportRanges"] = transformedProposedIncludeImportRanges
+	}
+
+	transformedProposedExcludeImportRanges, err := expandNetworkConnectivitySpokeLinkedRouterApplianceInstancesProposedExcludeImportRanges(original["proposed_exclude_import_ranges"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProposedExcludeImportRanges); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["proposedExcludeImportRanges"] = transformedProposedExcludeImportRanges
+	}
+
+	transformedProposedIncludeExportRanges, err := expandNetworkConnectivitySpokeLinkedRouterApplianceInstancesProposedIncludeExportRanges(original["proposed_include_export_ranges"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProposedIncludeExportRanges); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["proposedIncludeExportRanges"] = transformedProposedIncludeExportRanges
+	}
+
+	transformedProposedExcludeExportRanges, err := expandNetworkConnectivitySpokeLinkedRouterApplianceInstancesProposedExcludeExportRanges(original["proposed_exclude_export_ranges"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProposedExcludeExportRanges); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["proposedExcludeExportRanges"] = transformedProposedExcludeExportRanges
 	}
 
 	return transformed, nil
@@ -1748,6 +2228,26 @@ func expandNetworkConnectivitySpokeLinkedRouterApplianceInstancesExcludeExportRa
 	return v, nil
 }
 
+func expandNetworkConnectivitySpokeLinkedRouterApplianceInstancesVpcNetwork(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkConnectivitySpokeLinkedRouterApplianceInstancesProposedIncludeImportRanges(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkConnectivitySpokeLinkedRouterApplianceInstancesProposedExcludeImportRanges(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkConnectivitySpokeLinkedRouterApplianceInstancesProposedIncludeExportRanges(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkConnectivitySpokeLinkedRouterApplianceInstancesProposedExcludeExportRanges(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandNetworkConnectivitySpokeLinkedVpcNetwork(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	if v == nil {
 		return nil, nil
@@ -1781,6 +2281,27 @@ func expandNetworkConnectivitySpokeLinkedVpcNetwork(v interface{}, d tpgresource
 		transformed["includeExportRanges"] = transformedIncludeExportRanges
 	}
 
+	transformedProposedIncludeExportRanges, err := expandNetworkConnectivitySpokeLinkedVpcNetworkProposedIncludeExportRanges(original["proposed_include_export_ranges"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProposedIncludeExportRanges); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["proposedIncludeExportRanges"] = transformedProposedIncludeExportRanges
+	}
+
+	transformedProposedExcludeExportRanges, err := expandNetworkConnectivitySpokeLinkedVpcNetworkProposedExcludeExportRanges(original["proposed_exclude_export_ranges"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProposedExcludeExportRanges); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["proposedExcludeExportRanges"] = transformedProposedExcludeExportRanges
+	}
+
+	transformedProducerVpcSpokes, err := expandNetworkConnectivitySpokeLinkedVpcNetworkProducerVpcSpokes(original["producer_vpc_spokes"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProducerVpcSpokes); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["producerVpcSpokes"] = transformedProducerVpcSpokes
+	}
+
 	return transformed, nil
 }
 
@@ -1793,6 +2314,18 @@ func expandNetworkConnectivitySpokeLinkedVpcNetworkExcludeExportRanges(v interfa
 }
 
 func expandNetworkConnectivitySpokeLinkedVpcNetworkIncludeExportRanges(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkConnectivitySpokeLinkedVpcNetworkProposedIncludeExportRanges(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkConnectivitySpokeLinkedVpcNetworkProposedExcludeExportRanges(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkConnectivitySpokeLinkedVpcNetworkProducerVpcSpokes(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1843,6 +2376,27 @@ func expandNetworkConnectivitySpokeLinkedProducerVpcNetwork(v interface{}, d tpg
 		transformed["excludeExportRanges"] = transformedExcludeExportRanges
 	}
 
+	transformedServiceConsumerVpcSpoke, err := expandNetworkConnectivitySpokeLinkedProducerVpcNetworkServiceConsumerVpcSpoke(original["service_consumer_vpc_spoke"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedServiceConsumerVpcSpoke); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["serviceConsumerVpcSpoke"] = transformedServiceConsumerVpcSpoke
+	}
+
+	transformedProposedIncludeExportRanges, err := expandNetworkConnectivitySpokeLinkedProducerVpcNetworkProposedIncludeExportRanges(original["proposed_include_export_ranges"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProposedIncludeExportRanges); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["proposedIncludeExportRanges"] = transformedProposedIncludeExportRanges
+	}
+
+	transformedProposedExcludeExportRanges, err := expandNetworkConnectivitySpokeLinkedProducerVpcNetworkProposedExcludeExportRanges(original["proposed_exclude_export_ranges"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProposedExcludeExportRanges); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["proposedExcludeExportRanges"] = transformedProposedExcludeExportRanges
+	}
+
 	return transformed, nil
 }
 
@@ -1863,6 +2417,18 @@ func expandNetworkConnectivitySpokeLinkedProducerVpcNetworkIncludeExportRanges(v
 }
 
 func expandNetworkConnectivitySpokeLinkedProducerVpcNetworkExcludeExportRanges(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkConnectivitySpokeLinkedProducerVpcNetworkServiceConsumerVpcSpoke(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkConnectivitySpokeLinkedProducerVpcNetworkProposedIncludeExportRanges(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkConnectivitySpokeLinkedProducerVpcNetworkProposedExcludeExportRanges(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1897,6 +2463,20 @@ func expandNetworkConnectivitySpokeGateway(v interface{}, d tpgresource.Terrafor
 		return nil, err
 	} else if val := reflect.ValueOf(transformedRouters); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 		transformed["routers"] = transformedRouters
+	}
+
+	transformedCloudRouters, err := expandNetworkConnectivitySpokeGatewayCloudRouters(original["cloud_routers"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCloudRouters); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["cloudRouters"] = transformedCloudRouters
+	}
+
+	transformedSacAttachment, err := expandNetworkConnectivitySpokeGatewaySacAttachment(original["sac_attachment"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSacAttachment); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["sacAttachment"] = transformedSacAttachment
 	}
 
 	return transformed, nil
@@ -1936,6 +2516,14 @@ func expandNetworkConnectivitySpokeGatewayCapacity(v interface{}, d tpgresource.
 }
 
 func expandNetworkConnectivitySpokeGatewayRouters(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkConnectivitySpokeGatewayCloudRouters(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkConnectivitySpokeGatewaySacAttachment(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1999,6 +2587,12 @@ func ResourceNetworkConnectivitySpokeFlatten(d *schema.ResourceData, meta interf
 		return fmt.Errorf("Error reading Spoke: %s", err)
 	}
 	if err = d.Set("reasons", flattenNetworkConnectivitySpokeReasons(res["reasons"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Spoke: %s", err)
+	}
+	if err = d.Set("spoke_type", flattenNetworkConnectivitySpokeSpokeType(res["spokeType"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Spoke: %s", err)
+	}
+	if err = d.Set("field_paths_pending_update", flattenNetworkConnectivitySpokeFieldPathsPendingUpdate(res["fieldPathsPendingUpdate"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Spoke: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenNetworkConnectivitySpokeTerraformLabels(res["labels"], d, config)); err != nil {

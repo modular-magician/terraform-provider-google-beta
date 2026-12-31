@@ -688,6 +688,26 @@ The following arguments are supported:
   (Optional)
   Dynamic routes overlapped/encompassed by exclude export ranges are excluded during export to hub.
 
+* `vpc_network` -
+  (Output)
+  The VPC network where these VPN tunnels are located.
+
+* `proposed_include_import_ranges` -
+  (Output)
+  The proposed include import IP ranges waiting for hub administrator's approval.
+
+* `proposed_exclude_import_ranges` -
+  (Output)
+  The proposed exclude import IP ranges waiting for hub administrator's approval.
+
+* `proposed_include_export_ranges` -
+  (Output)
+  The proposed include export IP ranges waiting for hub administrator's approval.
+
+* `proposed_exclude_export_ranges` -
+  (Output)
+  The proposed exclude export IP ranges waiting for hub administrator's approval.
+
 <a name="nested_linked_interconnect_attachments"></a>The `linked_interconnect_attachments` block supports:
 
 * `uris` -
@@ -714,6 +734,26 @@ The following arguments are supported:
 * `exclude_export_ranges` -
   (Optional)
   Dynamic routes overlapped/encompassed by exclude export ranges are excluded during export to hub.
+
+* `vpc_network` -
+  (Output)
+  The VPC network where these VLAN attachments are located.
+
+* `proposed_include_import_ranges` -
+  (Output)
+  The proposed include import IP ranges waiting for hub administrator's approval.
+
+* `proposed_exclude_import_ranges` -
+  (Output)
+  The proposed exclude import IP ranges waiting for hub administrator's approval.
+
+* `proposed_include_export_ranges` -
+  (Output)
+  The proposed include export IP ranges waiting for hub administrator's approval.
+
+* `proposed_exclude_export_ranges` -
+  (Output)
+  The proposed exclude export IP ranges waiting for hub administrator's approval.
 
 <a name="nested_linked_router_appliance_instances"></a>The `linked_router_appliance_instances` block supports:
 
@@ -743,6 +783,26 @@ The following arguments are supported:
   (Optional)
   Dynamic routes overlapped/encompassed by exclude export ranges are excluded during export to hub.
 
+* `vpc_network` -
+  (Output)
+  The VPC network where these router appliance instances are located.
+
+* `proposed_include_import_ranges` -
+  (Output)
+  The proposed include import IP ranges waiting for hub administrator's approval.
+
+* `proposed_exclude_import_ranges` -
+  (Output)
+  The proposed exclude import IP ranges waiting for hub administrator's approval.
+
+* `proposed_include_export_ranges` -
+  (Output)
+  The proposed include export IP ranges waiting for hub administrator's approval.
+
+* `proposed_exclude_export_ranges` -
+  (Output)
+  The proposed exclude export IP ranges waiting for hub administrator's approval.
+
 
 <a name="nested_linked_router_appliance_instances_instances"></a>The `instances` block supports:
 
@@ -768,6 +828,21 @@ The following arguments are supported:
   (Optional)
   IP ranges allowed to be included from peering.
 
+* `proposed_include_export_ranges` -
+  (Output)
+  The proposed include export IP ranges waiting for hub administrator's approval.
+
+* `proposed_exclude_export_ranges` -
+  (Output)
+  The proposed exclude export IP ranges waiting for hub administrator's approval.
+
+* `producer_vpc_spokes` -
+  (Output)
+  The list of Producer VPC spokes that this VPC spoke is a service consumer VPC spoke for.
+  These producer VPCs are connected through VPC peering to this spoke's backing VPC network.
+  Because they are directly connected through VPC peering, NCC export filters do not apply between the service consumer VPC spoke and any of its producer VPC spokes.
+  This VPC spoke cannot be deleted as long as any of these producer VPC spokes are connected to the NCC Hub.
+
 <a name="nested_linked_producer_vpc_network"></a>The `linked_producer_vpc_network` block supports:
 
 * `network` -
@@ -790,6 +865,18 @@ The following arguments are supported:
   (Optional)
   IP ranges encompassing the subnets to be excluded from peering.
 
+* `service_consumer_vpc_spoke` -
+  (Output)
+  The Service Consumer Network spoke.
+
+* `proposed_include_export_ranges` -
+  (Output)
+  The proposed include export IP ranges waiting for hub administrator's approval.
+
+* `proposed_exclude_export_ranges` -
+  (Output)
+  The proposed exclude export IP ranges waiting for hub administrator's approval.
+
 <a name="nested_gateway"></a>The `gateway` block supports:
 
 * `ip_range_reservations` -
@@ -805,6 +892,16 @@ The following arguments are supported:
 * `routers` -
   (Output)
   Set of Cloud Routers that are attached to this NCC-GW
+
+* `cloud_routers` -
+  (Output)
+  The list of Cloud Routers that are connected to this gateway.
+  Should be in the form: https://www.googleapis.com/compute/v1/projects/{project}/regions/{region}/routers/{router}
+
+* `sac_attachment` -
+  (Output)
+  The URI of the connected SACAttachment.
+  Should be in the form: projects/{project}/locations/{location}/sacAttachments/{sac_attachment}
 
 
 <a name="nested_gateway_ip_range_reservations"></a>The `ip_range_reservations` block supports:
@@ -834,6 +931,14 @@ In addition to the arguments listed above, the following computed attributes are
 * `reasons` -
   The reasons for the current state in the lifecycle
   Structure is [documented below](#nested_reasons).
+
+* `spoke_type` -
+  The type of resource associated with the spoke.
+  Possible values include `VPN_TUNNEL`, `INTERCONNECT_ATTACHMENT`, `ROUTER_APPLIANCE`, `VPC_NETWORK`, `GATEWAY`, and `PRODUCER_VPC_NETWORK`.
+  See the [SpokeType API reference](https://cloud.google.com/network-connectivity/docs/reference/networkconnectivity/rest/v1/projects.locations.spokes#spoketype) for the full list of values.
+
+* `field_paths_pending_update` -
+  The list of fields waiting for hub administrator's approval.
 
 * `terraform_labels` -
   The combination of labels configured directly on the resource
