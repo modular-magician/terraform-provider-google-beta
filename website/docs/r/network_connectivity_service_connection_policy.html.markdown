@@ -167,6 +167,10 @@ In addition to the arguments listed above, the following computed attributes are
 * `infrastructure` -
   The type of underlying resources used to create the connection.
 
+* `auto_created_subnet_info` -
+  Information for the automatically created subnetwork and its associated IR.
+  Structure is [documented below](#nested_auto_created_subnet_info).
+
 * `terraform_labels` -
   The combination of labels configured directly on the resource
    and default labels configured on the provider.
@@ -218,6 +222,23 @@ In addition to the arguments listed above, the following computed attributes are
   The error info for the latest error during operating this connection.
   Structure is [documented below](#nested_psc_connections_error_info).
 
+* `selected_subnetwork` -
+  (Output)
+  The URI of the subnetwork selected to allocate IP address for this connection.
+
+* `producer_instance_metadata` -
+  (Output)
+  An immutable map for the producer instance metadata.
+
+* `service_class` -
+  (Output)
+  The service class associated with this PSC Connection. The value is derived from the SCPolicy and matches the service class name provided by the customer.
+
+* `ip_version` -
+  (Output)
+  The requested IP version for the PSC connection. Possible values are `IP_VERSION_UNSPECIFIED`, `IPV4`, and `IPV6`.
+  See [IPVersion](https://cloud.google.com/network-connectivity/docs/reference/networkconnectivity/rest/v1/projects.locations.serviceConnectionPolicies#ipversion).
+
 
 <a name="nested_psc_connections_error"></a>The `error` block supports:
 
@@ -246,6 +267,33 @@ In addition to the arguments listed above, the following computed attributes are
 * `metadata` -
   (Optional)
   Additional structured details about this error.
+
+<a name="nested_auto_created_subnet_info"></a>The `auto_created_subnet_info` block contains:
+
+* `internal_range` -
+  (Output)
+  URI of the automatically created Internal Range.
+  Only set if the subnetwork mode is AUTO_CREATED during creation.
+
+* `internal_range_ref` -
+  (Output)
+  URI of the automatically created Internal Range reference.
+  Only set if the subnetwork mode is AUTO_CREATED during creation.
+
+* `subnetwork` -
+  (Output)
+  URI of the automatically created subnetwork.
+  Only set if the subnetwork mode is AUTO_CREATED during creation.
+
+* `subnetwork_ref` -
+  (Output)
+  URI of the automatically created subnetwork reference.
+  Only set if the subnetwork mode is AUTO_CREATED during creation.
+
+* `delinked` -
+  (Output)
+  Indicates whether the subnetwork is delinked from the Service Connection Policy.
+  Only set if the subnetwork mode is AUTO_CREATED during creation.
 
 ## Timeouts
 

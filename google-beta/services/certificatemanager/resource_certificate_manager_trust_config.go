@@ -181,6 +181,18 @@ the certificate is parseable, proof of private key possession is established, an
 Please refer to the field 'effective_labels' for all of the labels present on the resource.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
 			},
+			"tags": {
+				Type:     schema.TypeMap,
+				Optional: true,
+				ForceNew: true,
+				Description: `Tag keys/values directly bound to this resource, for example:
+'"123/environment" = "production"',
+'"123/costCenter" = "marketing"'.
+This field is only set at create time and modifying this field after creation
+will trigger recreation. To apply tags to an existing resource, see the
+'google_tags_tag_binding' resource.`,
+				Elem: &schema.Schema{Type: schema.TypeString},
+			},
 			"trust_stores": {
 				Type:     schema.TypeList,
 				Optional: true,
@@ -301,6 +313,12 @@ func resourceCertificateManagerTrustConfigCreate(d *schema.ResourceData, meta in
 		return err
 	} else if v, ok := d.GetOkExists("allowlisted_certificates"); !tpgresource.IsEmptyValue(reflect.ValueOf(allowlistedCertificatesProp)) && (ok || !reflect.DeepEqual(v, allowlistedCertificatesProp)) {
 		obj["allowlistedCertificates"] = allowlistedCertificatesProp
+	}
+	tagsProp, err := expandCertificateManagerTrustConfigTags(d.Get("tags"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("tags"); !tpgresource.IsEmptyValue(reflect.ValueOf(tagsProp)) && (ok || !reflect.DeepEqual(v, tagsProp)) {
+		obj["tags"] = tagsProp
 	}
 	effectiveLabelsProp, err := expandCertificateManagerTrustConfigEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
@@ -928,6 +946,17 @@ func expandCertificateManagerTrustConfigAllowlistedCertificates(v interface{}, d
 
 func expandCertificateManagerTrustConfigAllowlistedCertificatesPemCertificate(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
+}
+
+func expandCertificateManagerTrustConfigTags(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
 }
 
 func expandCertificateManagerTrustConfigEffectiveLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {

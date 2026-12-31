@@ -7,6 +7,11 @@ api_service_name: networkconnectivity.googleapis.com
 api_version: v1
 api_resource_type_kind: ServiceConnectionPolicy
 fields:
+    - api_field: autoCreatedSubnetInfo.delinked
+    - api_field: autoCreatedSubnetInfo.internalRange
+    - api_field: autoCreatedSubnetInfo.internalRangeRef
+    - api_field: autoCreatedSubnetInfo.subnetwork
+    - api_field: autoCreatedSubnetInfo.subnetworkRef
     - api_field: createTime
     - api_field: description
     - field: effective_labels
@@ -34,7 +39,11 @@ fields:
     - api_field: pscConnections.errorInfo.reason
     - api_field: pscConnections.errorType
     - api_field: pscConnections.gceOperation
+    - api_field: pscConnections.ipVersion
+    - api_field: pscConnections.producerInstanceMetadata
     - api_field: pscConnections.pscConnectionId
+    - api_field: pscConnections.selectedSubnetwork
+    - api_field: pscConnections.serviceClass
     - api_field: pscConnections.state
     - api_field: serviceClass
     - field: terraform_labels

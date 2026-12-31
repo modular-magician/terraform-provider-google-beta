@@ -229,6 +229,45 @@ the Producer instance can be within. Possible values: ["PRODUCER_INSTANCE_LOCATI
 					},
 				},
 			},
+			"auto_created_subnet_info": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `Information for the automatically created subnetwork and its associated IR.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"delinked": {
+							Type:     schema.TypeBool,
+							Computed: true,
+							Description: `Indicates whether the subnetwork is delinked from the Service Connection Policy.
+Only set if the subnetwork mode is AUTO_CREATED during creation.`,
+						},
+						"internal_range": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `URI of the automatically created Internal Range.
+Only set if the subnetwork mode is AUTO_CREATED during creation.`,
+						},
+						"internal_range_ref": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `URI of the automatically created Internal Range reference.
+Only set if the subnetwork mode is AUTO_CREATED during creation.`,
+						},
+						"subnetwork": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `URI of the automatically created subnetwork.
+Only set if the subnetwork mode is AUTO_CREATED during creation.`,
+						},
+						"subnetwork_ref": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `URI of the automatically created subnetwork reference.
+Only set if the subnetwork mode is AUTO_CREATED during creation.`,
+						},
+					},
+				},
+			},
 			"create_time": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -347,6 +386,28 @@ facing or system internal. Possible values: ["CONNECTION_ERROR_TYPE_UNSPECIFIED"
 							Optional:     true,
 							ValidateFunc: verify.ValidateEnum([]string{"STATE_UNSPECIFIED", "ACTIVE", "CREATING", "DELETING", "FAILED", ""}),
 							Description:  `The state of the PSC connection. Possible values: ["STATE_UNSPECIFIED", "ACTIVE", "CREATING", "DELETING", "FAILED"]`,
+						},
+						"ip_version": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `The requested IP version for the PSC connection. Possible values are 'IP_VERSION_UNSPECIFIED', 'IPV4', and 'IPV6'.
+See [IPVersion](https://cloud.google.com/network-connectivity/docs/reference/networkconnectivity/rest/v1/projects.locations.serviceConnectionPolicies#ipversion).`,
+						},
+						"producer_instance_metadata": {
+							Type:        schema.TypeMap,
+							Computed:    true,
+							Description: `An immutable map for the producer instance metadata.`,
+							Elem:        &schema.Schema{Type: schema.TypeString},
+						},
+						"selected_subnetwork": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The URI of the subnetwork selected to allocate IP address for this connection.`,
+						},
+						"service_class": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The service class associated with this PSC Connection. The value is derived from the SCPolicy and matches the service class name provided by the customer.`,
 						},
 					},
 				},
@@ -898,15 +959,19 @@ func flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnections(v interfa
 			continue
 		}
 		transformed = append(transformed, map[string]interface{}{
-			"state":                    flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnectionsState(original["state"], d, config),
-			"consumer_forwarding_rule": flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnectionsConsumerForwardingRule(original["consumerForwardingRule"], d, config),
-			"consumer_address":         flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnectionsConsumerAddress(original["consumerAddress"], d, config),
-			"error_type":               flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnectionsErrorType(original["errorType"], d, config),
-			"error":                    flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnectionsError(original["error"], d, config),
-			"gce_operation":            flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnectionsGceOperation(original["gceOperation"], d, config),
-			"consumer_target_project":  flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnectionsConsumerTargetProject(original["consumerTargetProject"], d, config),
-			"psc_connection_id":        flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnectionsPscConnectionId(original["pscConnectionId"], d, config),
-			"error_info":               flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnectionsErrorInfo(original["errorInfo"], d, config),
+			"state":                      flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnectionsState(original["state"], d, config),
+			"consumer_forwarding_rule":   flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnectionsConsumerForwardingRule(original["consumerForwardingRule"], d, config),
+			"consumer_address":           flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnectionsConsumerAddress(original["consumerAddress"], d, config),
+			"error_type":                 flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnectionsErrorType(original["errorType"], d, config),
+			"error":                      flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnectionsError(original["error"], d, config),
+			"gce_operation":              flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnectionsGceOperation(original["gceOperation"], d, config),
+			"consumer_target_project":    flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnectionsConsumerTargetProject(original["consumerTargetProject"], d, config),
+			"psc_connection_id":          flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnectionsPscConnectionId(original["pscConnectionId"], d, config),
+			"error_info":                 flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnectionsErrorInfo(original["errorInfo"], d, config),
+			"selected_subnetwork":        flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnectionsSelectedSubnetwork(original["selectedSubnetwork"], d, config),
+			"producer_instance_metadata": flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnectionsProducerInstanceMetadata(original["producerInstanceMetadata"], d, config),
+			"service_class":              flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnectionsServiceClass(original["serviceClass"], d, config),
+			"ip_version":                 flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnectionsIpVersion(original["ipVersion"], d, config),
 		})
 	}
 	return transformed
@@ -1010,7 +1075,64 @@ func flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnectionsErrorInfoM
 	return v
 }
 
+func flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnectionsSelectedSubnetwork(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnectionsProducerInstanceMetadata(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnectionsServiceClass(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivityv1ServiceConnectionPolicyPscConnectionsIpVersion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenNetworkConnectivityv1ServiceConnectionPolicyInfrastructure(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivityv1ServiceConnectionPolicyAutoCreatedSubnetInfo(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["internal_range"] =
+		flattenNetworkConnectivityv1ServiceConnectionPolicyAutoCreatedSubnetInfoInternalRange(original["internalRange"], d, config)
+	transformed["internal_range_ref"] =
+		flattenNetworkConnectivityv1ServiceConnectionPolicyAutoCreatedSubnetInfoInternalRangeRef(original["internalRangeRef"], d, config)
+	transformed["subnetwork"] =
+		flattenNetworkConnectivityv1ServiceConnectionPolicyAutoCreatedSubnetInfoSubnetwork(original["subnetwork"], d, config)
+	transformed["subnetwork_ref"] =
+		flattenNetworkConnectivityv1ServiceConnectionPolicyAutoCreatedSubnetInfoSubnetworkRef(original["subnetworkRef"], d, config)
+	transformed["delinked"] =
+		flattenNetworkConnectivityv1ServiceConnectionPolicyAutoCreatedSubnetInfoDelinked(original["delinked"], d, config)
+	return []interface{}{transformed}
+}
+func flattenNetworkConnectivityv1ServiceConnectionPolicyAutoCreatedSubnetInfoInternalRange(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivityv1ServiceConnectionPolicyAutoCreatedSubnetInfoInternalRangeRef(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivityv1ServiceConnectionPolicyAutoCreatedSubnetInfoSubnetwork(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivityv1ServiceConnectionPolicyAutoCreatedSubnetInfoSubnetworkRef(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkConnectivityv1ServiceConnectionPolicyAutoCreatedSubnetInfoDelinked(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1167,6 +1289,9 @@ func ResourceNetworkConnectivityv1ServiceConnectionPolicyFlatten(d *schema.Resou
 		return fmt.Errorf("Error reading ServiceConnectionPolicy: %s", err)
 	}
 	if err = d.Set("infrastructure", flattenNetworkConnectivityv1ServiceConnectionPolicyInfrastructure(res["infrastructure"], d, config)); err != nil {
+		return fmt.Errorf("Error reading ServiceConnectionPolicy: %s", err)
+	}
+	if err = d.Set("auto_created_subnet_info", flattenNetworkConnectivityv1ServiceConnectionPolicyAutoCreatedSubnetInfo(res["autoCreatedSubnetInfo"], d, config)); err != nil {
 		return fmt.Errorf("Error reading ServiceConnectionPolicy: %s", err)
 	}
 	if err = d.Set("labels", flattenNetworkConnectivityv1ServiceConnectionPolicyLabels(res["labels"], d, config)); err != nil {
