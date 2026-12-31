@@ -20,9 +20,11 @@ fields:
     - api_field: name
     - field: repository_id
       provider_only: true
+    - api_field: requireCodeOwnerApproval
     - api_field: requireCommentsResolved
     - api_field: requireLinearHistory
     - api_field: requirePullRequest
+    - api_field: requiredStatusChecks.context
     - api_field: uid
     - api_field: updateTime
     - field: deletion_policy
