@@ -232,6 +232,11 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 					},
 				},
 			},
+			"create_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The timestamp when the user was created.`,
+			},
 			"effective_labels": {
 				Type:        schema.TypeMap,
 				Computed:    true,
@@ -249,6 +254,11 @@ Please refer to the field 'effective_labels' for all of the labels present on th
 				Description: `The combination of labels configured directly on the resource
  and default labels configured on the provider.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
+			},
+			"update_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The timestamp when the user was last updated.`,
 			},
 			"username": {
 				Type:        schema.TypeString,
@@ -842,6 +852,14 @@ func flattenStorageFtpUserState(v interface{}, d *schema.ResourceData, config *t
 	return v
 }
 
+func flattenStorageFtpUserCreateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageFtpUserUpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenStorageFtpUserTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -1009,6 +1027,12 @@ func ResourceStorageFtpUserFlatten(d *schema.ResourceData, meta interface{}, res
 		return fmt.Errorf("Error reading User: %s", err)
 	}
 	if err = d.Set("state", flattenStorageFtpUserState(res["state"], d, config)); err != nil {
+		return fmt.Errorf("Error reading User: %s", err)
+	}
+	if err = d.Set("create_time", flattenStorageFtpUserCreateTime(res["createTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading User: %s", err)
+	}
+	if err = d.Set("update_time", flattenStorageFtpUserUpdateTime(res["updateTime"], d, config)); err != nil {
 		return fmt.Errorf("Error reading User: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenStorageFtpUserTerraformLabels(res["labels"], d, config)); err != nil {

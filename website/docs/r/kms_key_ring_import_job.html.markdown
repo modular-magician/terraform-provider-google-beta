@@ -49,7 +49,7 @@ resource "google_kms_key_ring" "keyring" {
 }
 
 resource "google_kms_crypto_key" "example-key" {
-  name            = "cryptokey-example""
+  name            = "cryptokey-example"
   key_ring        = google_kms_key_ring.keyring.id
   skip_initial_version_creation = true
 }

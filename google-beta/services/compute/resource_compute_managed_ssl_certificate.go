@@ -61,6 +61,8 @@ func AbsoluteDomainSuppress(k, old, new string, _ *schema.ResourceData) bool {
 	return false
 }
 
+const ComputeManagedSslCertificateApiVersion = "2026-11-01"
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -168,6 +170,21 @@ there can be up to 100 domains in this list.`,
 							Elem: &schema.Schema{
 								Type: schema.TypeString,
 							},
+						},
+						"domain_status": {
+							Type:     schema.TypeMap,
+							Computed: true,
+							Description: `Detailed statuses of the domains specified for managed certificate resource.
+Possible values: 'ACTIVE', 'PROVISIONING', 'FAILED_NOT_VISIBLE', 'FAILED_CAA_FORBIDDEN', 'FAILED_CAA_CHECKING', 'FAILED_RATE_LIMITED', 'DOMAIN_STATUS_UNSPECIFIED'.
+See the [API documentation](https://cloud.google.com/compute/docs/reference/rest/v1/sslCertificates) for more details.`,
+							Elem: &schema.Schema{Type: schema.TypeString},
+						},
+						"status": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `Status of the managed certificate resource.
+Possible values: 'ACTIVE', 'PROVISIONING', 'PROVISIONING_FAILED', 'PROVISIONING_FAILED_PERMANENTLY', 'RENEWAL_FAILED', 'MANAGED_CERTIFICATE_STATUS_UNSPECIFIED'.
+See the [API documentation](https://cloud.google.com/compute/docs/reference/rest/v1/sslCertificates) for more details.`,
 						},
 					},
 				},
@@ -278,7 +295,7 @@ func resourceComputeManagedSslCertificateCreate(d *schema.ResourceData, meta int
 		obj["type"] = typeProp
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/sslCertificates")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/sslCertificates")
 	if err != nil {
 		return err
 	}
@@ -299,14 +316,15 @@ func resourceComputeManagedSslCertificateCreate(d *schema.ResourceData, meta int
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutCreate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutCreate),
+		Headers:    headers,
+		ApiVersion: ComputeManagedSslCertificateApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating ManagedSslCertificate: %s", err)
@@ -357,7 +375,7 @@ func resourceComputeManagedSslCertificateRead(d *schema.ResourceData, meta inter
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/sslCertificates/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/sslCertificates/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -377,12 +395,13 @@ func resourceComputeManagedSslCertificateRead(d *schema.ResourceData, meta inter
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Headers:   headers,
+		Config:     config,
+		Method:     "GET",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Headers:    headers,
+		ApiVersion: ComputeManagedSslCertificateApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputeManagedSslCertificate %q", d.Id()))
@@ -459,7 +478,7 @@ func resourceComputeManagedSslCertificateDelete(d *schema.ResourceData, meta int
 		return fmt.Errorf("Error fetching project for ManagedSslCertificate: %s", err)
 	}
 	billingProject = project
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/sslCertificates/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/sslCertificates/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -475,14 +494,15 @@ func resourceComputeManagedSslCertificateDelete(d *schema.ResourceData, meta int
 
 	log.Printf("[DEBUG] Deleting ManagedSslCertificate %q", d.Id())
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "DELETE",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutDelete),
-		Headers:   headers,
+		Config:     config,
+		Method:     "DELETE",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutDelete),
+		Headers:    headers,
+		ApiVersion: ComputeManagedSslCertificateApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "ManagedSslCertificate")
@@ -560,9 +580,21 @@ func flattenComputeManagedSslCertificateManaged(v interface{}, d *schema.Resourc
 	transformed := make(map[string]interface{})
 	transformed["domains"] =
 		flattenComputeManagedSslCertificateManagedDomains(original["domains"], d, config)
+	transformed["status"] =
+		flattenComputeManagedSslCertificateManagedStatus(original["status"], d, config)
+	transformed["domain_status"] =
+		flattenComputeManagedSslCertificateManagedDomainStatus(original["domainStatus"], d, config)
 	return []interface{}{transformed}
 }
 func flattenComputeManagedSslCertificateManagedDomains(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeManagedSslCertificateManagedStatus(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeManagedSslCertificateManagedDomainStatus(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -605,11 +637,40 @@ func expandComputeManagedSslCertificateManaged(v interface{}, d tpgresource.Terr
 		transformed["domains"] = transformedDomains
 	}
 
+	transformedStatus, err := expandComputeManagedSslCertificateManagedStatus(original["status"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedStatus); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["status"] = transformedStatus
+	}
+
+	transformedDomainStatus, err := expandComputeManagedSslCertificateManagedDomainStatus(original["domain_status"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDomainStatus); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["domainStatus"] = transformedDomainStatus
+	}
+
 	return transformed, nil
 }
 
 func expandComputeManagedSslCertificateManagedDomains(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
+}
+
+func expandComputeManagedSslCertificateManagedStatus(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandComputeManagedSslCertificateManagedDomainStatus(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
 }
 
 func expandComputeManagedSslCertificateType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {

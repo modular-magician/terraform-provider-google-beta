@@ -7,6 +7,7 @@ api_service_name: ftp.googleapis.com
 api_version: v1
 api_resource_type_kind: User
 fields:
+    - api_field: createTime
     - api_field: customerServiceAccount
     - field: effective_labels
       provider_only: true
@@ -22,6 +23,7 @@ fields:
     - api_field: storageDirectoryMappings.permission
     - field: terraform_labels
       provider_only: true
+    - api_field: updateTime
     - api_field: userCredentials.credentialName
     - api_field: userCredentials.credentialType
     - api_field: userCredentials.sshPublicKeyBody

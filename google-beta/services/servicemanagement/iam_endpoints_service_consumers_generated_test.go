@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
@@ -71,6 +72,11 @@ func TestAccServiceManagementServiceConsumersIamBindingGenerated(t *testing.T) {
 			{
 				// Test Iam Binding update
 				Config: testAccServiceManagementServiceConsumersIamBinding_updateGenerated(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_endpoints_service_consumers_iam_binding.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_endpoints_service_consumers_iam_binding.foo",
@@ -151,6 +157,11 @@ func TestAccServiceManagementServiceConsumersIamPolicyGenerated(t *testing.T) {
 			},
 			{
 				Config: testAccServiceManagementServiceConsumersIamPolicy_emptyBinding(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_endpoints_service_consumers_iam_policy.foo", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_endpoints_service_consumers_iam_policy.foo",
@@ -245,13 +256,13 @@ EOF
   protoc_output_base64 = "${filebase64("test-fixtures/test_api_descriptor.pb")}"
 }
 
-data "google_iam_policy" "foo" {
+data "google_iam_policy" "empty" {
 }
 
 resource "google_endpoints_service_consumers_iam_policy" "foo" {
   service_name = google_endpoints_service.endpoints_service.service_name
   consumer_project = "%{consumer_project}"
-  policy_data = data.google_iam_policy.foo.policy_data
+  policy_data = data.google_iam_policy.empty.policy_data
 }
 `, context)
 }

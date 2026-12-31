@@ -182,6 +182,12 @@ In addition to the arguments listed above, the following computed attributes are
 * `state` -
   The provisioning status of the user.
 
+* `create_time` -
+  The timestamp when the user was created.
+
+* `update_time` -
+  The timestamp when the user was last updated.
+
 * `terraform_labels` -
   The combination of labels configured directly on the resource
    and default labels configured on the provider.
