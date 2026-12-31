@@ -162,6 +162,11 @@ in the format 'projects/*/locations/*/namespaces/*'.`,
  and default labels configured on the provider.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
 			},
+			"uid": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `The globally unique identifier of the namespace in the UUID4 format.`,
+			},
 			"project": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -541,6 +546,10 @@ func flattenServiceDirectoryNamespaceLabels(v interface{}, d *schema.ResourceDat
 	return transformed
 }
 
+func flattenServiceDirectoryNamespaceUid(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenServiceDirectoryNamespaceTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -586,6 +595,9 @@ func ResourceServiceDirectoryNamespaceFlatten(d *schema.ResourceData, meta inter
 		return fmt.Errorf("Error reading Namespace: %s", err)
 	}
 	if err = d.Set("labels", flattenServiceDirectoryNamespaceLabels(res["labels"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Namespace: %s", err)
+	}
+	if err = d.Set("uid", flattenServiceDirectoryNamespaceUid(res["uid"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Namespace: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenServiceDirectoryNamespaceTerraformLabels(res["labels"], d, config)); err != nil {

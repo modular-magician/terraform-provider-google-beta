@@ -38,6 +38,11 @@ func init() {
 		ListAndAction:  listAndActionDatabaseMigrationServicePrivateConnection,
 		DeleteFunction: testSweepDatabaseMigrationServicePrivateConnection,
 	}
+	// Add dependencies
+	s.Dependencies = []string{
+		"google_database_migration_service_migration_job",
+		"google_database_migration_service_connection_profile",
+	}
 
 	// Register the sweeper
 	sweeper.AddTestSweepers(s)
@@ -56,12 +61,14 @@ func listAndActionDatabaseMigrationServicePrivateConnection(action sweeper.Resou
 	var configs []*tpgresource.ResourceDataMock
 	t := &testing.T{}
 	billingId := envvar.GetTestBillingAccountFromEnv(t)
-	// Default single config
-	intermediateValues := []map[string]string{
-		{
-			"region": "us-central1",
-		},
-	}
+	// Build URL substitution maps individually to ensure proper formatting
+	intermediateValues := make([]map[string]string, 3)
+	intermediateValues[0] = map[string]string{}
+	intermediateValues[0]["location"] = "us-central1"
+	intermediateValues[1] = map[string]string{}
+	intermediateValues[1]["location"] = "us-east1"
+	intermediateValues[2] = map[string]string{}
+	intermediateValues[2]["location"] = "us-west1"
 
 	// Create configs from intermediate values
 	for _, values := range intermediateValues {
