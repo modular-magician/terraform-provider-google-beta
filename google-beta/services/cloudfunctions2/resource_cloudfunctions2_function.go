@@ -332,6 +332,94 @@ is omitted, the latest generation will be used.`,
 							Description: `The Cloud Build name of the latest successful
 deployment of the function.`,
 						},
+						"source_provenance": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `A permanent fixed identifier for source.`,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"git_uri": {
+										Type:     schema.TypeString,
+										Computed: true,
+										Description: `A copy of the build's 'source.git_uri', if exists, with any commits
+resolved.`,
+									},
+									"resolved_repo_source": {
+										Type:     schema.TypeList,
+										Computed: true,
+										Description: `A copy of the build's 'source.repo_source', if exists, with any
+revisions resolved.`,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"branch_name": {
+													Type:        schema.TypeString,
+													Computed:    true,
+													Description: `Regex matching branches to build.`,
+												},
+												"commit_sha": {
+													Type:        schema.TypeString,
+													Computed:    true,
+													Description: `Explicit commit SHA to build.`,
+												},
+												"dir": {
+													Type:        schema.TypeString,
+													Computed:    true,
+													Description: `Directory, relative to the source root, in which to run the build.`,
+												},
+												"project_id": {
+													Type:     schema.TypeString,
+													Computed: true,
+													Description: `ID of the project that owns the Cloud Source Repository. If omitted, the
+project ID requesting the build is assumed.`,
+												},
+												"repo_name": {
+													Type:        schema.TypeString,
+													Computed:    true,
+													Description: `Name of the Cloud Source Repository.`,
+												},
+												"tag_name": {
+													Type:        schema.TypeString,
+													Computed:    true,
+													Description: `Regex matching tags to build.`,
+												},
+											},
+										},
+									},
+									"resolved_storage_source": {
+										Type:     schema.TypeList,
+										Computed: true,
+										Description: `A copy of the build's 'source.storage_source', if exists, with any
+generations resolved.`,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"bucket": {
+													Type:        schema.TypeString,
+													Computed:    true,
+													Description: `Google Cloud Storage bucket containing the source.`,
+												},
+												"generation": {
+													Type:     schema.TypeInt,
+													Computed: true,
+													Description: `Google Cloud Storage generation for the object. If the generation
+is omitted, the latest generation will be used.`,
+												},
+												"object": {
+													Type:        schema.TypeString,
+													Computed:    true,
+													Description: `Google Cloud Storage object containing the source.`,
+												},
+												"source_upload_url": {
+													Type:     schema.TypeString,
+													Computed: true,
+													Description: `When the specified storage bucket is a 1st gen function upload url bucket,
+this field should be set as the generated upload url for 1st gen deployment.`,
+												},
+											},
+										},
+									},
+								},
+							},
+						},
 					},
 				},
 			},
@@ -352,6 +440,13 @@ response to a condition in another service.`,
 							Type:        schema.TypeString,
 							Required:    true,
 							Description: `Required. The type of event to observe.`,
+						},
+						"channel": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Description: `The name of the channel associated with the trigger in
+'projects/{project}/locations/{location}/channels/{channel}' format.
+You must provide a channel to receive events from Eventarc SaaS partners.`,
 						},
 						"event_filters": {
 							Type:        schema.TypeSet,
@@ -619,6 +714,11 @@ timeout period. Defaults to 60 seconds.`,
 							Type:        schema.TypeString,
 							Computed:    true,
 							Description: `URIs of the Service deployed`,
+						},
+						"revision": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `The name of service revision.`,
 						},
 						"service": {
 							Type:        schema.TypeString,
@@ -1227,6 +1327,8 @@ func flattenCloudfunctions2functionBuildConfig(v interface{}, d *schema.Resource
 		flattenCloudfunctions2functionBuildConfigEntryPoint(original["entryPoint"], d, config)
 	transformed["source"] =
 		flattenCloudfunctions2functionBuildConfigSource(original["source"], d, config)
+	transformed["source_provenance"] =
+		flattenCloudfunctions2functionBuildConfigSourceProvenance(original["sourceProvenance"], d, config)
 	transformed["worker_pool"] =
 		flattenCloudfunctions2functionBuildConfigWorkerPool(original["workerPool"], d, config)
 	transformed["environment_variables"] =
@@ -1400,6 +1502,122 @@ func flattenCloudfunctions2functionBuildConfigSourceRepoSourceInvertRegex(v inte
 	return v
 }
 
+func flattenCloudfunctions2functionBuildConfigSourceProvenance(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["resolved_storage_source"] =
+		flattenCloudfunctions2functionBuildConfigSourceProvenanceResolvedStorageSource(original["resolvedStorageSource"], d, config)
+	transformed["resolved_repo_source"] =
+		flattenCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSource(original["resolvedRepoSource"], d, config)
+	transformed["git_uri"] =
+		flattenCloudfunctions2functionBuildConfigSourceProvenanceGitUri(original["gitUri"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCloudfunctions2functionBuildConfigSourceProvenanceResolvedStorageSource(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["bucket"] =
+		flattenCloudfunctions2functionBuildConfigSourceProvenanceResolvedStorageSourceBucket(original["bucket"], d, config)
+	transformed["object"] =
+		flattenCloudfunctions2functionBuildConfigSourceProvenanceResolvedStorageSourceObject(original["object"], d, config)
+	transformed["generation"] =
+		flattenCloudfunctions2functionBuildConfigSourceProvenanceResolvedStorageSourceGeneration(original["generation"], d, config)
+	transformed["source_upload_url"] =
+		flattenCloudfunctions2functionBuildConfigSourceProvenanceResolvedStorageSourceSourceUploadUrl(original["sourceUploadUrl"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCloudfunctions2functionBuildConfigSourceProvenanceResolvedStorageSourceBucket(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudfunctions2functionBuildConfigSourceProvenanceResolvedStorageSourceObject(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudfunctions2functionBuildConfigSourceProvenanceResolvedStorageSourceGeneration(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenCloudfunctions2functionBuildConfigSourceProvenanceResolvedStorageSourceSourceUploadUrl(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSource(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["project_id"] =
+		flattenCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSourceProjectId(original["projectId"], d, config)
+	transformed["repo_name"] =
+		flattenCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSourceRepoName(original["repoName"], d, config)
+	transformed["branch_name"] =
+		flattenCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSourceBranchName(original["branchName"], d, config)
+	transformed["tag_name"] =
+		flattenCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSourceTagName(original["tagName"], d, config)
+	transformed["commit_sha"] =
+		flattenCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSourceCommitSha(original["commitSha"], d, config)
+	transformed["dir"] =
+		flattenCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSourceDir(original["dir"], d, config)
+	return []interface{}{transformed}
+}
+func flattenCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSourceProjectId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSourceRepoName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSourceBranchName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSourceTagName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSourceCommitSha(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSourceDir(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudfunctions2functionBuildConfigSourceProvenanceGitUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenCloudfunctions2functionBuildConfigWorkerPool(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -1487,6 +1705,8 @@ func flattenCloudfunctions2functionServiceConfig(v interface{}, d *schema.Resour
 		flattenCloudfunctions2functionServiceConfigSecretVolumes(original["secretVolumes"], d, config)
 	transformed["binary_authorization_policy"] =
 		flattenCloudfunctions2functionServiceConfigBinaryAuthorizationPolicy(original["binaryAuthorizationPolicy"], d, config)
+	transformed["revision"] =
+		flattenCloudfunctions2functionServiceConfigRevision(original["revision"], d, config)
 	return []interface{}{transformed}
 }
 func flattenCloudfunctions2functionServiceConfigService(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1742,6 +1962,10 @@ func flattenCloudfunctions2functionServiceConfigBinaryAuthorizationPolicy(v inte
 	return v
 }
 
+func flattenCloudfunctions2functionServiceConfigRevision(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenCloudfunctions2functionEventTrigger(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -1765,6 +1989,8 @@ func flattenCloudfunctions2functionEventTrigger(v interface{}, d *schema.Resourc
 		flattenCloudfunctions2functionEventTriggerServiceAccountEmail(original["serviceAccountEmail"], d, config)
 	transformed["retry_policy"] =
 		flattenCloudfunctions2functionEventTriggerRetryPolicy(original["retryPolicy"], d, config)
+	transformed["channel"] =
+		flattenCloudfunctions2functionEventTriggerChannel(original["channel"], d, config)
 	return []interface{}{transformed}
 }
 func flattenCloudfunctions2functionEventTriggerTrigger(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1821,6 +2047,10 @@ func flattenCloudfunctions2functionEventTriggerServiceAccountEmail(v interface{}
 }
 
 func flattenCloudfunctions2functionEventTriggerRetryPolicy(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudfunctions2functionEventTriggerChannel(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1912,6 +2142,13 @@ func expandCloudfunctions2functionBuildConfig(v interface{}, d tpgresource.Terra
 		return nil, err
 	} else if val := reflect.ValueOf(transformedSource); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 		transformed["source"] = transformedSource
+	}
+
+	transformedSourceProvenance, err := expandCloudfunctions2functionBuildConfigSourceProvenance(original["source_provenance"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSourceProvenance); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["sourceProvenance"] = transformedSourceProvenance
 	}
 
 	transformedWorkerPool, err := expandCloudfunctions2functionBuildConfigWorkerPool(original["worker_pool"], d, config)
@@ -2140,6 +2377,186 @@ func expandCloudfunctions2functionBuildConfigSourceRepoSourceInvertRegex(v inter
 	return v, nil
 }
 
+func expandCloudfunctions2functionBuildConfigSourceProvenance(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedResolvedStorageSource, err := expandCloudfunctions2functionBuildConfigSourceProvenanceResolvedStorageSource(original["resolved_storage_source"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedResolvedStorageSource); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["resolvedStorageSource"] = transformedResolvedStorageSource
+	}
+
+	transformedResolvedRepoSource, err := expandCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSource(original["resolved_repo_source"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedResolvedRepoSource); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["resolvedRepoSource"] = transformedResolvedRepoSource
+	}
+
+	transformedGitUri, err := expandCloudfunctions2functionBuildConfigSourceProvenanceGitUri(original["git_uri"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGitUri); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["gitUri"] = transformedGitUri
+	}
+
+	return transformed, nil
+}
+
+func expandCloudfunctions2functionBuildConfigSourceProvenanceResolvedStorageSource(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedBucket, err := expandCloudfunctions2functionBuildConfigSourceProvenanceResolvedStorageSourceBucket(original["bucket"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedBucket); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["bucket"] = transformedBucket
+	}
+
+	transformedObject, err := expandCloudfunctions2functionBuildConfigSourceProvenanceResolvedStorageSourceObject(original["object"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedObject); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["object"] = transformedObject
+	}
+
+	transformedGeneration, err := expandCloudfunctions2functionBuildConfigSourceProvenanceResolvedStorageSourceGeneration(original["generation"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGeneration); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["generation"] = transformedGeneration
+	}
+
+	transformedSourceUploadUrl, err := expandCloudfunctions2functionBuildConfigSourceProvenanceResolvedStorageSourceSourceUploadUrl(original["source_upload_url"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSourceUploadUrl); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["sourceUploadUrl"] = transformedSourceUploadUrl
+	}
+
+	return transformed, nil
+}
+
+func expandCloudfunctions2functionBuildConfigSourceProvenanceResolvedStorageSourceBucket(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudfunctions2functionBuildConfigSourceProvenanceResolvedStorageSourceObject(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudfunctions2functionBuildConfigSourceProvenanceResolvedStorageSourceGeneration(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudfunctions2functionBuildConfigSourceProvenanceResolvedStorageSourceSourceUploadUrl(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSource(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedProjectId, err := expandCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSourceProjectId(original["project_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProjectId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["projectId"] = transformedProjectId
+	}
+
+	transformedRepoName, err := expandCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSourceRepoName(original["repo_name"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRepoName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["repoName"] = transformedRepoName
+	}
+
+	transformedBranchName, err := expandCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSourceBranchName(original["branch_name"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedBranchName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["branchName"] = transformedBranchName
+	}
+
+	transformedTagName, err := expandCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSourceTagName(original["tag_name"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTagName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["tagName"] = transformedTagName
+	}
+
+	transformedCommitSha, err := expandCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSourceCommitSha(original["commit_sha"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCommitSha); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["commitSha"] = transformedCommitSha
+	}
+
+	transformedDir, err := expandCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSourceDir(original["dir"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDir); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["dir"] = transformedDir
+	}
+
+	return transformed, nil
+}
+
+func expandCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSourceProjectId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSourceRepoName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSourceBranchName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSourceTagName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSourceCommitSha(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudfunctions2functionBuildConfigSourceProvenanceResolvedRepoSourceDir(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudfunctions2functionBuildConfigSourceProvenanceGitUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandCloudfunctions2functionBuildConfigWorkerPool(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -2362,6 +2779,13 @@ func expandCloudfunctions2functionServiceConfig(v interface{}, d tpgresource.Ter
 		return nil, err
 	} else if val := reflect.ValueOf(transformedBinaryAuthorizationPolicy); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 		transformed["binaryAuthorizationPolicy"] = transformedBinaryAuthorizationPolicy
+	}
+
+	transformedRevision, err := expandCloudfunctions2functionServiceConfigRevision(original["revision"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRevision); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["revision"] = transformedRevision
 	}
 
 	return transformed, nil
@@ -2653,6 +3077,10 @@ func expandCloudfunctions2functionServiceConfigBinaryAuthorizationPolicy(v inter
 	return v, nil
 }
 
+func expandCloudfunctions2functionServiceConfigRevision(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandCloudfunctions2functionEventTrigger(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	if v == nil {
 		return nil, nil
@@ -2712,6 +3140,13 @@ func expandCloudfunctions2functionEventTrigger(v interface{}, d tpgresource.Terr
 		return nil, err
 	} else if val := reflect.ValueOf(transformedRetryPolicy); val.IsValid() && !tpgresource.IsEmptyValue(val) {
 		transformed["retryPolicy"] = transformedRetryPolicy
+	}
+
+	transformedChannel, err := expandCloudfunctions2functionEventTriggerChannel(original["channel"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedChannel); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["channel"] = transformedChannel
 	}
 
 	return transformed, nil
@@ -2790,6 +3225,10 @@ func expandCloudfunctions2functionEventTriggerServiceAccountEmail(v interface{},
 }
 
 func expandCloudfunctions2functionEventTriggerRetryPolicy(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudfunctions2functionEventTriggerChannel(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 

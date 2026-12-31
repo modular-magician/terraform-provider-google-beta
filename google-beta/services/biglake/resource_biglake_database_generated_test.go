@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -121,6 +122,104 @@ resource "google_biglake_database" "database"  {
           "owner": "John Doe"
         }
     }
+}
+`, context)
+}
+
+func TestAccBiglakeDatabase_biglakeDatabaseUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_id":     "tf_test_my_bucket" + randomSuffix,
+		"catalog_id":    "tf_test_my_catalog" + randomSuffix,
+		"name":          "tf_test_my_database" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"bucket_id":     "tf_test_my_bucket" + randomSuffix,
+		"catalog_id":    "tf_test_my_catalog" + randomSuffix,
+		"name":          "tf_test_my_database" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBiglakeDatabaseDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBiglakeDatabase_biglakeDatabaseExample(context),
+			},
+			{
+				ResourceName:            "google_biglake_database.database",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"catalog", "name"},
+			},
+			{
+				ResourceName:       "google_biglake_database.database",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBiglakeDatabase_biglakeDatabaseUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_biglake_database.database", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_biglake_database.database",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"catalog", "name"},
+			},
+			{
+				ResourceName:       "google_biglake_database.database",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBiglakeDatabase_biglakeDatabaseUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_biglake_catalog" "catalog" {
+  name     = "%{catalog_id}"
+  location = "US"
+}
+
+resource "google_storage_bucket" "bucket" {
+  name                        = "%{bucket_id}"
+  location                    = "US"
+  force_destroy               = true
+  uniform_bucket_level_access = true
+}
+
+resource "google_storage_bucket_object" "metadata_folder" {
+  name    = "metadata/"
+  content = " "
+  bucket  = google_storage_bucket.bucket.name
+}
+
+resource "google_biglake_database" "database" {
+  name    = "%{name}"
+  catalog = google_biglake_catalog.catalog.id
+  type    = "HIVE"
+  hive_options {
+    location_uri = "gs://${google_storage_bucket.bucket.name}/${google_storage_bucket_object.metadata_folder.name}/metadata/metadata"
+    parameters = {
+      "owner" = "Jane Doe"
+      "tool"  = "screwdriver"
+    }
+  }
 }
 `, context)
 }
