@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -296,6 +297,317 @@ resource "google_colab_runtime" "runtime" {
 `, context)
 }
 
+func TestAccColabRuntime_colabRuntimeUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"key_name":      kms.BootstrapKMSKeyInLocation(t, "us-central1").CryptoKey.Name,
+		"runtime_name":  "tf-test-colab-runtime" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"key_name":      kms.BootstrapKMSKeyInLocation(t, "us-central1").CryptoKey.Name,
+		"runtime_name":  "tf-test-colab-runtime" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"key_name":      kms.BootstrapKMSKeyInLocation(t, "us-central1").CryptoKey.Name,
+		"runtime_name":  "tf-test-colab-runtime" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"key_name":      kms.BootstrapKMSKeyInLocation(t, "us-central1").CryptoKey.Name,
+		"runtime_name":  "tf-test-colab-runtime" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckColabRuntimeDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccColabRuntime_colabRuntimeUpdateFullExample(context),
+			},
+			{
+				ResourceName:            "google_colab_runtime.runtime",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auto_upgrade", "desired_state", "location", "name"},
+			},
+			{
+				ResourceName:       "google_colab_runtime.runtime",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccColabRuntime_colabRuntimeUpdateNoStateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_colab_runtime.runtime", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_colab_runtime.runtime",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auto_upgrade", "desired_state", "location", "name"},
+			},
+			{
+				ResourceName:       "google_colab_runtime.runtime",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccColabRuntime_colabRuntimeUpdateStoppedExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_colab_runtime.runtime", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_colab_runtime.runtime",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auto_upgrade", "desired_state", "location", "name"},
+			},
+			{
+				ResourceName:       "google_colab_runtime.runtime",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccColabRuntime_colabRuntimeUpdateFullExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_colab_runtime.runtime", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_colab_runtime.runtime",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auto_upgrade", "desired_state", "location", "name"},
+			},
+			{
+				ResourceName:       "google_colab_runtime.runtime",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccColabRuntime_colabRuntimeUpdateFullExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_colab_runtime_template" "my_template" {
+  name        = "%{runtime_name}"
+  display_name = "Runtime template full"
+  location    = "us-central1"
+  description = "Full runtime template"
+  machine_spec {
+    machine_type     = "n1-standard-2"
+    accelerator_type = "NVIDIA_TESLA_T4"
+    accelerator_count = "1"
+  }
+
+  data_persistent_disk_spec {
+    disk_type    = "pd-standard"
+    disk_size_gb = 200
+  }
+
+  network_spec {
+    enable_internet_access = true
+  }
+
+  labels = {
+    k = "val"
+  }
+
+  idle_shutdown_config {
+    idle_timeout = "3600s"
+  }
+
+  euc_config {
+    euc_disabled = true
+  }
+
+  shielded_vm_config {
+    enable_secure_boot = true
+  }
+
+  network_tags = ["abc", "def"]
+
+  encryption_spec {
+    kms_key_name = "%{key_name}"
+  }
+}
+
+resource "google_colab_runtime" "runtime" {
+  name = "%{runtime_name}"
+  location = "us-central1"
+
+  notebook_runtime_template_ref {
+    notebook_runtime_template = google_colab_runtime_template.my_template.id
+  }
+
+  display_name = "Runtime full"
+  runtime_user = "gterraformtestuser@gmail.com"
+  description = "Full runtime"
+
+  desired_state = "RUNNING"
+
+  auto_upgrade = true
+
+  depends_on = [
+    google_colab_runtime_template.my_template
+  ]
+}
+`, context)
+}
+
+func testAccColabRuntime_colabRuntimeUpdateNoStateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_colab_runtime_template" "my_template" {
+  name        = "%{runtime_name}"
+  display_name = "Runtime template full"
+  location    = "us-central1"
+  description = "Full runtime template"
+  machine_spec {
+    machine_type     = "n1-standard-2"
+    accelerator_type = "NVIDIA_TESLA_T4"
+    accelerator_count = "1"
+  }
+
+  data_persistent_disk_spec {
+    disk_type    = "pd-standard"
+    disk_size_gb = 200
+  }
+
+  network_spec {
+    enable_internet_access = true
+  }
+
+  labels = {
+    k = "val"
+  }
+
+  idle_shutdown_config {
+    idle_timeout = "3600s"
+  }
+
+  euc_config {
+    euc_disabled = true
+  }
+
+  shielded_vm_config {
+    enable_secure_boot = true
+  }
+
+  network_tags = ["abc", "def"]
+
+  encryption_spec {
+    kms_key_name = "%{key_name}"
+  }
+}
+
+resource "google_colab_runtime" "runtime" {
+  name = "%{runtime_name}"
+  location = "us-central1"
+
+  notebook_runtime_template_ref {
+    notebook_runtime_template = google_colab_runtime_template.my_template.id
+  }
+
+  display_name = "Runtime full"
+  runtime_user = "gterraformtestuser@gmail.com"
+  description = "Full runtime"
+
+  depends_on = [
+    google_colab_runtime_template.my_template
+  ]
+}
+`, context)
+}
+
+func testAccColabRuntime_colabRuntimeUpdateStoppedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_colab_runtime_template" "my_template" {
+  name        = "%{runtime_name}"
+  display_name = "Runtime template full"
+  location    = "us-central1"
+  description = "Full runtime template"
+  machine_spec {
+    machine_type     = "n1-standard-2"
+    accelerator_type = "NVIDIA_TESLA_T4"
+    accelerator_count = "1"
+  }
+
+  data_persistent_disk_spec {
+    disk_type    = "pd-standard"
+    disk_size_gb = 200
+  }
+
+  network_spec {
+    enable_internet_access = true
+  }
+
+  labels = {
+    k = "val"
+  }
+
+  idle_shutdown_config {
+    idle_timeout = "3600s"
+  }
+
+  euc_config {
+    euc_disabled = true
+  }
+
+  shielded_vm_config {
+    enable_secure_boot = true
+  }
+
+  network_tags = ["abc", "def"]
+
+  encryption_spec {
+    kms_key_name = "%{key_name}"
+  }
+}
+
+resource "google_colab_runtime" "runtime" {
+  name = "%{runtime_name}"
+  location = "us-central1"
+
+  notebook_runtime_template_ref {
+    notebook_runtime_template = google_colab_runtime_template.my_template.id
+  }
+
+  display_name = "Runtime full"
+  runtime_user = "gterraformtestuser@gmail.com"
+  description = "Full runtime"
+
+  desired_state = "STOPPED"
+
+  depends_on = [
+    google_colab_runtime_template.my_template
+  ]
+}
+`, context)
+}
+
 func testAccCheckColabRuntimeDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {
@@ -307,12 +619,19 @@ func testAccCheckColabRuntimeDestroyProducer(t *testing.T) func(s *terraform.Sta
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(colab.Product, config)+"projects/{{project}}/locations/{{location}}/notebookRuntimes/{{name}}")
+			baseUrl := transport_tpg.BaseUrl(colab.Product, config)
+			if strings.Contains(baseUrl, "{{location}}") {
+				regionalVal, err := tpgresource.ReplaceVarsForTest(config, rs, "{{location}}")
+				if err != nil {
+					return err
+				}
+				if regionalVal == "" {
+					return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", baseUrl)
+				}
+			}
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, baseUrl+"projects/{{project}}/locations/{{location}}/notebookRuntimes/{{name}}")
 			if err != nil {
 				return err
-			}
-			if strings.Contains(url, "{{location}}") {
-				return fmt.Errorf("failed to qualify endpoint for a resource with a regionalized endpoint %s", url)
 			}
 
 			billingProject := ""

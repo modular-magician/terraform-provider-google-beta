@@ -192,6 +192,16 @@ QA_SCORECARD_SOURCE_DISCOVERY_ENGINE`,
 Format:
 projects/{project}/locations/{location}/qaScorecards/{qa_scorecard}`,
 			},
+			"satisfies_pzi": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Whether this resource is zone isolated.`,
+			},
+			"satisfies_pzs": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Whether this resource is zone separated.`,
+			},
 			"update_time": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -637,6 +647,14 @@ func flattenContactCenterInsightsQaScorecardName(v interface{}, d *schema.Resour
 	return v
 }
 
+func flattenContactCenterInsightsQaScorecardSatisfiesPzi(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenContactCenterInsightsQaScorecardSatisfiesPzs(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenContactCenterInsightsQaScorecardSource(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -677,6 +695,12 @@ func ResourceContactCenterInsightsQaScorecardFlatten(d *schema.ResourceData, met
 		return fmt.Errorf("Error reading QaScorecard: %s", err)
 	}
 	if err = d.Set("name", flattenContactCenterInsightsQaScorecardName(res["name"], d, config)); err != nil {
+		return fmt.Errorf("Error reading QaScorecard: %s", err)
+	}
+	if err = d.Set("satisfies_pzi", flattenContactCenterInsightsQaScorecardSatisfiesPzi(res["satisfiesPzi"], d, config)); err != nil {
+		return fmt.Errorf("Error reading QaScorecard: %s", err)
+	}
+	if err = d.Set("satisfies_pzs", flattenContactCenterInsightsQaScorecardSatisfiesPzs(res["satisfiesPzs"], d, config)); err != nil {
 		return fmt.Errorf("Error reading QaScorecard: %s", err)
 	}
 	if err = d.Set("source", flattenContactCenterInsightsQaScorecardSource(res["source"], d, config)); err != nil {
