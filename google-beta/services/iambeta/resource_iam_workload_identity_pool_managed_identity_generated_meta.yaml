@@ -10,6 +10,7 @@ fields:
     - api_field: attestationRules.googleCloudResource
     - api_field: description
     - api_field: disabled
+    - api_field: expireTime
     - api_field: name
     - api_field: state
     - field: workload_identity_pool_id

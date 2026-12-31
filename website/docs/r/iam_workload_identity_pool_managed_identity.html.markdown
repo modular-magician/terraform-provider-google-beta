@@ -169,6 +169,10 @@ In addition to the arguments listed above, the following computed attributes are
   identity using UndeleteWorkloadIdentityPoolManagedIdentity. You cannot reuse the ID of a
   soft-deleted managed identity until it is permanently deleted.
 
+* `expire_time` -
+  Time after which the managed identity will be permanently purged and cannot
+  be recovered.
+
 
 ## Timeouts
 

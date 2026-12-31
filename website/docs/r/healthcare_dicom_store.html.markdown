@@ -107,8 +107,6 @@ resource "google_healthcare_dataset" "dataset" {
 
 ```hcl
 resource "google_healthcare_dicom_store" "default" {
-  provider = google-beta
-
   name    = "example-dicom-store"
   dataset = google_healthcare_dataset.dataset.id
 
@@ -123,40 +121,34 @@ resource "google_healthcare_dicom_store" "default" {
 
   stream_configs {
     bigquery_destination {
-      table_uri = "bq://${google_bigquery_dataset.bq_dataset.project}.${google_bigquery_dataset.bq_dataset.dataset_id}.${google_bigquery_table.bq_table.table_id}"
+      table_uri            = "bq://${google_bigquery_dataset.bq_dataset.project}.${google_bigquery_dataset.bq_dataset.dataset_id}.${google_bigquery_table.bq_table.table_id}"
+      include_source_store = true
+      schema_json {}
     }
-  }  
+  }
 }
 
 resource "google_pubsub_topic" "topic" {
-  provider = google-beta
-
-  name     = "dicom-notifications"
+  name = "dicom-notifications"
 }
 
 resource "google_healthcare_dataset" "dataset" {
-  provider = google-beta
-
   name     = "example-dataset"
   location = "us-central1"
 }
 
 resource "google_bigquery_dataset" "bq_dataset" {
-  provider = google-beta
-
-  dataset_id    = "dicom_bq_ds"
-  friendly_name = "test"
-  description   = "This is a test description"
-  location      = "US"
+  dataset_id                 = "dicom_bq_ds"
+  friendly_name              = "test"
+  description                = "This is a test description"
+  location                   = "US"
   delete_contents_on_destroy = true
 }
 
 resource "google_bigquery_table" "bq_table" {
-  provider = google-beta
-
   deletion_protection = false
-  dataset_id = google_bigquery_dataset.bq_dataset.dataset_id
-  table_id   = "dicom_bq_tb"
+  dataset_id          = google_bigquery_dataset.bq_dataset.dataset_id
+  table_id            = "dicom_bq_tb"
 }
 ```
 
@@ -201,7 +193,7 @@ The following arguments are supported:
   Structure is [documented below](#nested_notification_configs).
 
 * `stream_configs` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   To enable streaming to BigQuery, configure the streamConfigs object in your DICOM store.
   streamConfigs is an array, so you can specify multiple BigQuery destinations. You can stream metadata from a single DICOM store to up to five BigQuery tables in a BigQuery dataset.
   Structure is [documented below](#nested_stream_configs).
@@ -253,6 +245,19 @@ The following arguments are supported:
 * `table_uri` -
   (Required)
   a fully qualified BigQuery table URI where DICOM instance metadata will be streamed.
+
+* `include_source_store` -
+  (Optional)
+  If true, the source store name will be included as a column in the BigQuery schema.
+
+* `schema_flattened` -
+  (Optional)
+  Setting this field will use flattened DICOM instances schema for the BigQuery table.
+  The flattened schema will have one column for each DICOM tag.
+
+* `schema_json` -
+  (Optional)
+  Setting this field will store all the DICOM tags as a JSON type in a single column.
 
 ## Attributes Reference
 

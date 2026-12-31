@@ -63,7 +63,7 @@ func TestAccIAM3ProjectAccessPolicy_accessPolicyProjectTestExample(t *testing.T)
 
 	context := map[string]interface{}{
 		"billing_account":  envvar.GetTestBillingAccountFromEnv(t),
-		"org_id":           envvar.GetTestOrgFromEnv(t),
+		"org_id":           envvar.GetTestOrgTargetFromEnv(t),
 		"access_policy_id": "tf-test-my-project-policy-" + randomSuffix,
 		"account_id":       "tf-test-svc-acc-" + randomSuffix,
 		"project_name":     "tf-test-ap-project-" + randomSuffix,
@@ -71,29 +71,54 @@ func TestAccIAM3ProjectAccessPolicy_accessPolicyProjectTestExample(t *testing.T)
 	}
 
 	context_1 := map[string]interface{}{
-		"billing_account":        envvar.GetTestBillingAccountFromEnv(t),
-		"org_id":                 envvar.GetTestOrgFromEnv(t),
-		"access_policy_id":       "tf-test-my-project-policy-" + randomSuffix,
-		"account_id":             "tf-test-svc-acc-" + randomSuffix,
-		"allow_rule_description": "Allow rule for a service account with excluded principals",
-		"deny_rule_description":  "Deny rule for all public principals except excluded principals",
-		"display_name":           "Project Access Policy",
-		"excluded_account_id":    "tf-test-exc-svc-acc-" + randomSuffix,
-		"project_name":           "tf-test-ap-project-" + randomSuffix,
-		"random_suffix":          randomSuffix,
+		"billing_account":             envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":                      envvar.GetTestOrgTargetFromEnv(t),
+		"access_policy_id":            "tf-test-my-project-policy-" + randomSuffix,
+		"account_id":                  "tf-test-svc-acc-" + randomSuffix,
+		"allow_condition_description": "Condition matching test environment tag",
+		"allow_condition_title":       "Allow condition for test env",
+		"allow_rule_description":      "Allow rule for a service account with excluded principals",
+		"deny_condition_description":  "Condition excluding prod environment tag",
+		"deny_condition_title":        "Deny condition excluding prod env",
+		"deny_rule_description":       "Deny rule for all public principals except excluded principals",
+		"display_name":                "Project Access Policy",
+		"excluded_account_id":         "tf-test-exc-svc-acc-" + randomSuffix,
+		"project_name":                "tf-test-ap-project-" + randomSuffix,
+		"random_suffix":               randomSuffix,
 	}
 
 	context_2 := map[string]interface{}{
-		"billing_account":        envvar.GetTestBillingAccountFromEnv(t),
-		"org_id":                 envvar.GetTestOrgFromEnv(t),
-		"access_policy_id":       "tf-test-my-project-policy-" + randomSuffix,
-		"account_id":             "tf-test-svc-acc-" + randomSuffix,
-		"allow_rule_description": "Updated Allow rule for a service account with excluded principals",
-		"deny_rule_description":  "Updated Deny rule for all public principals except excluded principals",
-		"display_name":           "Project Access Policy Updated",
-		"excluded_account_id":    "tf-test-exc-svc-acc-" + randomSuffix,
-		"project_name":           "tf-test-ap-project-" + randomSuffix,
-		"random_suffix":          randomSuffix,
+		"billing_account":             envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":                      envvar.GetTestOrgTargetFromEnv(t),
+		"access_policy_id":            "tf-test-my-project-policy-" + randomSuffix,
+		"account_id":                  "tf-test-svc-acc-" + randomSuffix,
+		"allow_condition_description": "Updated condition matching test environment tag",
+		"allow_condition_title":       "Updated allow condition for test env",
+		"allow_rule_description":      "Updated Allow rule for a service account with excluded principals",
+		"deny_condition_description":  "Updated condition excluding prod environment tag",
+		"deny_condition_title":        "Updated deny condition excluding prod env",
+		"deny_rule_description":       "Updated Deny rule for all public principals except excluded principals",
+		"display_name":                "Project Access Policy Updated",
+		"excluded_account_id":         "tf-test-exc-svc-acc-" + randomSuffix,
+		"project_name":                "tf-test-ap-project-" + randomSuffix,
+		"random_suffix":               randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"billing_account":             envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":                      envvar.GetTestOrgTargetFromEnv(t),
+		"access_policy_id":            "tf-test-my-project-policy-" + randomSuffix,
+		"account_id":                  "tf-test-svc-acc-" + randomSuffix,
+		"allow_condition_description": nil,
+		"allow_condition_title":       nil,
+		"allow_rule_description":      "Updated Allow rule for a service account with excluded principals",
+		"deny_condition_description":  nil,
+		"deny_condition_title":        nil,
+		"deny_rule_description":       "Updated Deny rule for all public principals except excluded principals",
+		"display_name":                "Project Access Policy Updated",
+		"excluded_account_id":         "tf-test-exc-svc-acc-" + randomSuffix,
+		"project_name":                "tf-test-ap-project-" + randomSuffix,
+		"random_suffix":               randomSuffix,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -141,6 +166,26 @@ func TestAccIAM3ProjectAccessPolicy_accessPolicyProjectTestExample(t *testing.T)
 			},
 			{
 				Config: testAccIAM3ProjectAccessPolicy_accessPolicyProjectFullExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iam_project_access_policy.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_iam_project_access_policy.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"access_policy_id", "annotations", "location"},
+			},
+			{
+				ResourceName:       "google_iam_project_access_policy.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIAM3ProjectAccessPolicy_accessPolicyProjectFullExample(context_3),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction("google_iam_project_access_policy.example", plancheck.ResourceActionUpdate),
@@ -263,8 +308,10 @@ resource "google_iam_project_access_policy" "example" {
         permissions = ["eventarc.googleapis.com/messageBuses.publish"]
       }
       conditions {
-        service = "iam.googleapis.com"
-        expression   = "resource.matchTag('%{org_id}/env', 'test')"
+        service     = "iam.googleapis.com"
+        expression  = "resource.matchTag('%{org_id}/env', 'test')"
+        title       = "%{allow_condition_title}"
+        description = "%{allow_condition_description}"
       }
     }
     rules {
@@ -276,8 +323,10 @@ resource "google_iam_project_access_policy" "example" {
         permissions = ["eventarc.googleapis.com/messageBuses.publish"]
       }
       conditions {
-        service = "iam.googleapis.com"
-        expression   = "!resource.matchTag('%{org_id}/env', 'prod')"
+        service     = "iam.googleapis.com"
+        expression  = "!resource.matchTag('%{org_id}/env', 'prod')"
+        title       = "%{deny_condition_title}"
+        description = "%{deny_condition_description}"
       }
     }
   }

@@ -241,6 +241,12 @@ defined under a managed identity, matching workloads may receive that identity. 
 				Description: `Whether the managed identity is disabled. If disabled, credentials may no longer be issued for
 the identity, however existing credentials will still be accepted until they expire.`,
 			},
+			"expire_time": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `Time after which the managed identity will be permanently purged and cannot
+be recovered.`,
+			},
 			"name": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -840,6 +846,10 @@ func flattenIAMBetaWorkloadIdentityPoolManagedIdentityDisabled(v interface{}, d 
 	return v
 }
 
+func flattenIAMBetaWorkloadIdentityPoolManagedIdentityExpireTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenIAMBetaWorkloadIdentityPoolManagedIdentityAttestationRules(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -922,6 +932,9 @@ func ResourceIAMBetaWorkloadIdentityPoolManagedIdentityFlatten(d *schema.Resourc
 		return fmt.Errorf("Error reading WorkloadIdentityPoolManagedIdentity: %s", err)
 	}
 	if err = d.Set("disabled", flattenIAMBetaWorkloadIdentityPoolManagedIdentityDisabled(res["disabled"], d, config)); err != nil {
+		return fmt.Errorf("Error reading WorkloadIdentityPoolManagedIdentity: %s", err)
+	}
+	if err = d.Set("expire_time", flattenIAMBetaWorkloadIdentityPoolManagedIdentityExpireTime(res["expireTime"], d, config)); err != nil {
 		return fmt.Errorf("Error reading WorkloadIdentityPoolManagedIdentity: %s", err)
 	}
 	if err = d.Set("attestation_rules", flattenIAMBetaWorkloadIdentityPoolManagedIdentityAttestationRules(res["attestationRules"], d, config)); err != nil {
