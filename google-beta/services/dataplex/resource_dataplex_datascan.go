@@ -53,6 +53,13 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+// The API trims leading and trailing whitespace from custom instructions, so
+// compare trimmed values to avoid a permanent diff (for example, heredoc
+// strings always end in a newline).
+func dataplexDatascanCustomInstructionsDiffSuppress(_, old, new string, _ *schema.ResourceData) bool {
+	return strings.TrimSpace(old) == strings.TrimSpace(new)
+}
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -381,6 +388,12 @@ Cloud Storage bucket (//storage.googleapis.com/projects/PROJECT_ID/buckets/BUCKE
 							Type:        schema.TypeBool,
 							Optional:    true,
 							Description: `If set, the latest DataScan job result will be published to Knowledge Catalog.`,
+						},
+						"custom_instructions": {
+							Type:             schema.TypeString,
+							Optional:         true,
+							DiffSuppressFunc: dataplexDatascanCustomInstructionsDiffSuppress,
+							Description:      `Custom instructions for generating data documentation. The maximum length is 2,048 characters.`,
 						},
 						"generation_scopes": {
 							Type:        schema.TypeList,
@@ -2506,6 +2519,8 @@ func flattenDataplexDatascanDataDocumentationSpec(v interface{}, d *schema.Resou
 		flattenDataplexDatascanDataDocumentationSpecSqlDialect(original["sqlDialect"], d, config)
 	transformed["generation_scopes"] =
 		flattenDataplexDatascanDataDocumentationSpecGenerationScopes(original["generationScopes"], d, config)
+	transformed["custom_instructions"] =
+		flattenDataplexDatascanDataDocumentationSpecCustomInstructions(original["customInstructions"], d, config)
 	return []interface{}{transformed}
 }
 func flattenDataplexDatascanDataDocumentationSpecCatalogPublishingEnabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2517,6 +2532,10 @@ func flattenDataplexDatascanDataDocumentationSpecSqlDialect(v interface{}, d *sc
 }
 
 func flattenDataplexDatascanDataDocumentationSpecGenerationScopes(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataplexDatascanDataDocumentationSpecCustomInstructions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -4157,6 +4176,13 @@ func expandDataplexDatascanDataDocumentationSpec(v interface{}, d tpgresource.Te
 		transformed["generationScopes"] = transformedGenerationScopes
 	}
 
+	transformedCustomInstructions, err := expandDataplexDatascanDataDocumentationSpecCustomInstructions(original["custom_instructions"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCustomInstructions); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["customInstructions"] = transformedCustomInstructions
+	}
+
 	return transformed, nil
 }
 
@@ -4169,6 +4195,10 @@ func expandDataplexDatascanDataDocumentationSpecSqlDialect(v interface{}, d tpgr
 }
 
 func expandDataplexDatascanDataDocumentationSpecGenerationScopes(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDataplexDatascanDataDocumentationSpecCustomInstructions(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 

@@ -77,6 +77,8 @@ func TestAccIAM3FolderAccessPolicy_accessPolicyFolderTestExample(t *testing.T) {
 		"access_policy_id":       "tf-test-my-folder-policy-" + randomSuffix,
 		"account_id":             "tf-test-svc-acc-" + randomSuffix,
 		"allow_rule_description": "Allow rule for a service account with excluded principals",
+		"condition_description":  "Allow condition matching env test tag",
+		"condition_title":        "Allow condition title",
 		"deny_rule_description":  "Deny rule for all public principals except excluded principals",
 		"display_name":           "Folder Access Policy",
 		"excluded_account_id":    "tf-test-exc-svc-acc-" + randomSuffix,
@@ -91,6 +93,24 @@ func TestAccIAM3FolderAccessPolicy_accessPolicyFolderTestExample(t *testing.T) {
 		"access_policy_id":       "tf-test-my-folder-policy-" + randomSuffix,
 		"account_id":             "tf-test-svc-acc-" + randomSuffix,
 		"allow_rule_description": "Updated Allow rule for a service account with excluded principals",
+		"condition_description":  "Updated allow condition matching env test tag",
+		"condition_title":        "Updated allow condition title",
+		"deny_rule_description":  "Updated Deny rule for all public principals except excluded principals",
+		"display_name":           "Folder Access Policy Updated",
+		"excluded_account_id":    "tf-test-exc-svc-acc-" + randomSuffix,
+		"folder_name":            "tf-test-ap-folder-" + randomSuffix,
+		"project_name":           "tf-test-ap-project-" + randomSuffix,
+		"random_suffix":          randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"billing_account":        envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":                 envvar.GetTestOrgFromEnv(t),
+		"access_policy_id":       "tf-test-my-folder-policy-" + randomSuffix,
+		"account_id":             "tf-test-svc-acc-" + randomSuffix,
+		"allow_rule_description": "Updated Allow rule for a service account with excluded principals",
+		"condition_description":  nil,
+		"condition_title":        nil,
 		"deny_rule_description":  "Updated Deny rule for all public principals except excluded principals",
 		"display_name":           "Folder Access Policy Updated",
 		"excluded_account_id":    "tf-test-exc-svc-acc-" + randomSuffix,
@@ -144,6 +164,26 @@ func TestAccIAM3FolderAccessPolicy_accessPolicyFolderTestExample(t *testing.T) {
 			},
 			{
 				Config: testAccIAM3FolderAccessPolicy_accessPolicyFolderFullExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iam_folder_access_policy.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_iam_folder_access_policy.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"access_policy_id", "annotations", "folder", "location"},
+			},
+			{
+				ResourceName:       "google_iam_folder_access_policy.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIAM3FolderAccessPolicy_accessPolicyFolderFullExample(context_3),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction("google_iam_folder_access_policy.example", plancheck.ResourceActionUpdate),
@@ -283,8 +323,10 @@ resource "google_iam_folder_access_policy" "example" {
         permissions = ["eventarc.googleapis.com/messageBuses.publish"]
       }
       conditions {
-        service = "iam.googleapis.com"
-        expression   = "resource.matchTag('%{org_id}/env', 'test')"
+        service     = "iam.googleapis.com"
+        title       = "%{condition_title}"
+        description = "%{condition_description}"
+        expression  = "resource.matchTag('%{org_id}/env', 'test')"
       }
     }
     rules {
