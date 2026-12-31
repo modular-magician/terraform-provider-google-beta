@@ -237,6 +237,30 @@ streamConfigs is an array, so you can specify multiple BigQuery destinations. Yo
 										Required:    true,
 										Description: `a fully qualified BigQuery table URI where DICOM instance metadata will be streamed.`,
 									},
+									"include_source_store": {
+										Type:        schema.TypeBool,
+										Optional:    true,
+										Description: `If true, the source store name will be included as a column in the BigQuery schema.`,
+									},
+									"schema_flattened": {
+										Type:     schema.TypeList,
+										Optional: true,
+										Description: `Setting this field will use flattened DICOM instances schema for the BigQuery table.
+The flattened schema will have one column for each DICOM tag.`,
+										MaxItems: 1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{},
+										},
+									},
+									"schema_json": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `Setting this field will store all the DICOM tags as a JSON type in a single column.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{},
+										},
+									},
 								},
 							},
 						},
@@ -757,10 +781,36 @@ func flattenHealthcareDicomStoreStreamConfigsBigqueryDestination(v interface{}, 
 	transformed := make(map[string]interface{})
 	transformed["table_uri"] =
 		flattenHealthcareDicomStoreStreamConfigsBigqueryDestinationTableUri(original["tableUri"], d, config)
+	transformed["include_source_store"] =
+		flattenHealthcareDicomStoreStreamConfigsBigqueryDestinationIncludeSourceStore(original["includeSourceStore"], d, config)
+	transformed["schema_flattened"] =
+		flattenHealthcareDicomStoreStreamConfigsBigqueryDestinationSchemaFlattened(original["schemaFlattened"], d, config)
+	transformed["schema_json"] =
+		flattenHealthcareDicomStoreStreamConfigsBigqueryDestinationSchemaJson(original["schemaJson"], d, config)
 	return []interface{}{transformed}
 }
 func flattenHealthcareDicomStoreStreamConfigsBigqueryDestinationTableUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
+}
+
+func flattenHealthcareDicomStoreStreamConfigsBigqueryDestinationIncludeSourceStore(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenHealthcareDicomStoreStreamConfigsBigqueryDestinationSchemaFlattened(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	return []interface{}{transformed}
+}
+
+func flattenHealthcareDicomStoreStreamConfigsBigqueryDestinationSchemaJson(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	return []interface{}{transformed}
 }
 
 func flattenHealthcareDicomStoreTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -896,11 +946,72 @@ func expandHealthcareDicomStoreStreamConfigsBigqueryDestination(v interface{}, d
 		transformed["tableUri"] = transformedTableUri
 	}
 
+	transformedIncludeSourceStore, err := expandHealthcareDicomStoreStreamConfigsBigqueryDestinationIncludeSourceStore(original["include_source_store"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedIncludeSourceStore); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["includeSourceStore"] = transformedIncludeSourceStore
+	}
+
+	transformedSchemaFlattened, err := expandHealthcareDicomStoreStreamConfigsBigqueryDestinationSchemaFlattened(original["schema_flattened"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["schemaFlattened"] = transformedSchemaFlattened
+	}
+
+	transformedSchemaJson, err := expandHealthcareDicomStoreStreamConfigsBigqueryDestinationSchemaJson(original["schema_json"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["schemaJson"] = transformedSchemaJson
+	}
+
 	return transformed, nil
 }
 
 func expandHealthcareDicomStoreStreamConfigsBigqueryDestinationTableUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
+}
+
+func expandHealthcareDicomStoreStreamConfigsBigqueryDestinationIncludeSourceStore(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandHealthcareDicomStoreStreamConfigsBigqueryDestinationSchemaFlattened(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	transformed := make(map[string]interface{})
+
+	return transformed, nil
+}
+
+func expandHealthcareDicomStoreStreamConfigsBigqueryDestinationSchemaJson(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	transformed := make(map[string]interface{})
+
+	return transformed, nil
 }
 
 func expandHealthcareDicomStoreEffectiveLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
