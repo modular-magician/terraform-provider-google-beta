@@ -1,0 +1,37 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_dialogflow_cx_example
+generation_type: mmv1
+source_file: products/dialogflowcx/Example.yaml
+api_service_name: dialogflow.googleapis.com
+api_version: v3beta1
+api_resource_type_kind: Example
+fields:
+    - api_field: actions.agentUtterance.text
+    - api_field: actions.flowInvocation.flow
+    - api_field: actions.flowInvocation.flowState
+    - api_field: actions.flowTransition.flow
+    - api_field: actions.playbookInvocation.playbook
+    - api_field: actions.playbookInvocation.playbookInput.precedingConversationSummary
+    - api_field: actions.playbookInvocation.playbookOutput.executionSummary
+    - api_field: actions.playbookInvocation.playbookState
+    - api_field: actions.playbookTransition.playbook
+    - api_field: actions.toolUse.action
+    - api_field: actions.toolUse.inputActionParameters
+      json: true
+    - api_field: actions.toolUse.outputActionParameters
+      json: true
+    - api_field: actions.toolUse.tool
+    - api_field: actions.userUtterance.text
+    - api_field: conversationState
+    - api_field: description
+    - api_field: displayName
+    - api_field: languageCode
+    - api_field: name
+    - field: parent
+      provider_only: true
+    - api_field: playbookInput.precedingConversationSummary
+    - api_field: playbookOutput.executionSummary
+    - api_field: tokenCount
+    - field: deletion_policy
+      provider_only: true

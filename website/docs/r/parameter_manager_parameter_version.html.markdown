@@ -141,7 +141,7 @@ resource "google_parameter_manager_parameter" "parameter-basic" {
 resource "google_parameter_manager_parameter_version" "parameter-version-with-json-format-with-file" {
   parameter = google_parameter_manager_parameter.parameter-basic.id
   parameter_version_id = "parameter_version"
-  parameter_data = file("parameter-json-data.json") 
+  parameter_data = file("/path/to/parameter_data_json_format.json")
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
@@ -162,7 +162,7 @@ resource "google_parameter_manager_parameter" "parameter-basic" {
 resource "google_parameter_manager_parameter_version" "parameter-version-with-yaml-format-with-file" {
   parameter = google_parameter_manager_parameter.parameter-basic.id
   parameter_version_id = "parameter_version"
-  parameter_data = file("parameter-yaml-data.yaml")
+  parameter_data = file("/path/to/parameter_data_yaml_format.yaml")
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
@@ -241,6 +241,12 @@ In addition to the arguments listed above, the following computed attributes are
 * `kms_key_version` -
   The resource name of the Cloud KMS CryptoKeyVersion used to decrypt parameter version payload. Format
   `projects/{{project}}/locations/global/keyRings/{{key_ring}}/cryptoKeys/{{crypto_key}}/cryptoKeyVersions/{{crypto_key_version}}`
+
+* `checksum_source` -
+  The source of the checksum. Possible values include `CHECKSUM_SOURCE_UNSPECIFIED`,
+  `SERVER_GENERATED`, and `USER_SPECIFIED`.
+  See the [API documentation](https://cloud.google.com/secret-manager/parameter-manager/docs/reference/rest/v1/projects.locations.parameters.versions#checksumsource)
+  for more information.
 
 
 ## Timeouts

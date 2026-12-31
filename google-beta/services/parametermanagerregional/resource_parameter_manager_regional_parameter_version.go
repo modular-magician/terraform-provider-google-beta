@@ -144,6 +144,14 @@ func ResourceParameterManagerRegionalRegionalParameterVersion() *schema.Resource
 				Optional:    true,
 				Description: `The current state of Regional Parameter Version. This field is only applicable for updating Regional Parameter Version.`,
 			},
+			"checksum_source": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The source of the checksum. Possible values include 'CHECKSUM_SOURCE_UNSPECIFIED',
+'SERVER_GENERATED', and 'USER_SPECIFIED'.
+See the [API documentation](https://cloud.google.com/secret-manager/parameter-manager/docs/reference/rest/v1/projects.locations.parameters.versions#checksumsource)
+for more information.`,
+			},
 			"create_time": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -535,6 +543,10 @@ func flattenParameterManagerRegionalRegionalParameterVersionKmsKeyVersion(v inte
 	return v
 }
 
+func flattenParameterManagerRegionalRegionalParameterVersionChecksumSource(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandParameterManagerRegionalRegionalParameterVersionDisabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -601,6 +613,9 @@ func ResourceParameterManagerRegionalRegionalParameterVersionFlatten(d *schema.R
 		}
 	}
 	if err = d.Set("kms_key_version", flattenParameterManagerRegionalRegionalParameterVersionKmsKeyVersion(res["kmsKeyVersion"], d, config)); err != nil {
+		return fmt.Errorf("Error reading RegionalParameterVersion: %s", err)
+	}
+	if err = d.Set("checksum_source", flattenParameterManagerRegionalRegionalParameterVersionChecksumSource(res["checksumSource"], d, config)); err != nil {
 		return fmt.Errorf("Error reading RegionalParameterVersion: %s", err)
 	}
 
