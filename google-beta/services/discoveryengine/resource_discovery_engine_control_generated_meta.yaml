@@ -6,6 +6,8 @@ source_file: products/discoveryengine/Control.yaml
 api_service_name: discoveryengine.googleapis.com
 api_version: v1
 api_resource_type_kind: Control
+api_variant_patterns:
+    - projects/{project}/locations/{location}/collections/{collection}/engines/{engine}/controls/{control}
 fields:
     - api_field: boostAction.dataStore
     - api_field: boostAction.filter
@@ -13,6 +15,8 @@ fields:
     - api_field: boostAction.interpolationBoostSpec.attributeType
     - api_field: boostAction.interpolationBoostSpec.controlPoint.attributeValue
     - api_field: boostAction.interpolationBoostSpec.controlPoint.boostAmount
+    - api_field: boostAction.interpolationBoostSpec.controlPoints.attributeValue
+    - api_field: boostAction.interpolationBoostSpec.controlPoints.boostAmount
     - api_field: boostAction.interpolationBoostSpec.fieldName
     - api_field: boostAction.interpolationBoostSpec.interpolationType
     - field: collection_id

@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -329,6 +330,52 @@ resource "google_compute_disk" "default" {
 `, context)
 }
 
+func TestAccComputeDisk_diskLicenseCodesExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"disk_name":     "tf-test-test-disk-license-codes" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeDiskDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeDisk_diskLicenseCodesExample(context),
+			},
+			{
+				ResourceName:            "google_compute_disk.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"architecture", "disk_encryption_key.0.raw_key_wo", "disk_encryption_key.0.raw_key_wo_version", "disk_encryption_key.0.rsa_encrypted_key_wo", "disk_encryption_key.0.rsa_encrypted_key_wo_version", "erase_windows_vss_signature", "interface", "labels", "params", "snapshot", "source_machine_image_encryption_key", "source_storage_object", "terraform_labels", "type", "zone"},
+			},
+			{
+				ResourceName:       "google_compute_disk.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeDisk_diskLicenseCodesExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_disk" "default" {
+  name  = "%{disk_name}"
+  type  = "pd-ssd"
+  zone  = "us-central1-a"
+
+  license_codes = ["2147286739765738111"]
+}
+`, context)
+}
+
 func TestAccComputeDisk_diskSourceMachineImageExample(t *testing.T) {
 	t.Parallel()
 	resourcemanager.BootstrapIamMembers(t, []resourcemanager.IamMember{
@@ -355,7 +402,7 @@ func TestAccComputeDisk_diskSourceMachineImageExample(t *testing.T) {
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
-		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
 		CheckDestroy:             testAccCheckComputeDiskDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
@@ -380,11 +427,9 @@ func TestAccComputeDisk_diskSourceMachineImageExample(t *testing.T) {
 func testAccComputeDisk_diskSourceMachineImageExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 data "google_compute_default_service_account" "default" {
-  provider = google-beta
 }
 
 resource "google_compute_instance" "vm" {
-  provider     = google-beta
   name         = "%{vm_name}"
   machine_type = "e2-micro"
   zone         = "us-central1-a"
@@ -402,7 +447,6 @@ resource "google_compute_instance" "vm" {
 }
 
 resource "google_compute_machine_image" "image" {
-  provider        = google-beta
   name            = "%{machine_image_name}"
   source_instance = google_compute_instance.vm.self_link
 
@@ -412,7 +456,6 @@ resource "google_compute_machine_image" "image" {
 }
 
 resource "google_compute_disk" "default" {
-  provider                              = google-beta
   name                                  = "%{disk_name}"
   zone                                  = "us-central1-a"
   type                                  = "pd-ssd"
@@ -422,6 +465,492 @@ resource "google_compute_disk" "default" {
   source_machine_image_encryption_key {
     kms_key_name            = "%{kms_key_name}"
     kms_key_service_account = data.google_compute_default_service_account.default.email
+  }
+}
+`, context)
+}
+
+func TestAccComputeDisk_diskVssWindowsDefaultExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"disk_name":     "tf-test-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckComputeDiskDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeDisk_diskVssWindowsDefaultExample(context),
+			},
+			{
+				ResourceName:            "google_compute_disk.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"architecture", "disk_encryption_key.0.raw_key_wo", "disk_encryption_key.0.raw_key_wo_version", "disk_encryption_key.0.rsa_encrypted_key_wo", "disk_encryption_key.0.rsa_encrypted_key_wo_version", "erase_windows_vss_signature", "interface", "labels", "params", "snapshot", "source_machine_image_encryption_key", "source_storage_object", "terraform_labels", "type", "zone"},
+			},
+			{
+				ResourceName:       "google_compute_disk.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeDisk_diskVssWindowsDefaultExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_disk" "foobar" {
+  provider = google-beta
+  name     = "%{disk_name}"
+  size     = 10
+  type     = "pd-ssd"
+  zone     = "us-central1-a"
+}
+`, context)
+}
+
+func TestAccComputeDisk_diskFromTypeUrlExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project":       envvar.GetTestProjectFromEnv(),
+		"disk_name":     "tf-test-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeDiskDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeDisk_diskFromTypeUrlExample(context),
+			},
+			{
+				ResourceName:            "google_compute_disk.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"architecture", "disk_encryption_key.0.raw_key_wo", "disk_encryption_key.0.raw_key_wo_version", "disk_encryption_key.0.rsa_encrypted_key_wo", "disk_encryption_key.0.rsa_encrypted_key_wo_version", "erase_windows_vss_signature", "interface", "labels", "params", "snapshot", "source_machine_image_encryption_key", "source_storage_object", "terraform_labels", "type", "zone"},
+			},
+			{
+				ResourceName:       "google_compute_disk.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeDisk_diskFromTypeUrlExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_image" "my_image" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+resource "google_compute_disk" "foobar" {
+  name  = "%{disk_name}"
+  image = data.google_compute_image.my_image.self_link
+  size  = 50
+  type  = "projects/%{project}/zones/us-central1-a/diskTypes/pd-ssd"
+  zone  = "us-central1-a"
+  labels = {
+    my-label = "my-label-value"
+  }
+}
+`, context)
+}
+
+func TestAccComputeDisk_diskMultiWriterExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"disk_name":     "tf-test-" + acctest.RandString(t, 10),
+		"instance_name": "tf-test-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		CheckDestroy:             testAccCheckComputeDiskDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeDisk_diskMultiWriterExample(context),
+			},
+			{
+				ResourceName:            "google_compute_disk.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"architecture", "disk_encryption_key.0.raw_key_wo", "disk_encryption_key.0.raw_key_wo_version", "disk_encryption_key.0.rsa_encrypted_key_wo", "disk_encryption_key.0.rsa_encrypted_key_wo_version", "erase_windows_vss_signature", "interface", "labels", "params", "snapshot", "source_machine_image_encryption_key", "source_storage_object", "terraform_labels", "type", "zone"},
+			},
+			{
+				ResourceName:       "google_compute_disk.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeDisk_diskMultiWriterExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_image" "my_image" {
+  provider = google-beta
+  family   = "debian-13"
+  project  = "debian-cloud"
+}
+
+resource "google_compute_disk" "foobar" {
+  provider     = google-beta
+  name         = "%{disk_name}"
+  size         = 10
+  type         = "pd-ssd"
+  zone         = "us-central1-a"
+  multi_writer = true
+}
+
+resource "google_compute_instance" "foobar" {
+  provider       = google-beta
+  name           = "%{instance_name}"
+  machine_type   = "n2-standard-2"
+  zone           = "us-central1-a"
+  can_ip_forward = false
+  tags           = ["foo", "bar"]
+
+  boot_disk {
+    initialize_params {
+      image = data.google_compute_image.my_image.self_link
+    }
+  }
+
+  attached_disk {
+    source = google_compute_disk.foobar.name
+  }
+
+  network_interface {
+    network = "default"
+  }
+
+  metadata = {
+    foo = "bar"
+  }
+}
+`, context)
+}
+
+func TestAccComputeDisk_diskPdExtremeImplicitProvisionedIopsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"disk_name":     "tf-test-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeDiskDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeDisk_diskPdExtremeImplicitProvisionedIopsExample(context),
+			},
+			{
+				ResourceName:            "google_compute_disk.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"architecture", "disk_encryption_key.0.raw_key_wo", "disk_encryption_key.0.raw_key_wo_version", "disk_encryption_key.0.rsa_encrypted_key_wo", "disk_encryption_key.0.rsa_encrypted_key_wo_version", "erase_windows_vss_signature", "interface", "labels", "params", "snapshot", "source_machine_image_encryption_key", "source_storage_object", "terraform_labels", "type", "zone"},
+			},
+			{
+				ResourceName:       "google_compute_disk.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeDisk_diskPdExtremeImplicitProvisionedIopsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_disk" "foobar" {
+  name = "%{disk_name}"
+  type = "pd-extreme"
+  size = 1
+}
+`, context)
+}
+
+func TestAccComputeDisk_diskResourcePoliciesExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"disk_name":     "tf-test-" + randomSuffix,
+		"policy_name":   "tf-test-policy-" + acctest.RandString(t, 10),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeDiskDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeDisk_diskResourcePoliciesExample(context),
+			},
+			{
+				ResourceName:            "google_compute_disk.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"architecture", "disk_encryption_key.0.raw_key_wo", "disk_encryption_key.0.raw_key_wo_version", "disk_encryption_key.0.rsa_encrypted_key_wo", "disk_encryption_key.0.rsa_encrypted_key_wo_version", "erase_windows_vss_signature", "interface", "labels", "params", "snapshot", "source_machine_image_encryption_key", "source_storage_object", "terraform_labels", "type", "zone"},
+			},
+			{
+				ResourceName:       "google_compute_disk.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeDisk_diskResourcePoliciesExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_image" "my_image" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+resource "google_compute_resource_policy" "foo" {
+  name   = "%{policy_name}"
+  region = "us-central1"
+  snapshot_schedule_policy {
+    schedule {
+      daily_schedule {
+        days_in_cycle = 1
+        start_time    = "04:00"
+      }
+    }
+  }
+}
+
+resource "google_compute_disk" "foobar" {
+  name              = "%{disk_name}"
+  image             = data.google_compute_image.my_image.self_link
+  size              = 50
+  type              = "pd-ssd"
+  zone              = "us-central1-a"
+  resource_policies = [google_compute_resource_policy.foo.self_link]
+}
+`, context)
+}
+
+func TestAccComputeDisk_diskStoragePoolSpecifiedExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"disk_name":     "tf-test-disk-" + randomSuffix,
+		"storage_pool":  compute.BootstrapComputeStoragePool(t, "basic-1", "hyperdisk-throughput"),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeDiskDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeDisk_diskStoragePoolSpecifiedExample(context),
+			},
+			{
+				ResourceName:            "google_compute_disk.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"architecture", "disk_encryption_key.0.raw_key_wo", "disk_encryption_key.0.raw_key_wo_version", "disk_encryption_key.0.rsa_encrypted_key_wo", "disk_encryption_key.0.rsa_encrypted_key_wo_version", "erase_windows_vss_signature", "interface", "labels", "params", "snapshot", "source_machine_image_encryption_key", "source_storage_object", "terraform_labels", "type", "zone"},
+			},
+			{
+				ResourceName:       "google_compute_disk.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeDisk_diskStoragePoolSpecifiedExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_disk" "foobar" {
+  name                   = "%{disk_name}"
+  type                   = "hyperdisk-throughput"
+  size                   = 2048
+  provisioned_throughput = 140
+  storage_pool           = "%{storage_pool}"
+}
+`, context)
+}
+
+func TestAccComputeDisk_diskStoragePoolSpecifiedNameOnlyExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"disk_name":     "tf-test-disk-" + randomSuffix,
+		"storage_pool":  tpgresource.GetResourceNameFromSelfLink(compute.BootstrapComputeStoragePool(t, "basic-2", "hyperdisk-throughput")),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeDiskDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeDisk_diskStoragePoolSpecifiedNameOnlyExample(context),
+			},
+			{
+				ResourceName:            "google_compute_disk.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"architecture", "disk_encryption_key.0.raw_key_wo", "disk_encryption_key.0.raw_key_wo_version", "disk_encryption_key.0.rsa_encrypted_key_wo", "disk_encryption_key.0.rsa_encrypted_key_wo_version", "erase_windows_vss_signature", "interface", "labels", "params", "snapshot", "source_machine_image_encryption_key", "source_storage_object", "terraform_labels", "type", "zone"},
+			},
+			{
+				ResourceName:       "google_compute_disk.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeDisk_diskStoragePoolSpecifiedNameOnlyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_disk" "foobar" {
+  name                   = "%{disk_name}"
+  type                   = "hyperdisk-throughput"
+  size                   = 2048
+  provisioned_throughput = 140
+  storage_pool           = "%{storage_pool}"
+}
+`, context)
+}
+
+func TestAccComputeDisk_diskUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"disk_name":     "tf-test-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"disk_name":     "tf-test-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeDiskDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeDisk_diskUpdateStartExample(context),
+			},
+			{
+				ResourceName:            "google_compute_disk.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"architecture", "disk_encryption_key.0.raw_key_wo", "disk_encryption_key.0.raw_key_wo_version", "disk_encryption_key.0.rsa_encrypted_key_wo", "disk_encryption_key.0.rsa_encrypted_key_wo_version", "erase_windows_vss_signature", "interface", "labels", "params", "snapshot", "source_machine_image_encryption_key", "source_storage_object", "terraform_labels", "type", "zone"},
+			},
+			{
+				ResourceName:       "google_compute_disk.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccComputeDisk_diskUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_disk.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_compute_disk.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"architecture", "disk_encryption_key.0.raw_key_wo", "disk_encryption_key.0.raw_key_wo_version", "disk_encryption_key.0.rsa_encrypted_key_wo", "disk_encryption_key.0.rsa_encrypted_key_wo_version", "erase_windows_vss_signature", "interface", "labels", "params", "snapshot", "source_machine_image_encryption_key", "source_storage_object", "terraform_labels", "type", "zone"},
+			},
+			{
+				ResourceName:       "google_compute_disk.foobar",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccComputeDisk_diskUpdateStartExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_image" "my_image" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+resource "google_compute_disk" "foobar" {
+  name  = "%{disk_name}"
+  image = data.google_compute_image.my_image.self_link
+  size  = 50
+  type  = "pd-ssd"
+  zone  = "us-central1-a"
+  labels = {
+    my-label = "my-label-value"
+  }
+}
+`, context)
+}
+
+func testAccComputeDisk_diskUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_image" "my_image" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+resource "google_compute_disk" "foobar" {
+  name  = "%{disk_name}"
+  image = data.google_compute_image.my_image.self_link
+  size  = 100
+  type  = "pd-ssd"
+  zone  = "us-central1-a"
+  labels = {
+    my-label    = "my-updated-label-value"
+    a-new-label = "a-new-label-value"
   }
 }
 `, context)

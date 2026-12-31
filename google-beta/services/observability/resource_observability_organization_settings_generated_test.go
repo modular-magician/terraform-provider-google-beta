@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -55,13 +56,17 @@ var (
 	_ = observability.Product
 )
 
-func TestAccObservabilityOrganizationSettings_observabilityOrganizationSettingsBasicExample(t *testing.T) {
-	t.Parallel()
-
+func testAccObservabilityOrganizationSettings_observabilityOrganizationSettingsBasicExampleTest(t *testing.T) {
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"org_id":        envvar.GetTestOrgFromEnv(t),
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
+		"kms_key_name":  kms.BootstrapKMSKeyInLocation(t, "us").CryptoKey.Name,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
 		"kms_key_name":  kms.BootstrapKMSKeyInLocation(t, "us").CryptoKey.Name,
 		"random_suffix": randomSuffix,
 	}
@@ -75,6 +80,26 @@ func TestAccObservabilityOrganizationSettings_observabilityOrganizationSettingsB
 		Steps: []resource.TestStep{
 			{
 				Config: testAccObservabilityOrganizationSettings_observabilityOrganizationSettingsBasicExample(context),
+			},
+			{
+				ResourceName:            "google_observability_organization_settings.primary",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "organization"},
+			},
+			{
+				ResourceName:       "google_observability_organization_settings.primary",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccObservabilityOrganizationSettings_observabilityOrganizationSettingsBasicUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_observability_organization_settings.primary", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_observability_organization_settings.primary",
@@ -121,25 +146,102 @@ resource "google_observability_organization_settings" "primary" {
 `, context)
 }
 
-func TestAccObservabilityOrganizationSettings_observabilityOrganizationSettingsBasicGlobalExample(t *testing.T) {
-	t.Parallel()
+func testAccObservabilityOrganizationSettings_observabilityOrganizationSettingsBasicUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_observability_organization_settings" "settings_data" {
+  organization = "%{org_id}"
+  location     = "us"
+}
 
+# Add a delay to allow the service account to propagate
+resource "time_sleep" "wait_for_sa_propagation" {
+  create_duration = "90s"
+  depends_on      = [data.google_observability_organization_settings.settings_data]
+}
+
+resource "google_kms_crypto_key_iam_member" "iam" {
+  crypto_key_id = "%{kms_key_name}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:${data.google_observability_organization_settings.settings_data.service_account_id}"
+  depends_on    = [time_sleep.wait_for_sa_propagation]
+}
+
+resource "google_observability_organization_settings" "primary" {
+  location     = "us"
+  organization = "%{org_id}"
+  kms_key_name = "" # Unset KMS key
+  depends_on   = [google_kms_crypto_key_iam_member.iam]
+}
+`, context)
+}
+
+func testAccObservabilityOrganizationSettings_observabilityOrganizationSettingsBasicGlobalExampleTest(t *testing.T) {
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"org_id":        envvar.GetTestOrgFromEnv(t),
-		"random_suffix": randomSuffix,
+		"org_id":                   envvar.GetTestOrgTargetFromEnv(t),
+		"default_storage_location": "us",
+		"random_suffix":            randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":                   envvar.GetTestOrgTargetFromEnv(t),
+		"default_storage_location": "eu",
+		"random_suffix":            randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"org_id":                   envvar.GetTestOrgTargetFromEnv(t),
+		"default_storage_location": "us",
+		"random_suffix":            randomSuffix,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
-		ExternalProviders: map[string]resource.ExternalProvider{
-			"time": {},
-		},
 		Steps: []resource.TestStep{
 			{
 				Config: testAccObservabilityOrganizationSettings_observabilityOrganizationSettingsBasicGlobalExample(context),
+			},
+			{
+				ResourceName:            "google_observability_organization_settings.primary_global",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "organization"},
+			},
+			{
+				ResourceName:       "google_observability_organization_settings.primary_global",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccObservabilityOrganizationSettings_observabilityOrganizationSettingsBasicGlobalExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_observability_organization_settings.primary_global", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_observability_organization_settings.primary_global",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "organization"},
+			},
+			{
+				ResourceName:       "google_observability_organization_settings.primary_global",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccObservabilityOrganizationSettings_observabilityOrganizationSettingsBasicGlobalExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_observability_organization_settings.primary_global", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_observability_organization_settings.primary_global",
@@ -167,7 +269,7 @@ data "google_observability_organization_settings" "settings_data" {
 resource "google_observability_organization_settings" "primary_global" {
   location                 = "global"
   organization             = "%{org_id}"
-  default_storage_location = "us"
+  default_storage_location = "%{default_storage_location}"
 }
 `, context)
 }

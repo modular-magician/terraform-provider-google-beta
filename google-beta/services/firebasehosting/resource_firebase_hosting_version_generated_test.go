@@ -406,7 +406,6 @@ func TestAccFirebaseHostingVersion_firebasehostingVersionCloudFunctionsExample(t
 		"project_id":        envvar.GetTestProjectFromEnv(),
 		"cloud_function_id": "tf-test-cloud-function-via-hosting" + randomSuffix,
 		"site_id":           "tf-test-site-id" + randomSuffix,
-		"zip_path":          "./test-fixtures/function-source.zip",
 		"random_suffix":     randomSuffix,
 	}
 
@@ -453,7 +452,7 @@ resource "google_storage_bucket_object" "object" {
   provider = google-beta
   name   = "function-source.zip"
   bucket = google_storage_bucket.bucket.name
-  source = "%{zip_path}"  # Add path to the zipped function source code
+  source = "../../test-fixtures/function-source.zip"  # Add path to the zipped function source code
 }
 
 resource "google_cloudfunctions2_function" "function" {

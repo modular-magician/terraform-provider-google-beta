@@ -186,6 +186,13 @@ nine fractional digits. Examples: "2014-10-02T15:01:23Z" and "2014-10-02T15:01:2
 				Description: `The time at which the mute config was created. This field is set by
 the server and will be ignored if provided on config creation.`,
 			},
+			"crypto_key_name": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The resource name of the Cloud KMS CryptoKey used to encrypt this
+configuration data, if CMEK was enabled during Security Command Center
+activation.`,
+			},
 			"most_recent_editor": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -660,6 +667,10 @@ func flattenSecurityCenterV2ProjectMuteConfigExpiryTime(v interface{}, d *schema
 	return v
 }
 
+func flattenSecurityCenterV2ProjectMuteConfigCryptoKeyName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandSecurityCenterV2ProjectMuteConfigDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -701,6 +712,9 @@ func ResourceSecurityCenterV2ProjectMuteConfigFlatten(d *schema.ResourceData, me
 		return fmt.Errorf("Error reading ProjectMuteConfig: %s", err)
 	}
 	if err = d.Set("expiry_time", flattenSecurityCenterV2ProjectMuteConfigExpiryTime(res["expiryTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading ProjectMuteConfig: %s", err)
+	}
+	if err = d.Set("crypto_key_name", flattenSecurityCenterV2ProjectMuteConfigCryptoKeyName(res["cryptoKeyName"], d, config)); err != nil {
 		return fmt.Errorf("Error reading ProjectMuteConfig: %s", err)
 	}
 
