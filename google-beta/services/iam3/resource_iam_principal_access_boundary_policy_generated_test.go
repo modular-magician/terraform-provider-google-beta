@@ -27,11 +27,13 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/envvar"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/services/iam3"
+	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/resourcemanager"
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google-beta/google-beta/transport"
 
@@ -60,7 +62,7 @@ func TestAccIAM3PrincipalAccessBoundaryPolicy_iamPrincipalAccessBoundaryPolicyEx
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"org_id":        envvar.GetTestOrgFromEnv(t),
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
 		"display_name":  "PAB policy for Organization" + randomSuffix,
 		"pab_id":        "tf-test-pab-policy-for-org" + randomSuffix,
 		"random_suffix": randomSuffix,
@@ -100,6 +102,109 @@ resource "google_iam_principal_access_boundary_policy" "pab-policy-for-org" {
   location       = "global"
   display_name   = "%{display_name}"
   principal_access_boundary_policy_id = "%{pab_id}"
+}
+`, context)
+}
+
+func TestAccIAM3PrincipalAccessBoundaryPolicy_iamPrincipalAccessBoundaryPolicyUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
+		"display_name":  "test pab policy" + randomSuffix,
+		"pab_id":        "test-pab-policy" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":        envvar.GetTestOrgTargetFromEnv(t),
+		"display_name":  "test pab policy" + randomSuffix,
+		"pab_id":        "test-pab-policy" + randomSuffix,
+		"project_id":    "tf-test" + randomSuffix,
+		"rule_desc":     "PAB rule" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckIAM3PrincipalAccessBoundaryPolicyDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccIAM3PrincipalAccessBoundaryPolicy_iamPrincipalAccessBoundaryPolicyUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_iam_principal_access_boundary_policy.my-pab-policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "location", "organization", "principal_access_boundary_policy_id"},
+			},
+			{
+				ResourceName:       "google_iam_principal_access_boundary_policy.my-pab-policy",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccIAM3PrincipalAccessBoundaryPolicy_iamPrincipalAccessBoundaryPolicyUpdateStep2Example(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_iam_principal_access_boundary_policy.my-pab-policy", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_iam_principal_access_boundary_policy.my-pab-policy",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"annotations", "location", "organization", "principal_access_boundary_policy_id"},
+			},
+			{
+				ResourceName:       "google_iam_principal_access_boundary_policy.my-pab-policy",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccIAM3PrincipalAccessBoundaryPolicy_iamPrincipalAccessBoundaryPolicyUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_iam_principal_access_boundary_policy" "my-pab-policy" {
+  organization   = "%{org_id}"
+  location       = "global"
+  display_name   = "%{display_name}"
+  principal_access_boundary_policy_id = "%{pab_id}"
+}
+`, context)
+}
+
+func testAccIAM3PrincipalAccessBoundaryPolicy_iamPrincipalAccessBoundaryPolicyUpdateStep2Example(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "%{project_id}"
+  name            = "%{project_id}"
+  org_id          = "%{org_id}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_iam_principal_access_boundary_policy" "my-pab-policy" {
+  organization                        = "%{org_id}"
+  location                            = "global"
+  display_name                        = "%{display_name}"
+  principal_access_boundary_policy_id = "%{pab_id}"
+  annotations                         = { "foo" : "bar" }
+  details {
+    rules {
+      description = "%{rule_desc}"
+      effect      = "ALLOW"
+      resources   = ["//cloudresourcemanager.googleapis.com/projects/${google_project.project.project_id}"]
+    }
+    enforcement_version = "1"
+  }
 }
 `, context)
 }

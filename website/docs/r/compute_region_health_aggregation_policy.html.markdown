@@ -130,9 +130,6 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `id` - an identifier for the resource with format `projects/{{project}}/regions/{{region}}/healthAggregationPolicies/{{name}}`
 
-* `id` -
-  The unique identifier for the resource. This identifier is defined by the server.
-
 * `creation_timestamp` -
   Creation timestamp in RFC3339 text format.
 

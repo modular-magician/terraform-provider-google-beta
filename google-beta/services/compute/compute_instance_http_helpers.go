@@ -179,6 +179,11 @@ func FlattenDiskHTTP(disk map[string]interface{}, configDisk map[string]any, def
 		} else {
 			diskMap["disk_name"] = ""
 		}
+		if v, ok := initParams["architecture"]; ok {
+			diskMap["architecture"] = v
+		} else {
+			diskMap["architecture"] = ""
+		}
 		var diskLabels map[string]string
 		if lRaw, ok := initParams["labels"].(map[string]interface{}); ok {
 			diskLabels = make(map[string]string)
@@ -231,6 +236,34 @@ func FlattenDiskHTTP(disk map[string]interface{}, configDisk map[string]any, def
 		if sp, ok := initParams["storagePool"].(string); ok && sp != "" {
 			diskMap["storage_pool"] = tpgresource.GetResourceNameFromSelfLink(sp)
 		}
+		if v, ok := initParams["description"].(string); ok {
+			diskMap["description"] = v
+		} else {
+			diskMap["description"] = ""
+		}
+		if v, ok := initParams["enableConfidentialCompute"].(bool); ok {
+			diskMap["enable_confidential_compute"] = v
+		} else {
+			diskMap["enable_confidential_compute"] = false
+		}
+		var initLicenses []string
+		if licRaw, ok := initParams["licenses"].([]interface{}); ok {
+			for _, v := range licRaw {
+				if str, ok := v.(string); ok {
+					initLicenses = append(initLicenses, str)
+				}
+			}
+		}
+		diskMap["licenses"] = initLicenses
+		var replicaZones []string
+		if rzRaw, ok := initParams["replicaZones"].([]interface{}); ok {
+			for _, v := range rzRaw {
+				if str, ok := v.(string); ok {
+					replicaZones = append(replicaZones, str)
+				}
+			}
+		}
+		diskMap["replica_zones"] = replicaZones
 	}
 
 	if encKeyRaw, ok := disk["diskEncryptionKey"]; ok && encKeyRaw != nil {
@@ -273,6 +306,9 @@ func FlattenDiskHTTP(disk map[string]interface{}, configDisk map[string]any, def
 	} else {
 		diskMap["device_name"] = ""
 	}
+	if v, ok := disk["index"]; ok {
+		diskMap["index"] = ParseIntHTTP(v)
+	}
 	if v, ok := disk["interface"]; ok {
 		diskMap["interface"] = v
 	} else {
@@ -294,7 +330,6 @@ func FlattenDiskHTTP(disk map[string]interface{}, configDisk map[string]any, def
 		diskMap["type"] = ""
 	}
 	diskMap["guest_os_features"] = flattenComputeInstanceGuestOsFeatures(guestOsFeaturesSlice)
-	diskMap["architecture"] = configDisk["architecture"]
 
 	return diskMap, nil
 }

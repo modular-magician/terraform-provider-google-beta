@@ -998,7 +998,6 @@ func resourceNetworkServicesGatewayDelete(d *schema.ResourceData, meta interface
 	if err != nil {
 		return err
 	}
-
 	if d.Get("delete_swg_autogen_router_on_destroy").(bool) {
 		log.Print("[DEBUG] The field delete_swg_autogen_router_on_destroy is true. Deleting swg_autogen_router.")
 		gateways, err := gatewaysSameLocation(d, config, billingProject, userAgent)
@@ -1227,7 +1226,9 @@ func resourceNetworkServicesGatewayUpdateEncoder(d *schema.ResourceData, meta in
 	if d.Get("type") == "SECURE_WEB_GATEWAY" {
 		obj["name"] = d.Get("name")
 		obj["type"] = d.Get("type")
-		obj["routingMode"] = d.Get("routingMode")
+		if v, ok := d.GetOk("routing_mode"); ok {
+			obj["routingMode"] = v
+		}
 	}
 	return obj, nil
 }
