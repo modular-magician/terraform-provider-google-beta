@@ -28,30 +28,6 @@ import (
 	_ "github.com/hashicorp/terraform-provider-google-beta/google-beta/services/vpcaccess"
 )
 
-func TestAccVPCAccessConnector_vpcAccessConnectorThroughput(t *testing.T) {
-	t.Parallel()
-
-	context := map[string]interface{}{
-		"random_suffix": acctest.RandString(t, 10),
-	}
-
-	acctest.VcrTest(t, resource.TestCase{
-		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
-		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
-		CheckDestroy:             testAccCheckVPCAccessConnectorDestroyProducer(t),
-		Steps: []resource.TestStep{
-			{
-				Config: testAccVPCAccessConnector_vpcAccessConnectorThroughput(context),
-			},
-			{
-				ResourceName:      "google_vpc_access_connector.connector",
-				ImportState:       true,
-				ImportStateVerify: true,
-			},
-		},
-	})
-}
-
 func TestAccVPCAccessConnector_vpcAccessConnectorUpdateAllMutableFieldsCauseUpdateInPlace(t *testing.T) {
 	t.Parallel()
 

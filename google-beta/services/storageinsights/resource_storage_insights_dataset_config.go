@@ -111,6 +111,7 @@ func ResourceStorageInsightsDatasetConfig() *schema.Resource {
 		},
 
 		CustomizeDiff: customdiff.All(
+			tpgresource.SetLabelsDiff,
 			tpgresource.DefaultProviderProject,
 			tpgresource.DefaultProviderDeletionPolicy("DELETE"),
 		),
@@ -183,6 +184,17 @@ func ResourceStorageInsightsDatasetConfig() *schema.Resource {
 				Computed:    true,
 				Optional:    true,
 				Description: `Number of days of activity data that must be retained. If not specified, retentionPeriodDays will be used. Set to 0 to turn off the activity data.`,
+			},
+			"cloud_storage_object_path": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Description: `Cloud Storage object path containing a list of project or folder numbers to include in the dataset;
+it cannot contain a mix of project and folders.
+The object must be a text file where each line has one of the following entries:
+- Project number, formatted as 'projects/{project_number}', for example, 'projects/1234567890'.
+- Folder identifier, formatted as 'folders/{folder_number}', for example, 'folders/9876543210'.
+Path must be in the format 'gs://{bucket_name}/{object_name}'.`,
+				ExactlyOneOf: []string{"cloud_storage_object_path", "organization_scope", "source_folders", "source_projects"},
 			},
 			"description": {
 				Type:        schema.TypeString,
@@ -298,6 +310,16 @@ Exactly one of the bucket_name and bucket_prefix_regex should be specified.`,
 				Optional:    true,
 				Description: `If set to true, the request includes all the newly created buckets in the dataset that meet the inclusion and exclusion rules.`,
 			},
+			"labels": {
+				Type:     schema.TypeMap,
+				Optional: true,
+				Description: `Labels as key value pairs.
+
+
+**Note**: This field is non-authoritative, and will only manage the labels present in your configuration.
+Please refer to the field 'effective_labels' for all of the labels present on the resource.`,
+				Elem: &schema.Schema{Type: schema.TypeString},
+			},
 			"organization_number": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -310,7 +332,7 @@ Projects that do not belong to the provided organization are not considered when
 				Type:         schema.TypeBool,
 				Optional:     true,
 				Description:  `Defines the options for providing a source organization for the DatasetConfig.`,
-				ExactlyOneOf: []string{"organization_scope", "source_folders", "source_projects"},
+				ExactlyOneOf: []string{"cloud_storage_object_path", "organization_scope", "source_folders", "source_projects"},
 			},
 			"source_folders": {
 				Type:        schema.TypeList,
@@ -329,7 +351,7 @@ Projects that do not belong to the provided organization are not considered when
 						},
 					},
 				},
-				ExactlyOneOf: []string{"organization_scope", "source_folders", "source_projects"},
+				ExactlyOneOf: []string{"cloud_storage_object_path", "organization_scope", "source_folders", "source_projects"},
 			},
 			"source_projects": {
 				Type:        schema.TypeList,
@@ -348,7 +370,7 @@ Projects that do not belong to the provided organization are not considered when
 						},
 					},
 				},
-				ExactlyOneOf: []string{"organization_scope", "source_folders", "source_projects"},
+				ExactlyOneOf: []string{"cloud_storage_object_path", "organization_scope", "source_folders", "source_projects"},
 			},
 			"create_time": {
 				Type:        schema.TypeString,
@@ -359,6 +381,13 @@ Projects that do not belong to the provided organization are not considered when
 				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `State of the DatasetConfig.`,
+			},
+			"effective_labels": {
+				Type:        schema.TypeMap,
+				Computed:    true,
+				ForceNew:    true,
+				Description: `All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.`,
+				Elem:        &schema.Schema{Type: schema.TypeString},
 			},
 			"link": {
 				Type:        schema.TypeList,
@@ -383,6 +412,42 @@ Projects that do not belong to the provided organization are not considered when
 				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `The full canonical resource name of the DatasetConfig (e.g., projects/P/locations/L/datasetConfigs/ID).`,
+			},
+			"status": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `Status of the DatasetConfig.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"code": {
+							Type:        schema.TypeInt,
+							Computed:    true,
+							Description: `The status code, which should be an enum value of google.rpc.Code.`,
+						},
+						"details": {
+							Type:        schema.TypeList,
+							Computed:    true,
+							Description: `A list of messages that carry the error details. Each message is a JSON-encoded string.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
+						"message": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `A developer-facing error message, which should be in English. Any
+user-facing error message should be localized and sent in the
+google.rpc.Status.details field, or localized by the client.`,
+						},
+					},
+				},
+			},
+			"terraform_labels": {
+				Type:     schema.TypeMap,
+				Computed: true,
+				Description: `The combination of labels configured directly on the resource
+ and default labels configured on the provider.`,
+				Elem: &schema.Schema{Type: schema.TypeString},
 			},
 			"uid": {
 				Type:        schema.TypeString,
@@ -489,6 +554,12 @@ func resourceStorageInsightsDatasetConfigCreate(d *schema.ResourceData, meta int
 	} else if v, ok := d.GetOkExists("organization_scope"); !tpgresource.IsEmptyValue(reflect.ValueOf(organizationScopeProp)) && (ok || !reflect.DeepEqual(v, organizationScopeProp)) {
 		obj["organizationScope"] = organizationScopeProp
 	}
+	cloudStorageObjectPathProp, err := expandStorageInsightsDatasetConfigCloudStorageObjectPath(d.Get("cloud_storage_object_path"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("cloud_storage_object_path"); !tpgresource.IsEmptyValue(reflect.ValueOf(cloudStorageObjectPathProp)) && (ok || !reflect.DeepEqual(v, cloudStorageObjectPathProp)) {
+		obj["cloudStorageObjectPath"] = cloudStorageObjectPathProp
+	}
 	includeCloudStorageLocationsProp, err := expandStorageInsightsDatasetConfigIncludeCloudStorageLocations(d.Get("include_cloud_storage_locations"), d, config)
 	if err != nil {
 		return err
@@ -512,6 +583,12 @@ func resourceStorageInsightsDatasetConfigCreate(d *schema.ResourceData, meta int
 		return err
 	} else if v, ok := d.GetOkExists("exclude_cloud_storage_buckets"); !tpgresource.IsEmptyValue(reflect.ValueOf(excludeCloudStorageBucketsProp)) && (ok || !reflect.DeepEqual(v, excludeCloudStorageBucketsProp)) {
 		obj["excludeCloudStorageBuckets"] = excludeCloudStorageBucketsProp
+	}
+	effectiveLabelsProp, err := expandStorageInsightsDatasetConfigEffectiveLabels(d.Get("effective_labels"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("effective_labels"); !tpgresource.IsEmptyValue(reflect.ValueOf(effectiveLabelsProp)) && (ok || !reflect.DeepEqual(v, effectiveLabelsProp)) {
+		obj["labels"] = effectiveLabelsProp
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/datasetConfigs?datasetConfigId={{dataset_config_id}}")
@@ -665,6 +742,18 @@ func resourceStorageInsightsDatasetConfigRead(d *schema.ResourceData, meta inter
 
 	log.Printf("[DEBUG] Finished reading StorageInsightsDatasetConfig %q: %#v", d.Id(), res)
 
+	res, err = resourceStorageInsightsDatasetConfigDecoder(d, meta, res)
+	if err != nil {
+		return err
+	}
+
+	if res == nil {
+		// Decoding the object has resulted in it being gone. It may be marked deleted
+		log.Printf("[DEBUG] Removing StorageInsightsDatasetConfig because it no longer exists.")
+		d.SetId("")
+		return nil
+	}
+
 	// Explicitly set virtual fields to default values if unset
 	if _, ok := d.GetOkExists("link_dataset"); !ok {
 		if err := d.Set("link_dataset", false); err != nil {
@@ -810,6 +899,12 @@ func resourceStorageInsightsDatasetConfigUpdate(d *schema.ResourceData, meta int
 	} else if v, ok := d.GetOkExists("organization_scope"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, organizationScopeProp)) {
 		obj["organizationScope"] = organizationScopeProp
 	}
+	cloudStorageObjectPathProp, err := expandStorageInsightsDatasetConfigCloudStorageObjectPath(d.Get("cloud_storage_object_path"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("cloud_storage_object_path"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, cloudStorageObjectPathProp)) {
+		obj["cloudStorageObjectPath"] = cloudStorageObjectPathProp
+	}
 	includeCloudStorageLocationsProp, err := expandStorageInsightsDatasetConfigIncludeCloudStorageLocations(d.Get("include_cloud_storage_locations"), d, config)
 	if err != nil {
 		return err
@@ -908,6 +1003,17 @@ func resourceStorageInsightsDatasetConfigUpdate(d *schema.ResourceData, meta int
 		if new_organization_scope == true {
 			updateMask = append(updateMask, "organizationScope")
 		}
+	}
+
+	if d.HasChange("cloud_storage_object_path") {
+		_, new_cloud_storage_object_path := d.GetChange("cloud_storage_object_path")
+		if v, ok := new_cloud_storage_object_path.(string); ok && v != "" {
+			updateMask = append(updateMask, "cloudStorageObjectPath")
+		} else {
+			delete(obj, "cloudStorageObjectPath")
+		}
+	} else {
+		delete(obj, "cloudStorageObjectPath")
 	}
 
 	// Link or Unlink a dataset if required
@@ -1096,6 +1202,78 @@ func flattenStorageInsightsDatasetConfigUpdateTime(v interface{}, d *schema.Reso
 
 func flattenStorageInsightsDatasetConfigUid(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
+}
+
+func flattenStorageInsightsDatasetConfigLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+
+	transformed := make(map[string]interface{})
+	if l, ok := d.GetOkExists("labels"); ok {
+		for k := range l.(map[string]interface{}) {
+			transformed[k] = v.(map[string]interface{})[k]
+		}
+	}
+
+	return transformed
+}
+
+func flattenStorageInsightsDatasetConfigStatus(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["code"] =
+		flattenStorageInsightsDatasetConfigStatusCode(original["code"], d, config)
+	transformed["message"] =
+		flattenStorageInsightsDatasetConfigStatusMessage(original["message"], d, config)
+	transformed["details"] =
+		flattenStorageInsightsDatasetConfigStatusDetails(original["details"], d, config)
+	return []interface{}{transformed}
+}
+func flattenStorageInsightsDatasetConfigStatusCode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenStorageInsightsDatasetConfigStatusMessage(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenStorageInsightsDatasetConfigStatusDetails(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		b, err := json.Marshal(raw)
+		if err != nil {
+			log.Printf("[ERROR] failed to marshal schema to JSON: %v", err)
+		}
+		transformed = append(transformed, string(b))
+	}
+	return transformed
 }
 
 func flattenStorageInsightsDatasetConfigOrganizationNumber(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1348,6 +1526,25 @@ func flattenStorageInsightsDatasetConfigExcludeCloudStorageBucketsCloudStorageBu
 	return v
 }
 
+func flattenStorageInsightsDatasetConfigTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+
+	transformed := make(map[string]interface{})
+	if l, ok := d.GetOkExists("terraform_labels"); ok {
+		for k := range l.(map[string]interface{}) {
+			transformed[k] = v.(map[string]interface{})[k]
+		}
+	}
+
+	return transformed
+}
+
+func flattenStorageInsightsDatasetConfigEffectiveLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandStorageInsightsDatasetConfigOrganizationNumber(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -1458,6 +1655,10 @@ func expandStorageInsightsDatasetConfigSourceFoldersFolderNumbers(v interface{},
 }
 
 func expandStorageInsightsDatasetConfigOrganizationScope(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandStorageInsightsDatasetConfigCloudStorageObjectPath(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -1637,6 +1838,28 @@ func expandStorageInsightsDatasetConfigExcludeCloudStorageBucketsCloudStorageBuc
 	return v, nil
 }
 
+func expandStorageInsightsDatasetConfigEffectiveLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
+func resourceStorageInsightsDatasetConfigDecoder(d *schema.ResourceData, meta interface{}, res map[string]interface{}) (map[string]interface{}, error) {
+	// cloud_storage_object_path is INPUT_ONLY: the API parses the GCS object into
+	// sourceProjects or sourceFolders and returns those on Read. Strip them when
+	// cloud_storage_object_path is configured in Terraform to avoid a permadiff.
+	if _, ok := d.GetOk("cloud_storage_object_path"); ok {
+		delete(res, "sourceProjects")
+		delete(res, "sourceFolders")
+	}
+	return res, nil
+}
+
 func ResourceStorageInsightsDatasetConfigFlatten(d *schema.ResourceData, meta interface{}, res map[string]interface{}, config *transport_tpg.Config, project string, userAgent string, billingProject string, url string, headers http.Header) error {
 	var err error
 
@@ -1650,6 +1873,12 @@ func ResourceStorageInsightsDatasetConfigFlatten(d *schema.ResourceData, meta in
 		return fmt.Errorf("Error reading DatasetConfig: %s", err)
 	}
 	if err = d.Set("uid", flattenStorageInsightsDatasetConfigUid(res["uid"], d, config)); err != nil {
+		return fmt.Errorf("Error reading DatasetConfig: %s", err)
+	}
+	if err = d.Set("labels", flattenStorageInsightsDatasetConfigLabels(res["labels"], d, config)); err != nil {
+		return fmt.Errorf("Error reading DatasetConfig: %s", err)
+	}
+	if err = d.Set("status", flattenStorageInsightsDatasetConfigStatus(res["status"], d, config)); err != nil {
 		return fmt.Errorf("Error reading DatasetConfig: %s", err)
 	}
 	if err = d.Set("organization_number", flattenStorageInsightsDatasetConfigOrganizationNumber(res["organizationNumber"], d, config)); err != nil {
@@ -1695,6 +1924,12 @@ func ResourceStorageInsightsDatasetConfigFlatten(d *schema.ResourceData, meta in
 		return fmt.Errorf("Error reading DatasetConfig: %s", err)
 	}
 	if err = d.Set("exclude_cloud_storage_buckets", flattenStorageInsightsDatasetConfigExcludeCloudStorageBuckets(res["excludeCloudStorageBuckets"], d, config)); err != nil {
+		return fmt.Errorf("Error reading DatasetConfig: %s", err)
+	}
+	if err = d.Set("terraform_labels", flattenStorageInsightsDatasetConfigTerraformLabels(res["labels"], d, config)); err != nil {
+		return fmt.Errorf("Error reading DatasetConfig: %s", err)
+	}
+	if err = d.Set("effective_labels", flattenStorageInsightsDatasetConfigEffectiveLabels(res["labels"], d, config)); err != nil {
 		return fmt.Errorf("Error reading DatasetConfig: %s", err)
 	}
 
