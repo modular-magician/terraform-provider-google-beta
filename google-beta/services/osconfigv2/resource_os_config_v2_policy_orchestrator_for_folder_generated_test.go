@@ -61,7 +61,7 @@ func TestAccOSConfigV2PolicyOrchestratorForFolder_osconfigv2PolicyOrchestratorFo
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"org_id":                   envvar.GetTestOrgFromEnv(t),
+		"org_id":                   envvar.GetTestOrgTargetFromEnv(t),
 		"zone":                     envvar.GetTestZoneFromEnv(),
 		"folder":                   "tf-test-po-folder" + randomSuffix,
 		"orchestrated_resource_id": "tf-test-test-orchestrated-resource-folder" + randomSuffix,

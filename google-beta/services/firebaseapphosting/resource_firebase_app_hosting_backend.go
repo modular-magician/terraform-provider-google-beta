@@ -235,6 +235,12 @@ objects.
 Please refer to the field 'effective_labels' for all of the labels present on the resource.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
 			},
+			"request_logs_disabled": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				Description: `A field that, if true, indicates that incoming request logs are disabled
+for this backend. Incoming request logs are enabled by default.`,
+			},
 			"create_time": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -382,6 +388,12 @@ func resourceFirebaseAppHostingBackendCreate(d *schema.ResourceData, meta interf
 		return err
 	} else if v, ok := d.GetOkExists("environment"); !tpgresource.IsEmptyValue(reflect.ValueOf(environmentProp)) && (ok || !reflect.DeepEqual(v, environmentProp)) {
 		obj["environment"] = environmentProp
+	}
+	requestLogsDisabledProp, err := expandFirebaseAppHostingBackendRequestLogsDisabled(d.Get("request_logs_disabled"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("request_logs_disabled"); !tpgresource.IsEmptyValue(reflect.ValueOf(requestLogsDisabledProp)) && (ok || !reflect.DeepEqual(v, requestLogsDisabledProp)) {
+		obj["requestLogsDisabled"] = requestLogsDisabledProp
 	}
 	etagProp, err := expandFirebaseAppHostingBackendEtag(d.Get("etag"), d, config)
 	if err != nil {
@@ -647,6 +659,12 @@ func resourceFirebaseAppHostingBackendUpdate(d *schema.ResourceData, meta interf
 	} else if v, ok := d.GetOkExists("environment"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, environmentProp)) {
 		obj["environment"] = environmentProp
 	}
+	requestLogsDisabledProp, err := expandFirebaseAppHostingBackendRequestLogsDisabled(d.Get("request_logs_disabled"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("request_logs_disabled"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, requestLogsDisabledProp)) {
+		obj["requestLogsDisabled"] = requestLogsDisabledProp
+	}
 	etagProp, err := expandFirebaseAppHostingBackendEtag(d.Get("etag"), d, config)
 	if err != nil {
 		return err
@@ -695,6 +713,10 @@ func resourceFirebaseAppHostingBackendUpdate(d *schema.ResourceData, meta interf
 
 	if d.HasChange("environment") {
 		updateMask = append(updateMask, "environment")
+	}
+
+	if d.HasChange("request_logs_disabled") {
+		updateMask = append(updateMask, "requestLogsDisabled")
 	}
 
 	if d.HasChange("etag") {
@@ -872,6 +894,10 @@ func flattenFirebaseAppHostingBackendEnvironment(v interface{}, d *schema.Resour
 	return v
 }
 
+func flattenFirebaseAppHostingBackendRequestLogsDisabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenFirebaseAppHostingBackendLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -1017,6 +1043,10 @@ func expandFirebaseAppHostingBackendEnvironment(v interface{}, d tpgresource.Ter
 	return v, nil
 }
 
+func expandFirebaseAppHostingBackendRequestLogsDisabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandFirebaseAppHostingBackendEtag(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -1099,6 +1129,9 @@ func ResourceFirebaseAppHostingBackendFlatten(d *schema.ResourceData, meta inter
 		return fmt.Errorf("Error reading Backend: %s", err)
 	}
 	if err = d.Set("environment", flattenFirebaseAppHostingBackendEnvironment(res["environment"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Backend: %s", err)
+	}
+	if err = d.Set("request_logs_disabled", flattenFirebaseAppHostingBackendRequestLogsDisabled(res["requestLogsDisabled"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Backend: %s", err)
 	}
 	if err = d.Set("labels", flattenFirebaseAppHostingBackendLabels(res["labels"], d, config)); err != nil {

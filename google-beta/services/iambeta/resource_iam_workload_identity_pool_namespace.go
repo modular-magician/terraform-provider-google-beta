@@ -217,6 +217,11 @@ The prefix 'gcp-' will be reserved for future uses.`,
 identities within this namespace, however existing credentials will still be accepted until
 they expire.`,
 			},
+			"expire_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Time after which the namespace will be permanently purged and cannot be recovered.`,
+			},
 			"name": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -690,6 +695,10 @@ func flattenIAMBetaWorkloadIdentityPoolNamespaceDisabled(v interface{}, d *schem
 	return v
 }
 
+func flattenIAMBetaWorkloadIdentityPoolNamespaceExpireTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenIAMBetaWorkloadIdentityPoolNamespaceOwnerService(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return nil
@@ -736,6 +745,9 @@ func ResourceIAMBetaWorkloadIdentityPoolNamespaceFlatten(d *schema.ResourceData,
 		return fmt.Errorf("Error reading WorkloadIdentityPoolNamespace: %s", err)
 	}
 	if err = d.Set("disabled", flattenIAMBetaWorkloadIdentityPoolNamespaceDisabled(res["disabled"], d, config)); err != nil {
+		return fmt.Errorf("Error reading WorkloadIdentityPoolNamespace: %s", err)
+	}
+	if err = d.Set("expire_time", flattenIAMBetaWorkloadIdentityPoolNamespaceExpireTime(res["expireTime"], d, config)); err != nil {
 		return fmt.Errorf("Error reading WorkloadIdentityPoolNamespace: %s", err)
 	}
 	if err = d.Set("owner_service", flattenIAMBetaWorkloadIdentityPoolNamespaceOwnerService(res["ownerService"], d, config)); err != nil {

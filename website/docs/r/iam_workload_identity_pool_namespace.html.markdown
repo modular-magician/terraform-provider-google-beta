@@ -135,6 +135,9 @@ In addition to the arguments listed above, the following computed attributes are
   UndeleteWorkloadIdentityPoolNamespace. You cannot reuse the ID of a soft-deleted namespace
   until it is permanently deleted.
 
+* `expire_time` -
+  Time after which the namespace will be permanently purged and cannot be recovered.
+
 * `owner_service` -
   Defines the owner that is allowed to mutate this resource. If present, this resource can only
   be mutated by the owner.

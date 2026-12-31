@@ -9,6 +9,7 @@ api_resource_type_kind: WorkloadIdentityPoolNamespace
 fields:
     - api_field: description
     - api_field: disabled
+    - api_field: expireTime
     - api_field: name
     - api_field: ownerService.principalSubject
     - api_field: state

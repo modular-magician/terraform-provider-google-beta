@@ -76,6 +76,23 @@ The following arguments are supported:
   * `principal://iam.googleapis.com/projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/POOL_ID/subject/SUBJECT_ID` for workload identity pool identities.
   * The special value `unknown_or_deleted_user` represents principals which cannot be read from the user info service, for example deleted users.
 
+* `precedence` -
+  (Optional)
+  Specifies the priority precedence for this assignment. Used to resolve
+  ambiguity when multiple assignments match a single job.
+  Higher numerical values represent higher priority (e.g., 20 is higher than
+  10). If unspecified, it defaults to 0.
+  Multiple assignments can share the same precedence, but it is recommended
+  to use unique precedence values for assignments within the same assignee
+  scope.
+
+* `condition` -
+  (Optional)
+  Common Expression Language (CEL) condition that defines the
+  matching criteria for this assignment.
+  The condition must resolve to a boolean value.
+  Structure is [documented below](#nested_condition).
+
 * `scheduling_policy` -
   (Optional)
   The scheduling policy to use for jobs and queries of this assignee when
@@ -98,6 +115,22 @@ The following arguments are supported:
 	management without updating or deleting the resource in the API.
 	When set to "DELETE", deleting the resource is allowed.
 
+
+<a name="nested_condition"></a>The `condition` block supports:
+
+* `expression` -
+  (Required)
+  Textual representation of an expression in Common Expression Language syntax.
+
+* `title` -
+  (Optional)
+  Title for the expression, i.e. a short string describing its purpose.
+  This can be used e.g. in UIs which allow to enter the expression.
+
+* `description` -
+  (Optional)
+  Description of the expression. This is a longer text which describes the expression,
+  e.g. when hovered over it in a UI.
 
 <a name="nested_scheduling_policy"></a>The `scheduling_policy` block supports:
 
@@ -132,6 +165,7 @@ This resource provides the following
 [Timeouts](https://developer.hashicorp.com/terraform/plugin/sdkv2/resources/retries-and-customizable-timeouts) configuration options:
 
 - `create` - Default is 20 minutes.
+- `update` - Default is 20 minutes.
 - `delete` - Default is 20 minutes.
 
 ## Import

@@ -167,11 +167,6 @@ func ResourceApigeeApiDeployment() *schema.Resource {
 				ForceNew:    true,
 				Description: `The Google Cloud IAM service account to use as the identity for the deployed proxy. The format must be '{ACCOUNT_ID}@{PROJECT}.iam.gserviceaccount.com'.`,
 			},
-			"id": {
-				Type:        schema.TypeString,
-				Computed:    true,
-				Description: `The ID of the API deployment in the format 'organizations/{{org_id}}/environments/{{environment}}/apis/{{proxy_id}}/revisions/{{revision}}/deployments'.`,
-			},
 
 			"deletion_policy": {
 				Type:     schema.TypeString,
@@ -426,16 +421,7 @@ func resourceApigeeApiDeploymentImport(d *schema.ResourceData, meta interface{})
 	return []*schema.ResourceData{d}, nil
 }
 
-func flattenApigeeApiDeploymentId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return v
-}
-
 func ResourceApigeeApiDeploymentFlatten(d *schema.ResourceData, meta interface{}, res map[string]interface{}, config *transport_tpg.Config, userAgent string, billingProject string, url string, headers http.Header) error {
-	var err error
-
-	if err = d.Set("id", flattenApigeeApiDeploymentId(res["id"], d, config)); err != nil {
-		return fmt.Errorf("Error reading ApiDeployment: %s", err)
-	}
 
 	return nil
 }
