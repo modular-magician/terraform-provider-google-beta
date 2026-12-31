@@ -1360,6 +1360,96 @@ resource "google_compute_subnetwork" "default" {
   network       = google_compute_network.default.id
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=forwarding_rule_internal_managed_metadata_filters&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Forwarding Rule Internal Managed Metadata Filters
+
+
+```hcl
+resource "google_compute_forwarding_rule" "base" {
+  depends_on = [google_compute_subnetwork.proxy]
+
+  name                  = "metadata-filters-forwarding-rule-base"
+  region                = "us-central1"
+  ip_protocol           = "TCP"
+  load_balancing_scheme = "INTERNAL_MANAGED"
+  port_range            = "80-80"
+  target                = google_compute_region_target_http_proxy.default.self_link
+  network               = google_compute_network.default.id
+  subnetwork            = google_compute_subnetwork.default.id
+  network_tier          = "PREMIUM"
+}
+
+resource "google_compute_forwarding_rule" "default" {
+  depends_on = [
+    google_compute_subnetwork.proxy,
+    google_compute_forwarding_rule.base,
+  ]
+
+  name                  = "metadata-filters-forwarding-rule"
+  region                = "us-central1"
+  ip_protocol           = "TCP"
+  load_balancing_scheme = "INTERNAL_MANAGED"
+  port_range            = "80-80"
+  target                = google_compute_region_target_http_proxy.default.self_link
+  network               = google_compute_network.default.id
+  subnetwork            = google_compute_subnetwork.default.id
+  network_tier          = "PREMIUM"
+
+  metadata_filters {
+    filter_match_criteria = "MATCH_ANY"
+    filter_labels {
+      name  = "PLANET"
+      value = "MARS"
+    }
+  }
+}
+
+resource "google_compute_region_target_http_proxy" "default" {
+  region  = "us-central1"
+  name    = "metadata-filters-proxy"
+  url_map = google_compute_region_url_map.default.id
+}
+
+resource "google_compute_region_url_map" "default" {
+  region          = "us-central1"
+  name            = "metadata-filters-url-map"
+  default_service = google_compute_region_backend_service.default.id
+}
+
+resource "google_compute_region_backend_service" "default" {
+  region                = "us-central1"
+  name                  = "metadata-filters-backend"
+  load_balancing_scheme = "INTERNAL_MANAGED"
+  protocol              = "HTTP"
+}
+
+resource "google_compute_network" "default" {
+  name                    = "metadata-filters-net"
+  auto_create_subnetworks = false
+  routing_mode            = "REGIONAL"
+}
+
+resource "google_compute_subnetwork" "default" {
+  name          = "metadata-filters-net-default"
+  ip_cidr_range = "10.1.2.0/24"
+  region        = "us-central1"
+  network       = google_compute_network.default.id
+}
+
+resource "google_compute_subnetwork" "proxy" {
+  name          = "metadata-filters-net-proxy"
+  ip_cidr_range = "10.129.0.0/26"
+  region        = "us-central1"
+  network       = google_compute_network.default.id
+  purpose       = "REGIONAL_MANAGED_PROXY"
+  role          = "ACTIVE"
+}
+```
 
 ## Argument Reference
 
@@ -1634,6 +1724,25 @@ The following arguments are supported:
     * `projects/{{projectId}}/regions/region/publicDelegatedPrefixes/{{sub-pdp-name}}`
     * `regions/{{region}}/publicDelegatedPrefixes/{{sub-pdp-name}}`
 
+* `metadata_filters` -
+  (Optional)
+  Opaque filter criteria used by Loadbalancer to restrict routing
+  configuration to a limited set xDS compliant clients. In their xDS
+  requests to Loadbalancer, xDS clients present node metadata. If a
+  match takes place, the relevant routing configuration is made available
+  to those proxies.
+  For each metadataFilter in this list, if its filterMatchCriteria is set
+  to MATCH_ANY, at least one of the filterLabels must match the
+  corresponding label provided in the metadata. If its filterMatchCriteria
+  is set to MATCH_ALL, then all of its filterLabels must match with
+  corresponding labels in the provided metadata.
+  metadataFilters specified here can be overridden by those specified in
+  the UrlMap that this ForwardingRule references.
+  For regional ForwardingRules, metadataFilters only applies to
+  Loadbalancers that have their loadBalancingScheme set to
+  INTERNAL_MANAGED with an HTTP or HTTPS target proxy.
+  Structure is [documented below](#nested_metadata_filters).
+
 * `region` -
   (Optional)
   A reference to the region where the regional forwarding rule resides.
@@ -1660,6 +1769,38 @@ The following arguments are supported:
 * `service` -
   (Optional)
   Service Directory service to register the forwarding rule under.
+
+<a name="nested_metadata_filters"></a>The `metadata_filters` block supports:
+
+* `filter_match_criteria` -
+  (Required)
+  Specifies how individual filterLabel matches within the list of
+  filterLabels contribute towards the overall metadataFilter match.
+  MATCH_ANY - At least one of the filterLabels must have a matching
+  label in the provided metadata.
+  MATCH_ALL - All filterLabels must have matching labels in the
+  provided metadata.
+  Possible values are: `MATCH_ANY`, `MATCH_ALL`.
+
+* `filter_labels` -
+  (Required)
+  The list of label value pairs that must match labels in the
+  provided metadata based on filterMatchCriteria
+  This list must not be empty and can have at the most 64 entries.
+  Structure is [documented below](#nested_metadata_filters_filter_labels).
+
+
+<a name="nested_metadata_filters_filter_labels"></a>The `filter_labels` block supports:
+
+* `name` -
+  (Required)
+  Name of the metadata label. The length must be between
+  1 and 1024 characters, inclusive.
+
+* `value` -
+  (Required)
+  The value that the label must match. The value has a maximum
+  length of 1024 characters.
 
 ## Attributes Reference
 
@@ -1690,6 +1831,13 @@ In addition to the arguments listed above, the following computed attributes are
 * `base_forwarding_rule` -
   [Output Only] The URL for the corresponding base Forwarding Rule. By base Forwarding Rule, we mean the Forwarding Rule that has the same IP address, protocol, and port settings with the current Forwarding Rule, but without sourceIPRanges specified. Always empty if the current Forwarding Rule does not have sourceIPRanges specified.
 
+* `self_link_with_id` -
+  Server-defined URL with id for the resource.
+
+* `attached_extensions` -
+  The extensions that are attached to this forwarding rule.
+  Structure is [documented below](#nested_attached_extensions).
+
 * `terraform_labels` -
   The combination of labels configured directly on the resource
    and default labels configured on the provider.
@@ -1698,6 +1846,12 @@ In addition to the arguments listed above, the following computed attributes are
   All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.
 * `self_link` - The URI of the created resource.
 
+
+<a name="nested_attached_extensions"></a>The `attached_extensions` block contains:
+
+* `reference` -
+  (Output)
+  The resource name of the attached extension.
 
 ## Timeouts
 
