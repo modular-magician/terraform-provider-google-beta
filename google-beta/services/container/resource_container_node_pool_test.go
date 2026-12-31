@@ -19,6 +19,7 @@ package container_test
 import (
 	"fmt"
 	"regexp"
+	"strconv"
 	"testing"
 	"time"
 
@@ -60,6 +61,91 @@ func TestAccContainerNodePool_basic(t *testing.T) {
 			},
 		},
 	})
+}
+
+func TestAccContainerNodePool_deletedOutsideTerraform(t *testing.T) {
+	t.Parallel()
+
+	cluster := fmt.Sprintf("tf-test-cluster-%s", acctest.RandString(t, 10))
+	np1 := fmt.Sprintf("tf-test-nodepool-%s", acctest.RandString(t, 10))
+	np2 := fmt.Sprintf("tf-test-nodepool-%s", acctest.RandString(t, 10))
+	networkName := tpgcompute.BootstrapSharedTestNetwork(t, "gke-cluster")
+	subnetworkName := tpgcompute.BootstrapSubnetInRegion(t, "gke-cluster", networkName, "us-east1", "10.79.0.0/20")
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckContainerNodePoolDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccContainerNodePool_twoNodePools(cluster, np1, np2, networkName, subnetworkName),
+			},
+			{
+				// The node pool cache is shared by the whole provider process, so
+				// both pools are cached after the first step. A pool deleted
+				// outside Terraform must be found gone and planned for creation.
+				PreConfig: func() { testAccDeleteNodePoolExternally(t, cluster, np2) },
+				Config:    testAccContainerNodePool_twoNodePools(cluster, np1, np2, networkName, subnetworkName),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_container_node_pool.np1", plancheck.ResourceActionNoop),
+						plancheck.ExpectResourceAction("google_container_node_pool.np2", plancheck.ResourceActionCreate),
+					},
+				},
+			},
+		},
+	})
+}
+
+func testAccDeleteNodePoolExternally(t *testing.T, clusterName, poolName string) {
+	config := acctest.GoogleProviderConfig(t)
+	userAgent := "terraform-provider-google-test"
+	location := "us-east1-b"
+	fqName := fmt.Sprintf("projects/%s/locations/%s/clusters/%s/nodePools/%s",
+		config.Project, location, clusterName, poolName)
+
+	op, err := container.NewClient(config, userAgent).Projects.Locations.Clusters.NodePools.Delete(fqName).Do()
+	if err != nil {
+		t.Fatalf("Failed to delete node pool externally: %s", err)
+	}
+
+	err = container.ContainerOperationWait(config, op, config.Project, location, "deleting node pool externally", userAgent, 20*time.Minute)
+	if err != nil {
+		t.Fatalf("Failed waiting for external GKE node pool deletion: %s", err)
+	}
+
+	// The provider caches the node pool list for 5 minutes, so wait for the
+	// cached entries to expire before the next read. Skipped in VCR replay.
+	acctest.Sleep(5*time.Minute + 30*time.Second)
+}
+
+func testAccContainerNodePool_twoNodePools(cluster, np1, np2, networkName, subnetworkName string) string {
+	return fmt.Sprintf(`
+resource "google_container_cluster" "cluster" {
+  name                = "%s"
+  location            = "us-east1-b"
+  initial_node_count  = 1
+  deletion_protection = false
+  network             = "%s"
+  subnetwork          = "%s"
+}
+
+resource "google_container_node_pool" "np1" {
+  name               = "%s"
+  location           = "us-east1-b"
+  cluster            = google_container_cluster.cluster.name
+  initial_node_count = 1
+}
+
+resource "google_container_node_pool" "np2" {
+  name               = "%s"
+  location           = "us-east1-b"
+  cluster            = google_container_cluster.cluster.name
+  initial_node_count = 1
+
+  depends_on = [google_container_node_pool.np1] # order these so VCR is deterministic
+}
+`, cluster, networkName, subnetworkName, np1, np2)
 }
 
 func TestAccContainerNodePool_resourceManagerTags(t *testing.T) {
@@ -1062,6 +1148,8 @@ func TestAccContainerNodePool_withKubeletConfig(t *testing.T) {
 		"image_gc_low_threshold_percent":         10,
 		"image_gc_high_threshold_percent":        85,
 		"max_container_restart":                  "100s",
+		"cpu_reserved_millicore":                 200,
+		"memory_reserved_mib":                    2048,
 	}
 
 	contextUpdate := map[string]interface{}{
@@ -1087,6 +1175,8 @@ func TestAccContainerNodePool_withKubeletConfig(t *testing.T) {
 		"image_gc_low_threshold_percent":         50,
 		"image_gc_high_threshold_percent":        80,
 		"max_container_restart":                  "60s",
+		"cpu_reserved_millicore":                 400,
+		"memory_reserved_mib":                    2560,
 	}
 
 	contextUnset := map[string]interface{}{
@@ -1112,6 +1202,35 @@ func TestAccContainerNodePool_withKubeletConfig(t *testing.T) {
 		"image_gc_low_threshold_percent":         50,
 		"image_gc_high_threshold_percent":        80,
 		"max_container_restart":                  "60s",
+		"cpu_reserved_millicore":                 400,
+		"memory_reserved_mib":                    nil,
+	}
+
+	contextMemOnly := map[string]interface{}{
+		"cluster":                                cluster,
+		"np":                                     np,
+		"policy":                                 "",
+		"memory_manager_policy":                  "Static",
+		"topology_manager_policy":                "single-numa-node",
+		"topology_manager_scope":                 "container",
+		"period":                                 "",
+		"network_name":                           networkName,
+		"subnetwork_name":                        subnetworkName,
+		"insecure_kubelet_readonly_port_enabled": "FALSE",
+		"container_log_max_size":                 "200Mi",
+		"image_minimum_gc_age":                   "30s",
+		"image_maximum_gc_age":                   "",
+		"quota":                                  false,
+		"single_process_oom_kill":                true,
+		"pod_pids_limit":                         1024,
+		"container_log_max_files":                5,
+		"container_log_max_workers":              nil,
+		"container_log_monitor_interval":         nil,
+		"image_gc_low_threshold_percent":         50,
+		"image_gc_high_threshold_percent":        80,
+		"max_container_restart":                  "60s",
+		"cpu_reserved_millicore":                 nil,
+		"memory_reserved_mib":                    2560,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -1161,6 +1280,24 @@ func TestAccContainerNodePool_withKubeletConfig(t *testing.T) {
 					//      "node_config.0.kubelet_config.0.allowed_unsafe_sysctls.0", "kernel.shm*"),
 					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
 						"node_config.0.kubelet_config.0.crash_loop_back_off.0.max_container_restart_period", "100s"),
+					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.cpu_reserved_millicore", "200"),
+					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.memory_reserved_mib", "2048"),
+					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.effective_cpu_reserved_millicore", "200"),
+					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.effective_memory_reserved_mib", "2048"),
+					resource.TestCheckResourceAttr("google_container_cluster.cluster",
+						"node_config.0.kubelet_config.0.reserved_resources_config.#", "1"),
+					resource.TestCheckResourceAttr("google_container_cluster.cluster",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.cpu_reserved_millicore", "0"),
+					resource.TestCheckResourceAttr("google_container_cluster.cluster",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.memory_reserved_mib", "0"),
+					testAccCheckPositiveIntAttrNotEqual("google_container_cluster.cluster",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.effective_cpu_reserved_millicore", ""),
+					testAccCheckPositiveIntAttrNotEqual("google_container_cluster.cluster",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.effective_memory_reserved_mib", ""),
 				),
 			},
 			{
@@ -1194,6 +1331,14 @@ func TestAccContainerNodePool_withKubeletConfig(t *testing.T) {
 						"node_config.0.kubelet_config.0.topology_manager.0.scope", "container"),
 					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
 						"node_config.0.kubelet_config.0.crash_loop_back_off.0.max_container_restart_period", "60s"),
+					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.cpu_reserved_millicore", "400"),
+					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.memory_reserved_mib", "2560"),
+					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.effective_cpu_reserved_millicore", "400"),
+					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.effective_memory_reserved_mib", "2560"),
 				),
 			},
 			{
@@ -1214,6 +1359,88 @@ func TestAccContainerNodePool_withKubeletConfig(t *testing.T) {
 						"node_config.0.kubelet_config.0.container_log_max_workers", "0"),
 					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
 						"node_config.0.kubelet_config.0.container_log_monitor_interval", ""),
+					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.cpu_reserved_millicore", "400"),
+					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.memory_reserved_mib", "0"),
+					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.effective_cpu_reserved_millicore", "400"),
+					testAccCheckPositiveIntAttrNotEqual("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.effective_memory_reserved_mib", "2560"),
+				),
+			},
+			{
+				ResourceName:      "google_container_node_pool.with_kubelet_config",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccContainerNodePool_withKubeletConfig(contextMemOnly),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						acctest.ExpectNoDelete(),
+						plancheck.ExpectResourceAction("google_container_node_pool.with_kubelet_config", plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.cpu_reserved_millicore", "0"),
+					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.memory_reserved_mib", "2560"),
+					testAccCheckPositiveIntAttrNotEqual("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.effective_cpu_reserved_millicore", "400"),
+					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.effective_memory_reserved_mib", "2560"),
+				),
+			},
+			{
+				ResourceName:      "google_container_node_pool.with_kubelet_config",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccContainerNodePool_withKubeletConfigReservedResourcesCleared(contextUnset),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						acctest.ExpectNoDelete(),
+						plancheck.ExpectResourceAction("google_container_node_pool.with_kubelet_config", plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.cpu_reserved_millicore", "0"),
+					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.memory_reserved_mib", "0"),
+					testAccCheckPositiveIntAttrNotEqual("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.effective_cpu_reserved_millicore", "400"),
+					testAccCheckPositiveIntAttrNotEqual("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.effective_memory_reserved_mib", "2560"),
+				),
+			},
+			{
+				ResourceName:      "google_container_node_pool.with_kubelet_config",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccContainerNodePool_withKubeletConfigReservedResourcesOmitted(contextUnset),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						acctest.ExpectNoDelete(),
+						plancheck.ExpectResourceAction("google_container_node_pool.with_kubelet_config", plancheck.ResourceActionNoop),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.reserved_resources_config.#", "1"),
+					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.cpu_reserved_millicore", "0"),
+					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.memory_reserved_mib", "0"),
+					testAccCheckPositiveIntAttrNotEqual("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.effective_cpu_reserved_millicore", "400"),
+					testAccCheckPositiveIntAttrNotEqual("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.reserved_resources_config.0.effective_memory_reserved_mib", "2560"),
 				),
 			},
 			{
@@ -1222,6 +1449,22 @@ func TestAccContainerNodePool_withKubeletConfig(t *testing.T) {
 				ImportStateVerify: true,
 			},
 		},
+	})
+}
+
+func testAccCheckPositiveIntAttrNotEqual(resourceName, attr, disallowed string) resource.TestCheckFunc {
+	return resource.TestCheckResourceAttrWith(resourceName, attr, func(value string) error {
+		n, err := strconv.ParseInt(value, 10, 64)
+		if err != nil {
+			return fmt.Errorf("expected %s to be an integer, got %q: %w", attr, value, err)
+		}
+		if n <= 0 {
+			return fmt.Errorf("expected %s to be positive, got %d", attr, n)
+		}
+		if disallowed != "" && value == disallowed {
+			return fmt.Errorf("expected %s to differ from %q, got %q", attr, disallowed, value)
+		}
+		return nil
 	})
 }
 
@@ -1289,6 +1532,8 @@ func TestAccContainerNodePool_withInvalidKubeletCpuManagerPolicy(t *testing.T) {
 		"image_gc_low_threshold_percent":         70,
 		"image_gc_high_threshold_percent":        75,
 		"max_container_restart":                  "300s",
+		"cpu_reserved_millicore":                 200,
+		"memory_reserved_mib":                    2048,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -4975,6 +5220,177 @@ resource "google_container_node_pool" "with_kubelet_config" {
 			crash_loop_back_off {
 				max_container_restart_period = "%{max_container_restart}"
 			}
+      reserved_resources_config {
+        cpu_reserved_millicore = %{cpu_reserved_millicore}
+        memory_reserved_mib    = %{memory_reserved_mib}
+      }
+    }
+    oauth_scopes = [
+      "https://www.googleapis.com/auth/logging.write",
+      "https://www.googleapis.com/auth/monitoring",
+    ]
+    logging_variant = "DEFAULT"
+  }
+}
+`, context)
+}
+
+func testAccContainerNodePool_withKubeletConfigReservedResourcesCleared(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_container_cluster" "cluster" {
+  name                = "%{cluster}"
+  location            = "us-east1-b"
+  initial_node_count  = 1
+  min_master_version  = "latest"
+  deletion_protection = false
+  network             = "%{network_name}"
+  subnetwork          = "%{subnetwork_name}"
+}
+
+resource "google_container_node_pool" "with_kubelet_config" {
+  name               = "%{np}"
+  location           = "us-east1-b"
+  cluster            = google_container_cluster.cluster.name
+  initial_node_count = 1
+  node_config {
+    machine_type = "c4-standard-2"
+    image_type   = "COS_CONTAINERD"
+    kubelet_config {
+      cpu_manager_policy = "%{policy}"
+      memory_manager {
+        policy = "%{memory_manager_policy}"
+      }
+      topology_manager {
+        policy = "%{topology_manager_policy}"
+        scope  = "%{topology_manager_scope}"
+      }
+      cpu_cfs_quota                          = %{quota}
+      cpu_cfs_quota_period                   = "%{period}"
+      insecure_kubelet_readonly_port_enabled = "%{insecure_kubelet_readonly_port_enabled}"
+      pod_pids_limit                         = %{pod_pids_limit}
+      container_log_max_size                 = "%{container_log_max_size}"
+      container_log_max_files                = %{container_log_max_files}
+      container_log_max_workers              = %{container_log_max_workers}
+      container_log_monitor_interval         = "%{container_log_monitor_interval}"
+      image_gc_low_threshold_percent         = %{image_gc_low_threshold_percent}
+      image_gc_high_threshold_percent        = %{image_gc_high_threshold_percent}
+      image_minimum_gc_age                   = "%{image_minimum_gc_age}"
+      image_maximum_gc_age                   = "%{image_maximum_gc_age}"
+      allowed_unsafe_sysctls                 = ["kernel.shm*", "kernel.msg*", "kernel.sem", "fs.mqueue.*", "net.*"]
+      single_process_oom_kill                = %{single_process_oom_kill}
+      max_parallel_image_pulls               = 5
+      eviction_max_pod_grace_period_seconds  = 200
+      eviction_soft {
+        memory_available    = "100Mi"
+        nodefs_available    = "50%"
+        nodefs_inodes_free  = "40%"
+        imagefs_available   = "30%"
+        imagefs_inodes_free = "20%"
+        pid_available       = "10%"
+      }
+      eviction_soft_grace_period {
+        memory_available    = "5m"
+        nodefs_available    = "4m30s"
+        nodefs_inodes_free  = "3.6m"
+        imagefs_available   = "100s"
+        imagefs_inodes_free = "2m"
+        pid_available       = "3m2.6s"
+      }
+      eviction_minimum_reclaim {
+        memory_available    = "10%"
+        nodefs_available    = "8.5%"
+        nodefs_inodes_free  = "5.0%"
+        imagefs_available   = "3%"
+        imagefs_inodes_free = "9%"
+        pid_available       = "5%"
+      }
+      crash_loop_back_off {
+        max_container_restart_period = "%{max_container_restart}"
+      }
+      reserved_resources_config {}
+    }
+    oauth_scopes = [
+      "https://www.googleapis.com/auth/logging.write",
+      "https://www.googleapis.com/auth/monitoring",
+    ]
+    logging_variant = "DEFAULT"
+  }
+}
+`, context)
+}
+
+func testAccContainerNodePool_withKubeletConfigReservedResourcesOmitted(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_container_cluster" "cluster" {
+  name                = "%{cluster}"
+  location            = "us-east1-b"
+  initial_node_count  = 1
+  min_master_version  = "latest"
+  deletion_protection = false
+  network             = "%{network_name}"
+  subnetwork          = "%{subnetwork_name}"
+}
+
+resource "google_container_node_pool" "with_kubelet_config" {
+  name               = "%{np}"
+  location           = "us-east1-b"
+  cluster            = google_container_cluster.cluster.name
+  initial_node_count = 1
+  node_config {
+    machine_type = "c4-standard-2"
+    image_type   = "COS_CONTAINERD"
+    kubelet_config {
+      cpu_manager_policy = "%{policy}"
+      memory_manager {
+        policy = "%{memory_manager_policy}"
+      }
+      topology_manager {
+        policy = "%{topology_manager_policy}"
+        scope  = "%{topology_manager_scope}"
+      }
+      cpu_cfs_quota                          = %{quota}
+      cpu_cfs_quota_period                   = "%{period}"
+      insecure_kubelet_readonly_port_enabled = "%{insecure_kubelet_readonly_port_enabled}"
+      pod_pids_limit                         = %{pod_pids_limit}
+      container_log_max_size                 = "%{container_log_max_size}"
+      container_log_max_files                = %{container_log_max_files}
+      container_log_max_workers              = %{container_log_max_workers}
+      container_log_monitor_interval         = "%{container_log_monitor_interval}"
+      image_gc_low_threshold_percent         = %{image_gc_low_threshold_percent}
+      image_gc_high_threshold_percent        = %{image_gc_high_threshold_percent}
+      image_minimum_gc_age                   = "%{image_minimum_gc_age}"
+      image_maximum_gc_age                   = "%{image_maximum_gc_age}"
+      allowed_unsafe_sysctls                 = ["kernel.shm*", "kernel.msg*", "kernel.sem", "fs.mqueue.*", "net.*"]
+      single_process_oom_kill                = %{single_process_oom_kill}
+      max_parallel_image_pulls               = 5
+      eviction_max_pod_grace_period_seconds  = 200
+      eviction_soft {
+        memory_available    = "100Mi"
+        nodefs_available    = "50%"
+        nodefs_inodes_free  = "40%"
+        imagefs_available   = "30%"
+        imagefs_inodes_free = "20%"
+        pid_available       = "10%"
+      }
+      eviction_soft_grace_period {
+        memory_available    = "5m"
+        nodefs_available    = "4m30s"
+        nodefs_inodes_free  = "3.6m"
+        imagefs_available   = "100s"
+        imagefs_inodes_free = "2m"
+        pid_available       = "3m2.6s"
+      }
+      eviction_minimum_reclaim {
+        memory_available    = "10%"
+        nodefs_available    = "8.5%"
+        nodefs_inodes_free  = "5.0%"
+        imagefs_available   = "3%"
+        imagefs_inodes_free = "9%"
+        pid_available       = "5%"
+      }
+      crash_loop_back_off {
+        max_container_restart_period = "%{max_container_restart}"
+      }
     }
     oauth_scopes = [
       "https://www.googleapis.com/auth/logging.write",
@@ -8586,4 +9002,581 @@ resource "google_container_node_pool" "np" {
   }
 }
 `, clusterName, networkName, subnetworkName, poolName)
+}
+
+func TestAccContainerNodePool_withLinuxNodeConfigFields(t *testing.T) {
+	t.Parallel()
+
+	cluster := fmt.Sprintf("tf-test-cluster-%s", acctest.RandString(t, 10))
+	nodePool := fmt.Sprintf("tf-test-nodepool-%s", acctest.RandString(t, 10))
+	networkName := tpgcompute.BootstrapSharedTestNetwork(t, "gke-cluster")
+	subnetworkName := tpgcompute.BootstrapSubnetInRegion(t, "gke-cluster", networkName, "us-east1", "10.79.0.0/20")
+
+	context := map[string]interface{}{
+		"cluster":         cluster,
+		"node_pool":       nodePool,
+		"network_name":    networkName,
+		"subnetwork_name": subnetworkName,
+	}
+
+	resourceName := "google_container_node_pool.np"
+	prefix := "node_config.0.linux_node_config.0."
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckContainerNodePoolDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccContainerNodePool_withLinuxNodeConfigFieldsStep1(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						acctest.ExpectNoDelete(),
+					},
+				},
+			},
+			{
+				ResourceName:            resourceName,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"initial_node_count", "cluster"},
+			},
+			{
+				Config: testAccContainerNodePool_withLinuxNodeConfigFieldsStep2(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						acctest.ExpectNoDelete(),
+						plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            resourceName,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"initial_node_count", "cluster"},
+			},
+			{
+				Config: testAccContainerNodePool_withLinuxNodeConfigFieldsStep3(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						acctest.ExpectNoDelete(),
+						plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.TestCheckResourceAttr(resourceName, prefix+"kernel_overrides.0.lru_gen.#", "0"),
+			},
+			{
+				ResourceName:            resourceName,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"initial_node_count", "cluster"},
+			},
+			{
+				Config: testAccContainerNodePool_withLinuxNodeConfigFieldsStep4(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						acctest.ExpectNoDelete(),
+						plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            resourceName,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"initial_node_count", "cluster"},
+			},
+			{
+				Config: testAccContainerNodePool_withLinuxNodeConfigFieldsStep5(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						acctest.ExpectNoDelete(),
+						plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.TestCheckResourceAttr(resourceName, prefix+"kernel_overrides.#", "0"),
+			},
+			{
+				ResourceName:            resourceName,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"initial_node_count", "cluster"},
+			},
+			{
+				Config: testAccContainerNodePool_withLinuxNodeConfigFieldsStep6(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						acctest.ExpectNoDelete(),
+						plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            resourceName,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"initial_node_count", "cluster"},
+			},
+			{
+				Config: testAccContainerNodePool_withLinuxNodeConfigFieldsStep7(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						acctest.ExpectNoDelete(),
+						plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            resourceName,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"initial_node_count", "cluster"},
+			},
+		},
+	})
+}
+
+func testAccContainerNodePool_withLinuxNodeConfigFieldsStep1(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_container_cluster" "cluster" {
+  name                = "%{cluster}"
+  location            = "us-east1-b"
+  initial_node_count  = 1
+  min_master_version  = "latest"
+  deletion_protection = false
+  network             = "%{network_name}"
+  subnetwork          = "%{subnetwork_name}"
+}
+
+resource "google_container_node_pool" "np" {
+  name               = "%{node_pool}"
+  location           = "us-east1-b"
+  cluster            = google_container_cluster.cluster.name
+  initial_node_count = 1
+  node_config {
+    image_type = "COS_CONTAINERD"
+    oauth_scopes = [
+      "https://www.googleapis.com/auth/cloud-platform",
+    ]
+    linux_node_config {
+      additional_etc_hosts {
+        host = "app.local"
+        ip   = "10.0.0.10"
+      }
+      additional_etc_resolv_conf {
+        key   = "options"
+        value = ["ndots:2"]
+      }
+      additional_etc_systemd_resolved_conf {
+        key   = "DNS"
+        value = ["8.8.8.8"]
+      }
+      disk_io_scheduler {
+        node_system_io_scheduler        = "mq-deadline"
+        node_attached_disk_io_scheduler = "bfq"
+      }
+      kernel_overrides {
+        kernel_commandline_overrides {
+          init_on_alloc = "INIT_ON_ALLOC_OFF"
+        }
+        lru_gen {
+          enabled    = true
+          min_ttl_ms = 1000
+        }
+      }
+      node_vfio_config {
+        dma_entry_limit = 65535
+      }
+      time_zone = "UTC"
+    }
+  }
+}
+`, context)
+}
+
+func testAccContainerNodePool_withLinuxNodeConfigFieldsStep2(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_container_cluster" "cluster" {
+  name                = "%{cluster}"
+  location            = "us-east1-b"
+  initial_node_count  = 1
+  min_master_version  = "latest"
+  deletion_protection = false
+  network             = "%{network_name}"
+  subnetwork          = "%{subnetwork_name}"
+}
+
+resource "google_container_node_pool" "np" {
+  name               = "%{node_pool}"
+  location           = "us-east1-b"
+  cluster            = google_container_cluster.cluster.name
+  initial_node_count = 1
+  node_config {
+    image_type = "COS_CONTAINERD"
+    oauth_scopes = [
+      "https://www.googleapis.com/auth/cloud-platform",
+    ]
+    linux_node_config {
+      additional_etc_hosts {
+        host = "api.local"
+        ip   = "10.0.0.20"
+      }
+      additional_etc_resolv_conf {
+        key   = "search"
+        value = ["example.com"]
+      }
+      additional_etc_systemd_resolved_conf {
+        key   = "FallbackDNS"
+        value = ["8.8.4.4"]
+      }
+      disk_io_scheduler {
+        node_system_io_scheduler        = "kyber"
+        node_attached_disk_io_scheduler = "none"
+      }
+      kernel_overrides {
+        kernel_commandline_overrides {
+          init_on_alloc        = "INIT_ON_ALLOC_OFF"
+          spec_rstack_overflow = "SPEC_RSTACK_OVERFLOW_OFF"
+        }
+        lru_gen {
+          enabled    = true
+          min_ttl_ms = 2000
+        }
+      }
+      node_vfio_config {
+        dma_entry_limit = 131072
+      }
+      time_zone = "America/New_York"
+    }
+  }
+}
+`, context)
+}
+
+func testAccContainerNodePool_withLinuxNodeConfigFieldsStep3(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_container_cluster" "cluster" {
+  name                = "%{cluster}"
+  location            = "us-east1-b"
+  initial_node_count  = 1
+  min_master_version  = "latest"
+  deletion_protection = false
+  network             = "%{network_name}"
+  subnetwork          = "%{subnetwork_name}"
+}
+
+resource "google_container_node_pool" "np" {
+  name               = "%{node_pool}"
+  location           = "us-east1-b"
+  cluster            = google_container_cluster.cluster.name
+  initial_node_count = 1
+  node_config {
+    image_type = "COS_CONTAINERD"
+    oauth_scopes = [
+      "https://www.googleapis.com/auth/cloud-platform",
+    ]
+    linux_node_config {
+      additional_etc_resolv_conf {
+        key = "search"
+      }
+      additional_etc_systemd_resolved_conf {
+        key = "FallbackDNS"
+      }
+      disk_io_scheduler {
+        node_attached_disk_io_scheduler = "none"
+      }
+      kernel_overrides {
+        kernel_commandline_overrides {
+          spec_rstack_overflow = "SPEC_RSTACK_OVERFLOW_OFF"
+        }
+        lru_gen {
+          enabled = false
+        }
+      }
+      time_zone = "America/New_York"
+    }
+  }
+}
+`, context)
+}
+
+func testAccContainerNodePool_withLinuxNodeConfigFieldsStep4(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_container_cluster" "cluster" {
+  name                = "%{cluster}"
+  location            = "us-east1-b"
+  initial_node_count  = 1
+  min_master_version  = "latest"
+  deletion_protection = false
+  network             = "%{network_name}"
+  subnetwork          = "%{subnetwork_name}"
+}
+
+resource "google_container_node_pool" "np" {
+  name               = "%{node_pool}"
+  location           = "us-east1-b"
+  cluster            = google_container_cluster.cluster.name
+  initial_node_count = 1
+  node_config {
+    image_type = "COS_CONTAINERD"
+    oauth_scopes = [
+      "https://www.googleapis.com/auth/cloud-platform",
+    ]
+    linux_node_config {
+      disk_io_scheduler {
+        node_system_io_scheduler = "kyber"
+      }
+      kernel_overrides {
+        kernel_commandline_overrides {
+          init_on_alloc = "INIT_ON_ALLOC_OFF"
+        }
+        lru_gen {
+          enabled = true
+        }
+      }
+      time_zone = "America/New_York"
+    }
+  }
+}
+`, context)
+}
+
+func testAccContainerNodePool_withLinuxNodeConfigFieldsStep5(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_container_cluster" "cluster" {
+  name                = "%{cluster}"
+  location            = "us-east1-b"
+  initial_node_count  = 1
+  min_master_version  = "latest"
+  deletion_protection = false
+  network             = "%{network_name}"
+  subnetwork          = "%{subnetwork_name}"
+}
+
+resource "google_container_node_pool" "np" {
+  name               = "%{node_pool}"
+  location           = "us-east1-b"
+  cluster            = google_container_cluster.cluster.name
+  initial_node_count = 1
+  node_config {
+    image_type = "COS_CONTAINERD"
+    oauth_scopes = [
+      "https://www.googleapis.com/auth/cloud-platform",
+    ]
+    linux_node_config {
+      kernel_overrides {
+        lru_gen {}
+      }
+      time_zone = "America/Los_Angeles"
+    }
+  }
+}
+`, context)
+}
+
+func testAccContainerNodePool_withLinuxNodeConfigFieldsStep6(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_container_cluster" "cluster" {
+  name                = "%{cluster}"
+  location            = "us-east1-b"
+  initial_node_count  = 1
+  min_master_version  = "latest"
+  deletion_protection = false
+  network             = "%{network_name}"
+  subnetwork          = "%{subnetwork_name}"
+}
+
+resource "google_container_node_pool" "np" {
+  name               = "%{node_pool}"
+  location           = "us-east1-b"
+  cluster            = google_container_cluster.cluster.name
+  initial_node_count = 1
+  node_config {
+    image_type = "COS_CONTAINERD"
+    oauth_scopes = [
+      "https://www.googleapis.com/auth/cloud-platform",
+    ]
+    linux_node_config {
+      kernel_overrides {
+        kernel_commandline_overrides {
+          init_on_alloc = "INIT_ON_ALLOC_OFF"
+        }
+      }
+      time_zone = "America/Los_Angeles"
+    }
+  }
+}
+`, context)
+}
+
+func testAccContainerNodePool_withLinuxNodeConfigFieldsStep7(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_container_cluster" "cluster" {
+  name                = "%{cluster}"
+  location            = "us-east1-b"
+  initial_node_count  = 1
+  min_master_version  = "latest"
+  deletion_protection = false
+  network             = "%{network_name}"
+  subnetwork          = "%{subnetwork_name}"
+}
+
+resource "google_container_node_pool" "np" {
+  name               = "%{node_pool}"
+  location           = "us-east1-b"
+  cluster            = google_container_cluster.cluster.name
+  initial_node_count = 1
+  node_config {
+    image_type = "COS_CONTAINERD"
+    oauth_scopes = [
+      "https://www.googleapis.com/auth/cloud-platform",
+    ]
+    linux_node_config {}
+  }
+}
+`, context)
+}
+
+func TestAccContainerNodePool_kubeletConfigReservedSystemCpus(t *testing.T) {
+	t.Parallel()
+
+	cluster := fmt.Sprintf("tf-test-cluster-%s", acctest.RandString(t, 10))
+	np := fmt.Sprintf("tf-test-np-%s", acctest.RandString(t, 10))
+	networkName := tpgcompute.BootstrapSharedTestNetwork(t, "gke-cluster")
+	subnetworkName := tpgcompute.BootstrapSubnetInRegion(t, "gke-cluster", networkName, "us-east1", "10.79.0.0/20")
+
+	context := map[string]interface{}{
+		"cluster":              cluster,
+		"node_pool":            np,
+		"network_name":         networkName,
+		"subnetwork_name":      subnetworkName,
+		"reserved_system_cpus": "0,1",
+	}
+	contextUpdate := map[string]interface{}{
+		"cluster":              cluster,
+		"node_pool":            np,
+		"network_name":         networkName,
+		"subnetwork_name":      subnetworkName,
+		"reserved_system_cpus": "0,1,2",
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckContainerNodePoolDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccContainerNodePool_kubeletConfigReservedSystemCpus(context),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("google_container_node_pool.with_reserved_system_cpus",
+						"node_config.0.kubelet_config.0.reserved_system_cpus", "0,1"),
+					resource.TestCheckResourceAttr("google_container_node_pool.with_reserved_system_cpus",
+						"node_config.0.kubelet_config.0.cpu_cfs_quota", "true"),
+				),
+			},
+			{
+				ResourceName:      "google_container_node_pool.with_reserved_system_cpus",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccContainerNodePool_kubeletConfigReservedSystemCpus(contextUpdate),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_container_node_pool.with_reserved_system_cpus", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_container_node_pool.with_reserved_system_cpus",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccContainerNodePool_kubeletConfigReservedSystemCpusOmitted(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_container_node_pool.with_reserved_system_cpus", plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("google_container_node_pool.with_reserved_system_cpus",
+						"node_config.0.kubelet_config.0.reserved_system_cpus", ""),
+					resource.TestCheckResourceAttr("google_container_node_pool.with_reserved_system_cpus",
+						"node_config.0.kubelet_config.0.cpu_cfs_quota", "true"),
+				),
+			},
+			{
+				ResourceName:      "google_container_node_pool.with_reserved_system_cpus",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func testAccContainerNodePool_kubeletConfigReservedSystemCpus(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_container_engine_versions" "central1a" {
+  location = "us-east1-b"
+}
+
+resource "google_container_cluster" "cluster" {
+  name                = "%{cluster}"
+  location            = "us-east1-b"
+  initial_node_count  = 1
+  min_master_version  = data.google_container_engine_versions.central1a.latest_master_version
+  deletion_protection = false
+  network             = "%{network_name}"
+  subnetwork          = "%{subnetwork_name}"
+}
+
+resource "google_container_node_pool" "with_reserved_system_cpus" {
+  name               = "%{node_pool}"
+  location           = "us-east1-b"
+  cluster            = google_container_cluster.cluster.name
+  initial_node_count = 1
+  node_config {
+    machine_type = "e2-standard-4"
+    image_type   = "COS_CONTAINERD"
+    kubelet_config {
+      cpu_cfs_quota        = true
+      reserved_system_cpus = "%{reserved_system_cpus}"
+    }
+  }
+}
+`, context)
+}
+
+func testAccContainerNodePool_kubeletConfigReservedSystemCpusOmitted(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_container_engine_versions" "central1a" {
+  location = "us-east1-b"
+}
+
+resource "google_container_cluster" "cluster" {
+  name                = "%{cluster}"
+  location            = "us-east1-b"
+  initial_node_count  = 1
+  min_master_version  = data.google_container_engine_versions.central1a.latest_master_version
+  deletion_protection = false
+  network             = "%{network_name}"
+  subnetwork          = "%{subnetwork_name}"
+}
+
+resource "google_container_node_pool" "with_reserved_system_cpus" {
+  name               = "%{node_pool}"
+  location           = "us-east1-b"
+  cluster            = google_container_cluster.cluster.name
+  initial_node_count = 1
+  node_config {
+    machine_type = "e2-standard-4"
+    image_type   = "COS_CONTAINERD"
+    kubelet_config {
+      cpu_cfs_quota = true
+    }
+  }
+}
+`, context)
 }

@@ -116,6 +116,9 @@ In addition to the arguments listed above, the following computed attributes are
 * `debug_token_id` -
   The last segment of the resource name of the debug token.
 
+* `update_time` -
+  Timestamp when this debug token was most recently updated.
+
 
 ## Timeouts
 

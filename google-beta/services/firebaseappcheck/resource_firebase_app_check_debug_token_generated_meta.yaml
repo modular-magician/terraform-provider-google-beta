@@ -13,5 +13,6 @@ fields:
       field: debug_token_id
     - api_field: displayName
     - api_field: token
+    - api_field: updateTime
     - field: deletion_policy
       provider_only: true

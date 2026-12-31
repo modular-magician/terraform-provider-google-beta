@@ -29,7 +29,7 @@ import (
 func TestAccDataSourceGoogleOrganizationIamCustomRoles_basic(t *testing.T) {
 	t.Parallel()
 
-	orgId := envvar.GetTestOrgFromEnv(t)
+	orgId := envvar.GetTestOrgTargetFromEnv(t)
 	roleId := "tf_test_IamCustomRole" + acctest.RandString(t, 10)
 
 	acctest.VcrTest(t, resource.TestCase{

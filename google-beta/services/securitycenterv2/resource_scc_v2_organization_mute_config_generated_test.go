@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google-beta/google-beta/acctest"
@@ -60,7 +61,7 @@ func TestAccSecurityCenterV2OrganizationMuteConfig_sccV2OrganizationMuteConfigBa
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"org_id":         envvar.GetTestOrgFromEnv(t),
+		"org_id":         envvar.GetTestOrgTargetFromEnv(t),
 		"mute_config_id": "tf-test-my-config" + randomSuffix,
 		"random_suffix":  randomSuffix,
 	}
@@ -92,12 +93,120 @@ func TestAccSecurityCenterV2OrganizationMuteConfig_sccV2OrganizationMuteConfigBa
 func testAccSecurityCenterV2OrganizationMuteConfig_sccV2OrganizationMuteConfigBasicExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_scc_v2_organization_mute_config" "default" {
-  mute_config_id    = "%{mute_config_id}"
-  organization = "%{org_id}"
-  location     = "global"
-  description  = "My custom Cloud Security Command Center Finding Organization mute Configuration"
-  filter = "severity = \"HIGH\""
-  type = "STATIC"
+  mute_config_id = "%{mute_config_id}"
+  organization   = "%{org_id}"
+  filter         = "severity = \"HIGH\""
+  type           = "STATIC"
+}
+`, context)
+}
+
+func TestAccSecurityCenterV2OrganizationMuteConfig_sccV2OrganizationMuteConfigUpdateExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"org_id":          envvar.GetTestOrgTargetFromEnv(t),
+		"description":     "My custom Cloud Security Command Center Finding Organization mute Configuration",
+		"expiry_time":     "2215-02-03T15:01:23Z",
+		"filter_severity": "HIGH",
+		"mute_config_id":  "tf-test-my-config" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"org_id":          envvar.GetTestOrgTargetFromEnv(t),
+		"description":     "My updated Cloud Security Command Center Finding Organization mute Configuration",
+		"expiry_time":     "2215-02-04T15:01:23Z",
+		"filter_severity": "MEDIUM",
+		"mute_config_id":  "tf-test-my-config" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"org_id":          envvar.GetTestOrgTargetFromEnv(t),
+		"description":     nil,
+		"expiry_time":     nil,
+		"filter_severity": "MEDIUM",
+		"mute_config_id":  "tf-test-my-config" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckSecurityCenterV2OrganizationMuteConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSecurityCenterV2OrganizationMuteConfig_sccV2OrganizationMuteConfigUpdateExample(context),
+			},
+			{
+				ResourceName:            "google_scc_v2_organization_mute_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "mute_config_id", "organization"},
+			},
+			{
+				ResourceName:       "google_scc_v2_organization_mute_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecurityCenterV2OrganizationMuteConfig_sccV2OrganizationMuteConfigUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_scc_v2_organization_mute_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_scc_v2_organization_mute_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "mute_config_id", "organization"},
+			},
+			{
+				ResourceName:       "google_scc_v2_organization_mute_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccSecurityCenterV2OrganizationMuteConfig_sccV2OrganizationMuteConfigUpdateExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_scc_v2_organization_mute_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_scc_v2_organization_mute_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "mute_config_id", "organization"},
+			},
+			{
+				ResourceName:       "google_scc_v2_organization_mute_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccSecurityCenterV2OrganizationMuteConfig_sccV2OrganizationMuteConfigUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_scc_v2_organization_mute_config" "default" {
+  mute_config_id = "%{mute_config_id}"
+  organization   = "%{org_id}"
+  location       = "global"
+  description    = "%{description}"
+  filter         = "severity = \"%{filter_severity}\""
+  type           = "DYNAMIC"
+  expiry_time    = "%{expiry_time}"
 }
 `, context)
 }

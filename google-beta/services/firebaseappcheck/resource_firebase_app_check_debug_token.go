@@ -172,6 +172,11 @@ For security reasons, this field will never be populated in any response.`,
 				Computed:    true,
 				Description: `The last segment of the resource name of the debug token.`,
 			},
+			"update_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Timestamp when this debug token was most recently updated.`,
+			},
 			"project": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -567,6 +572,10 @@ func flattenFirebaseAppCheckDebugTokenDisplayName(v interface{}, d *schema.Resou
 	return v
 }
 
+func flattenFirebaseAppCheckDebugTokenUpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandFirebaseAppCheckDebugTokenDisplayName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -590,6 +599,9 @@ func ResourceFirebaseAppCheckDebugTokenFlatten(d *schema.ResourceData, meta inte
 		return fmt.Errorf("Error reading DebugToken: %s", err)
 	}
 	if err = d.Set("display_name", flattenFirebaseAppCheckDebugTokenDisplayName(res["displayName"], d, config)); err != nil {
+		return fmt.Errorf("Error reading DebugToken: %s", err)
+	}
+	if err = d.Set("update_time", flattenFirebaseAppCheckDebugTokenUpdateTime(res["updateTime"], d, config)); err != nil {
 		return fmt.Errorf("Error reading DebugToken: %s", err)
 	}
 
