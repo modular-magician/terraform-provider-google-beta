@@ -527,6 +527,204 @@ resource "google_colab_schedule" "schedule" {
 }
 ```
 
+## Example Usage - Colab Schedule Workbench Runtime Vm
+
+
+```hcl
+resource "google_storage_bucket" "output_bucket" {
+  name                        = "my_bucket"
+  location                    = "US"
+  force_destroy               = true
+  uniform_bucket_level_access = true
+}
+
+resource "google_storage_bucket_object" "notebook" {
+  name   = "hello_world.ipynb"
+  bucket = google_storage_bucket.output_bucket.name
+  content = <<EOF
+    {
+      "cells": [
+        {
+          "cell_type": "code",
+          "execution_count": null,
+          "metadata": {},
+          "outputs": [],
+          "source": [
+            "print(\"Hello, World!\")"
+          ]
+        }
+      ],
+      "metadata": {
+        "kernelspec": {
+          "display_name": "Python 3",
+          "language": "python",
+          "name": "python3"
+        },
+        "language_info": {
+          "codemirror_mode": {
+            "name": "ipython",
+            "version": 3
+          },
+          "file_extension": ".py",
+          "mimetype": "text/x-python",
+          "name": "python",
+          "nbconvert_exporter": "python",
+          "pygments_lexer": "ipython3",
+          "version": "3.8.5"
+        }
+      },
+      "nbformat": 4,
+      "nbformat_minor": 4
+    }
+    EOF
+}
+
+resource "google_colab_schedule" "schedule" {
+  display_name             = "workbench-vm-schedule"
+  location                 = "us-central1"
+  max_concurrent_run_count = 2
+  cron                     = "*/5 * * * *"
+  start_time               = "2030-01-01T00:00:00Z"
+
+  create_notebook_execution_job_request {
+    notebook_execution_job {
+      display_name = "Notebook execution workbench runtime vm"
+
+      gcs_notebook_source {
+        uri        = "gs://${google_storage_bucket_object.notebook.bucket}/${google_storage_bucket_object.notebook.name}"
+        generation = google_storage_bucket_object.notebook.generation
+      }
+
+      custom_environment_spec {
+        machine_spec {
+          machine_type = "n1-standard-2"
+        }
+
+        persistent_disk_spec {
+          disk_type    = "pd-standard"
+          disk_size_gb = "200"
+        }
+
+        shielded_instance_config {
+          enable_integrity_monitoring = true
+          enable_secure_boot          = true
+          enable_vtpm                 = true
+        }
+      }
+
+      workbench_runtime {
+        vm_image {
+          project = "cloud-notebooks-managed"
+          family  = "workbench-instances"
+        }
+      }
+
+      gcs_output_uri  = "gs://${google_storage_bucket.output_bucket.name}"
+      service_account = "my@service-account.com"
+    }
+  }
+}
+```
+
+## Example Usage - Colab Schedule Workbench Runtime Custom Container
+
+
+```hcl
+resource "google_storage_bucket" "output_bucket" {
+  name                        = "my_bucket"
+  location                    = "US"
+  force_destroy               = true
+  uniform_bucket_level_access = true
+}
+
+resource "google_storage_bucket_object" "notebook" {
+  name   = "hello_world.ipynb"
+  bucket = google_storage_bucket.output_bucket.name
+  content = <<EOF
+    {
+      "cells": [
+        {
+          "cell_type": "code",
+          "execution_count": null,
+          "metadata": {},
+          "outputs": [],
+          "source": [
+            "print(\"Hello, World!\")"
+          ]
+        }
+      ],
+      "metadata": {
+        "kernelspec": {
+          "display_name": "Python 3",
+          "language": "python",
+          "name": "python3"
+        },
+        "language_info": {
+          "codemirror_mode": {
+            "name": "ipython",
+            "version": 3
+          },
+          "file_extension": ".py",
+          "mimetype": "text/x-python",
+          "name": "python",
+          "nbconvert_exporter": "python",
+          "pygments_lexer": "ipython3",
+          "version": "3.8.5"
+        }
+      },
+      "nbformat": 4,
+      "nbformat_minor": 4
+    }
+    EOF
+}
+
+resource "google_colab_schedule" "schedule" {
+  display_name             = "workbench-container-schedule"
+  location                 = "us-central1"
+  max_concurrent_run_count = 2
+  cron                     = "*/5 * * * *"
+  start_time               = "2030-01-01T00:00:00Z"
+
+  create_notebook_execution_job_request {
+    notebook_execution_job {
+      display_name = "Notebook execution workbench runtime custom container"
+
+      gcs_notebook_source {
+        uri        = "gs://${google_storage_bucket_object.notebook.bucket}/${google_storage_bucket_object.notebook.name}"
+        generation = google_storage_bucket_object.notebook.generation
+      }
+
+      custom_environment_spec {
+        machine_spec {
+          machine_type = "n1-standard-2"
+        }
+
+        persistent_disk_spec {
+          disk_type    = "pd-ssd"
+          disk_size_gb = "100"
+        }
+
+        shielded_instance_config {
+          enable_integrity_monitoring = false
+          enable_vtpm                 = false
+        }
+      }
+
+      workbench_runtime {
+        custom_container_image {
+          repository = "gcr.io/deeplearning-platform-release/base-cpu"
+          tag        = "latest"
+        }
+      }
+
+      kernel_name     = "python3"
+      gcs_output_uri  = "gs://${google_storage_bucket.output_bucket.name}"
+      service_account = "my@service-account.com"
+    }
+  }
+}
+```
+
 ## Argument Reference
 
 The following arguments are supported:
@@ -678,6 +876,11 @@ The following arguments are supported:
   (Output)
   The Schedule resource name if this job is triggered by one. Format: `projects/{project_id}/locations/{location}/schedules/{schedule_id}`
 
+* `status` -
+  (Output)
+  Populated when the NotebookExecutionJob is completed. When there is an error during notebook execution, the error details are populated.
+  Structure is [documented below](#nested_create_notebook_execution_job_request_notebook_execution_job_status).
+
 * `update_time` -
   (Output)
   Timestamp when this NotebookExecutionJob was most recently updated.
@@ -685,6 +888,7 @@ The following arguments are supported:
 * `workbench_runtime` -
   (Optional)
   Configuration for a Workbench Instances-based environment.
+  Structure is [documented below](#nested_create_notebook_execution_job_request_notebook_execution_job_workbench_runtime).
 
 
 <a name="nested_create_notebook_execution_job_request_notebook_execution_job_dataform_repository_source"></a>The `dataform_repository_source` block supports:
@@ -723,6 +927,11 @@ The following arguments are supported:
   (Optional)
   Represents the spec of persistent disk options.
   Structure is [documented below](#nested_create_notebook_execution_job_request_notebook_execution_job_custom_environment_spec_persistent_disk_spec).
+
+* `shielded_instance_config` -
+  (Optional)
+  Shielded VM configuration (for example, Secure Boot) for the execution VM.
+  Structure is [documented below](#nested_create_notebook_execution_job_request_notebook_execution_job_custom_environment_spec_shielded_instance_config).
 
 
 <a name="nested_create_notebook_execution_job_request_notebook_execution_job_custom_environment_spec_machine_spec"></a>The `machine_spec` block supports:
@@ -795,11 +1004,76 @@ The following arguments are supported:
   (Optional)
   Type of the disk (default is "pd-standard"). Valid values: "pd-ssd" (Persistent Disk Solid State Drive) "pd-standard" (Persistent Disk Hard Disk Drive) "pd-balanced" (Balanced Persistent Disk) "pd-extreme" (Extreme Persistent Disk)
 
+<a name="nested_create_notebook_execution_job_request_notebook_execution_job_custom_environment_spec_shielded_instance_config"></a>The `shielded_instance_config` block supports:
+
+* `enable_integrity_monitoring` -
+  (Optional)
+  Whether the VM instance has integrity monitoring enabled.
+
+* `enable_secure_boot` -
+  (Optional)
+  Whether the VM instance has Secure Boot enabled. Disabled by default.
+
+* `enable_vtpm` -
+  (Optional)
+  Whether the VM instance has vTPM enabled.
+
 <a name="nested_create_notebook_execution_job_request_notebook_execution_job_encryption_spec"></a>The `encryption_spec` block supports:
 
 * `kms_key_name` -
   (Required)
   Resource name of the Cloud KMS key used to protect the resource. The Cloud KMS key must be in the same region as the resource. It must have the format `projects/{project}/locations/{location}/keyRings/{key_ring}/cryptoKeys/{crypto_key}`.
+
+<a name="nested_create_notebook_execution_job_request_notebook_execution_job_status"></a>The `status` block contains:
+
+* `code` -
+  (Output)
+  The status code, which should be an enum value of google.rpc.Code.
+
+* `details` -
+  (Output)
+  A list of messages that carry the error details, each encoded as a JSON string. There is a common set of message types for APIs to use.
+
+* `message` -
+  (Output)
+  A developer-facing error message, which should be in English. Any user-facing error message should be localized and sent in the google.rpc.Status.details field, or localized by the client.
+
+<a name="nested_create_notebook_execution_job_request_notebook_execution_job_workbench_runtime"></a>The `workbench_runtime` block supports:
+
+* `custom_container_image` -
+  (Optional)
+  A user-provided container image. The notebook executes inside this container on a managed container-host (COS) VM.
+  Structure is [documented below](#nested_create_notebook_execution_job_request_notebook_execution_job_workbench_runtime_custom_container_image).
+
+* `vm_image` -
+  (Optional)
+  A specific Compute Engine VM image to run the notebook on.
+  Structure is [documented below](#nested_create_notebook_execution_job_request_notebook_execution_job_workbench_runtime_vm_image).
+
+
+<a name="nested_create_notebook_execution_job_request_notebook_execution_job_workbench_runtime_custom_container_image"></a>The `custom_container_image` block supports:
+
+* `repository` -
+  (Required)
+  The path to the container image repository. For example: `gcr.io/{project_id}/{image_name}`.
+
+* `tag` -
+  (Optional)
+  The tag of the container image. If unset, defaults to `latest`.
+
+<a name="nested_create_notebook_execution_job_request_notebook_execution_job_workbench_runtime_vm_image"></a>The `vm_image` block supports:
+
+* `family` -
+  (Optional)
+  Use this VM image family to find the image; the newest image in this family is used.
+
+* `name` -
+  (Optional)
+  Use this VM image name to find the image.
+
+* `project` -
+  (Required)
+  The name of the Google Cloud project that this VM image belongs to. Format: `{project_id}`.
 
 <a name="nested_create_pipeline_job_request"></a>The `create_pipeline_job_request` block supports:
 

@@ -268,6 +268,44 @@ func TestAccComputeRegionInstanceTemplate_networkTier(t *testing.T) {
 	})
 }
 
+func TestAccComputeRegionInstanceTemplate_accessConfigName(t *testing.T) {
+	t.Parallel()
+
+	context := map[string]interface{}{
+		"random_suffix": acctest.RandString(t, 10),
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionInstanceTemplateDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionInstanceTemplate_accessConfigName(context),
+				Check: resource.TestCheckResourceAttr(
+					"google_compute_region_instance_template.foobar", "network_interface.0.access_config.0.name", "Custom NAT",
+				),
+			},
+			{
+				ResourceName:      "google_compute_region_instance_template.foobar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccComputeRegionInstanceTemplate_accessConfigNameUnset(context),
+				Check: resource.TestCheckResourceAttr(
+					"google_compute_region_instance_template.foobar", "network_interface.0.access_config.0.name", "",
+				),
+			},
+			{
+				ResourceName:      "google_compute_region_instance_template.foobar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
 func TestAccComputeRegionInstanceTemplate_networkIP(t *testing.T) {
 	t.Parallel()
 
@@ -1060,6 +1098,7 @@ func TestAccComputeRegionInstanceTemplate_withScratchDisk(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionInstanceTemplateDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccComputeRegionInstanceTemplate_with375GbScratchDisk(acctest.RandString(t, 10)),
@@ -1080,6 +1119,7 @@ func TestAccComputeRegionInstanceTemplate_with18TbScratchDisk(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionInstanceTemplateDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccComputeRegionInstanceTemplate_with18TbScratchDisk(acctest.RandString(t, 10)),
@@ -1742,6 +1782,56 @@ func TestAccComputeRegionInstanceTemplate_keyRevocationActionType(t *testing.T) 
 	})
 }
 
+func TestAccComputeRegionInstanceTemplate_privateIpv6GoogleAccess(t *testing.T) {
+	t.Parallel()
+
+	templateName := fmt.Sprintf("tf-test-rit-%s", acctest.RandString(t, 10))
+	step1 := map[string]interface{}{
+		"template_name":              templateName,
+		"private_ipv6_google_access": `"ENABLE_OUTBOUND_VM_ACCESS_TO_GOOGLE"`,
+	}
+	step2 := map[string]interface{}{
+		"template_name":              templateName,
+		"private_ipv6_google_access": `"INHERIT_FROM_SUBNETWORK"`,
+	}
+	step3 := map[string]interface{}{
+		"template_name":              templateName,
+		"private_ipv6_google_access": "null",
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionInstanceTemplateDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionInstanceTemplate_privateIpv6GoogleAccess(step1),
+			},
+			{
+				ResourceName:      "google_compute_region_instance_template.foobar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccComputeRegionInstanceTemplate_privateIpv6GoogleAccess(step2),
+			},
+			{
+				ResourceName:      "google_compute_region_instance_template.foobar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccComputeRegionInstanceTemplate_privateIpv6GoogleAccess(step3),
+			},
+			{
+				ResourceName:      "google_compute_region_instance_template.foobar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
 func TestAccComputeRegionInstanceTemplate_workloadIdentity(t *testing.T) {
 	t.Parallel()
 
@@ -1934,6 +2024,88 @@ func TestAccComputeRegionInstanceTemplate_GuestOsFeatures(t *testing.T) {
 			},
 		},
 	})
+}
+
+func TestAccComputeRegionInstanceTemplate_diskArchitecture(t *testing.T) {
+	t.Parallel()
+
+	var instanceTemplate map[string]interface{}
+	context := map[string]interface{}{
+		"template_name": fmt.Sprintf("tf-test-%s", acctest.RandString(t, 10)),
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionInstanceTemplateDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionInstanceTemplate_diskArchitecture(context),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckComputeRegionInstanceTemplateExists(
+						t, "google_compute_region_instance_template.foobar", &instanceTemplate),
+					resource.TestCheckResourceAttr("google_compute_region_instance_template.foobar", "disk.0.architecture", "X86_64"),
+					testAccCheckComputeRegionInstanceTemplateHasDiskArchitecture(&instanceTemplate, "X86_64"),
+				),
+			},
+			{
+				ResourceName:      "google_compute_region_instance_template.foobar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccComputeRegionInstanceTemplate_diskArchitectureUnset(context),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckComputeRegionInstanceTemplateExists(
+						t, "google_compute_region_instance_template.foobar", &instanceTemplate),
+					resource.TestCheckResourceAttr("google_compute_region_instance_template.foobar", "disk.0.architecture", ""),
+				),
+			},
+			{
+				ResourceName:      "google_compute_region_instance_template.foobar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func TestAccComputeRegionInstanceTemplate_diskArchitectureSourceConflict(t *testing.T) {
+	t.Parallel()
+
+	context := map[string]interface{}{
+		"template_name": fmt.Sprintf("tf-test-%s", acctest.RandString(t, 10)),
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionInstanceTemplateDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config:      testAccComputeRegionInstanceTemplate_diskArchitectureSourceConflict(context),
+				ExpectError: regexp.MustCompile("Cannot use `source`.*"),
+			},
+		},
+	})
+}
+
+func testAccCheckComputeRegionInstanceTemplateHasDiskArchitecture(instanceTemplate *map[string]interface{}, expectedArch string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		props, _ := (*instanceTemplate)["properties"].(map[string]interface{})
+		disks, _ := props["disks"].([]interface{})
+		for _, rawDisk := range disks {
+			disk, _ := rawDisk.(map[string]interface{})
+			initParams, ok := disk["initializeParams"].(map[string]interface{})
+			if ok {
+				arch, _ := initParams["architecture"].(string)
+				if arch == expectedArch {
+					return nil
+				}
+			}
+		}
+		return fmt.Errorf("initializeParams.architecture %q not found in region instance template disks", expectedArch)
+	}
 }
 
 func TestAccComputeRegionInstanceTemplate_networkAttachment(t *testing.T) {
@@ -3206,6 +3378,56 @@ resource "google_compute_region_instance_template" "foobar" {
   }
 }
 `, suffix)
+}
+
+func testAccComputeRegionInstanceTemplate_accessConfigName(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_image" "my_image" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+resource "google_compute_region_instance_template" "foobar" {
+  name         = "tf-test-instance-template-%{random_suffix}"
+  region       = "us-central1"
+  machine_type = "e2-medium"
+
+  disk {
+    source_image = data.google_compute_image.my_image.self_link
+  }
+
+  network_interface {
+    network = "default"
+    access_config {
+      name = "Custom NAT"
+    }
+  }
+}
+`, context)
+}
+
+func testAccComputeRegionInstanceTemplate_accessConfigNameUnset(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_image" "my_image" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+resource "google_compute_region_instance_template" "foobar" {
+  name         = "tf-test-instance-template-%{random_suffix}"
+  region       = "us-central1"
+  machine_type = "e2-medium"
+
+  disk {
+    source_image = data.google_compute_image.my_image.self_link
+  }
+
+  network_interface {
+    network = "default"
+    access_config {}
+  }
+}
+`, context)
 }
 
 func testAccComputeRegionInstanceTemplate_networkIP(suffix, networkIP string) string {
@@ -5562,6 +5784,77 @@ resource "google_compute_region_instance_template" "foobar" {
 `, context)
 }
 
+func testAccComputeRegionInstanceTemplate_diskArchitecture(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_image" "my_image" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+resource "google_compute_region_instance_template" "foobar" {
+  name         = "%{template_name}"
+  machine_type = "e2-medium"
+  region       = "us-central1"
+
+  disk {
+    source_image = data.google_compute_image.my_image.self_link
+    auto_delete  = true
+    boot         = true
+    architecture = "X86_64"
+  }
+
+  network_interface {
+    network = "default"
+  }
+}
+`, context)
+}
+
+func testAccComputeRegionInstanceTemplate_diskArchitectureUnset(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_image" "my_image" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+resource "google_compute_region_instance_template" "foobar" {
+  name         = "%{template_name}-unset"
+  machine_type = "e2-medium"
+  region       = "us-central1"
+
+  disk {
+    source_image = data.google_compute_image.my_image.self_link
+    auto_delete  = true
+    boot         = true
+  }
+
+  network_interface {
+    network = "default"
+  }
+}
+`, context)
+}
+
+func testAccComputeRegionInstanceTemplate_diskArchitectureSourceConflict(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_region_instance_template" "foobar" {
+  name         = "%{template_name}"
+  machine_type = "e2-medium"
+  region       = "us-central1"
+
+  disk {
+    source       = "existing-disk"
+    architecture = "X86_64"
+    boot         = true
+  }
+
+  network_interface {
+    network = "default"
+  }
+}
+`, context)
+}
+
 func testAccComputeRegionInstanceTemplate_gracefulShutdown(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 data "google_compute_image" "my_image" {
@@ -5718,6 +6011,140 @@ resource "google_compute_region_instance_template" "foobar" {
 `, suffix, suffix, suffix)
 }
 
+func TestAccComputeRegionInstanceTemplate_diskInitializeParams(t *testing.T) {
+	t.Parallel()
+
+	var instanceTemplate map[string]interface{}
+	kmsKey := kms.BootstrapKMSKeyInLocation(t, "us-central1")
+	context := map[string]interface{}{
+		"kms_key_self_link": kmsKey.CryptoKey.Name,
+		"template_name":     fmt.Sprintf("tf-test-instance-template-%s", acctest.RandString(t, 10)),
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionInstanceTemplateDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionInstanceTemplate_diskInitializeParams(context),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckComputeRegionInstanceTemplateExists(
+						t, "google_compute_region_instance_template.foobar", &instanceTemplate),
+					resource.TestCheckResourceAttr("google_compute_region_instance_template.foobar", "disk.0.description", "tf test boot disk description"),
+					resource.TestCheckResourceAttr("google_compute_region_instance_template.foobar", "disk.0.enable_confidential_compute", "true"),
+					resource.TestCheckResourceAttr("google_compute_region_instance_template.foobar", "disk.0.licenses.#", "1"),
+					resource.TestCheckResourceAttr("google_compute_region_instance_template.foobar", "disk.0.index", "0"),
+					resource.TestCheckResourceAttr("google_compute_region_instance_template.foobar", "disk.1.description", "tf test regional disk description"),
+					resource.TestCheckResourceAttr("google_compute_region_instance_template.foobar", "disk.1.enable_confidential_compute", "false"),
+					resource.TestCheckResourceAttr("google_compute_region_instance_template.foobar", "disk.1.replica_zones.#", "2"),
+					resource.TestCheckResourceAttr("google_compute_region_instance_template.foobar", "disk.1.index", "1"),
+				),
+			},
+			{
+				ResourceName:      "google_compute_region_instance_template.foobar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccComputeRegionInstanceTemplate_diskInitializeParamsUnset(context),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckComputeRegionInstanceTemplateExists(
+						t, "google_compute_region_instance_template.foobar", &instanceTemplate),
+					resource.TestCheckResourceAttr("google_compute_region_instance_template.foobar", "disk.0.description", ""),
+					resource.TestCheckResourceAttr("google_compute_region_instance_template.foobar", "disk.0.enable_confidential_compute", "false"),
+					resource.TestCheckResourceAttr("google_compute_region_instance_template.foobar", "disk.0.licenses.#", "0"),
+					resource.TestCheckResourceAttr("google_compute_region_instance_template.foobar", "disk.0.replica_zones.#", "0"),
+					resource.TestCheckResourceAttr("google_compute_region_instance_template.foobar", "disk.0.index", "0"),
+				),
+			},
+			{
+				ResourceName:      "google_compute_region_instance_template.foobar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func testAccComputeRegionInstanceTemplate_diskInitializeParams(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_image" "my_image" {
+  family  = "debian-12"
+  project = "debian-cloud"
+}
+
+resource "google_compute_region_instance_template" "foobar" {
+  name         = "%{template_name}"
+  machine_type = "n2d-standard-2"
+  region       = "us-central1"
+
+  confidential_instance_config {
+    enable_confidential_compute = true
+  }
+
+  scheduling {
+    on_host_maintenance = "TERMINATE"
+  }
+
+  disk {
+    source_image                = data.google_compute_image.my_image.self_link
+    auto_delete                 = true
+    boot                        = true
+    disk_type                   = "hyperdisk-balanced"
+    disk_size_gb                = 20
+    description                 = "tf test boot disk description"
+    enable_confidential_compute = true
+    licenses                    = ["projects/debian-cloud/global/licenses/debian-12-bookworm"]
+
+    disk_encryption_key {
+      kms_key_self_link = "%{kms_key_self_link}"
+    }
+  }
+
+  disk {
+    boot                        = false
+    auto_delete                 = true
+    type                        = "PERSISTENT"
+    disk_type                   = "pd-balanced"
+    disk_size_gb                = 10
+    description                 = "tf test regional disk description"
+    enable_confidential_compute = false
+    replica_zones               = ["us-central1-a", "us-central1-b"]
+  }
+
+  network_interface {
+    network = "default"
+  }
+}
+`, context)
+}
+
+func testAccComputeRegionInstanceTemplate_diskInitializeParamsUnset(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_image" "my_image" {
+  family  = "debian-12"
+  project = "debian-cloud"
+}
+
+resource "google_compute_region_instance_template" "foobar" {
+  name         = "%{template_name}"
+  machine_type = "e2-medium"
+  region       = "us-central1"
+
+  disk {
+    source_image = data.google_compute_image.my_image.self_link
+    auto_delete  = true
+    boot         = true
+  }
+
+  network_interface {
+    network = "default"
+  }
+}
+`, context)
+}
+
 func testAccComputeRegionInstanceTemplate_workloadIdentity(suffix string) string {
 	return fmt.Sprintf(`
 data "google_compute_image" "my_image" {
@@ -5761,4 +6188,30 @@ resource "google_compute_region_instance_template" "foobar" {
   }
 }
 `, suffix, suffix, suffix, suffix, suffix, suffix)
+}
+
+func testAccComputeRegionInstanceTemplate_privateIpv6GoogleAccess(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_image" "my_image" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+resource "google_compute_region_instance_template" "foobar" {
+  name                       = "%{template_name}"
+  region                     = "us-central1"
+  machine_type               = "e2-medium"
+  private_ipv6_google_access = %{private_ipv6_google_access}
+
+  disk {
+    source_image = data.google_compute_image.my_image.self_link
+    auto_delete  = true
+    boot         = true
+  }
+
+  network_interface {
+    network = "default"
+  }
+}
+`, context)
 }

@@ -10,6 +10,7 @@ fields:
     - field: create_ignore_already_exists
       provider_only: true
     - api_field: createTime
+    - api_field: deliverySetting
     - field: group
       provider_only: true
     - api_field: memberKey.id
@@ -19,6 +20,7 @@ fields:
     - api_field: preferredMemberKey.namespace
     - api_field: roles.expiryDetail.expireTime
     - api_field: roles.name
+    - api_field: roles.restrictionEvaluations.memberRestrictionEvaluation.state
     - api_field: type
     - api_field: updateTime
     - field: deletion_policy

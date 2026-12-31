@@ -298,6 +298,92 @@ resource "google_compute_region_disk" "regiondisk" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=region_disk_resource_policies&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Region Disk Resource Policies
+
+
+```hcl
+data "google_project" "project" {
+}
+
+resource "google_compute_resource_policy" "policy" {
+  name   = "my-resource-policy"
+  region = "us-central1"
+  snapshot_schedule_policy {
+    schedule {
+      daily_schedule {
+        days_in_cycle = 1
+        start_time    = "04:00"
+      }
+    }
+  }
+}
+
+resource "google_tags_tag_key" "tag_key" {
+  parent     = "projects/${data.google_project.project.project_id}"
+  short_name = "my-tag-key"
+}
+
+resource "google_tags_tag_value" "tag_value" {
+  parent     = google_tags_tag_key.tag_key.id
+  short_name = "my-tag-value"
+}
+
+resource "google_compute_region_disk" "regiondisk" {
+  name              = "my-region-disk"
+  type              = "pd-balanced"
+  region            = "us-central1"
+  size              = 200
+  replica_zones     = ["us-central1-a", "us-central1-f"]
+  architecture      = "X86_64"
+  license_codes     = ["2147286739765738111"]
+  resource_policies = [google_compute_resource_policy.policy.self_link]
+
+  params {
+    resource_manager_tags = {
+      (google_tags_tag_key.tag_key.id) = (google_tags_tag_value.tag_value.id)
+    }
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=region_disk_source_instant_snapshot&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Region Disk Source Instant Snapshot
+
+
+```hcl
+resource "google_compute_region_disk" "source" {
+  name          = "source-region-disk"
+  type          = "pd-ssd"
+  region        = "us-central1"
+  size          = 10
+  replica_zones = ["us-central1-a", "us-central1-f"]
+}
+
+resource "google_compute_region_instant_snapshot" "instant_snapshot" {
+  name        = "my-region-instant-snapshot"
+  region      = "us-central1"
+  source_disk = google_compute_region_disk.source.self_link
+}
+
+resource "google_compute_region_disk" "regiondisk" {
+  name                    = "restored-region-disk"
+  type                    = "pd-ssd"
+  region                  = "us-central1"
+  size                    = 10
+  replica_zones           = ["us-central1-a", "us-central1-f"]
+  source_instant_snapshot = google_compute_region_instant_snapshot.instant_snapshot.id
+}
+```
 
 ## Argument Reference
 
@@ -330,8 +416,9 @@ The following arguments are supported:
   If you do not provide an encryption key when creating the disk, then
   the disk will be encrypted using an automatically generated key and
   you do not need to provide a key to use the disk later.
-  ~>**NOTE** `kms_key_name` can be added or changed in place. Removing it
-  fails at plan time. Other changes to this block recreate the disk.
+  ~>**NOTE** `kms_key_name` can be added or changed in place. Removing it,
+  or changing it while `kms_key_service_account` is set, fails at plan
+  time. Other changes to this block recreate the disk.
   Structure is [documented below](#nested_disk_encryption_key).
 
 * `source_image_encryption_key` -
@@ -346,6 +433,14 @@ The following arguments are supported:
   if the source snapshot is protected by a customer-supplied encryption
   key.
   Structure is [documented below](#nested_source_snapshot_encryption_key).
+
+* `source_instant_snapshot` -
+  (Optional)
+  The source instant snapshot used to create this disk. You can provide this as a partial or full URL to the resource.
+  For example, the following are valid values:
+  * `https://www.googleapis.com/compute/v1/projects/project/regions/region/instantSnapshots/instantSnapshot`
+  * `projects/project/regions/region/instantSnapshots/instantSnapshot`
+  * `regions/region/instantSnapshots/instantSnapshot`
 
 * `source_machine_image` -
   (Optional)
@@ -437,6 +532,28 @@ The following arguments are supported:
 * `licenses` -
   (Optional)
   Any applicable license URI.
+
+* `license_codes` -
+  (Optional)
+  Integer license codes indicating which licenses are attached to this disk.
+
+* `resource_policies` -
+  (Optional)
+  Resource policies applied to this disk for automatic snapshot creations.
+  ~>**NOTE** This value does not support updating the
+  resource policy, as resource policies can not be updated more than
+  one at a time. Use
+  [`google_compute_region_disk_resource_policy_attachment`](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_region_disk_resource_policy_attachment)
+  to allow for updating the resource policy attached to the disk.
+
+* `architecture` -
+  (Optional)
+  The architecture of the disk. Values include `X86_64`, `ARM64`.
+
+* `params` -
+  (Optional)
+  Additional params passed with the request, but not persisted as part of resource payload.
+  Structure is [documented below](#nested_params).
 
 * `access_mode` -
   (Optional)
@@ -530,6 +647,11 @@ The name of the snapshot by default will be `{{disk-name}}-YYYYMMDD-HHmm`
   The name of the encryption key that is stored in Google Cloud KMS.
   Specify the key without a `/cryptoKeyVersions/` suffix.
 
+* `kms_key_service_account` -
+  (Optional)
+  The service account used for the encryption request for the given KMS key.
+  If absent, the Compute Engine Service Agent service account is used.
+
 * `raw_key_wo` -
   (Optional, Write-Only)
   Specifies a 256-bit customer-supplied encryption key, encoded in
@@ -601,6 +723,11 @@ The name of the snapshot by default will be `{{disk-name}}-YYYYMMDD-HHmm`
   The RFC 4648 base64 encoded SHA-256 hash of the customer-supplied
   encryption key that protects this resource.
 
+* `kms_key_service_account` -
+  (Optional)
+  The service account used for the encryption request for the given KMS key.
+  If absent, the Compute Engine Service Agent service account is used.
+
 <a name="nested_source_machine_image_encryption_key"></a>The `source_machine_image_encryption_key` block supports:
 
 * `kms_key_name` -
@@ -625,6 +752,14 @@ The name of the snapshot by default will be `{{disk-name}}-YYYYMMDD-HHmm`
   The type of supported feature. Read [Enabling guest operating system features](https://cloud.google.com/compute/docs/images/create-delete-deprecate-private-images#guest-os-features) to see a list of available options.
   Possible values are: `MULTI_IP_SUBNET`, `SECURE_BOOT`, `SEV_CAPABLE`, `UEFI_COMPATIBLE`, `VIRTIO_SCSI_MULTIQUEUE`, `WINDOWS`, `GVNIC`, `IDPF`, `SEV_LIVE_MIGRATABLE`, `SEV_SNP_CAPABLE`, `SUSPEND_RESUME_COMPATIBLE`, `TDX_CAPABLE`, `SEV_LIVE_MIGRATABLE_V2`, `SNP_SVSM_CAPABLE`, `SUSPEND_SAFE_FPR`.
 
+<a name="nested_params"></a>The `params` block supports:
+
+* `resource_manager_tags` -
+  (Optional)
+  Resource manager tags to be bound to the disk. Tag keys and values have the
+  same definition as resource manager tags. Keys must be in the format tagKeys/{tag_key_id},
+  and values are in the format tagValues/456.
+
 ## Attributes Reference
 
 In addition to the arguments listed above, the following computed attributes are exported:
@@ -645,6 +780,13 @@ In addition to the arguments listed above, the following computed attributes are
   that was later deleted and recreated under the same name, the source
   snapshot ID would identify the exact version of the snapshot that was
   used.
+
+* `source_instant_snapshot_id` -
+  The unique ID of the instant snapshot used to create this disk. This value identifies
+  the exact instant snapshot that was used to create this persistent disk.
+  For example, if you created the persistent disk from an instant snapshot that was later
+  deleted and recreated under the same name, the source instant snapshot ID would identify
+  the exact version of the instant snapshot that was used.
 
 * `source_machine_image_id` -
   The ID value of the machine image used to create this disk. This value

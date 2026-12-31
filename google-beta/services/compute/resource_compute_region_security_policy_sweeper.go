@@ -61,7 +61,7 @@ func listAndActionComputeRegionSecurityPolicy(action sweeper.ResourceAction) err
 	t := &testing.T{}
 	billingId := envvar.GetTestBillingAccountFromEnv(t)
 	// Build URL substitution maps individually to ensure proper formatting
-	intermediateValues := make([]map[string]string, 8)
+	intermediateValues := make([]map[string]string, 9)
 	intermediateValues[0] = map[string]string{}
 	intermediateValues[0]["region"] = "us-south1"
 	intermediateValues[1] = map[string]string{}
@@ -73,11 +73,13 @@ func listAndActionComputeRegionSecurityPolicy(action sweeper.ResourceAction) err
 	intermediateValues[4] = map[string]string{}
 	intermediateValues[4]["region"] = "europe-west1"
 	intermediateValues[5] = map[string]string{}
-	intermediateValues[5]["region"] = "southamerica-west1"
+	intermediateValues[5]["region"] = "europe-west4"
 	intermediateValues[6] = map[string]string{}
-	intermediateValues[6]["region"] = "southamerica-east1"
+	intermediateValues[6]["region"] = "southamerica-west1"
 	intermediateValues[7] = map[string]string{}
-	intermediateValues[7]["region"] = "us-central1"
+	intermediateValues[7]["region"] = "southamerica-east1"
+	intermediateValues[8] = map[string]string{}
+	intermediateValues[8]["region"] = "us-central1"
 
 	// Create configs from intermediate values
 	for _, values := range intermediateValues {
