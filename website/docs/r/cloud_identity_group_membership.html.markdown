@@ -166,6 +166,11 @@ The following arguments are supported:
   Other roles cannot be accompanied with MEMBER role having expiry.
   Structure is [documented below](#nested_roles_expiry_detail).
 
+* `restriction_evaluations` -
+  (Output)
+  Evaluations of restrictions applied to parent group on this membership.
+  Structure is [documented below](#nested_roles_restriction_evaluations).
+
 
 <a name="nested_roles_expiry_detail"></a>The `expiry_detail` block supports:
 
@@ -175,6 +180,23 @@ The following arguments are supported:
   A timestamp in RFC3339 UTC "Zulu" format, with nanosecond
   resolution and up to nine fractional digits.
   Examples: "2014-10-02T15:01:23Z" and "2014-10-02T15:01:23.045123456Z".
+
+<a name="nested_roles_restriction_evaluations"></a>The `restriction_evaluations` block contains:
+
+* `member_restriction_evaluation` -
+  (Output)
+  Evaluation of the member restriction applied to this membership.
+  Empty if the user lacks permission to view the restriction evaluation.
+  Structure is [documented below](#nested_roles_restriction_evaluations_member_restriction_evaluation).
+
+
+<a name="nested_roles_restriction_evaluations_member_restriction_evaluation"></a>The `member_restriction_evaluation` block contains:
+
+* `state` -
+  (Output)
+  The current state of the restriction.
+  Possible values include: `EVALUATING`, `COMPLIANT`, `FORWARD_COMPLIANT`, `NON_COMPLIANT`.
+  See the [API reference](https://cloud.google.com/identity/docs/reference/rest/v1/groups.memberships#state) for details.
 
 <a name="nested_member_key"></a>The `member_key` block supports:
 
@@ -233,6 +255,11 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `type` -
   The type of the membership.
+
+* `delivery_setting` -
+  Delivery setting associated with the membership.
+  Possible values include: `ALL_MAIL`, `DIGEST`, `DAILY`, `NONE`, `DISABLED`.
+  See the [API reference](https://cloud.google.com/identity/docs/reference/rest/v1/groups.memberships#deliverysetting) for details.
 
 
 ## Timeouts
